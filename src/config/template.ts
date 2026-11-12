@@ -17,7 +17,7 @@ export interface Palette {
   id: string;
   label: string;
   /** Approval state for this stage: approved for comparison only, not for sale. */
-  approval: 'comparison-only';
+  approval: 'test-pending-approval';
   wall: number;
   wallTrim: number;
   floor: number;
@@ -35,18 +35,23 @@ export interface Palette {
   sky: number;
 }
 
+/** Two warm TEST palettes for the component work, pending owner approval. Catalogue designs will have
+ *  their own approved palettes. The Stage 1 blue "Lagoon evening" palette is retired (owner decision,
+ *  Stage 2). Marigold changes from Stage 1: sleeve slate blue 0x5d6b86 -> warm charcoal 0x4d4045, key
+ *  light 0xffc58a -> 0xffd2a3 (less orange cast on skin and walls). */
 export const PALETTES: readonly Palette[] = [
   {
-    id: 'marigold-dusk', label: 'Marigold dusk', approval: 'comparison-only',
+    id: 'marigold-dusk', label: 'Marigold dusk', approval: 'test-pending-approval',
     wall: 0xe9d3b4, wallTrim: 0x8a4b2a, floor: 0x9a6a45, rug: 0x9e2f3c, tableWood: 0x6b3b22,
     tableCloth: 0xc9412f, propBase: 0xd99a2b, propLid: 0xf0c25a, propRibbon: 0x8f1d2c,
-    card: 0xfff4de, cardInk: 0x5a2410, accent: 0xf2a33a, sleeve: 0x5d6b86, lightWarm: 0xffc58a, sky: 0x2b1d3a,
+    card: 0xfff4de, cardInk: 0x5a2410, accent: 0xf2a33a, sleeve: 0x4d4045, lightWarm: 0xffd2a3, sky: 0x2b1d3a,
   },
   {
-    id: 'lagoon-evening', label: 'Lagoon evening', approval: 'comparison-only',
-    wall: 0xcfe0dc, wallTrim: 0x24555e, floor: 0x6e7f86, rug: 0x1f6f78, tableWood: 0x4a3a33,
-    tableCloth: 0x2f8f95, propBase: 0x3c6fa8, propLid: 0x8fc3e0, propRibbon: 0xe8b04a,
-    card: 0xf4fbff, cardInk: 0x173a52, accent: 0x7fd6c7, sleeve: 0x8a6a5a, lightWarm: 0xffe2b8, sky: 0x10263a,
+    // restrained: warm ivory walls, walnut wood, muted-rose runner, burgundy box with antique-gold ribbon
+    id: 'ivory-walnut', label: 'Ivory & walnut', approval: 'test-pending-approval',
+    wall: 0xeee3cf, wallTrim: 0x5a3a28, floor: 0x76503a, rug: 0x6e2430, tableWood: 0x4f3222,
+    tableCloth: 0xb98078, propBase: 0x6d1f2b, propLid: 0x84303c, propRibbon: 0xc9a35a,
+    card: 0xfbf4e6, cardInk: 0x3d2418, accent: 0xb8924a, sleeve: 0x463c36, lightWarm: 0xffe4c4, sky: 0x241a20,
   },
 ];
 

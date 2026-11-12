@@ -3,7 +3,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { walkProgress, routeAt, TABLE_POSES } from '../src/scene/route';
-import { Sway, lidCardFor, presentPose, cameraFor } from '../src/scene/director';
+import { Sway, cameraFor } from '../src/scene/director';
+import { lidCardFor, presentPose, boxStaging } from '../src/props/box';
 import { TIMING } from '../src/config/timing';
 
 describe('walk timing', () => {
@@ -28,8 +29,8 @@ describe('walk timing', () => {
   });
 
   it('the walk arrives at rest exactly at the table pose (no stop-dead at the hand beat)', () => {
-    const end = cameraFor('approach', TIMING.approach, 1, false, 0).pos;
-    const before = cameraFor('approach', TIMING.approach - 0.01, 1 - 0.01 / TIMING.approach, false, 0).pos;
+    const end = cameraFor('approach', TIMING.approach, 1, false, 0, 0, boxStaging()).pos;
+    const before = cameraFor('approach', TIMING.approach - 0.01, 1 - 0.01 / TIMING.approach, false, 0, 0, boxStaging()).pos;
     expect(end.distanceTo(new THREE.Vector3(...TABLE_POSES.lean.pos))).toBeLessThan(1e-6);
     expect(end.distanceTo(before) / 0.01).toBeLessThan(0.005); // m/s in the last 10 ms
   });

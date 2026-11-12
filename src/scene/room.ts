@@ -1,7 +1,7 @@
 // The test room, built from the shared plan with the active treatment's kit. Layout is identical for
 // every treatment; only `extras` (detailed treatment) adds trim geometry that does not move anything.
 import * as THREE from 'three';
-import { ROOM, DOOR, WINDOW, PORCH, TABLE, PROP } from './plan';
+import { ROOM, DOOR, WINDOW, PORCH, TABLE, RUNNER } from './plan';
 import type { Kit } from './kit';
 import { SHADOW_LAYERS } from '../treatments/types';
 
@@ -127,8 +127,8 @@ const WOOD_TILE = 0.5, CLOTH_TILE = 0.13;
 function buildTable(kit: Kit, g: THREE.Group): void {
   const woodM = kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: [1, 1], roughness: 0.6, bump: 0.6 });
   const topM = kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: [TABLE.w / WOOD_TILE, TABLE.d / WOOD_TILE], roughness: 0.6, bump: 0.6, close: 4 });
-  const clothM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [(TABLE.w + 0.01) / CLOTH_TILE, 0.26 / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
-  const dropM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [0.26 / CLOTH_TILE, 0.16 / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
+  const clothM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [(TABLE.w + 0.01) / CLOTH_TILE, RUNNER.d / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
+  const dropM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [RUNNER.d / CLOTH_TILE, 0.16 / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
   const table = new THREE.Group();
   table.name = 'table';
   table.position.set(TABLE.x, 0, TABLE.z);
@@ -149,9 +149,9 @@ function buildTable(kit: Kit, g: THREE.Group): void {
     kit.mesh(kit.box(0.025, 0.08, TABLE.d - 0.14), woodM, -lx, lh - 0.04, 0, table);
   }
   // cloth runner across the table, hanging over the front and back edges
-  const rz = PROP.rest.z - TABLE.z;
-  kit.mesh(kit.box(TABLE.w + 0.01, 0.004, 0.26, 0), clothM, 0, TABLE.h + 0.002, rz, table, 'runner');
-  for (const s of [-1, 1]) kit.mesh(kit.box(0.004, 0.16, 0.26, 0), dropM, s * (TABLE.w / 2 + 0.006), TABLE.h - 0.08, rz, table, 'runnerDrop');
+  const rz = RUNNER.z - TABLE.z;
+  kit.mesh(kit.box(TABLE.w + 0.01, RUNNER.t, RUNNER.d, 0), clothM, 0, TABLE.h + RUNNER.t / 2, rz, table, 'runner');
+  for (const s of [-1, 1]) kit.mesh(kit.box(0.004, 0.16, RUNNER.d, 0), dropM, s * (TABLE.w / 2 + 0.006), TABLE.h - 0.08, rz, table, 'runnerDrop');
   // the table casts into the lamp's (per-frame) shadow as well as the static window shadow
   table.traverse((o) => o.layers.enable(SHADOW_LAYERS.table));
 }

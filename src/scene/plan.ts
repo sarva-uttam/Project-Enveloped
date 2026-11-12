@@ -33,3 +33,11 @@ export const PROP = {
 export const GRIP = { y: 0.026, towardGuest: 0.01 } as const;
 
 export const EYE = { stand: 1.6, lean: 1.18 } as const;
+
+/** Cloth runner across the table (centred on the box's rest spot, 26 cm deep, 4 mm thick). */
+export const RUNNER = { z: PROP.rest.z, d: 0.26, t: 0.004 } as const;
+
+/** Height of the table's top surface at (x, z): the runner where it lies, bare wood elsewhere. */
+export function supportHeight(_x: number, z: number): number {
+  return Math.abs(z - RUNNER.z) <= RUNNER.d / 2 ? TABLE.h + RUNNER.t : TABLE.h;
+}

@@ -10,7 +10,8 @@ export const TIMING = {
   reveal: 1.8,
   /** Details overlay fades in this long after the reveal starts settling. */
   detailsFade: 0.5,
-  lidClose: 0.6,
+  /** Between the held beat and placement: the box closes its lid; the lantern is carried to its new spot. */
+  carry: 0.6,
   place: 1.4,
   release: 0.6,
   withdraw: 0.9,

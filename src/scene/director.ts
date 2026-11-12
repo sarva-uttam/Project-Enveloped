@@ -1,48 +1,29 @@
-// Choreography: camera, prop carrier, lid/card and hand targets as functions of the journey state.
-// Shared by every treatment. Ownership changes are applied by the scene from journey events; this
-// module only poses things for the current (phase, t).
+// Choreography: camera, prop carrier and hand targets as functions of the journey state. Shared by every
+// treatment and every prop: the prop supplies its grips and staging keys (src/props/), this module eases
+// between them. Ownership changes are applied by the scene from journey events; this module only poses
+// things for the current (phase, t).
 import * as THREE from 'three';
 import type { Journey, Phase } from './journey';
-import { routeAt, ROUTE, TABLE_POSES, REDUCED_SHOTS, easeInOut } from './route';
-import { PROP, TABLE } from './plan';
+import { routeAt, ROUTE, REDUCED_SHOTS, easeInOut } from './route';
+import { TABLE } from './plan';
 import { TIMING } from '../config/timing';
-import { POSES, lerpPose, handFrame, ARM, type ArmTarget, type ContactField, type HandPose, type Side } from '../hands/rig';
-import type { InvitationBox } from './prop';
+import { POSES, lerpPose, handFrame, type ArmTarget, type ContactField, type HandPose, type Side } from '../hands/rig';
 import { SHOULDER } from '../hands/arms';
+import type { CamKey, GripSpec, HeldProp, PropStaging } from '../props/types';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 export interface CameraPose { pos: THREE.Vector3; look: THREE.Vector3; fade: number }
 
-/** Reveal presentation, relative to the fixed present camera: the box sits on the view axis at DIST, a
- *  little below centre, with its open top turned to face the camera (TILT about x; the camera looks down
- *  ~50 degrees). Facing the camera keeps the card readable face-on and lets the lid stand
- *  nearly edge-on. Stage 1 held the box closer (0.34 m) and tilted only 0.5 rad, so it filled the width,
- *  the hands sat on the frame edges and the lid filled the top third. */
-export const PRESENT = { dist: 0.35, below: 0.012, tilt: 0.8 } as const;
-export function presentPose(): { pos: THREE.Vector3; q: THREE.Quaternion } {
-  const eye = V(...TABLE_POSES.present.pos);
-  const dir = V(...TABLE_POSES.present.look).sub(eye).normalize();
-  const up = V(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize(); // camera up
-  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(PRESENT.tilt, 0, 0));
-  // the box origin is its bottom centre: shift so the middle of the box (not its base) is on the axis
-  const mid = V(0, PROP.h / 2, 0).applyQuaternion(q);
-  return { pos: eye.addScaledVector(dir, PRESENT.dist).addScaledVector(up, -PRESENT.below).sub(mid), q };
-}
-
-export function tablePose(): { pos: THREE.Vector3; q: THREE.Quaternion } {
-  return { pos: V(PROP.rest.x, PROP.rest.y, PROP.rest.z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PROP.rest.yaw, 0)) };
-}
-
 const v3 = (a: readonly number[]): THREE.Vector3 => V(a[0], a[1], a[2]);
 
 /** `sway` is the idle-sway weight (0..1) from the scene's Sway spring: it fades in and out instead of
  *  switching on at a beat (Stage 1 popped 3-4 mm at every await beat). */
-export function cameraFor(phase: Phase, t: number, k: number, reduced: boolean, idle: number, sway = 0): CameraPose {
-  const lean = TABLE_POSES.lean, present = TABLE_POSES.present, fin = TABLE_POSES.final;
+export function cameraFor(phase: Phase, t: number, k: number, reduced: boolean, idle: number, sway: number, staging: PropStaging): CameraPose {
+  const { lean, present, carry, placeLean, final: fin } = staging.camera;
   const out: CameraPose = { pos: V(), look: V(), fade: 0 };
-  const mix = (a: { pos: readonly number[]; look: readonly number[] }, b: { pos: readonly number[]; look: readonly number[] }, e: number): void => {
+  const mix = (a: CamKey, b: CamKey, e: number): void => {
     out.pos.lerpVectors(v3(a.pos), v3(b.pos), e);
     out.look.lerpVectors(v3(a.look), v3(b.look), e);
   };
@@ -58,6 +39,9 @@ export function cameraFor(phase: Phase, t: number, k: number, reduced: boolean, 
         out.fade = clamp01(out.fade);
       } else {
         routeAt(k, out.pos, out.look);
+        // the route ends at the shared lean pose; blend into this prop's lean over the last stretch
+        const sb = easeInOut((k - 0.75) / 0.25);
+        if (sb > 0) { out.pos.lerp(v3(lean.pos), sb); out.look.lerp(v3(lean.look), sb); }
         // gentle walking bob while moving
         const walk = Math.sin(Math.PI * k) ** 2; // squared: the bob's speed is zero where the walk starts and stops
         out.pos.y += Math.sin(t * 2 * Math.PI * 1.6) * 0.01 * walk;
@@ -65,45 +49,41 @@ export function cameraFor(phase: Phase, t: number, k: number, reduced: boolean, 
       break;
     case 'handsIn': case 'awaitPickup': case 'reach': case 'grip': mix(lean, lean, 0); break;
     case 'lift': mix(lean, present, easeInOut(k)); break;
-    case 'reveal': case 'awaitPlace': case 'lidClose': mix(present, present, 0); break;
-    case 'place': mix(present, lean, easeInOut(k)); break;
-    case 'release': mix(lean, lean, 0); break;
-    case 'withdraw': mix(lean, fin, easeInOut(k)); break;
+    case 'reveal': case 'awaitPlace': mix(present, present, 0); break;
+    case 'carry': mix(present, carry, easeInOut(k)); break;
+    case 'place': mix(carry, placeLean, easeInOut(k)); break;
+    case 'release': mix(placeLean, placeLean, 0); break;
+    case 'withdraw': mix(placeLean, fin, easeInOut(k)); break;
     case 'done': mix(fin, fin, 0); break;
   }
   out.pos.y += Math.sin(idle * 1.4) * 0.004 * sway;
   return out;
 }
 
-/** Carrier (hands' hold frame) for the prop while the hands own it. */
-export function carrierFor(phase: Phase, k: number, idle: number, sway = 0): { pos: THREE.Vector3; q: THREE.Quaternion } {
-  const a = tablePose(), b = presentPose();
-  let e = 1;
-  if (phase === 'lift') e = easeInOut(k);
-  else if (phase === 'place') e = 1 - easeInOut(k);
-  else if (phase === 'grip' || phase === 'release' || phase === 'withdraw' || phase === 'done') e = 0;
-  const pos = a.pos.clone().lerp(b.pos, e);
-  pos.y += Math.sin(Math.PI * e) * 0.035 * (phase === 'lift' || phase === 'place' ? 1 : 0);
-  const q = a.q.clone().slerp(b.q, e);
-  pos.y += Math.sin(idle * 1.4 + 0.6) * 0.0012 * sway; // held-reveal breathing, small enough to read
-  return { pos, q };
-}
-
-/** Lid and card progress. Both use the same smooth ease (zero speed at both ends); Stage 1's lid used a
- *  clamped overshoot curve whose speed changed abruptly at the clamp. */
-export function lidCardFor(phase: Phase, k: number): { lid: number; card: number } {
+/** Carrier (hands' hold frame) for the prop while the hands own it: support -> hold (lift, with an arc),
+ *  hold (held beat), hold -> carryEnd (carry), carryEnd -> place (placement, arc), then on the support. */
+export function carrierFor(phase: Phase, k: number, idle: number, sway: number, staging: PropStaging): { pos: THREE.Vector3; q: THREE.Quaternion } {
+  const { rest, hold, carryEnd, place, arc } = staging;
+  const e = easeInOut(k);
+  let a = rest, b = rest, w = 0, bump = 0;
   switch (phase) {
-    case 'reveal': return { lid: easeInOut(k / 0.6), card: easeInOut((k - 0.4) / 0.6) };
-    case 'awaitPlace': return { lid: 1, card: 1 };
-    case 'lidClose': return { lid: 1 - easeInOut((k - 0.35) / 0.65), card: 1 - easeInOut(k / 0.55) };
-    default: return { lid: 0, card: 0 };
+    case 'lift': a = rest; b = hold; w = e; bump = Math.sin(Math.PI * e); break;
+    case 'reveal': case 'awaitPlace': a = hold; b = hold; break;
+    case 'carry': a = hold; b = carryEnd; w = e; break;
+    case 'place': a = carryEnd; b = place; w = e; bump = Math.sin(Math.PI * e); break;
+    case 'release': case 'withdraw': case 'done': a = place; b = place; break;
   }
+  const pos = a.pos.clone().lerp(b.pos, w);
+  pos.y += bump * arc;
+  const q = a.q.clone().slerp(b.q, w);
+  pos.y += Math.sin(idle * 1.4 + 0.6) * 0.0012 * sway; // held-beat breathing, small enough to read
+  return { pos, q };
 }
 
 export function detailsOpacity(phase: Phase, t: number, k: number): number {
   if (phase === 'reveal') return clamp01((t - (TIMING.reveal - TIMING.detailsFade)) / TIMING.detailsFade) * (k > 0 ? 1 : 0);
   if (phase === 'awaitPlace') return 1;
-  if (phase === 'lidClose') return 1 - clamp01(k / 0.3);
+  if (phase === 'carry') return 1 - clamp01(k / 0.3);
   return 0;
 }
 
@@ -118,12 +98,25 @@ export function shoulderWorld(body: { pos: THREE.Vector3; q: THREE.Quaternion },
   return V(SHOULDER.x * side, SHOULDER.y, SHOULDER.z).applyQuaternion(body.q).add(body.pos);
 }
 
-/** Wrist target that puts the palm contact point on the box's grip anchor. */
-export function gripTarget(box: InvitationBox, side: Side, open: number, pull: number): { wrist: THREE.Vector3; q: THREE.Quaternion } {
-  const a = box.anchor(side);
+/** A grip anchor in world space (left hand: mirrored in x). */
+export function gripAnchor(prop: HeldProp, spec: GripSpec, side: Side): { point: THREE.Vector3; fingers: THREE.Vector3; back: THREE.Vector3 } {
+  prop.root.updateWorldMatrix(true, false);
+  const q = prop.root.getWorldQuaternion(new THREE.Quaternion());
+  const m = (v: THREE.Vector3): THREE.Vector3 => V(v.x * side, v.y, v.z);
+  return {
+    point: m(spec.point).applyMatrix4(prop.root.matrixWorld),
+    fingers: m(spec.fingers).applyQuaternion(q).normalize(),
+    back: m(spec.back).applyQuaternion(q).normalize(),
+  };
+}
+
+/** Wrist target that puts the grip's hand point on its anchor, offset by `open` along the back-of-hand
+ *  normal and `pull` back against the fingers (the approach clearance). */
+export function gripTarget(prop: HeldProp, spec: GripSpec, side: Side, open: number, pull: number): { wrist: THREE.Vector3; q: THREE.Quaternion } {
+  const a = gripAnchor(prop, spec, side);
   const q = handFrame(a.fingers, a.back);
-  const pc = V(ARM.palmContact[0] * side, ARM.palmContact[1], ARM.palmContact[2]).applyQuaternion(q);
-  const wrist = a.point.clone().sub(pc).addScaledVector(a.back, open).addScaledVector(a.fingers, -pull);
+  const hp = V(spec.handPoint[0] * side, spec.handPoint[1], spec.handPoint[2]).applyQuaternion(q);
+  const wrist = a.point.clone().sub(hp).addScaledVector(a.back, open).addScaledVector(a.fingers, -pull);
   return { wrist, q };
 }
 
@@ -134,18 +127,19 @@ function bodyHand(body: { pos: THREE.Vector3; q: THREE.Quaternion }, side: Side,
   return { wrist: w, q: handFrame(f, b) };
 }
 
-// Rest hover: clear of the tabletop. Stage 1's rest (wrist 0.40 m below the eye, fingers pitched down)
-// put the open fingers ~23 mm into the table while the guest waited at the pickup beat.
-const REST = { wrist: V(0.17, -0.345, -0.25), fingers: V(-0.2, -0.22, -1), back: V(0.8, 1, -0.1) };
-// Hidden: just outside the left/right frame edges, low and close to the body but above the tabletop, so
-// the hands enter from the sides of the frame. Stage 1's hidden pose was 0.62 m below the eye and over the
-// table, i.e. inside it: the hands rose out of the tabletop and sank back into it. (Below the frame is not
-// usable here: the frame's lower edge points straight down and the shoulder is only ~9 cm above the table.)
-const HIDDEN = { wrist: V(0.36, -0.355, -0.08), fingers: V(-0.55, -0.1, -1), back: V(0.7, 1, 0.2) };
-/** The pre-grip placement hovers this far above the grip height, so the open fingers clear the runner
- *  and the hands lower onto the box as they close (Stage 1's pre placement put the little finger ~5 mm
- *  into the tabletop). */
-const PRE_LIFT = 0.011;
+/** Arm framing (body frame at the eye, right side; the left mirrors x). Shoulder joint, elbow pole, and
+ *  the hand placements that are not tied to a prop: rest (waiting) and hidden (entry/exit). Tuned so the
+ *  normal camera sees hands, wrists and forearms while the upper arms and shoulders stay out of frame
+ *  (see docs/reviews/STAGE-2-HANDS-OBJECTS.md). Exported as one object so the framing can be measured. */
+export const ARM_FRAME = {
+  // elbows out and down (Stage 1: 0.75, -1, 0.35 let the elbows and lower upper arms into the bottom
+  // corners at contact and placement, 16% of the upper-arm mesh visible)
+  pole: V(1, -1.4, 0.2),
+  // waiting: lower, nearer the centre and closer to the body, so the forearms rise into the frame from
+  // below (Stage 1: wrists at the frame's side edges, 3-4% of the forearm visible, hands looked detached)
+  rest: { wrist: V(0.12, -0.33, -0.28), fingers: V(-0.15, -0.1, -1), back: V(0.8, 1, -0.1) },
+  hidden: { wrist: V(0.36, -0.355, -0.08), fingers: V(-0.55, -0.1, -1), back: V(0.7, 1, 0.2) },
+};
 
 function blend(a: { wrist: THREE.Vector3; q: THREE.Quaternion }, b: { wrist: THREE.Vector3; q: THREE.Quaternion }, e: number): { wrist: THREE.Vector3; q: THREE.Quaternion } {
   return { wrist: a.wrist.clone().lerp(b.wrist, e), q: a.q.clone().slerp(b.q, e) };
@@ -153,19 +147,20 @@ function blend(a: { wrist: THREE.Vector3; q: THREE.Quaternion }, b: { wrist: THR
 
 export interface HandFrameOut { visible: boolean; targets: Record<'1' | '-1', ArmTarget> | null }
 
-/** A grip solved once (ArmRig.settleGrip) and held relative to the box. */
+/** A grip solved once (ArmRig.settleGrip) and held relative to the prop. */
 export interface SettledGrip { wristLocal: THREE.Vector3; pose: HandPose }
 export type SettledGrips = Record<'1' | '-1', SettledGrip>;
 
 /** Elbow pole for one side in the body frame (elbows out and down). */
 export function poleFor(body: { q: THREE.Quaternion }, side: Side): THREE.Vector3 {
-  return V(side * 0.75, -1, 0.35).applyQuaternion(body.q).normalize();
+  const p = ARM_FRAME.pole;
+  return V(side * p.x, p.y, p.z).applyQuaternion(body.q).normalize();
 }
 
-/** The final grip placement the settle solve starts from (box on the table, hold pose). */
-export function gripSettleTarget(box: InvitationBox, side: Side, body: { q: THREE.Quaternion }): ArmTarget {
-  const g = gripTarget(box, side, 0, 0);
-  return { wrist: g.wrist, q: g.q, pose: POSES.hold, grip: 1, pole: poleFor(body, side) };
+/** The final grip placement the settle solve starts from (prop on its support, the grip's pose). */
+export function gripSettleTarget(prop: HeldProp, spec: GripSpec, side: Side, body: { q: THREE.Quaternion }): ArmTarget {
+  const g = gripTarget(prop, spec, side, 0, 0);
+  return { wrist: g.wrist, q: g.q, pose: spec.pose, grip: 1, pole: poleFor(body, side) };
 }
 
 /**
@@ -173,36 +168,51 @@ export function gripSettleTarget(box: InvitationBox, side: Side, body: { q: THRE
  * easing for position, orientation and finger pose, and each phase starts exactly where the previous one
  * ended (speed zero at both ends), so the motion has no steps:
  *   rest -> pre (reach) -> settled grip (grip) -> held (lift .. place) -> pre (release) -> hidden.
- * `pre` and the settled grip are defined relative to the box, so the hands stay locked to it while it is
- * carried. No per-frame contact search runs; the settled grip was solved once against the box and table.
+ * `pre` and the settled grip are defined relative to the prop, so a holding hand stays locked to it while
+ * it is carried. A hand without a grip on this prop stays relaxed at rest. No per-frame contact search
+ * runs; each settled grip was solved once against the prop and table.
  */
-export function handsFor(phase: Phase, k: number, cam: CameraPose, box: InvitationBox, idle: number, reduced: boolean, grips: SettledGrips | null): HandFrameOut {
+export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldProp, idle: number, reduced: boolean, grips: SettledGrips | null): HandFrameOut {
   if (phase === 'intro' || phase === 'approach' || phase === 'done') return { visible: false, targets: null };
   const body = bodyFrame(cam);
   const out = {} as Record<'1' | '-1', ArmTarget>;
   const e = easeInOut(k);
-  box.root.updateWorldMatrix(true, false);
+  prop.root.updateWorldMatrix(true, false);
   for (const side of [1, -1] as Side[]) {
-    const rest = bodyHand(body, side, REST.wrist, REST.fingers, REST.back);
+    const key = String(side) as '1' | '-1';
+    const rest = bodyHand(body, side, ARM_FRAME.rest.wrist, ARM_FRAME.rest.fingers, ARM_FRAME.rest.back);
     if (!reduced) rest.wrist.y += Math.sin(idle * 1.4 + side) * 0.003;
-    const hidden = bodyHand(body, side, HIDDEN.wrist, HIDDEN.fingers, HIDDEN.back);
-    const pre = gripTarget(box, side, 0.05, 0.025);
-    pre.wrist.y += PRE_LIFT;
-    const g = grips?.[String(side) as '1' | '-1'];
-    const held = g ? { wrist: g.wristLocal.clone().applyMatrix4(box.root.matrixWorld), q: pre.q.clone() } : gripTarget(box, side, 0, 0);
-    const holdPose = g?.pose ?? POSES.hold;
+    const hidden = bodyHand(body, side, ARM_FRAME.hidden.wrist, ARM_FRAME.hidden.fingers, ARM_FRAME.hidden.back);
+    const spec = prop.grips[key];
     let h: { wrist: THREE.Vector3; q: THREE.Quaternion };
     let pose: HandPose = POSES.relaxed;
-    switch (phase) {
-      case 'handsIn': h = blend(hidden, rest, e); break;
-      case 'awaitPickup': h = rest; break;
-      case 'reach': h = blend(rest, pre, e); pose = lerpPose(POSES.relaxed, POSES.receive, e); break;
-      case 'grip': h = blend(pre, held, e); pose = lerpPose(POSES.receive, holdPose, e); break;
-      case 'lift': case 'reveal': case 'awaitPlace': case 'lidClose': case 'place': h = held; pose = holdPose; break;
-      case 'release': h = blend(held, pre, e); pose = lerpPose(holdPose, POSES.release, e); break;
-      case 'withdraw': default: h = blend(pre, hidden, e); pose = lerpPose(POSES.release, POSES.relaxed, e); break;
+    if (!spec) {
+      // a hand with no grip on this prop: waits with the other, then lowers out of view as the other
+      // hand reaches (it would otherwise hover beside, or collide with, a one-handed carry)
+      h = phase === 'handsIn' ? blend(hidden, rest, e) : phase === 'awaitPickup' ? rest : phase === 'reach' ? blend(rest, hidden, e) : hidden;
+    } else {
+      const pre = gripTarget(prop, spec, side, spec.approach.open, spec.approach.pull);
+      pre.wrist.y += spec.approach.lift;
+      const g = grips?.[key];
+      const held = g ? { wrist: g.wristLocal.clone().applyMatrix4(prop.root.matrixWorld), q: pre.q.clone() } : gripTarget(prop, spec, side, 0, 0);
+      const holdPose = g?.pose ?? spec.pose;
+      switch (phase) {
+        case 'handsIn': h = blend(hidden, rest, e); break;
+        case 'awaitPickup': h = rest; break;
+        case 'reach': h = blend(rest, pre, e); pose = lerpPose(POSES.relaxed, spec.openPose, e); break;
+        case 'grip': h = blend(pre, held, e); pose = lerpPose(spec.openPose, holdPose, e); break;
+        case 'lift': case 'reveal': case 'awaitPlace': case 'carry': case 'place': h = held; pose = holdPose; break;
+        case 'release': h = blend(held, pre, e); pose = lerpPose(holdPose, spec.releasePose, e); break;
+        case 'withdraw': default: h = blend(pre, hidden, e); pose = lerpPose(spec.releasePose, POSES.relaxed, e); break;
+      }
     }
-    out[String(side) as '1' | '-1'] = { wrist: h.wrist, q: h.q, pose, grip: 0, pole: poleFor(body, side) };
+    let pole = poleFor(body, side);
+    if (spec?.pole) {
+      const w = phase === 'reach' ? e : phase === 'withdraw' ? 1 - e : phase === 'handsIn' || phase === 'awaitPickup' ? 0 : 1;
+      const gp = V(spec.pole.x * side, spec.pole.y, spec.pole.z).applyQuaternion(body.q).normalize();
+      pole = pole.lerp(gp, w).normalize();
+    }
+    out[key] = { wrist: h.wrist, q: h.q, pose, grip: 0, pole };
   }
   return { visible: true, targets: out };
 }
@@ -229,7 +239,7 @@ export function swayTargets(phase: Phase, reduced: boolean): { camera: number; h
   return {
     // the camera holds still while the revealed card is being read (awaitPlace)
     camera: phase === 'awaitPickup' || phase === 'done' ? 1 : 0,
-    hold: phase === 'reveal' || phase === 'awaitPlace' || phase === 'lidClose' ? 1 : 0,
+    hold: phase === 'reveal' || phase === 'awaitPlace' ? 1 : 0,
   };
 }
 

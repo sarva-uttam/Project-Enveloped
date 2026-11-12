@@ -1,15 +1,78 @@
-// The neutral test prop (PLACEHOLDER): a lidded invitation box with a printed card inside. One object
-// for the whole journey; ownership moves between the table and the hands' carrier with its world
-// transform preserved (Object3D.attach).
+// Test prop 1 (PLACEHOLDER): a lidded invitation box with a printed card inside, held between both palms.
+// One object for the whole journey; ownership moves between the table and the hands' carrier with its
+// world transform preserved (Object3D.attach). Grip, contact geometry and staging are box-specific.
 import * as THREE from 'three';
-import { PROP, GRIP } from './plan';
-import type { Kit } from './kit';
+import { PROP, GRIP } from '../scene/plan';
+import type { Kit } from '../scene/kit';
 import { CardFace } from '../render/card';
 import type { InvitationText } from '../config/template';
-import type { ContactField } from '../hands/rig';
+import { ARM, POSES, type ContactField } from '../hands/rig';
 import { SHADOW_LAYERS } from '../treatments/types';
+import { TABLE_POSES, easeInOut } from '../scene/route';
+import type { Phase } from '../scene/journey';
+import type { GripSpec, HeldProp, Pose, PropStaging } from './types';
 
-export class InvitationBox {
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+/** Reveal presentation, relative to the fixed present camera: the box sits on the view axis at DIST, a
+ *  little below centre, with its open top turned to face the camera (TILT about x; the camera looks down
+ *  ~50 degrees). Facing the camera keeps the card readable face-on and lets the lid stand nearly edge-on.
+ *  Stage 1 held the box closer (0.34 m) and tilted only 0.5 rad. */
+export const PRESENT = { dist: 0.35, below: 0.012, tilt: 0.8 } as const;
+export function presentPose(): Pose {
+  const eye = V(...TABLE_POSES.present.pos);
+  const dir = V(...TABLE_POSES.present.look).sub(eye).normalize();
+  const up = V(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize(); // camera up
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(PRESENT.tilt, 0, 0));
+  // the box origin is its bottom centre: shift so the middle of the box (not its base) is on the axis
+  const mid = V(0, PROP.h / 2, 0).applyQuaternion(q);
+  return { pos: eye.addScaledVector(dir, PRESENT.dist).addScaledVector(up, -PRESENT.below).sub(mid), q };
+}
+
+export function tablePose(): Pose {
+  return { pos: V(PROP.rest.x, PROP.rest.y, PROP.rest.z), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PROP.rest.yaw, 0)) };
+}
+
+/** Lid and card progress. Both use the same smooth ease (zero speed at both ends). */
+export function lidCardFor(phase: Phase, k: number): { lid: number; card: number } {
+  switch (phase) {
+    case 'reveal': return { lid: easeInOut(k / 0.6), card: easeInOut((k - 0.4) / 0.6) };
+    case 'awaitPlace': return { lid: 1, card: 1 };
+    case 'carry': return { lid: 1 - easeInOut((k - 0.35) / 0.65), card: 1 - easeInOut(k / 0.55) };
+    default: return { lid: 0, card: 0 };
+  }
+}
+
+const cam = (k: { pos: readonly number[]; look: readonly number[] }) => ({ pos: k.pos as unknown as readonly [number, number, number], look: k.look as unknown as readonly [number, number, number] });
+
+/** Both palms flat on the side walls, a little toward the guest, fingers along the walls toward the back.
+ *  The palm centre meets the anchor; fingers settle against the flat wall (largest clear curl). */
+export const BOX_GRIP: GripSpec = {
+  point: V(PROP.w / 2, GRIP.y, GRIP.towardGuest),
+  fingers: V(0, -0.15, -1).normalize(),
+  back: V(1, 0, 0),
+  handPoint: ARM.palmContact as unknown as readonly [number, number, number],
+  pose: POSES.hold,
+  openPose: POSES.receive,
+  releasePose: POSES.release,
+  approach: { open: 0.05, pull: 0.025, lift: 0.011 },
+  settle: 'bisect',
+};
+
+export function boxStaging(): PropStaging {
+  const rest = tablePose(), hold = presentPose();
+  return {
+    rest, hold, carryEnd: hold, place: rest, arc: 0.035,
+    camera: { lean: cam(TABLE_POSES.lean), present: cam(TABLE_POSES.present), carry: cam(TABLE_POSES.present), placeLean: cam(TABLE_POSES.lean), final: cam(TABLE_POSES.final) },
+  };
+}
+
+export class InvitationBox implements HeldProp {
+  readonly id = 'box' as const;
+  readonly label = 'Invitation box';
+  readonly grips = { '1': BOX_GRIP, '-1': BOX_GRIP };
+  readonly staging = boxStaging();
+  readonly hasCard = true;
   readonly root = new THREE.Group();
   readonly lid = new THREE.Group();
   readonly card = new THREE.Group();
@@ -58,21 +121,13 @@ export class InvitationBox {
     this.setOpen(0, 0);
   }
 
+  animate(phase: Phase, k: number): void { const lc = lidCardFor(phase, k); this.setOpen(lc.lid, lc.card); }
+
   /** lid: 0 closed .. 1 open; card: 0 inside .. 1 raised. */
   setOpen(lid: number, card: number): void {
     this.lid.rotation.x = -PROP.reveal.lid * lid;
     this.card.position.y = PROP.wall + 0.003 + PROP.reveal.cardLift * card;
     this.card.rotation.x = PROP.reveal.cardTilt * card;
-  }
-
-  /** Box-local -> world for a grip anchor on one side (+1 right, -1 left). */
-  anchor(side: 1 | -1): { point: THREE.Vector3; back: THREE.Vector3; fingers: THREE.Vector3 } {
-    this.root.updateWorldMatrix(true, false);
-    const q = this.root.getWorldQuaternion(new THREE.Quaternion());
-    const point = new THREE.Vector3(side * PROP.w / 2, GRIP.y, GRIP.towardGuest).applyMatrix4(this.root.matrixWorld);
-    const back = new THREE.Vector3(side, 0, 0).applyQuaternion(q);
-    const fingers = new THREE.Vector3(0, -0.15, -1).normalize().applyQuaternion(q);
-    return { point, back, fingers };
   }
 
   /** Penetration of a sphere into the closed box volume (> 0 inside), world space. */

@@ -1,10 +1,21 @@
 # Stage 1 review — graphics comparison and Detailed 3D refinement
 
-Status: **refinement implemented and checked on desktop with an emulated phone viewport. Awaiting owner visual review. Samsung S24 Ultra evaluation pending.**
+Status: **Stage 1 closed by owner decision (13 November 2026); final adjustments made in Stage 2 pass 1. Samsung S24 Ultra evaluation pending.**
 
 Owner decision (13 November 2026): *"Detailed 3D selected as the visual direction. Reusable base approval pending refinement review and physical-phone evaluation."* Pixel and Soft 3D stay available as comparison options; the room and invitation box stay as the test scene.
 
 Branch `feature/graphics-comparison`. Evidence regenerated 13 November 2026 against production review builds (`npm run build:review`, served by `vite preview`): the current build and, for before/after comparisons, the Stage 1 commit `23628f1` built the same way. Raw data: [results.json](graphics-comparison/results.json) (captures and checks), [motion-before.json](graphics-comparison/motion-before.json) / [motion-after.json](graphics-comparison/motion-after.json) (motion probe), [perf-before.json](graphics-comparison/perf-before.json) / [perf-after.json](graphics-comparison/perf-after.json) (cost probe).
+
+## Final Stage 1 adjustments (made in Stage 2 pass 1, 13 November 2026)
+
+Owner decisions after the refinement review: detailed stylised 3D accepted as one art direction; crisp pixel art matching Diva-2026 as the second (the coarse Pixel treatment below has not met that standard and stays only as a comparison option); the repaired pickup/reveal/placement accepted as the starting behaviour. The final adjustments are evidenced in [the Stage 2 review](STAGE-2-HANDS-OBJECTS.md):
+
+- **Desktop portrait.** On a desktop the page now shows the phone portrait (384 × 832 CSS px) centred and scaled to fit; phones fill the viewport.
+- **Arm framing.** Shoulder (0.142, −0.33, 0.02) → (0.21, −0.34, 0.03), elbow pole (0.75, −1, 0.35) → (1, −1.4, 0.2), waiting pose lower and nearer the centre. Measured on the skinned mesh: Stage 1 framing showed up to 16% of the upper-arm mesh at contact and placement and only 3–4% of the forearm while waiting; now 0% upper arm at every beat and 38–75% forearm.
+- **Palettes.** "Lagoon evening" (blue) retired; "Ivory & walnut" added; Marigold's slate-blue sleeve and orange key light warmed. Captures below that show the lagoon palette are the Stage 1 record.
+- **Placement fix.** The prop is now set exactly on its support at the hands-to-table transfer (it could be left a few millimetres high at the last rendered frame).
+
+Phase name `lidClose` is now `carry` (the box closes its lid during it; the lantern is carried).
 
 ## Refinement pass (after the owner's selection)
 

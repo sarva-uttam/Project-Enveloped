@@ -2,7 +2,7 @@
 
 A mobile-first invitation service built around owner-designed interactive 3D experiences.
 
-**Current milestone — Stage 1 refinement awaiting owner review.** Detailed 3D was selected as the visual direction; its approval as the reusable graphics base is pending this refinement review and a physical-phone evaluation. The comparison (Pixel and Soft 3D kept as options) is on the `feature/graphics-comparison` branch. See [the review report](docs/reviews/GRAPHICS-COMPARISON.md). Catalogue, accounts, payments, survey and RSVP are not built. Nothing is deployed.
+**Current milestone — Stage 2 pass 1 (hands and objects) awaiting owner review.** Art directions: detailed stylised 3D (accepted) and crisp Diva-style pixel art (to be built). Pass 1 makes the desktop review a phone portrait, re-frames the arms to show hands, wrists and forearms, replaces the blue test palette, and proves the shared hand mechanism on a second prop (a handled lantern) next to the invitation box. Branch `feature/stage2-hands-objects`. See [the Stage 2 review](docs/reviews/STAGE-2-HANDS-OBJECTS.md) and [the graphics review](docs/reviews/GRAPHICS-COMPARISON.md). Catalogue, accounts, payments, survey and RSVP are not built. Nothing is deployed.
 
 ## Product
 
@@ -19,7 +19,7 @@ The browser application is designed around mobile use, with later app packaging 
 3. Read [the open decisions](docs/OPEN-DECISIONS.md).
 4. Execute [the graphics-comparison brief](docs/stages/01-GRAPHICS-COMPARISON.md) and stop for owner review.
 
-## Run the graphics comparison (Stage 1)
+## Run the review build (Stages 1–2)
 
 Requirements: Node.js 20 or newer (developed on Node 24.20) and npm. No accounts, services or paid assets. Dependencies are pinned in `package.json` and `package-lock.json`.
 
@@ -34,23 +34,40 @@ npm run build:review # dist-review/: comparison page + development route, for me
 npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review
 node e2e/review.mjs  # matched captures, measurements and lifecycle checks against :4173
 node e2e/motion.mjs  # hand/camera/prop motion probe (deterministic 120 Hz samples + real-time pacing)
-node e2e/perf.mjs    # Detailed 3D cost probe: main vs shadow passes, resolution comparison
+node e2e/perf.mjs    # Detailed 3D cost probe per prop: main vs shadow passes, unique geometry, resolution
+node e2e/record.mjs  # deterministic WebM recordings per prop (normal speed + 0.25x contact/release)
 ```
+
+`e2e/motion.mjs` takes `PROP=box|lantern`; all probes default to the review build on port 4173 (`BASE=` to change).
 
 `e2e/hitch-strip.mjs` renders consecutive frames of the reach from two builds side by side (used for the Stage 1 before/after evidence; see the script header).
 
 `e2e/review.mjs` drives the Chromium that `playwright-core` manages (`npx playwright-core install chromium` if missing, or set `CHROMIUM_PATH`). It writes screenshots and `results.json` to `docs/reviews/graphics-comparison/`.
+
+### Portrait review links
+
+Opening the page on a desktop shows the phone portrait (384 × 832 CSS px, the Stage 1 S24 Ultra emulation) centred in the window and scaled to fit; on a phone the page fills the screen.
+
+| Link (dev server `npm run dev`) | Shows |
+|---|---|
+| http://127.0.0.1:5173/?t=detailed | Normal portrait journey, invitation box |
+| http://127.0.0.1:5173/?t=detailed&prop=lantern | Normal portrait journey, lantern |
+| http://127.0.0.1:5173/dev.html?t=detailed | Diagnostics beside the portrait (prop, speed, resolution, inspection, framing figures) |
+| http://127.0.0.1:5173/dev.html?t=detailed&frame=wide | Development only: the scene filling the desktop window for wider inspection |
+
+The same paths work on the review build (`http://127.0.0.1:4173/...` after `npm run build:review` and `npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review`).
 
 ### Review views
 
 | URL (append to the server address) | Shows |
 |---|---|
 | `/?t=pixel`, `/?t=soft`, `/?t=detailed` | The comparison page with the chosen treatment |
-| `&view=opening` / `interaction` / `reveal` | Repeatable presets: the journey is replayed to that exact moment and paused |
-| `&palette=lagoon-evening` | Second comparison palette (default `marigold-dusk`) |
+| `&view=opening` / `reach` / `contact` / `lift` / `hold` / `place` / `release` | Repeatable presets: the journey is replayed to that exact moment and paused (`interaction` and `reveal` still work) |
+| `&prop=lantern` | Second test prop (development comparison choice, not a customer option; default the box) |
+| `&palette=ivory-walnut` | Second warm test palette (default `marigold-dusk`) |
 | `&music=warm-pad` | Second generated track (default `bells-loop`) |
 | `&reduced=1` | Force reduced motion (otherwise follows the system setting) |
-| `/dev.html?...` | Same scene plus frame timing, draw calls, triangles, contact/reach probes, orbit inspection, **Slow pickup** (playback speed 0.25×), playback-speed, pixel-width and render-resolution selectors. `&speed=0.25` slows the journey, `&pr=1.5` caps the pixel ratio (Soft/Detailed), `&hud=0` hides the panel, `&chrome=0` hides page controls |
+| `/dev.html?...` | Same scene plus frame timing, draw calls, triangles, contact/reach probes, orbit inspection, prop selector, **Slow pickup** (playback speed 0.25×), playback-speed, pixel-width and render-resolution selectors. `&speed=0.25` slows the journey, `&pr=1.5` caps the pixel ratio (Soft/Detailed), `&frame=wide` fills the desktop window, `&hud=0` hides the panel, `&chrome=0` hides page controls |
 
 On the page: the treatment buttons and palette swatches sit at the top, **Views** opens the presets and music choice, and **Pause/Mute/Restart** sit at the bottom right. While the revealed card is held, **Details** (bottom left) opens the same invitation text as an accessible sheet. Switching treatment keeps the current journey moment.
 
@@ -61,9 +78,9 @@ Shortest route: USB with Chrome's port forwarding (no network setup, works under
 1. Phone: enable Developer options → USB debugging; connect it to the PC by USB and accept the prompt.
 2. PC: `npm run build:review && npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review` (keep it running).
 3. PC, desktop Chrome: open `chrome://inspect/#devices` → **Port forwarding…** → add `4173` → `localhost:4173`, tick **Enable port forwarding**.
-4. Phone, Chrome: open `http://localhost:4173/?t=detailed` (comparison page) or `http://localhost:4173/dev.html?t=detailed` (with diagnostics).
+4. Phone, Chrome: open `http://localhost:4173/?t=detailed` (box) or `http://localhost:4173/?t=detailed&prop=lantern` (lantern), or `http://localhost:4173/dev.html?t=detailed` (diagnostics).
 
-Alternatives: `adb reverse tcp:4173 tcp:4173` does the same from a terminal; on the same Wi-Fi, run the preview with `--host 0.0.0.0` and open `http://<PC-address>:4173/` (under WSL2 this also needs mirrored networking or a Windows port proxy). Step-by-step review list: [the review report](docs/reviews/GRAPHICS-COMPARISON.md#phone-review-s24-ultra-pending).
+Alternatives: `adb reverse tcp:4173 tcp:4173` does the same from a terminal; on the same Wi-Fi, run the preview with `--host 0.0.0.0` and open `http://<PC-address>:4173/` (under WSL2 this also needs mirrored networking or a Windows port proxy). Step-by-step review list: [the Stage 2 review](docs/reviews/STAGE-2-HANDS-OBJECTS.md#s24-ultra-test-pending).
 
 ### Source map
 
@@ -75,13 +92,16 @@ Alternatives: `adb reverse tcp:4173 tcp:4173` does the same from a terminal; on 
 | Camera keyframes (owner-directed route) | `src/scene/route.ts` |
 | Journey state machine (beats, ownership, counters) | `src/scene/journey.ts` |
 | Choreography: camera, carrier, lid/card, hand targets, idle-sway springs, reveal presentation | `src/scene/director.ts` |
-| Room and prop construction (shared layout) | `src/scene/room.ts`, `src/scene/prop.ts`, `src/scene/kit.ts` |
+| Room construction (shared layout) | `src/scene/room.ts`, `src/scene/kit.ts` |
+| Props: contract, box, lantern (grip anchors, contact geometry, staging) | `src/props/types.ts`, `src/props/box.ts`, `src/props/lantern.ts` |
+| Viewport framing (desktop portrait / phone fill) | `src/app/frame.ts` |
+| Arm framing measurement | `src/hands/framing.ts` |
 | Treatments (materials, lights, renderer settings, geometry detail) | `src/treatments/pixel.ts`, `soft.ts`, `detailed.ts` |
 | Pixel pass, palette registry/disposal, procedural textures, card face | `src/render/` |
 | First-person arm rig and placeholder hand mesh | `src/hands/rig.ts` (ported from Diva-2026), `src/hands/arms.ts`, `public/models/reference-hands/` |
 | Page, lifecycle, audio, loading/errors | `src/app/` |
 | Development route | `src/dev/dev.ts`, `dev.html` |
-| Probes and checks | `e2e/review.mjs` (captures + lifecycle checks), `e2e/motion.mjs`, `e2e/perf.mjs`, `e2e/hitch-strip.mjs`, `tests/` |
+| Probes and checks | `e2e/review.mjs` (captures + lifecycle checks), `e2e/motion.mjs`, `e2e/perf.mjs`, `e2e/record.mjs`, `e2e/hitch-strip.mjs`, `tests/` |
 
 Asset provenance is recorded in [docs/ASSETS.md](docs/ASSETS.md).
 
@@ -94,7 +114,8 @@ Asset provenance is recorded in [docs/ASSETS.md](docs/ASSETS.md).
 | [Production and review](docs/PRODUCTION-REVIEW.md) | Visible checklist, edits, comments, version approval and delivery |
 | [Development plan](docs/DEVELOPMENT.md) | Stage dependencies, component boundaries and engineering rules |
 | [Graphics comparison](docs/stages/01-GRAPHICS-COMPARISON.md) | Claude's first implementation task and review gate |
-| [Graphics comparison review](docs/reviews/GRAPHICS-COMPARISON.md) | Stage 1 evidence, measurements, limitations and owner decisions requested |
+| [Graphics comparison review](docs/reviews/GRAPHICS-COMPARISON.md) | Stage 1 evidence, measurements, limitations and the final Stage 1 adjustments |
+| [Stage 2 hands-and-objects review](docs/reviews/STAGE-2-HANDS-OBJECTS.md) | Component boundaries, checks, evidence, measurements and limitations of Stage 2 pass 1 |
 | [Assets](docs/ASSETS.md) | Source and licence notes for every shipped asset |
 | [Open decisions](docs/OPEN-DECISIONS.md) | Questions that must stay visible until resolved |
 | [Diva lessons](docs/DIVA-LESSONS.md) | Prior project outcomes and reusable production method |

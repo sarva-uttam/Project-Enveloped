@@ -4,8 +4,10 @@ These entries are intentionally unresolved. Discuss them at the relevant stage a
 
 ## Needed for graphics and component review
 
-- Final visual treatment after the three-way comparison.
-- Hand model source, quality bar, rig/action reuse and exact selectable skin/sleeve/jewellery variants.
+- ~~Final visual treatment after the three-way comparison.~~ Decided 13 November 2026: two art directions, detailed stylised 3D and crisp Diva-style pixel art (see DECISIONS.md). Open within that: the crisp pixel treatment's implementation and approval, and approval of the refined Detailed 3D as the reusable base.
+- Hand model source, quality bar, rig/action reuse and exact selectable skin/sleeve/jewellery variants. (The Diva-derived placeholder hands are in use for component work.)
+- Approval of the two warm test palettes, and each catalogue design's own palette set.
+- Whether the lantern demonstration's hand entry from the frame's side edges and the one-handed carry (free hand lowered out of view) are acceptable patterns for designs.
 - The first complete catalogue design after the component batch.
 - Real-device performance acceptance after measuring on Samsung S24 Ultra.
 - Additional Android and iPhone test access.

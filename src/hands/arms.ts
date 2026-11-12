@@ -9,9 +9,11 @@ import { SHADOW_LAYERS } from '../treatments/types';
 export const HANDS_URL = 'models/reference-hands/bloo-arms-v1.glb';
 
 /** Shoulder joint relative to the eye in the yaw-only body frame (right side; mirror x for left).
- *  Diva used (0.142, -0.272, -0.11) for a shallow carry pitch; this scene looks steeply down at a table,
- *  so the joint sits lower and slightly behind the eye to keep the upper sleeves below the frame. */
-export const SHOULDER = new THREE.Vector3(0.142, -0.33, 0.02);
+ *  Diva used (0.142, -0.272, -0.11) for a shallow carry pitch. Stage 1 used (0.142, -0.33, 0.02). Stage 2
+ *  moves it wider and slightly further back so that, with the elbow pole in src/scene/director.ts, the
+ *  upper arms and shoulders stay outside the portrait frame at every action beat while the forearms show
+ *  (measured on the skinned mesh: src/hands/framing.ts). Reach stays <= 0.9 of full extension. */
+export const SHOULDER = new THREE.Vector3(0.21, -0.34, 0.03);
 
 export class ReferenceArms {
   readonly group = new THREE.Group();

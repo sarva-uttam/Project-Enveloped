@@ -7,6 +7,7 @@
 // src/hands/rig-stats.json (copied from models/bloo_hands/v1/stats.json).
 // Solver changes in the Stage 1 refinement (see docs/reviews/GRAPHICS-COMPARISON.md, "Hand-motion hitch"):
 // the elbow hinge sign is fixed instead of switching per frame, and settleGrip() solves the contact grip
+// (Stage 2: settleGrip() also offers a close-until-contact mode for wrap-around grips such as a handle)
 // once at the final hand placement so the director can blend into it (no per-frame curl search).
 // The mesh is Diva's "Bloo arms v1" (public/models/reference-hands/), used here as a PLACEHOLDER to
 // prove the mechanism; production-hand approval is a separate owner decision.
@@ -414,11 +415,12 @@ export class ArmRig {
    * smoothly instead of searching every frame (the per-frame search closed open fingers in the air,
    * then snapped them open as they reached the box: Stage 1 hitch).
    */
-  settleGrip(shoulder: THREE.Vector3, t: ArmTarget, field: ContactField, frame: THREE.Matrix4): { wristLocal: THREE.Vector3; pose: HandPose; penetration: number } {
+  settleGrip(shoulder: THREE.Vector3, t: ArmTarget, field: ContactField, frame: THREE.Matrix4, mode: 'bisect' | 'close' = 'bisect'): { wristLocal: THREE.Vector3; pose: HandPose; penetration: number } {
     const target: ArmTarget = { ...t, wrist: t.wrist.clone(), grip: 1, pose: t.pose };
     this._cacheKey = '';
     this.solveArm(shoulder, target);
-    this.solveContact(shoulder, target, field, 1);
+    if (mode === 'close') this.closeOnto(shoulder, target, field);
+    else this.solveContact(shoulder, target, field, 1);
     const per = this.lastDigits;
     const p = target.pose;
     const pose: HandPose = {
@@ -427,6 +429,46 @@ export class ArmRig {
     };
     const wristLocal = target.wrist.clone().applyMatrix4(this._inv.copy(frame).invert());
     return { wristLocal, pose, penetration: this.lastPenetration };
+  }
+
+  /**
+   * Wrap-around contact (added for the lantern handle): push the palm and finger roots out of the solid,
+   * then close each finger and the thumb from the pose's curl in small steps until it first touches, and
+   * stop there. A bisection on "largest clear curl" can jump past a thin bar to a closed fist that clears
+   * it; closing until first contact is what a real hand does around a handle.
+   */
+  private closeOnto(shoulder: THREE.Vector3, t: ArmTarget, field: ContactField): void {
+    for (let it = 0; it < 14; it++) {
+      this.applyPose(t.pose);
+      this.root.updateMatrixWorld(true);
+      const samples = ARM.palmSamples.map(([c, r]) => ({ p: this.handPoint(c), r }));
+      for (const f of [...FINGERS, 'thumb'] as const) samples.push(this.digitSamples(f, [])[0]);
+      let worst = 0, wp: { p: THREE.Vector3; r: number } | null = null;
+      for (const sm of samples) { const pen = field(sm.p, sm.r); if (pen > worst) { worst = pen; wp = sm; } }
+      if (!wp || worst <= 0.0002) break;
+      const e = 0.0015, g = V(
+        field(wp.p.clone().add(V(e, 0, 0)), wp.r) - field(wp.p.clone().add(V(-e, 0, 0)), wp.r),
+        field(wp.p.clone().add(V(0, e, 0)), wp.r) - field(wp.p.clone().add(V(0, -e, 0)), wp.r),
+        field(wp.p.clone().add(V(0, 0, e)), wp.r) - field(wp.p.clone().add(V(0, 0, -e)), wp.r));
+      if (g.lengthSq() < 1e-12) g.set(0, 0, 1).applyQuaternion(t.q);
+      t.wrist.addScaledVector(g.normalize().negate(), Math.min(0.03, worst + 0.0005));
+      this.solveArm(shoulder, t);
+    }
+    const TOL = 0.0003, STEP = 0.02;
+    const per: Partial<Record<Finger | 'thumb', number>> = {};
+    const pen = (f: Finger | 'thumb', c: number): number => { this.applyPose(t.pose, { ...per, [f]: c }); return this.digitPen(f, field); };
+    const close = (f: Finger | 'thumb', c0: number): number => {
+      let c = c0;
+      if (pen(f, c) > TOL) { while (c > -0.2 && pen(f, c) > TOL) c -= STEP; return c; } // blocked open: back off
+      while (c + STEP <= 1 && pen(f, c + STEP) <= TOL) c += STEP;
+      return c;
+    };
+    FINGERS.forEach((f, i) => { per[f] = close(f, t.pose.curl[i] * STAGGER[f]); });
+    per.thumb = close('thumb', t.pose.thumbOpp);
+    this.applyPose(t.pose, per);
+    this.root.updateMatrixWorld(true);
+    this.lastDigits = per;
+    this.lastPenetration = this.penetration(field);
   }
 
   /** Max penetration (m) of palm and digit samples for the current pose. */

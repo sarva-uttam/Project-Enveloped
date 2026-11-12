@@ -7,7 +7,11 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--panel-solid); }
-#app { position: fixed; inset: 0; }
+/* phone: fill the visible viewport; dvh follows the browser's changing toolbar height */
+#app { position: fixed; left: 0; top: 0; width: 100%; height: 100%; height: 100dvh; overflow: hidden; }
+/* desktop review: the reference phone portrait, centred and scaled as a whole (src/app/frame.ts) */
+body.framed { background: #121014; }
+body.framed #app { left: 50%; top: 50%; width: 384px; height: 832px; transform: translate(-50%, -50%) scale(var(--frame-scale, 1)); transform-origin: 50% 50%; border-radius: 22px; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 20px 60px rgba(0,0,0,.55); --safe-top: 0px; --safe-bottom: 0px; }
 #stage { position: absolute; inset: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 #stage canvas { display: block; position: absolute; inset: 0; }
 button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -63,3 +67,4 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--focus); ou
 .devpanel { position: absolute; left: 8px; top: calc(112px + var(--safe-top)); z-index: 7; background: rgba(0,0,0,.72); color: #d9f7d9; font: 11px/1.35 ui-monospace, Menlo, Consolas, monospace; padding: 8px; border-radius: 8px; max-width: min(320px, 92vw); white-space: pre; }
 .devpanel button, .devpanel select { font: inherit; min-height: 30px; margin: 2px 2px 0 0; background: #2b3a2b; color: #d9f7d9; border: 1px solid #456; border-radius: 4px; }
 .devpanel[hidden] { display: none; }
+body > .devpanel { position: fixed; left: 12px; top: 12px; max-width: min(340px, calc(50vw - 220px)); white-space: pre-wrap; }

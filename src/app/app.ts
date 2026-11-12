@@ -9,14 +9,26 @@ import { fetchWithProgress, webglAvailable, AssetError } from './assets';
 import { HANDS_URL } from '../hands/arms';
 import { clearPatternCache } from '../render/textures';
 import type { Phase } from '../scene/journey';
+import { applyFrame, detectFrameMode, type FrameMode } from './frame';
+import { PROP_IDS, type PropId } from '../props';
+import { phaseDuration } from '../scene/journey';
 
-export type ViewPreset = 'opening' | 'interaction' | 'reveal' | 'journey';
-/** Repeatable view/action presets: the journey is replayed to this exact state, then paused. */
-export const PRESETS: Record<Exclude<ViewPreset, 'journey'>, { phase: Phase; t: number }> = {
+export type ViewPreset = 'opening' | 'reach' | 'contact' | 'lift' | 'hold' | 'place' | 'release' | 'interaction' | 'reveal' | 'journey';
+/** Repeatable view/action presets: the journey is replayed to this exact state, then paused. `k` is a
+ *  fraction of the phase (phase lengths differ per prop), `t` seconds into an untimed beat. */
+export const PRESETS: Record<Exclude<ViewPreset, 'journey'>, { phase: Phase; t?: number; k?: number }> = {
   opening: { phase: 'approach', t: 1.2 },
-  interaction: { phase: 'lift', t: 0.0 },
+  reach: { phase: 'reach', k: 0.55 },
+  contact: { phase: 'grip', k: 0.985 }, // grip formed, prop still on its support
+  lift: { phase: 'lift', k: 0.5 },
+  hold: { phase: 'awaitPlace', t: 0.6 },
+  place: { phase: 'place', k: 0.985 }, // resting on the support, before the hands let go
+  release: { phase: 'release', k: 0.5 },
+  // Stage 1 names kept so earlier review links still work
+  interaction: { phase: 'lift', t: 0 },
   reveal: { phase: 'awaitPlace', t: 0.6 },
 };
+export const MENU_PRESETS: readonly ViewPreset[] = ['opening', 'reach', 'contact', 'lift', 'hold', 'place', 'release', 'journey'];
 
 export interface AppOptions { dev: boolean }
 
@@ -44,6 +56,12 @@ export class App {
   readonly onFrame: ((info: FrameInfo, dt: number) => void)[] = [];
   private lastInfo: FrameInfo | null = null;
   private resizeObs: ResizeObserver | null = null;
+  /** Component demonstration prop (development comparison choice, not part of the invitation config). */
+  propId: PropId = 'box';
+  /** Portrait frame on desktop, fill on phones (src/app/frame.ts). */
+  frameMode: FrameMode = 'fill';
+  /** Visual scale of the portrait frame (1 when filling). The canvas renders at dpr x scale. */
+  frameScale = 1;
 
   constructor(readonly opts: AppOptions) {
     const q = new URLSearchParams(location.search);
@@ -56,8 +74,13 @@ export class App {
     };
     const parsed = parseConfig(candidate);
     this.config = parsed.ok ? parsed.config : DEFAULT_CONFIG;
+    const pr = q.get('prop') as PropId | null;
+    this.propId = pr && PROP_IDS.includes(pr) ? pr : 'box';
     if (q.get('reduced') === '1') this.reducedForced = true;
     if (q.get('reduced') === '0') this.reducedForced = false;
+    this.frameMode = detectFrameMode(opts.dev);
+    this.frameScale = applyFrame(this.root, this.frameMode);
+    window.addEventListener('resize', () => { this.frameScale = applyFrame(this.root, this.frameMode); this.resize(); });
     this.buildUI();
     this.pause.onChange((p) => { this.audio.setPaused(p); this.syncControls(); this.dirty = true; });
     document.addEventListener('visibilitychange', () => this.pause.set('hidden', document.visibilityState === 'hidden'));
@@ -119,7 +142,7 @@ export class App {
 
     const menu = el('div', 'menu');
     menu.setAttribute('role', 'menu');
-    for (const v of ['opening', 'interaction', 'reveal', 'journey'] as ViewPreset[]) {
+    for (const v of MENU_PRESETS) {
       const b = el('button', '', COPY.views[v]);
       b.setAttribute('role', 'menuitem');
       b.dataset.view = v;
@@ -263,7 +286,7 @@ export class App {
     this.stage.append(canvas);
     let exp: Experience;
     try {
-      exp = new Experience(canvas, this.config);
+      exp = new Experience(canvas, this.config, this.propId);
       await exp.attachHands(buf);
     } catch (e) {
       canvas.remove();
@@ -281,7 +304,7 @@ export class App {
     this.resize();
     this.warmUpMs = exp.warmUp(); // compile and upload everything behind the loading screen
     bar.style.width = '100%';
-    if (restore && 'preset' in restore) this.seek(PRESETS[restore.preset], true);
+    if (restore && 'preset' in restore) this.seekPreset(restore.preset);
     else if (restore) this.seek(restore, restore.paused);
     this.ui.loading.hidden = true;
     this.dirty = true;
@@ -306,6 +329,24 @@ export class App {
     await this.build(keep);
   }
 
+  /** Switch the demonstration prop: a new scene with the same treatment and palette; the journey restarts
+   *  at the same moment (a time past the new prop's phase length carries into its next phase). */
+  async setProp(id: PropId): Promise<void> {
+    if (id === this.propId && this.exp) return;
+    const j = this.exp?.journey;
+    this.propId = id;
+    this.updateUrl();
+    await this.build(j ? { phase: j.phase, t: j.t, paused: this.pause.has('user') } : undefined);
+    this.syncControls();
+  }
+
+  /** Replay to a named preset and pause there. */
+  seekPreset(v: Exclude<ViewPreset, 'journey'>): void {
+    const p = PRESETS[v];
+    const t = p.k !== undefined ? p.k * phaseDuration(p.phase, this.exp?.journey.durations) : (p.t ?? 0);
+    this.seek({ phase: p.phase, t }, true);
+  }
+
   setPalette(id: string): void {
     this.config = { ...this.config, paletteId: id };
     this.exp?.setPalette(id);
@@ -326,6 +367,7 @@ export class App {
     q.set('t', this.config.treatment);
     q.set('palette', this.config.paletteId);
     q.set('music', this.config.musicId);
+    if (this.propId === 'box') q.delete('prop'); else q.set('prop', this.propId);
     q.delete('view');
     history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
   }
@@ -334,7 +376,7 @@ export class App {
     if (this.building) await this.building;
     if (!this.exp) return;
     if (v === 'journey') { this.replay(); this.pause.set('user', false); return; }
-    this.seek(PRESETS[v], true);
+    this.seekPreset(v);
   }
 
   /** Replay the journey from the entrance to an exact (phase, t), tapping at beats. Deterministic. */
@@ -367,10 +409,10 @@ export class App {
     this.dirty = true;
   }
 
-  private resize(): void {
+  resize(): void {
     if (!this.exp) return;
-    const r = this.stage.getBoundingClientRect();
-    this.exp.resize(Math.max(1, Math.round(r.width)), Math.max(1, Math.round(r.height)), window.devicePixelRatio || 1);
+    // layout size (unaffected by the frame's CSS scale); render at the scaled device resolution
+    this.exp.resize(Math.max(1, this.stage.clientWidth), Math.max(1, this.stage.clientHeight), (window.devicePixelRatio || 1) * this.frameScale);
     this.dirty = true;
   }
 

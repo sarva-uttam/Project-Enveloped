@@ -5,7 +5,8 @@
 // A second pass records real-time frame intervals per phase (rendering included).
 //
 //   BASE=http://127.0.0.1:5173/ node e2e/motion.mjs [outFile]   (dev server or review preview)
-// Env: T (treatment, default detailed), DT (default 1/120), REALTIME=0 to skip the real-time pass.
+// Env: T (treatment, default detailed), PROP (box | lantern), DT (default 1/120), REALTIME=0 to skip the
+// real-time pass.
 import { chromium } from 'playwright-core';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -13,6 +14,7 @@ import { dirname } from 'node:path';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
 const OUT = process.argv[2] ?? 'docs/reviews/graphics-comparison/motion.json';
 const T = process.env.T ?? 'detailed';
+const PROP = process.env.PROP ?? 'box';
 const DT = Number(process.env.DT ?? 1 / 120);
 const DEVICE = { viewport: { width: 384, height: 832 }, deviceScaleFactor: 2.8125, isMobile: true, hasTouch: true };
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -22,7 +24,7 @@ const ctx = await browser.newContext(DEVICE);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}dev.html?t=${T}&chrome=0&hud=0`);
+await page.goto(`${BASE}dev.html?t=${T}&prop=${PROP}&chrome=0&hud=0`);
 await page.waitForFunction(() => window.__app?.exp?.arms && window.__app.exp.pipeline.last.calls > 0, null, { timeout: 120000 });
 
 // ------------------------------------------------------------ deterministic samples
@@ -51,7 +53,7 @@ const samples = await page.evaluate((dt) => {
     exp.advance(dt);
     time += dt;
     exp.pose();
-    S.push({ i, time, phase: j.phase, t: j.t, owner: j.owner, cam: [exp.camera.position.x, exp.camera.position.y, exp.camera.position.z], camq: [exp.camera.quaternion.x, exp.camera.quaternion.y, exp.camera.quaternion.z, exp.camera.quaternion.w], box: v(exp.box.root), boxq: q(exp.box.root), lid: exp.box.lid.rotation.x, R: exp.arms.group.visible ? arm(exp.arms.right) : null, L: exp.arms.group.visible ? arm(exp.arms.left) : null });
+    S.push({ i, time, phase: j.phase, t: j.t, owner: j.owner, cam: [exp.camera.position.x, exp.camera.position.y, exp.camera.position.z], camq: [exp.camera.quaternion.x, exp.camera.quaternion.y, exp.camera.quaternion.z, exp.camera.quaternion.w], box: v(exp.prop.root), boxq: q(exp.prop.root), lid: (exp.prop.lid?.rotation.x ?? 0), R: exp.arms.group.visible ? arm(exp.arms.right) : null, L: exp.arms.group.visible ? arm(exp.arms.left) : null });
   }
   return S;
 }, DT);
@@ -175,7 +177,7 @@ const anyIn = (s) => ['R', 'L'].some((k) => s[k] && Object.values(s[k].ndc).some
 const firstVis = samples.findIndex((s) => s.R);
 const lastVis = samples.length - 1 - [...samples].reverse().findIndex((s) => s.R);
 const framing = { firstVisibleInFrame: firstVis >= 0 ? anyIn(samples[firstVis]) : null, lastVisibleInFrame: lastVis >= 0 ? anyIn(samples[lastVis]) : null, firstNdc: samples[firstVis]?.R?.ndc, lastNdc: samples[lastVis]?.R?.ndc };
-const out = { framing, date: new Date().toISOString(), treatment: T, dt: DT, frames: samples.length, summary, boundaries, spikes: spikes.slice(0, 40), spikeCount: spikes.length, digitFlips: flips.length, digitFlipsSample: flips.slice(0, 30), maxDigitRate: +Math.max(...digitRate).toFixed(3), realtime, errors };
+const out = { framing, date: new Date().toISOString(), treatment: T, prop: PROP, dt: DT, frames: samples.length, summary, boundaries, spikes: spikes.slice(0, 40), spikeCount: spikes.length, digitFlips: flips.length, digitFlipsSample: flips.slice(0, 30), maxDigitRate: +Math.max(...digitRate).toFixed(3), realtime, errors };
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify(out, null, 1));
 if (process.env.DUMP) writeFileSync(process.env.DUMP, JSON.stringify(samples));

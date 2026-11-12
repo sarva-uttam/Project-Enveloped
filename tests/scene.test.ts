@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { ROUTE, routeAt, TABLE_POSES } from '../src/scene/route';
-import { tablePose, presentPose, carrierFor, cameraFor, tableField } from '../src/scene/director';
+import { carrierFor, cameraFor, tableField } from '../src/scene/director';
+import { tablePose, presentPose, boxStaging } from '../src/props/box';
 import { PROP, TABLE } from '../src/scene/plan';
 
 describe('camera route', () => {
@@ -21,8 +22,8 @@ describe('camera route', () => {
   });
 
   it('approach end matches the following table pose (no cut)', () => {
-    const end = cameraFor('approach', 9, 1, false, 0).pos;
-    const next = cameraFor('handsIn', 0, 0, false, 0).pos;
+    const end = cameraFor('approach', 9, 1, false, 0, 0, boxStaging()).pos;
+    const next = cameraFor('handsIn', 0, 0, false, 0, 0, boxStaging()).pos;
     expect(end.distanceTo(next)).toBeLessThan(0.011);
   });
 });
@@ -53,9 +54,9 @@ describe('prop ownership', () => {
 
   it('the carrier path starts and ends exactly at the table rest pose', () => {
     const tp = tablePose();
-    expect(carrierFor('lift', 0, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
-    expect(carrierFor('place', 1, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
-    expect(carrierFor('lift', 1, 0).pos.distanceTo(presentPose().pos)).toBeLessThan(1e-9);
+    expect(carrierFor('lift', 0, 0, 0, boxStaging()).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
+    expect(carrierFor('place', 1, 0, 0, boxStaging()).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
+    expect(carrierFor('lift', 1, 0, 0, boxStaging()).pos.distanceTo(presentPose().pos)).toBeLessThan(1e-9);
   });
 
   it('the resting box sits on the runner, not inside the table', () => {

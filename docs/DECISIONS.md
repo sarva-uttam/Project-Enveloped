@@ -71,3 +71,30 @@ Owner decision (recorded as given): **"Detailed 3D selected as the visual direct
   - Close-up materials refined (wood grain, weave, paper, ribbon, skin, sleeve and cuff; roughness-map range corrected). No palette colour was changed.
   - Detailed 3D cost investigated: the window light's shadow is now rendered once from static objects, the lamp shadow is narrowed to the table, shaders and textures are prepared during loading. Device pixel ratio cap kept at 2 pending phone measurement.
 - Checks run on desktop headless Chromium with an emulated S24 Ultra viewport; all timings are from a software renderer. **Physical S24 Ultra evaluation is pending.** Not merged, not deployed.
+
+## 13 November 2026 — Owner decisions after the Stage 1 refinement; Stage 2 authorised
+
+Owner decisions (recorded as given):
+
+- Detailed stylised 3D is accepted as one art direction.
+- Crisp pixel art matching the accepted Diva-2026 appearance is the second art direction. The coarse Stage 1 Pixel treatment has not met that visual standard.
+- The repaired pickup/reveal/placement animation is accepted as the starting behaviour.
+- Normal gameplay shows hands, wrists and forearms; biceps and shoulders stay outside the frame.
+- The blue comparison palette is retired. Coordinated warm palettes appropriate to the design are used.
+- The owner controls the camera route; guests tap at planned interaction beats.
+- Final interface artwork will vary by template.
+- Physical Samsung S24 Ultra performance testing remains pending.
+
+Stage 2 (component foundation) is implemented in reviewable passes. Pass 1 = final Stage 1 adjustments + the first reusable hands-and-objects pass, then owner review. Upcoming passes, not started: environment pieces, camera/reveal components, and a combined sample.
+
+## 13 November 2026 — Stage 2 pass 1 (hands and objects) implemented, awaiting owner review
+
+Factual status, branch `feature/stage2-hands-objects` (from `feature/graphics-comparison` @ 6970012). No new product rule is approved by this entry.
+
+- Desktop review shows the phone portrait (384 × 832 CSS px reference) centred and scaled as a whole; phones fill the viewport. Diagnostics stay on the development route.
+- Arm framing re-tuned (shoulder, elbow pole, waiting pose; per-grip elbow pole for the lantern) and measured on the skinned mesh at every beat for both props.
+- Test palettes: "Marigold dusk" (sleeve and key light warmed) and new "Ivory & walnut"; "Lagoon evening" removed. Both marked test palettes pending owner approval.
+- Second test prop: a handled lantern, carried one-handed by its arched handle with a hook grip, and put down on a new spot. The box stays as the baseline. Both use one shared hand/ownership/journey mechanism with object-specific grip, contact and staging definitions (see [the Stage 2 review](reviews/STAGE-2-HANDS-OBJECTS.md)).
+- A placement defect found during this pass is fixed: the prop could be handed to the table at the last rendered frame's pose (a few millimetres above it) and replayed presets left it at its start spot.
+- The crisp Diva-style pixel treatment is recorded as the second art direction but not built in this pass; the Stage 1 Pixel treatment remains only as a comparison option.
+- Checks run on desktop headless Chromium (emulated phone viewports, software renderer). S24 Ultra results pending. Not merged, not deployed.

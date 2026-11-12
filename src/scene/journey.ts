@@ -4,7 +4,7 @@ import { TIMING } from '../config/timing';
 
 export type Phase =
   | 'intro' | 'approach' | 'handsIn' | 'awaitPickup' | 'reach' | 'grip' | 'lift' | 'reveal'
-  | 'awaitPlace' | 'lidClose' | 'place' | 'release' | 'withdraw' | 'done';
+  | 'awaitPlace' | 'carry' | 'place' | 'release' | 'withdraw' | 'done';
 
 export type Owner = 'table' | 'hands';
 export type JourneyEvent =
@@ -22,19 +22,24 @@ const NEXT: Partial<Record<Phase, { dur: number; next: Phase }>> = {
   grip: { dur: TIMING.grip, next: 'lift' },
   lift: { dur: TIMING.lift, next: 'reveal' },
   reveal: { dur: TIMING.reveal, next: 'awaitPlace' },
-  lidClose: { dur: TIMING.lidClose, next: 'place' },
+  carry: { dur: TIMING.carry, next: 'place' },
   place: { dur: TIMING.place, next: 'release' },
   release: { dur: TIMING.release, next: 'withdraw' },
   withdraw: { dur: TIMING.withdraw, next: 'done' },
 };
 
 /** The tap beats: phase -> phase a tap starts. */
-const TAP: Partial<Record<Phase, Phase>> = { intro: 'approach', awaitPickup: 'reach', awaitPlace: 'lidClose' };
+const TAP: Partial<Record<Phase, Phase>> = { intro: 'approach', awaitPickup: 'reach', awaitPlace: 'carry' };
 
-export function phaseDuration(p: Phase): number { return NEXT[p]?.dur ?? 0; }
+/** Phase durations: the shared defaults, optionally overridden per prop demonstration. */
+export type Durations = Partial<Record<Phase, number>>;
+export function phaseDuration(p: Phase, over?: Durations): number { return NEXT[p] ? (over?.[p] ?? NEXT[p]!.dur) : 0; }
 export function isTapBeat(p: Phase): boolean { return p in TAP; }
 
 export class Journey {
+  /** Per-prop overrides of the phase durations (the box uses the shared defaults). */
+  constructor(readonly durations: Durations = {}) {}
+
   phase: Phase = 'intro';
   /** Seconds since the current phase began (unpaused time only). */
   t = 0;
@@ -42,7 +47,7 @@ export class Journey {
   readonly counts = { pickups: 0, reveals: 0, places: 0, taps: 0, ignoredTaps: 0, starts: 0 };
 
   /** Normalised progress through the current timed phase (1 for untimed phases). */
-  get k(): number { const d = phaseDuration(this.phase); return d > 0 ? Math.min(1, this.t / d) : 1; }
+  get k(): number { const d = phaseDuration(this.phase, this.durations); return d > 0 ? Math.min(1, this.t / d) : 1; }
 
   /** Guest tap. Returns the events it caused (empty when the tap is not at a beat). */
   tap(): JourneyEvent[] {
@@ -62,8 +67,9 @@ export class Journey {
     this.t += dt;
     for (let guard = 0; guard < 32; guard++) {
       const n = NEXT[this.phase];
-      if (!n || this.t < n.dur) break;
-      const over = this.t - n.dur;
+      const dur = n ? (this.durations[this.phase] ?? n.dur) : 0;
+      if (!n || this.t < dur) break;
+      const over = this.t - dur;
       this.leave(this.phase, ev);
       this.enter(n.next, ev);
       this.t = over;

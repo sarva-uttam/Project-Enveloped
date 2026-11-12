@@ -1,0 +1,571 @@
+{
+ "date": "2026-11-12T22:37:10.604Z",
+ "base": "http://127.0.0.1:4173/",
+ "device": {
+  "viewport": {
+   "width": 384,
+   "height": 832
+  },
+  "deviceScaleFactor": 2.8125,
+  "isMobile": true,
+  "hasTouch": true
+ },
+ "browser": "156.0.8078.4",
+ "n": 5,
+ "note": "Software renderer timings (SwiftShader): relative only, not phone performance.",
+ "box": {
+  "casters": {
+   "total": 93,
+   "triangles": 48212,
+   "moving": 19,
+   "movingTriangles": 37826
+  },
+  "defaults": {
+   "focus": 0.45,
+   "spotAuto": true,
+   "sunAuto": false,
+   "spotLayers": 4,
+   "sunLayers": 2
+  },
+  "views": {
+   "opening": {
+    "uniqueVisibleMeshes": 89,
+    "uniqueVisibleTriangles": 13026,
+    "asBuilt": {
+     "ms": 276.9,
+     "calls": 108,
+     "triangles": 15370,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 244.7,
+     "calls": 77,
+     "triangles": 10288,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 174.9,
+     "calls": 108,
+     "triangles": 15370,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 157.4,
+     "calls": 77,
+     "triangles": 10288,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 79.5,
+     "calls": 77,
+     "triangles": 10288,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "contact": {
+    "uniqueVisibleMeshes": 97,
+    "uniqueVisibleTriangles": 48634,
+    "asBuilt": {
+     "ms": 712.4,
+     "calls": 82,
+     "triangles": 80530,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 698.2,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 427.9,
+     "calls": 82,
+     "triangles": 80530,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 407.1,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 218.4,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "hold": {
+    "uniqueVisibleMeshes": 97,
+    "uniqueVisibleTriangles": 48634,
+    "asBuilt": {
+     "ms": 627.7,
+     "calls": 84,
+     "triangles": 80842,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 639,
+     "calls": 45,
+     "triangles": 40152,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 363.9,
+     "calls": 84,
+     "triangles": 80842,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 373.6,
+     "calls": 45,
+     "triangles": 40152,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 194.9,
+     "calls": 45,
+     "triangles": 40152,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "place": {
+    "uniqueVisibleMeshes": 97,
+    "uniqueVisibleTriangles": 48634,
+    "asBuilt": {
+     "ms": 717.6,
+     "calls": 82,
+     "triangles": 80530,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 696.6,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 434.8,
+     "calls": 82,
+     "triangles": 80530,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 418.2,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 219.2,
+     "calls": 43,
+     "triangles": 39840,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   }
+  },
+  "renderer": {
+   "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "programs": 15
+  }
+ },
+ "lantern": {
+  "casters": {
+   "total": 93,
+   "triangles": 48934,
+   "moving": 19,
+   "movingTriangles": 38548
+  },
+  "defaults": {
+   "focus": 0.45,
+   "spotAuto": true,
+   "sunAuto": false,
+   "spotLayers": 4,
+   "sunLayers": 2
+  },
+  "views": {
+   "opening": {
+    "uniqueVisibleMeshes": 94,
+    "uniqueVisibleTriangles": 13952,
+    "asBuilt": {
+     "ms": 258.7,
+     "calls": 113,
+     "triangles": 17018,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 250.3,
+     "calls": 82,
+     "triangles": 11214,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 150.5,
+     "calls": 113,
+     "triangles": 17018,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 161.4,
+     "calls": 82,
+     "triangles": 11214,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 81.8,
+     "calls": 82,
+     "triangles": 11214,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "contact": {
+    "uniqueVisibleMeshes": 102,
+    "uniqueVisibleTriangles": 49560,
+    "asBuilt": {
+     "ms": 632.2,
+     "calls": 90,
+     "triangles": 82454,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 631.3,
+     "calls": 51,
+     "triangles": 41042,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 364,
+     "calls": 90,
+     "triangles": 82454,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 367.7,
+     "calls": 51,
+     "triangles": 41042,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 189.1,
+     "calls": 51,
+     "triangles": 41042,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "hold": {
+    "uniqueVisibleMeshes": 102,
+    "uniqueVisibleTriangles": 49560,
+    "asBuilt": {
+     "ms": 602.8,
+     "calls": 95,
+     "triangles": 83274,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 578.8,
+     "calls": 56,
+     "triangles": 41862,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 384.8,
+     "calls": 95,
+     "triangles": 83274,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 350.7,
+     "calls": 56,
+     "triangles": 41862,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 179.8,
+     "calls": 56,
+     "triangles": 41862,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   },
+   "place": {
+    "uniqueVisibleMeshes": 102,
+    "uniqueVisibleTriangles": 49560,
+    "asBuilt": {
+     "ms": 611.9,
+     "calls": 91,
+     "triangles": 82306,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "mainOnly": {
+     "ms": 613.2,
+     "calls": 52,
+     "triangles": 40894,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 768,
+     "renderH": 1664
+    },
+    "asBuilt_pr15": {
+     "ms": 374,
+     "calls": 91,
+     "triangles": 82306,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr15": {
+     "ms": 378.4,
+     "calls": 52,
+     "triangles": 40894,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 576,
+     "renderH": 1248
+    },
+    "mainOnly_pr1": {
+     "ms": 186.3,
+     "calls": 52,
+     "triangles": 40894,
+     "spotMap": 1024,
+     "sunMap": 1024,
+     "focus": 0.45,
+     "sunAuto": false,
+     "spotAuto": true,
+     "renderW": 384,
+     "renderH": 832
+    }
+   }
+  },
+  "renderer": {
+   "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+   "programs": 15
+  }
+ },
+ "errors": []
+}

@@ -20,7 +20,8 @@ export const COPY = {
   showDetails: 'Show invitation details',
   details: 'Details',
   closeDetails: 'Close',
-  placeholderNote: 'Placeholder room, prop and hands for comparison only',
+  placeholderNote: 'Placeholder room, props and hands for component review',
   treatmentLabels: { pixel: 'Pixel', soft: 'Soft 3D', detailed: 'Detailed 3D' },
-  views: { opening: 'Opening', interaction: 'Interaction', reveal: 'Reveal', journey: 'Full journey' },
+  views: { opening: 'Opening', reach: 'Reach', contact: 'Contact', lift: 'Lift', hold: 'Hold', place: 'Placement', release: 'Release', interaction: 'Interaction', reveal: 'Reveal', journey: 'Full journey' },
+  props: { box: 'Invitation box', lantern: 'Lantern' },
 } as const;

@@ -13,7 +13,8 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
-const OUT = process.argv[2] ?? 'docs/reviews/graphics-comparison/perf.json';
+const OUT = process.argv[2] ?? 'docs/reviews/stage-2/perf.json';
+const PROPS = (process.env.PROPS ?? 'box,lantern').split(',');
 const N = Number(process.env.N ?? 12);
 const DEVICE = { viewport: { width: 384, height: 832 }, deviceScaleFactor: 2.8125, isMobile: true, hasTouch: true };
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
@@ -23,16 +24,18 @@ const ctx = await browser.newContext(DEVICE);
 const page = await ctx.newPage();
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(`${BASE}dev.html?t=detailed&chrome=0&hud=0`);
+const result = {};
+for (const prop of PROPS) {
+await page.goto(`${BASE}dev.html?t=detailed&prop=${prop}&chrome=0&hud=0`);
 await page.waitForFunction(() => window.__app?.exp?.arms && window.__app.exp.pipeline.last.calls > 0, null, { timeout: 120000 });
 
-const result = await page.evaluate(async (N) => {
+result[prop] = await page.evaluate(async (N) => {
   const app = window.__app, exp = app.exp, r = exp.pipeline.renderer, gl = r.getContext();
   const px = new Uint8Array(4); const sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
   const lights = []; exp.scene.traverse((o) => { if (o.isLight && o.castShadow) lights.push(o); });
   const spot = lights.find((l) => l.isSpotLight), sun = lights.find((l) => l.isDirectionalLight);
   const casters = []; exp.scene.traverse((o) => { if (o.isMesh && o.castShadow && o.visible !== false) casters.push(o); });
-  const moving = new Set(); exp.box.root.traverse((o) => o.isMesh && moving.add(o)); exp.arms?.group.traverse((o) => o.isMesh && moving.add(o));
+  const moving = new Set(); exp.prop.root.traverse((o) => o.isMesh && moving.add(o)); exp.arms?.group.traverse((o) => o.isMesh && moving.add(o));
   const tri = (m) => (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
   const casterInfo = {
     total: casters.length, triangles: casters.reduce((s, m) => s + tri(m), 0),
@@ -55,11 +58,16 @@ const result = await page.evaluate(async (N) => {
     ts.sort((a, b) => a - b);
     return { ms: +ts[Math.floor(ts.length / 2)].toFixed(1), calls: exp.pipeline.last.calls, triangles: exp.pipeline.last.triangles, ...state() };
   };
-  const views = { opening: { phase: 'approach', t: 1.2 }, interaction: { phase: 'lift', t: 0 }, reveal: { phase: 'awaitPlace', t: 0.6 } };
+  const views = ['opening', 'contact', 'hold', 'place'];
   const out = { casters: casterInfo, defaults: def, views: {} };
-  for (const [name, target] of Object.entries(views)) {
-    app.seek(target, true);
-    const v = {};
+  for (const name of views) {
+    app.seekPreset(name);
+    exp.pose();
+    // unique geometry in the scene graph that is visible (before frustum culling and extra passes)
+    let sceneTris = 0, sceneMeshes = 0;
+    exp.camera.updateMatrixWorld();
+    exp.scene.traverseVisible((o) => { if (o.isMesh) { sceneMeshes++; sceneTris += tri(o); } });
+    const v = { uniqueVisibleMeshes: sceneMeshes, uniqueVisibleTriangles: sceneTris };
     reset(); v.asBuilt = measure();
     // main pass only: no shadow map is re-rendered this frame (existing maps are still sampled)
     reset(); r.shadowMap.autoUpdate = false; v.mainOnly = measure();
@@ -72,6 +80,7 @@ const result = await page.evaluate(async (N) => {
   out.renderer = { gl: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); })(), programs: r.info.programs?.length };
   return out;
 }, N);
+}
 
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, JSON.stringify({ date: new Date().toISOString(), base: BASE, device: DEVICE, browser: browser.version(), n: N, note: 'Software renderer timings (SwiftShader): relative only, not phone performance.', ...result, errors }, null, 1));
