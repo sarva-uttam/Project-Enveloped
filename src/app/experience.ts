@@ -1,0 +1,185 @@
+// One running comparison scene for a given configuration: renderer, world, prop, hands and journey.
+// Switching treatment disposes this object and builds a new one; switching palette recolours in place.
+import * as THREE from 'three';
+import { type InvitationConfig, paletteById } from '../config/template';
+import { makeTreatment } from '../treatments';
+import type { Treatment } from '../treatments/types';
+import { Registry } from '../render/registry';
+import { Pipeline } from '../render/pipeline';
+import { Kit } from '../scene/kit';
+import { buildRoom } from '../scene/room';
+import { InvitationBox } from '../scene/prop';
+import { ReferenceArms } from '../hands/arms';
+import { Journey, type JourneyEvent, type Phase } from '../scene/journey';
+import { cameraFor, carrierFor, lidCardFor, detailsOpacity, handsFor, shoulderWorld, bodyFrame, tablePose, tableField, type CameraPose } from '../scene/director';
+import type { ContactField, Side } from '../hands/rig';
+
+export interface FrameInfo { phase: Phase; t: number; details: number; fade: number; tapBeat: boolean }
+
+export class Experience {
+  readonly treatment: Treatment;
+  readonly pipeline: Pipeline;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(60, 1, 0.02, 40);
+  readonly reg: Registry;
+  readonly kit: Kit;
+  readonly box: InvitationBox;
+  readonly journey = new Journey();
+  /** Carries the prop while the hands own it. */
+  readonly carrier = new THREE.Group();
+  /** Owns the prop while it is on the table. */
+  readonly tableAnchor = new THREE.Group();
+  arms: ReferenceArms | null = null;
+  reduced = false;
+  /** Inspection mode (dev route only): the journey pose is not applied to the camera. */
+  inspect = false;
+  private elapsedIdle = 0;
+  lastCam: CameraPose | null = null;
+  readonly listeners: ((e: JourneyEvent) => void)[] = [];
+  private readonly field: ContactField;
+
+  constructor(readonly canvas: HTMLCanvasElement, public config: InvitationConfig) {
+    this.treatment = makeTreatment(config.treatment);
+    this.pipeline = new Pipeline(canvas, this.treatment.renderer);
+    this.reg = new Registry(paletteById(config.paletteId));
+    this.kit = new Kit(this.treatment, this.reg);
+    this.reg.onPalette((p) => { this.scene.background = new THREE.Color(p.sky); });
+    this.treatment.lights(this.scene, this.reg, this.pipeline.renderer);
+    buildRoom(this.kit, this.scene);
+    this.carrier.name = 'carrier';
+    this.tableAnchor.name = 'tableAnchor';
+    this.scene.add(this.carrier, this.tableAnchor);
+    this.box = new InvitationBox(this.kit, config.text);
+    this.tableAnchor.add(this.box.root);
+    this.placeOnTable();
+    this.scene.add(this.camera);
+    this.field = (p, r) => Math.max(this.box.field(p, r), tableField(p, r));
+  }
+
+  async attachHands(buf: ArrayBuffer): Promise<void> {
+    this.arms = await ReferenceArms.fromBuffer(buf, this.kit);
+    this.scene.add(this.arms.group);
+    this.arms.group.visible = false;
+  }
+
+  /** Put the prop back on the table at its authored rest pose (replay). */
+  private placeOnTable(): void {
+    const tp = tablePose();
+    this.tableAnchor.attach(this.box.root);
+    this.box.root.position.copy(tp.pos);
+    this.box.root.quaternion.copy(tp.q);
+    this.box.root.updateMatrixWorld(true);
+  }
+
+  setPalette(id: string): void {
+    this.config = { ...this.config, paletteId: id };
+    this.reg.apply(paletteById(id));
+  }
+
+  tap(): JourneyEvent[] { const ev = this.journey.tap(); this.handle(ev); return ev; }
+
+  replay(): void {
+    this.handle(this.journey.reset());
+    this.placeOnTable();
+    this.box.setOpen(0, 0);
+    this.elapsedIdle = 0;
+  }
+
+  /** Advance unpaused time. */
+  advance(dt: number): void {
+    this.elapsedIdle += dt;
+    this.handle(this.journey.advance(dt));
+  }
+
+  private handle(ev: JourneyEvent[]): void {
+    for (const e of ev) {
+      if (e.type === 'attach') {
+        // carrier starts exactly at the prop's world transform, so ownership changes nothing visible
+        this.box.root.updateMatrixWorld(true);
+        this.box.root.getWorldPosition(this.carrier.position);
+        this.box.root.getWorldQuaternion(this.carrier.quaternion);
+        this.carrier.updateMatrixWorld(true);
+        this.carrier.attach(this.box.root);
+      } else if (e.type === 'detach') {
+        this.box.root.updateMatrixWorld(true);
+        this.tableAnchor.attach(this.box.root);
+      }
+      for (const fn of this.listeners) fn(e);
+    }
+  }
+
+  /** Pose everything for the current journey state. */
+  pose(): FrameInfo {
+    const j = this.journey;
+    const cam = cameraFor(j.phase, j.t, j.k, this.reduced, this.elapsedIdle);
+    this.lastCam = cam;
+    if (!this.inspect) {
+      this.camera.position.copy(cam.pos);
+      this.camera.lookAt(cam.look);
+    }
+    if (j.owner === 'hands') {
+      const c = carrierFor(j.phase, j.k, this.reduced, this.elapsedIdle);
+      this.carrier.position.copy(c.pos);
+      this.carrier.quaternion.copy(c.q);
+    }
+    this.carrier.updateMatrixWorld(true);
+    this.tableAnchor.updateMatrixWorld(true);
+    const lc = lidCardFor(j.phase, j.k);
+    this.box.setOpen(lc.lid, lc.card);
+    this.box.root.updateMatrixWorld(true);
+    if (this.arms) {
+      const h = handsFor(j.phase, j.k, cam, this.box, this.elapsedIdle, this.reduced);
+      this.arms.group.visible = h.visible;
+      if (h.visible && h.targets) {
+        const body = bodyFrame(cam);
+        for (const side of [1, -1] as Side[]) {
+          const t = h.targets[String(side) as '1' | '-1'];
+          this.arms.solve(side, shoulderWorld(body, side), t, this.field, j.owner === 'hands' ? this.box.root.matrixWorld : undefined);
+        }
+      }
+    }
+    return { phase: j.phase, t: j.t, details: detailsOpacity(j.phase, j.t, j.k), fade: cam.fade, tapBeat: j.phase === 'intro' || j.phase === 'awaitPickup' || j.phase === 'awaitPlace' };
+  }
+
+  resize(cssW: number, cssH: number, dpr: number): void {
+    this.pipeline.resize(cssW, cssH, dpr);
+    const aspect = cssW / cssH;
+    this.camera.aspect = aspect;
+    // keep at least ~40 degrees horizontally on tall phone screens (same rule for every treatment)
+    const minH = (40 * Math.PI) / 180;
+    const vfov = Math.min(80, Math.max(60, (2 * Math.atan(Math.tan(minH / 2) / aspect) * 180) / Math.PI));
+    this.camera.fov = vfov;
+    this.camera.updateProjectionMatrix();
+  }
+
+  render(): void { this.pipeline.render(this.scene, this.camera); }
+
+  /** Diagnostics for the dev route and review capture. */
+  stats(): Record<string, number | string> {
+    const r = this.reg.stats();
+    const info = this.pipeline.renderer.info;
+    return {
+      treatment: this.treatment.id, calls: this.pipeline.last.calls, triangles: this.pipeline.last.triangles,
+      geometries: info.memory.geometries, textures: info.memory.textures, trackedMaterials: r.materials,
+      programs: info.programs?.length ?? 0, handTriangles: this.arms?.triangles ?? 0,
+      renderW: this.pipeline.view.renderW, renderH: this.pipeline.view.renderH, scale: this.pipeline.view.scale,
+      penR: this.arms ? +(this.arms.right.lastPenetration * 1000).toFixed(2) : -1,
+      penL: this.arms ? +(this.arms.left.lastPenetration * 1000).toFixed(2) : -1,
+      reachR: this.arms ? +this.arms.right.lastReach.toFixed(3) : -1,
+      reachL: this.arms ? +this.arms.left.lastReach.toFixed(3) : -1,
+    };
+  }
+
+  dispose(): void {
+    this.listeners.length = 0;
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) this.reg.geometry(m.geometry);
+      if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => this.reg.material(x));
+    });
+    this.scene.environment = null;
+    this.reg.dispose();
+    this.scene.clear();
+    this.pipeline.dispose();
+  }
+}

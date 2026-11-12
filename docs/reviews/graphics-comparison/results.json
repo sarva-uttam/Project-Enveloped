@@ -1,0 +1,880 @@
+{
+  "date": "2026-11-12T19:16:28.807Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "dpr": 2.8125,
+    "css": [
+      384,
+      832
+    ],
+    "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "glVendor": "Google Inc. (Google)"
+  },
+  "captures": [
+    {
+      "treatment": "pixel",
+      "view": "opening",
+      "palette": "marigold-dusk",
+      "file": "pixel-opening.jpg",
+      "stats": {
+        "treatment": "pixel",
+        "calls": 58,
+        "triangles": 748,
+        "geometries": 61,
+        "textures": 14,
+        "trackedMaterials": 28,
+        "programs": 6,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": -1000,
+        "penL": -1000,
+        "reachR": 0,
+        "reachL": 0,
+        "phase": "approach",
+        "t": 1.2
+      }
+    },
+    {
+      "treatment": "pixel",
+      "view": "interaction",
+      "palette": "marigold-dusk",
+      "file": "pixel-interaction.jpg",
+      "stats": {
+        "treatment": "pixel",
+        "calls": 35,
+        "triangles": 35958,
+        "geometries": 69,
+        "textures": 16,
+        "trackedMaterials": 28,
+        "programs": 9,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.815,
+        "reachL": 0.815,
+        "phase": "lift",
+        "t": 0
+      }
+    },
+    {
+      "treatment": "pixel",
+      "view": "reveal",
+      "palette": "marigold-dusk",
+      "file": "pixel-reveal.jpg",
+      "stats": {
+        "treatment": "pixel",
+        "calls": 36,
+        "triangles": 35970,
+        "geometries": 69,
+        "textures": 16,
+        "trackedMaterials": 28,
+        "programs": 9,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    },
+    {
+      "treatment": "pixel",
+      "view": "reveal",
+      "palette": "lagoon-evening",
+      "file": "pixel-reveal-lagoon.jpg",
+      "stats": {
+        "treatment": "pixel",
+        "calls": 36,
+        "triangles": 35970,
+        "geometries": 69,
+        "textures": 16,
+        "trackedMaterials": 28,
+        "programs": 9,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    },
+    {
+      "treatment": "soft",
+      "view": "opening",
+      "palette": "marigold-dusk",
+      "file": "soft-opening.jpg",
+      "stats": {
+        "treatment": "soft",
+        "calls": 57,
+        "triangles": 11494,
+        "geometries": 60,
+        "textures": 3,
+        "trackedMaterials": 28,
+        "programs": 5,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": -1000,
+        "penL": -1000,
+        "reachR": 0,
+        "reachL": 0,
+        "phase": "approach",
+        "t": 1.2
+      }
+    },
+    {
+      "treatment": "soft",
+      "view": "interaction",
+      "palette": "marigold-dusk",
+      "file": "soft-interaction.jpg",
+      "stats": {
+        "treatment": "soft",
+        "calls": 34,
+        "triangles": 40212,
+        "geometries": 68,
+        "textures": 5,
+        "trackedMaterials": 28,
+        "programs": 8,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.815,
+        "reachL": 0.815,
+        "phase": "lift",
+        "t": 0
+      }
+    },
+    {
+      "treatment": "soft",
+      "view": "reveal",
+      "palette": "marigold-dusk",
+      "file": "soft-reveal.jpg",
+      "stats": {
+        "treatment": "soft",
+        "calls": 35,
+        "triangles": 40800,
+        "geometries": 68,
+        "textures": 5,
+        "trackedMaterials": 28,
+        "programs": 8,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    },
+    {
+      "treatment": "soft",
+      "view": "reveal",
+      "palette": "lagoon-evening",
+      "file": "soft-reveal-lagoon.jpg",
+      "stats": {
+        "treatment": "soft",
+        "calls": 35,
+        "triangles": 40800,
+        "geometries": 68,
+        "textures": 5,
+        "trackedMaterials": 28,
+        "programs": 8,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    },
+    {
+      "treatment": "detailed",
+      "view": "opening",
+      "palette": "marigold-dusk",
+      "file": "detailed-opening.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "calls": 208,
+        "triangles": 26768,
+        "geometries": 87,
+        "textures": 38,
+        "trackedMaterials": 29,
+        "programs": 10,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": -1000,
+        "penL": -1000,
+        "reachR": 0,
+        "reachL": 0,
+        "phase": "approach",
+        "t": 1.2
+      }
+    },
+    {
+      "treatment": "detailed",
+      "view": "interaction",
+      "palette": "marigold-dusk",
+      "file": "detailed-interaction.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "calls": 192,
+        "triangles": 128136,
+        "geometries": 95,
+        "textures": 40,
+        "trackedMaterials": 29,
+        "programs": 15,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.815,
+        "reachL": 0.815,
+        "phase": "lift",
+        "t": 0
+      }
+    },
+    {
+      "treatment": "detailed",
+      "view": "reveal",
+      "palette": "marigold-dusk",
+      "file": "detailed-reveal.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "calls": 194,
+        "triangles": 128448,
+        "geometries": 95,
+        "textures": 40,
+        "trackedMaterials": 29,
+        "programs": 15,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    },
+    {
+      "treatment": "detailed",
+      "view": "reveal",
+      "palette": "lagoon-evening",
+      "file": "detailed-reveal-lagoon.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "calls": 194,
+        "triangles": 128448,
+        "geometries": 95,
+        "textures": 40,
+        "trackedMaterials": 29,
+        "programs": 15,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 1.12,
+        "reachR": 0.792,
+        "reachL": 0.793,
+        "phase": "awaitPlace",
+        "t": 0.6
+      }
+    }
+  ],
+  "measurements": [
+    {
+      "treatment": "pixel",
+      "segment": "approach",
+      "wallSeconds": 9.99,
+      "frames": {
+        "n": 380,
+        "p50": 33.2,
+        "p95": 33.4,
+        "max": 133.3,
+        "fps": 38.1
+      },
+      "peak": {
+        "calls": 61,
+        "triangles": 35958
+      },
+      "phase": "awaitPickup",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      },
+      "resources": [
+        {
+          "name": "dev-B5QSU4Or.js",
+          "bytes": 5549,
+          "transfer": 5849
+        },
+        {
+          "name": "app-BSdBdHbS.js",
+          "bytes": 180481,
+          "transfer": 180781
+        },
+        {
+          "name": "app-CZ-ybGIg.css",
+          "bytes": 1638,
+          "transfer": 1938
+        },
+        {
+          "name": "bloo-arms-v1.glb",
+          "bytes": 1289148,
+          "transfer": 1289448
+        }
+      ]
+    },
+    {
+      "treatment": "pixel",
+      "segment": "pickup-to-reveal",
+      "wallSeconds": 5.06,
+      "frames": {
+        "n": 130,
+        "p50": 33.4,
+        "p95": 66.7,
+        "max": 150,
+        "fps": 25.6
+      },
+      "peak": {
+        "calls": 36,
+        "triangles": 35970
+      },
+      "phase": "awaitPlace",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "treatment": "soft",
+      "segment": "approach",
+      "wallSeconds": 10.19,
+      "frames": {
+        "n": 201,
+        "p50": 50,
+        "p95": 100,
+        "max": 233.3,
+        "fps": 19.7
+      },
+      "peak": {
+        "calls": 60,
+        "triangles": 40212
+      },
+      "phase": "awaitPickup",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1
+      },
+      "resources": [
+        {
+          "name": "dev-B5QSU4Or.js",
+          "bytes": 5549,
+          "transfer": 5849
+        },
+        {
+          "name": "app-CZ-ybGIg.css",
+          "bytes": 1638,
+          "transfer": 1938
+        },
+        {
+          "name": "app-BSdBdHbS.js",
+          "bytes": 180481,
+          "transfer": 180781
+        },
+        {
+          "name": "bloo-arms-v1.glb",
+          "bytes": 1289148,
+          "transfer": 1289448
+        }
+      ]
+    },
+    {
+      "treatment": "soft",
+      "segment": "pickup-to-reveal",
+      "wallSeconds": 5.68,
+      "frames": {
+        "n": 60,
+        "p50": 83.4,
+        "p95": 183.3,
+        "max": 233.3,
+        "fps": 10.5
+      },
+      "peak": {
+        "calls": 35,
+        "triangles": 40800
+      },
+      "phase": "awaitPlace",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1
+      }
+    },
+    {
+      "treatment": "detailed",
+      "segment": "approach",
+      "wallSeconds": 44.45,
+      "frames": {
+        "n": 102,
+        "p50": 399.9,
+        "p95": 866.6,
+        "max": 1383.2,
+        "fps": 2.3
+      },
+      "peak": {
+        "calls": 212,
+        "triangles": 128136
+      },
+      "phase": "awaitPickup",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1
+      },
+      "resources": [
+        {
+          "name": "dev-B5QSU4Or.js",
+          "bytes": 5549,
+          "transfer": 5849
+        },
+        {
+          "name": "app-CZ-ybGIg.css",
+          "bytes": 1638,
+          "transfer": 1938
+        },
+        {
+          "name": "app-BSdBdHbS.js",
+          "bytes": 180481,
+          "transfer": 180781
+        },
+        {
+          "name": "bloo-arms-v1.glb",
+          "bytes": 1289148,
+          "transfer": 1289448
+        }
+      ]
+    },
+    {
+      "treatment": "detailed",
+      "segment": "pickup-to-reveal",
+      "wallSeconds": 39.44,
+      "frames": {
+        "n": 52,
+        "p50": 749.9,
+        "p95": 1049.9,
+        "max": 1483.2,
+        "fps": 1.3
+      },
+      "peak": {
+        "calls": 194,
+        "triangles": 128448
+      },
+      "phase": "awaitPlace",
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "palette change recolours in place (same scene, same objects, colours changed)",
+      "pass": true,
+      "detail": {
+        "before": {
+          "box": "acb5bd21-6c2e-480e-82ed-0737b73b6582",
+          "bound": 26,
+          "wall": "e9d3b4",
+          "geos": 35
+        },
+        "after": {
+          "same": true,
+          "box": "acb5bd21-6c2e-480e-82ed-0737b73b6582",
+          "bound": 26,
+          "wall": "cfe0dc",
+          "geos": 35,
+          "canvases": 1,
+          "url": "?t=soft&hud=0&palette=lagoon-evening&music=bells-loop"
+        }
+      }
+    },
+    {
+      "name": "prop world transform preserved at table->hands transfer",
+      "pass": true,
+      "detail": {
+        "ownerBefore": "table",
+        "ownerAfter": "hands",
+        "maxDelta": 2.399360000000337e-7,
+        "parent": "carrier"
+      }
+    },
+    {
+      "name": "prop world transform preserved at hands->table transfer",
+      "pass": true,
+      "detail": {
+        "ownerAfter": "table",
+        "maxDelta": 1.1102230246251565e-16,
+        "parent": "tableAnchor"
+      }
+    },
+    {
+      "name": "hand contact: max finger/palm penetration while holding < 2 mm",
+      "pass": true,
+      "detail": {
+        "maxPenetrationMm": 1.12
+      }
+    },
+    {
+      "name": "hand IK targets within reach while holding (reach fraction <= 1)",
+      "pass": true,
+      "detail": {
+        "maxReach": 0.819
+      }
+    },
+    {
+      "name": "8 rapid taps at the pickup beat start exactly one pickup and one reveal",
+      "pass": true,
+      "detail": {
+        "phase": "awaitPlace",
+        "pickups": 1,
+        "reveals": 1,
+        "places": 0,
+        "taps": 9,
+        "ignoredTaps": 7,
+        "starts": 1
+      }
+    },
+    {
+      "name": "replay returns to the entrance with the prop on the table, lid closed, hands hidden",
+      "pass": true,
+      "detail": {
+        "phase": "intro",
+        "owner": "table",
+        "parent": "tableAnchor",
+        "lid": 0,
+        "handsVisible": false,
+        "boxY": 0.764,
+        "boxZ": -0.86,
+        "camZ": 3.7
+      }
+    },
+    {
+      "name": "pause freezes the journey; resume continues it",
+      "pass": true,
+      "detail": {
+        "t1": 2.2000000000000006,
+        "t2": 2.2000000000000006,
+        "t3": 3.366599999999999
+      }
+    },
+    {
+      "name": "hidden tab pauses (simulated visibilitychange) and visible resumes",
+      "pass": true,
+      "detail": {
+        "h1": {
+          "paused": true,
+          "reasons": [
+            "hidden"
+          ],
+          "t": 3.399999999999999
+        },
+        "h2": 3.399999999999999,
+        "h3": {
+          "paused": false,
+          "t": 4.166699999999998
+        }
+      }
+    },
+    {
+      "name": "returning to a visible tab does not override an explicit pause",
+      "pass": true,
+      "detail": {
+        "paused": true,
+        "reasons": [
+          "user"
+        ]
+      }
+    },
+    {
+      "name": "resize updates drawing buffer, integer pixel scale and camera aspect",
+      "pass": true,
+      "detail": {
+        "a": {
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 2.8125,
+            "deviceW": 1080,
+            "deviceH": 2340,
+            "renderW": 270,
+            "renderH": 585,
+            "scale": 4
+          },
+          "aspect": 0.46153846153846156
+        },
+        "b": {
+          "view": {
+            "cssW": 832,
+            "cssH": 384,
+            "dpr": 2.8125,
+            "deviceW": 2340,
+            "deviceH": 1080,
+            "renderW": 293,
+            "renderH": 135,
+            "scale": 8
+          },
+          "aspect": 2.167,
+          "fov": 60
+        },
+        "c": {
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 2.8125,
+            "deviceW": 1080,
+            "deviceH": 2340,
+            "renderW": 270,
+            "renderH": 585,
+            "scale": 4
+          },
+          "aspect": 0.462
+        }
+      }
+    },
+    {
+      "name": "asset failure shows an actionable error; retry recovers",
+      "pass": true,
+      "detail": {
+        "msg": "A file needed for the room did not load. Check the connection and try again."
+      }
+    },
+    {
+      "name": "WebGL failure shows an error and the invitation details remain reachable",
+      "pass": true,
+      "detail": {
+        "kind": "webgl",
+        "shown": "1"
+      }
+    },
+    {
+      "name": "treatment switches leave one canvas, keep the journey moment, and do not accumulate resources",
+      "pass": true,
+      "detail": [
+        {
+          "t": "soft",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 35,
+          "tex": 5
+        },
+        {
+          "t": "detailed",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 91,
+          "tex": 34
+        },
+        {
+          "t": "pixel",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 36,
+          "tex": 14
+        },
+        {
+          "t": "detailed",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 91,
+          "tex": 34
+        },
+        {
+          "t": "soft",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 35,
+          "tex": 5
+        },
+        {
+          "t": "pixel",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 36,
+          "tex": 14
+        }
+      ]
+    },
+    {
+      "name": "reduced motion holds keyframe shots and joins them with fades",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "t05": {
+          "z": 3.7,
+          "y": 1.6,
+          "fade": 0
+        },
+        "t15": {
+          "z": 3.7,
+          "y": 1.6,
+          "fade": 0
+        },
+        "t30": {
+          "z": 0.55,
+          "y": 1.56,
+          "fade": 1
+        },
+        "t45": {
+          "z": 0.55,
+          "y": 1.56,
+          "fade": 0
+        }
+      }
+    },
+    {
+      "name": "audio starts from the start tap; pause suspends it; mute toggles",
+      "pass": true,
+      "detail": {
+        "a": {
+          "state": "running",
+          "track": "bells-loop",
+          "failed": false
+        },
+        "pausedState": "suspended",
+        "muted": true
+      }
+    }
+  ],
+  "pageErrors": [],
+  "build_dist": [
+    {
+      "file": "assets/index-B1HpIij9.js",
+      "bytes": 695728
+    },
+    {
+      "file": "assets/index-CZ-ybGIg.css",
+      "bytes": 5050
+    },
+    {
+      "file": "index.html",
+      "bytes": 705
+    },
+    {
+      "file": "models/reference-hands/bloo-arms-v1.glb",
+      "bytes": 1289148
+    }
+  ],
+  "build_dist-review": [
+    {
+      "file": "assets/app-BSdBdHbS.js",
+      "bytes": 696842
+    },
+    {
+      "file": "assets/app-CZ-ybGIg.css",
+      "bytes": 5050
+    },
+    {
+      "file": "assets/dev-B5QSU4Or.js",
+      "bytes": 22483
+    },
+    {
+      "file": "assets/index-B9pAIIej.js",
+      "bytes": 54
+    },
+    {
+      "file": "dev.html",
+      "bytes": 740
+    },
+    {
+      "file": "index.html",
+      "bytes": 776
+    },
+    {
+      "file": "models/reference-hands/bloo-arms-v1.glb",
+      "bytes": 1289148
+    }
+  ]
+}

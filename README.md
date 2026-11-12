@@ -2,7 +2,7 @@
 
 A mobile-first invitation service built around owner-designed interactive 3D experiences.
 
-**Current milestone — approved planning baseline.** The repository contains the product decisions and Claude Code instructions. Graphics comparison is the first implementation stage. Application code and a deployed platform are still to be built.
+**Current milestone — Stage 1 graphics comparison awaiting owner review.** A local browser comparison of three graphics treatments (same room, camera route and hand interaction) is on the `feature/graphics-comparison` branch. See [the review report](docs/reviews/GRAPHICS-COMPARISON.md). Catalogue, accounts, payments, survey and RSVP are not built. Nothing is deployed.
 
 ## Product
 
@@ -19,7 +19,55 @@ The browser application is designed around mobile use, with later app packaging 
 3. Read [the open decisions](docs/OPEN-DECISIONS.md).
 4. Execute [the graphics-comparison brief](docs/stages/01-GRAPHICS-COMPARISON.md) and stop for owner review.
 
-There are no installation or run commands yet. The first implementation must add accurate setup instructions and a dependency lockfile.
+## Run the graphics comparison (Stage 1)
+
+Requirements: Node.js 20 or newer (developed on Node 24.20) and npm. No accounts, services or paid assets. Dependencies are pinned in `package.json` and `package-lock.json`.
+
+```bash
+npm ci
+npm run dev          # http://127.0.0.1:5173/          comparison page
+                     # http://127.0.0.1:5173/dev.html  development route (diagnostics)
+npm run typecheck
+npm test             # unit tests (vitest)
+npm run build        # dist/: comparison page only
+npm run build:review # dist-review/: comparison page + development route, for measurement
+npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review
+node e2e/review.mjs  # matched captures, measurements and lifecycle checks against :4173
+```
+
+`e2e/review.mjs` drives the Chromium that `playwright-core` manages (`npx playwright-core install chromium` if missing, or set `CHROMIUM_PATH`). It writes screenshots and `results.json` to `docs/reviews/graphics-comparison/`.
+
+### Review views
+
+| URL (append to the server address) | Shows |
+|---|---|
+| `/?t=pixel`, `/?t=soft`, `/?t=detailed` | The comparison page with the chosen treatment |
+| `&view=opening` / `interaction` / `reveal` | Repeatable presets: the journey is replayed to that exact moment and paused |
+| `&palette=lagoon-evening` | Second comparison palette (default `marigold-dusk`) |
+| `&music=warm-pad` | Second generated track (default `bells-loop`) |
+| `&reduced=1` | Force reduced motion (otherwise follows the system setting) |
+| `/dev.html?...` | Same scene plus frame timing, draw calls, triangles, contact/reach probes, orbit inspection and pixel-width options. `&hud=0` hides the panel, `&chrome=0` hides page controls |
+
+On the page: the treatment buttons and palette swatches sit at the top, **Views** opens the presets and music choice, and **Pause/Mute/Restart** sit at the bottom right. Switching treatment keeps the current journey moment.
+
+### Source map
+
+| Concern | Location |
+|---|---|
+| Template ID/version, palettes, music list, sample text, config validation | `src/config/template.ts`, sample `src/config/sample-invitation.json` |
+| All timings and all guest-facing text | `src/config/timing.ts`, `src/config/copy.ts` |
+| Room floor plan and prop dimensions | `src/scene/plan.ts` |
+| Camera keyframes (owner-directed route) | `src/scene/route.ts` |
+| Journey state machine (beats, ownership, counters) | `src/scene/journey.ts` |
+| Choreography: camera, carrier, lid/card, hand targets | `src/scene/director.ts` |
+| Room and prop construction (shared layout) | `src/scene/room.ts`, `src/scene/prop.ts`, `src/scene/kit.ts` |
+| Treatments (materials, lights, renderer settings, geometry detail) | `src/treatments/pixel.ts`, `soft.ts`, `detailed.ts` |
+| Pixel pass, palette registry/disposal, procedural textures, card face | `src/render/` |
+| First-person arm rig and placeholder hand mesh | `src/hands/rig.ts` (ported from Diva-2026), `src/hands/arms.ts`, `public/models/reference-hands/` |
+| Page, lifecycle, audio, loading/errors | `src/app/` |
+| Development route | `src/dev/dev.ts`, `dev.html` |
+
+Asset provenance is recorded in [docs/ASSETS.md](docs/ASSETS.md).
 
 ## Documentation
 
@@ -30,6 +78,8 @@ There are no installation or run commands yet. The first implementation must add
 | [Production and review](docs/PRODUCTION-REVIEW.md) | Visible checklist, edits, comments, version approval and delivery |
 | [Development plan](docs/DEVELOPMENT.md) | Stage dependencies, component boundaries and engineering rules |
 | [Graphics comparison](docs/stages/01-GRAPHICS-COMPARISON.md) | Claude's first implementation task and review gate |
+| [Graphics comparison review](docs/reviews/GRAPHICS-COMPARISON.md) | Stage 1 evidence, measurements, limitations and owner decisions requested |
+| [Assets](docs/ASSETS.md) | Source and licence notes for every shipped asset |
 | [Open decisions](docs/OPEN-DECISIONS.md) | Questions that must stay visible until resolved |
 | [Diva lessons](docs/DIVA-LESSONS.md) | Prior project outcomes and reusable production method |
 | [Reusable design brief](docs/templates/3DWII-DESIGN-BRIEF.md) | Structure for designing an occasion-specific experience |
