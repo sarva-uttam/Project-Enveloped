@@ -37,10 +37,44 @@ export class CardFace {
     g.fillStyle = hex(p.cardInk);
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.font = `${this.pixel ? 'bold ' : 'italic '}${Math.round(h * 0.17)}px Georgia, 'Times New Roman', serif`;
-    g.fillText(this.text.heading, w / 2, h * 0.4);
-    g.font = `${Math.round(h * 0.095)}px Georgia, 'Times New Roman', serif`;
-    g.fillText(this.text.date, w / 2, h * 0.64);
+    // The card carries the whole invitation (the reveal's single focus); the HTML copy is the accessible
+    // text and the failure fallback. Each field wraps to at most two lines and the block shrinks to fit.
+    const t = this.text;
+    const serif = "Georgia, 'Times New Roman', serif";
+    const rows: { text: string; style: string; size: number; gap: number }[] = [
+      { text: t.heading, style: this.pixel ? 'bold' : 'italic', size: 0.15, gap: 0.03 },
+      { text: t.hosts, style: 'bold', size: 0.12, gap: 0.035 },
+      { text: t.occasion, style: this.pixel ? '' : 'italic', size: 0.075, gap: 0.03 },
+      { text: `${t.date} \u00b7 ${t.time}`, style: '', size: 0.08, gap: 0.012 },
+      { text: t.venue, style: '', size: 0.08, gap: 0 },
+    ];
+    const maxW = w - u * 18, maxH = h - u * 20;
+    const wrap = (text: string, font: string): string[] => {
+      g.font = font;
+      if (g.measureText(text).width <= maxW) return [text];
+      const words = text.split(/\s+/);
+      let best: string[] = [text];
+      for (let i = 1; i < words.length; i++) {
+        const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+        if (Math.max(...l.map((x) => g.measureText(x).width)) < Math.max(...best.map((x) => g.measureText(x).width))) best = l;
+      }
+      return best;
+    };
+    let scale = 1, laid: { lines: string[]; font: string; px: number; gap: number }[] = [];
+    for (let iter = 0; iter < 12; iter++) {
+      laid = rows.map((r) => { const px = Math.max(this.pixel ? 7 : 8, Math.round(h * r.size * scale)); const font = `${r.style} ${px}px ${serif}`.trim(); return { lines: wrap(r.text, font), font, px, gap: h * r.gap * scale }; });
+      const total = laid.reduce((sum, r) => sum + r.lines.length * r.px * 1.15 + r.gap, 0);
+      const widest = Math.max(...laid.flatMap((r) => { g.font = r.font; return r.lines.map((x) => g.measureText(x).width); }));
+      if (total <= maxH && widest <= maxW) break;
+      scale *= 0.92;
+    }
+    const total = laid.reduce((sum, r) => sum + r.lines.length * r.px * 1.15 + r.gap, 0);
+    let y = (h - total) / 2;
+    for (const r of laid) {
+      g.font = r.font;
+      for (const line of r.lines) { y += r.px * 0.575; g.fillText(line, w / 2, y, maxW); y += r.px * 0.575; }
+      y += r.gap;
+    }
     this.texture.needsUpdate = true;
   }
 }

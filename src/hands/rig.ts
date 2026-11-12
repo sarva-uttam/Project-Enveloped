@@ -4,7 +4,10 @@
 // PORTED from Diva-2026 (sarva-uttam/Diva-2026, branch feature/couple-music-hud-fireworks @ 8e03b51,
 // src/v3/chars/bloo/arms.ts). Changes: the character-specific bangles are removed, materials come from
 // the active graphics treatment (src/hands/arms.ts), and the rig statistics are read from
-// src/hands/rig-stats.json (copied from models/bloo_hands/v1/stats.json). The solver logic is unchanged.
+// src/hands/rig-stats.json (copied from models/bloo_hands/v1/stats.json).
+// Solver changes in the Stage 1 refinement (see docs/reviews/GRAPHICS-COMPARISON.md, "Hand-motion hitch"):
+// the elbow hinge sign is fixed instead of switching per frame, and settleGrip() solves the contact grip
+// once at the final hand placement so the director can blend into it (no per-frame curl search).
 // The mesh is Diva's "Bloo arms v1" (public/models/reference-hands/), used here as a PLACEHOLDER to
 // prove the mechanism; production-hand approval is a separate owner decision.
 import * as THREE from 'three';
@@ -202,7 +205,12 @@ export class ArmRig {
     const xhp = Xh.clone().sub(Yf.clone().multiplyScalar(Xh.dot(Yf)));
     if (xhp.lengthSq() < 1e-6) xhp.copy(Xu);
     xhp.normalize();
-    if (Xu.dot(xhp) < 0 && Xu.clone().sub(Yu.clone().multiplyScalar(Xu.dot(Yu))).dot(Xh) < 0) Xu.negate();
+    // Elbow hinge sign is fixed. The rig flexes about -X (as the fingers do in applyPose), so flexion
+    // toward the palm side means X = -(Yu x Yf). Diva's solver negated X only when the hand's X disagreed
+    // with it; along a reach whose forearm twist passes +-90 deg that choice switched branch in a single
+    // frame and rolled the upper arm and forearm 180 deg (Stage 1 hitch, mid-reach and mid-withdraw), and
+    // the unswitched branch bent the elbow mesh backwards. Twist is now taken up by the forearm bones only.
+    Xu.negate();
     this.setWorldQ('upperarm', basisQ(Xu, Yu));
     // forearm twist spread: natural forearm X (upper arm X carried over the elbow) -> hand X
     const xn = Xu.clone().sub(Yf.clone().multiplyScalar(Xu.dot(Yf))).normalize();
@@ -399,6 +407,35 @@ export class ArmRig {
       this._cachePer = { ...per };
     } else this._cacheKey = '';
   }
+  /**
+   * Solve the contact grip once for a final hand placement and return it relative to `frame` (the held
+   * object's world matrix): the wrist after push-out and a HandPose whose curls are the solved,
+   * non-penetrating ones. The director then blends into and out of this pose, so the grip forms
+   * smoothly instead of searching every frame (the per-frame search closed open fingers in the air,
+   * then snapped them open as they reached the box: Stage 1 hitch).
+   */
+  settleGrip(shoulder: THREE.Vector3, t: ArmTarget, field: ContactField, frame: THREE.Matrix4): { wristLocal: THREE.Vector3; pose: HandPose; penetration: number } {
+    const target: ArmTarget = { ...t, wrist: t.wrist.clone(), grip: 1, pose: t.pose };
+    this._cacheKey = '';
+    this.solveArm(shoulder, target);
+    this.solveContact(shoulder, target, field, 1);
+    const per = this.lastDigits;
+    const p = target.pose;
+    const pose: HandPose = {
+      curl: FINGERS.map((f, i) => (per[f] ?? p.curl[i] * STAGGER[f]) / STAGGER[f]) as HandPose['curl'],
+      spread: p.spread, thumbOpp: per.thumb ?? p.thumbOpp, thumbCurl: p.thumbCurl, thumbOpen: p.thumbOpen, cup: p.cup,
+    };
+    const wristLocal = target.wrist.clone().applyMatrix4(this._inv.copy(frame).invert());
+    return { wristLocal, pose, penetration: this.lastPenetration };
+  }
+
+  /** Max penetration (m) of palm and digit samples for the current pose. */
+  penetration(field: ContactField): number {
+    let m = this.palmPen(field);
+    for (const f of [...FINGERS, 'thumb'] as const) m = Math.max(m, this.digitPen(f, field));
+    return m;
+  }
+
   private readonly _inv = new THREE.Matrix4();
   private _cacheKey = '';
   private _cacheWrist: THREE.Vector3 | null = null;

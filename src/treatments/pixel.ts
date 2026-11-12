@@ -14,7 +14,7 @@ export function pixelTreatment(): Treatment {
     renderer: { antialias: false, pixelRatioCap: 1, pixel: { targetWidth: 288, levels: 40 }, shadows: false, toneMapping: THREE.NoToneMapping, exposure: 1 },
     geometry: { segments: 8, round: 0, roundSegments: 1, extras: false },
     textures: { size: 32, nearest: true, normals: false },
-    card: { w: 96, h: 60, pixel: true },
+    card: { w: 160, h: 102, pixel: true },
     material: (spec, maps) => toon({ map: maps.map ?? null, side: spec.side ?? THREE.FrontSide }),
     glow: () => new THREE.MeshBasicMaterial({ toneMapped: false }),
     skin: () => toon({ color: 0xc39878, vertexColors: true }),

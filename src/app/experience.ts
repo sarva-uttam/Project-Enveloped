@@ -11,7 +11,7 @@ import { buildRoom } from '../scene/room';
 import { InvitationBox } from '../scene/prop';
 import { ReferenceArms } from '../hands/arms';
 import { Journey, type JourneyEvent, type Phase } from '../scene/journey';
-import { cameraFor, carrierFor, lidCardFor, detailsOpacity, handsFor, shoulderWorld, bodyFrame, tablePose, tableField, type CameraPose } from '../scene/director';
+import { cameraFor, carrierFor, lidCardFor, detailsOpacity, handsFor, shoulderWorld, bodyFrame, tablePose, tableField, swayTargets, Sway, gripSettleTarget, type CameraPose, type SettledGrips } from '../scene/director';
 import type { ContactField, Side } from '../hands/rig';
 
 export interface FrameInfo { phase: Phase; t: number; details: number; fade: number; tapBeat: boolean }
@@ -34,6 +34,8 @@ export class Experience {
   /** Inspection mode (dev route only): the journey pose is not applied to the camera. */
   inspect = false;
   private elapsedIdle = 0;
+  /** Idle-sway weights (camera at await beats, box during the held reveal). */
+  readonly sway = { camera: new Sway(), hold: new Sway() };
   lastCam: CameraPose | null = null;
   readonly listeners: ((e: JourneyEvent) => void)[] = [];
   private readonly field: ContactField;
@@ -60,6 +62,42 @@ export class Experience {
     this.arms = await ReferenceArms.fromBuffer(buf, this.kit);
     this.scene.add(this.arms.group);
     this.arms.group.visible = false;
+    this.settleGrips();
+  }
+
+  /**
+   * First-use preparation, run behind the loading screen: render one frame with every object visible
+   * (the hands are hidden until the hand beat) so all shader programs, including the shadow-pass and
+   * skinned variants, are compiled and every texture is uploaded now rather than on the frame where an
+   * object first appears (a stall at the start of the hand beat otherwise).
+   */
+  warmUp(): number {
+    const t0 = performance.now();
+    const arms = this.arms?.group;
+    const was = arms?.visible ?? false;
+    if (arms) arms.visible = true;
+    this.pipeline.renderer.compile(this.scene, this.camera);
+    this.pose();
+    if (arms) arms.visible = true;
+    this.render();
+    if (arms) arms.visible = was;
+    return performance.now() - t0;
+  }
+
+  /** Settled grip per hand: solved once against the box on the table and held relative to the box. */
+  grips: SettledGrips | null = null;
+  readonly gripPenetration = { R: -1, L: -1 };
+  private settleGrips(): void {
+    if (!this.arms) return;
+    this.box.root.updateMatrixWorld(true);
+    const body = bodyFrame(cameraFor('grip', 0, 1, false, 0));
+    const grips = {} as SettledGrips;
+    for (const side of [1, -1] as Side[]) {
+      const r = this.arms.arm(side).settleGrip(shoulderWorld(body, side), gripSettleTarget(this.box, side, body), this.field, this.box.root.matrixWorld);
+      grips[String(side) as '1' | '-1'] = { wristLocal: r.wristLocal, pose: r.pose };
+      this.gripPenetration[side > 0 ? 'R' : 'L'] = r.penetration;
+    }
+    this.grips = grips;
   }
 
   /** Put the prop back on the table at its authored rest pose (replay). */
@@ -83,12 +121,17 @@ export class Experience {
     this.placeOnTable();
     this.box.setOpen(0, 0);
     this.elapsedIdle = 0;
+    this.sway.camera.reset();
+    this.sway.hold.reset();
   }
 
   /** Advance unpaused time. */
   advance(dt: number): void {
     this.elapsedIdle += dt;
     this.handle(this.journey.advance(dt));
+    const st = swayTargets(this.journey.phase, this.reduced);
+    this.sway.camera.step(st.camera, dt);
+    this.sway.hold.step(st.hold, dt);
   }
 
   private handle(ev: JourneyEvent[]): void {
@@ -111,14 +154,14 @@ export class Experience {
   /** Pose everything for the current journey state. */
   pose(): FrameInfo {
     const j = this.journey;
-    const cam = cameraFor(j.phase, j.t, j.k, this.reduced, this.elapsedIdle);
+    const cam = cameraFor(j.phase, j.t, j.k, this.reduced, this.elapsedIdle, this.sway.camera.x);
     this.lastCam = cam;
     if (!this.inspect) {
       this.camera.position.copy(cam.pos);
       this.camera.lookAt(cam.look);
     }
     if (j.owner === 'hands') {
-      const c = carrierFor(j.phase, j.k, this.reduced, this.elapsedIdle);
+      const c = carrierFor(j.phase, j.k, this.elapsedIdle, this.sway.hold.x);
       this.carrier.position.copy(c.pos);
       this.carrier.quaternion.copy(c.q);
     }
@@ -128,13 +171,16 @@ export class Experience {
     this.box.setOpen(lc.lid, lc.card);
     this.box.root.updateMatrixWorld(true);
     if (this.arms) {
-      const h = handsFor(j.phase, j.k, cam, this.box, this.elapsedIdle, this.reduced);
+      const h = handsFor(j.phase, j.k, cam, this.box, this.elapsedIdle, this.reduced, this.grips);
       this.arms.group.visible = h.visible;
       if (h.visible && h.targets) {
         const body = bodyFrame(cam);
         for (const side of [1, -1] as Side[]) {
           const t = h.targets[String(side) as '1' | '-1'];
           this.arms.solve(side, shoulderWorld(body, side), t, this.field, j.owner === 'hands' ? this.box.root.matrixWorld : undefined);
+          // measured, not corrected: contact quality for diagnostics and the review checks
+          const a = this.arms.arm(side);
+          a.lastPenetration = a.penetration(this.field);
         }
       }
     }

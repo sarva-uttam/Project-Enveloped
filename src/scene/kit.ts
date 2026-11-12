@@ -2,7 +2,7 @@
 // treatment decides geometry detail and material character. Everything built is tracked for disposal.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import type { Treatment, SurfaceSpec } from '../treatments/types';
+import { SHADOW_LAYERS, type Treatment, type SurfaceSpec } from '../treatments/types';
 import type { Registry } from '../render/registry';
 import { patternTextures } from '../render/textures';
 
@@ -13,12 +13,12 @@ export class Kit {
   constructor(readonly t: Treatment, readonly reg: Registry) {}
 
   mat(spec: SurfaceSpec): THREE.Material {
-    const key = `${spec.slot}:${spec.pattern ?? ''}:${spec.repeat?.join('x') ?? ''}:${spec.tint ?? 1}:${spec.roughness ?? ''}:${spec.metalness ?? ''}:${spec.side ?? ''}:${spec.bump ?? ''}`;
+    const key = `${spec.slot}:${spec.pattern ?? ''}:${spec.repeat?.join('x') ?? ''}:${spec.tint ?? 1}:${spec.roughness ?? ''}:${spec.metalness ?? ''}:${spec.side ?? ''}:${spec.bump ?? ''}:${spec.close ?? 0}`;
     const hit = this.mats.get(key);
     if (hit) return hit;
     const tx = this.t.textures;
     const maps = spec.pattern && tx
-      ? patternTextures(spec.pattern, { size: tx.size, nearest: tx.nearest, normals: tx.normals, repeat: spec.repeat ?? [1, 1], normalStrength: spec.bump })
+      ? patternTextures(spec.pattern, { size: spec.close && tx.closeScale ? Math.min(1024, tx.size * Math.min(spec.close, tx.closeScale)) : tx.size, nearest: tx.nearest, normals: tx.normals, repeat: spec.repeat ?? [1, 1], normalStrength: spec.bump })
       : null;
     const m = this.t.material(spec, { map: maps?.map, normal: maps?.normal, rough: maps?.rough });
     this.reg.bind(m as THREE.MeshStandardMaterial, spec.slot, spec.tint ?? 1);
@@ -61,6 +61,7 @@ export class Kit {
     const sh = this.t.renderer.shadows;
     o.castShadow = sh;
     o.receiveShadow = sh;
+    o.layers.enable(SHADOW_LAYERS.static);
     parent?.add(o);
     return o;
   }

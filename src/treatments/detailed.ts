@@ -3,25 +3,28 @@
 // filmic tone mapping; bevelled geometry and extra architectural trim).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Treatment } from './types';
+import { SHADOW_LAYERS, type Treatment } from './types';
 
 export function detailedTreatment(): Treatment {
   return {
     id: 'detailed',
     label: 'Detailed 3D',
-    summary: 'Full display resolution (devicePixelRatio capped at 2) with MSAA; MeshStandardMaterial with 256 px procedural colour, normal and roughness maps; generated room-environment lighting (PMREM); spot and window lights with 1024 px soft shadow maps; neutral (hue-preserving) tone mapping; bevelled geometry, 28-segment cylinders, wainscot rail, door panels and table apron.',
+    summary: 'Full display resolution (devicePixelRatio capped at 2) with MSAA; MeshStandardMaterial with procedural colour, normal and roughness maps (tabletop 1024 px, other close-up surfaces 512 px, the rest 256 px); generated room-environment lighting (PMREM); a 1024 px lamp shadow (table area, updated every frame) and a 1024 px window shadow of the static room (rendered once); neutral (hue-preserving) tone mapping; bevelled geometry, 28-segment cylinders, wainscot rail, door panels and table apron.',
     renderer: { antialias: true, pixelRatioCap: 2, pixel: null, shadows: true, toneMapping: THREE.NeutralToneMapping, exposure: 1.0 },
     geometry: { segments: 28, round: 0.012, roundSegments: 2, extras: true },
-    textures: { size: 256, nearest: false, normals: true },
-    card: { w: 512, h: 320, pixel: false },
+    // close-up surfaces get larger maps: tabletop 1024 px, runner/box/ribbon/sleeves 512 px; the rest 256 px
+    textures: { size: 256, nearest: false, normals: true, closeScale: 4 },
+    card: { w: 1024, h: 655, pixel: false },
     material: (spec, maps) => new THREE.MeshStandardMaterial({
       map: maps.map ?? null, normalMap: maps.normal ?? null, roughnessMap: maps.rough ?? null,
       roughness: spec.roughness ?? 0.8, metalness: spec.metalness ?? 0, side: spec.side ?? THREE.FrontSide,
       normalScale: new THREE.Vector2(0.6, 0.6),
     }),
     glow: () => new THREE.MeshBasicMaterial({ toneMapped: false }),
-    skin: () => new THREE.MeshStandardMaterial({ color: 0xc39878, vertexColors: true, roughness: 0.62 }),
-    nail: () => new THREE.MeshStandardMaterial({ color: 0xe4b8a6, roughness: 0.35 }),
+    // skin: soft sheen at grazing angles stands in for light scattering through skin (no subsurface pass);
+    // matte enough that the knuckles do not read as plastic
+    skin: () => new THREE.MeshPhysicalMaterial({ color: 0xc8987a, vertexColors: true, roughness: 0.58, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new THREE.Color(0xff9a7a), specularIntensity: 0.6 }),
+    nail: () => new THREE.MeshStandardMaterial({ color: 0xe4b8a6, roughness: 0.4 }),
     cardMaterial: (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.85, side: THREE.DoubleSide }),
     lights(scene, reg, renderer) {
       const pmrem = new THREE.PMREMGenerator(renderer);
@@ -38,6 +41,10 @@ export function detailedTreatment(): Treatment {
       spot.target.position.set(0, 0.7, -0.9);
       spot.castShadow = true;
       spot.shadow.mapSize.set(1024, 1024);
+      // the lamp's shadow is the moving one (box and hands over the table): it updates every frame, but its
+      // frustum is narrowed to the table (focus) and only table-area objects cast into it
+      spot.shadow.focus = 0.45;
+      spot.shadow.camera.layers.set(SHADOW_LAYERS.table);
       spot.shadow.bias = -0.0004;
       spot.shadow.normalBias = 0.01;
       spot.shadow.radius = 4;
@@ -50,6 +57,11 @@ export function detailedTreatment(): Treatment {
       s.left = -2.6; s.right = 2.6; s.top = 2.6; s.bottom = -2.6; s.near = 0.5; s.far = 9;
       sun.shadow.bias = -0.0005;
       sun.shadow.normalBias = 0.02;
+      // the window light's shadow only shows the static room: rendered once, then reused (Stage 1 rendered
+      // both shadow maps every frame: 149 of 192 draw calls in the close view were shadow passes)
+      sun.shadow.camera.layers.set(SHADOW_LAYERS.static);
+      sun.shadow.autoUpdate = false;
+      sun.shadow.needsUpdate = true;
       const fill = new THREE.PointLight(0xffffff, 1.2, 5, 2);
       reg.bind(fill, 'lightWarm');
       fill.position.set(-1.2, 1.9, 1.2);

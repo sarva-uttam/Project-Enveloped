@@ -7,6 +7,7 @@ import type { Kit } from './kit';
 import { CardFace } from '../render/card';
 import type { InvitationText } from '../config/template';
 import type { ContactField } from '../hands/rig';
+import { SHADOW_LAYERS } from '../treatments/types';
 
 export class InvitationBox {
   readonly root = new THREE.Group();
@@ -19,10 +20,12 @@ export class InvitationBox {
   constructor(kit: Kit, text: InvitationText) {
     const { w, h, d, wall } = PROP;
     this.root.name = 'invitationBox';
-    const baseM = kit.mat({ slot: 'propBase', pattern: 'paper', roughness: 0.75 });
-    const innerM = kit.mat({ slot: 'propBase', pattern: 'paper', tint: 0.62, roughness: 0.9 });
-    const lidM = kit.mat({ slot: 'propLid', pattern: 'paper', roughness: 0.7 });
-    const ribbonM = kit.mat({ slot: 'propRibbon', pattern: 'fabric', roughness: 0.35 });
+    // card-stock box (matte, faint paper tooth) and a satin ribbon (soft sheen, fine weave, not glossy)
+    const baseM = kit.mat({ slot: 'propBase', pattern: 'paper', roughness: 0.82, bump: 0.8, close: 2 });
+    const innerM = kit.mat({ slot: 'propBase', pattern: 'paper', tint: 0.62, roughness: 0.92, bump: 0.8, close: 2 });
+    const lidM = kit.mat({ slot: 'propLid', pattern: 'paper', roughness: 0.8, bump: 0.8, close: 2 });
+    const ribbonM = kit.mat({ slot: 'propRibbon', pattern: 'fabric', repeat: [0.5, 4], roughness: 0.5, bump: 0.5, close: 2 });
+    const bowM = kit.mat({ slot: 'propRibbon', pattern: 'fabric', repeat: [1, 1], roughness: 0.68, bump: 0.5, close: 2 });
     const r = Math.min(kit.t.geometry.round, 0.004);
     kit.mesh(kit.box(w, wall, d, r), innerM, 0, wall / 2, 0, this.root, 'boxBottom');
     for (const s of [-1, 1]) {
@@ -37,7 +40,7 @@ export class InvitationBox {
     kit.mesh(kit.box(0.022, L.h + 0.002, L.d + 0.002, 0), ribbonM, 0, L.h / 2, L.d / 2, this.lid, 'ribbon');
     kit.mesh(kit.box(L.w + 0.002, L.h + 0.002, 0.022, 0), ribbonM, 0, L.h / 2, L.d / 2, this.lid, 'ribbon');
     for (const s of [-1, 1]) {
-      const bow = kit.mesh(kit.sphere(0.022, 0.5), ribbonM, s * 0.02, L.h + 0.006, L.d / 2, this.lid, 'bow');
+      const bow = kit.mesh(kit.sphere(0.022, 0.5), bowM, s * 0.02, L.h + 0.006, L.d / 2, this.lid, 'bow');
       bow.scale.set(1, 0.45, 0.7);
       bow.rotation.y = s * 0.5;
     }
@@ -50,14 +53,16 @@ export class InvitationBox {
     const plane = kit.mesh(kit.plane(PROP.card.w, PROP.card.h), cardM, 0, 0, -PROP.card.h / 2, this.card, 'card');
     plane.rotation.x = -Math.PI / 2;
     kit.reg.onPalette((p) => this.face.draw(p));
+    // the box moves: it casts into the lamp's per-frame shadow, not the static window shadow
+    this.root.traverse((o) => { o.layers.disable(SHADOW_LAYERS.static); o.layers.enable(SHADOW_LAYERS.table); });
     this.setOpen(0, 0);
   }
 
   /** lid: 0 closed .. 1 open; card: 0 inside .. 1 raised. */
   setOpen(lid: number, card: number): void {
-    this.lid.rotation.x = -2.7 * lid;
-    this.card.position.y = PROP.wall + 0.003 + 0.045 * card;
-    this.card.rotation.x = 1.15 * card;
+    this.lid.rotation.x = -PROP.reveal.lid * lid;
+    this.card.position.y = PROP.wall + 0.003 + PROP.reveal.cardLift * card;
+    this.card.rotation.x = PROP.reveal.cardTilt * card;
   }
 
   /** Box-local -> world for a grip anchor on one side (+1 right, -1 left). */

@@ -55,7 +55,10 @@ export class Pipeline {
   /** Pixel treatment's logical width target (dev route can change it). */
   pixelWidth = 288;
 
-  resize(cssW: number, cssH: number, dpr: number, pixelRatioCap = this.settings.pixelRatioCap): ViewStats {
+  /** Development override of the full-resolution treatments' pixel-ratio cap (dev route, ?pr=). */
+  pixelRatioOverride: number | null = null;
+
+  resize(cssW: number, cssH: number, dpr: number, pixelRatioCap = this.pixelRatioOverride ?? this.settings.pixelRatioCap): ViewStats {
     const deviceW = Math.max(1, Math.round(cssW * dpr)), deviceH = Math.max(1, Math.round(cssH * dpr));
     if (this.target && this.quadMat) {
       this.pixelWidth = this.settings.pixel ? this.pixelWidth : 288;

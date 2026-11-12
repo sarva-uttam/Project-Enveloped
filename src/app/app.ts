@@ -153,15 +153,27 @@ export class App {
     prompt.addEventListener('click', (e) => { e.stopPropagation(); this.tap(); });
     r.append(prompt);
     this.ui.prompt = prompt;
-    this.stage.addEventListener('click', () => { menu.classList.remove('open'); this.tap(); });
+    this.stage.addEventListener('click', () => {
+      menu.classList.remove('open');
+      // an open details sheet takes the tap (closes) instead of advancing the journey
+      if (this.detailsOpen) { this.setDetails(false); return; }
+      this.tap();
+    });
 
     const note = el('div', 'note', COPY.placeholderNote);
     r.append(note);
 
     const t = this.config.text;
+    // Invitation details. The printed card is the visual focus of the reveal and carries the same text;
+    // this HTML copy is (1) announced to screen readers when the card is revealed, (2) a readable text
+    // sheet the guest can open with the Details button while the card is held, and (3) the fallback when
+    // the 3D room cannot start. It is never shown over the reveal unasked.
     const details = el('section', 'details');
-    details.setAttribute('aria-live', 'polite');
-    details.innerHTML = `<h2></h2><p class="hosts"></p><p class="occ"></p><p class="when"></p><p class="venue"></p><p class="small"></p>`;
+    details.setAttribute('aria-label', COPY.showDetails);
+    details.hidden = true;
+    details.innerHTML = `<h2></h2><p class="hosts"></p><p class="occ"></p><p class="when"></p><p class="venue"></p><p class="small"></p><button class="close"></button>`;
+    details.querySelector('.close')!.textContent = COPY.closeDetails;
+    details.addEventListener('click', (e) => { e.stopPropagation(); this.setDetails(false); });
     details.querySelector('h2')!.textContent = t.heading;
     details.querySelector('.hosts')!.textContent = t.hosts;
     details.querySelector('.occ')!.textContent = t.occasion;
@@ -170,6 +182,16 @@ export class App {
     details.querySelector('.small')!.textContent = t.note;
     r.append(details);
     this.ui.details = details;
+    const detailsB = el('button', 'detailsBtn', COPY.details);
+    detailsB.hidden = true;
+    detailsB.setAttribute('aria-haspopup', 'dialog');
+    detailsB.addEventListener('click', (e) => { e.stopPropagation(); this.setDetails(true); });
+    r.append(detailsB);
+    this.ui.detailsB = detailsB;
+    const sr = el('div', 'srOnly');
+    sr.setAttribute('role', 'status');
+    r.append(sr);
+    this.ui.sr = sr;
 
     const paused = el('div', 'pausedTag', COPY.paused);
     paused.hidden = true;
@@ -191,7 +213,7 @@ export class App {
     err.querySelector('.retry')!.textContent = COPY.retry;
     err.querySelector('.show')!.textContent = COPY.showDetails;
     err.querySelector('.retry')!.addEventListener('click', () => void this.build());
-    err.querySelector('.show')!.addEventListener('click', () => { err.hidden = true; details.style.opacity = '1'; details.classList.add('visible'); });
+    err.querySelector('.show')!.addEventListener('click', () => { err.hidden = true; this.setDetails(true); });
     r.append(err);
     this.ui.error = err;
     this.syncControls();
@@ -257,6 +279,7 @@ export class App {
     canvas.addEventListener('webglcontextlost', (e) => { if (this.exp?.canvas !== canvas) return; e.preventDefault(); this.showError('webgl', 'context lost'); });
     this.exp = exp;
     this.resize();
+    this.warmUpMs = exp.warmUp(); // compile and upload everything behind the loading screen
     bar.style.width = '100%';
     if (restore && 'preset' in restore) this.seek(PRESETS[restore.preset], true);
     else if (restore) this.seek(restore, restore.paused);
@@ -360,7 +383,7 @@ export class App {
     const exp = this.exp;
     if (!exp) return;
     const running = !this.pause.paused;
-    if (running) exp.advance(dt);
+    if (running) exp.advance(dt * this.timeScale);
     if (running || this.dirty) {
       const info = exp.pose();
       exp.render();
@@ -372,9 +395,13 @@ export class App {
   };
 
   private updateOverlay(info: FrameInfo): void {
-    const d = this.ui.details;
-    d.style.opacity = String(info.details);
-    d.classList.toggle('visible', info.details > 0.5);
+    const revealed = info.details > 0.5;
+    (this.ui.detailsB as HTMLButtonElement).hidden = !revealed;
+    if (!revealed && this.detailsOpen && this.exp) this.setDetails(false);
+    // announce the revealed invitation once per reveal
+    const sr = this.ui.sr;
+    const text = revealed ? this.detailsText() : '';
+    if (sr.textContent !== text) sr.textContent = text;
     this.ui.fade.style.opacity = String(info.fade);
     const p = this.ui.prompt as HTMLButtonElement;
     const label = info.phase === 'intro' ? `${COPY.start}<small>${COPY.startHint}</small>` : info.phase === 'awaitPickup' ? COPY.pickUp : info.phase === 'awaitPlace' ? COPY.placeBack : info.phase === 'done' ? COPY.replay : '';
@@ -384,6 +411,22 @@ export class App {
   }
 
   get info(): FrameInfo | null { return this.lastInfo; }
+
+  /** Journey playback speed (dev route slow-motion inspection; 1 on the comparison page). */
+  timeScale = 1;
+  /** Time spent compiling/uploading in the last build's warm-up (diagnostics). */
+  warmUpMs = 0;
+  detailsOpen = false;
+  setDetails(open: boolean): void {
+    this.detailsOpen = open;
+    this.ui.details.hidden = !open;
+    if (open) (this.ui.details.querySelector('.close') as HTMLButtonElement).focus({ preventScroll: true });
+  }
+
+  private detailsText(): string {
+    const t = this.config.text;
+    return [t.heading, t.hosts, t.occasion, `${t.date}, ${t.time}`, t.venue].join('. ');
+  }
 
   /** Frame interval statistics (ms) over the recorded window. */
   frameStats(): { n: number; p50: number; p95: number; max: number; fps: number } {

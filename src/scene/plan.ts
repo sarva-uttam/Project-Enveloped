@@ -21,6 +21,10 @@ export const PROP = {
   w: 0.15, h: 0.05, d: 0.105, wall: 0.005,
   lid: { w: 0.156, h: 0.02, d: 0.111 },
   card: { w: 0.125, h: 0.08 },
+  /** Reveal: lid opening angle (rad) and how far the card lifts (m) and tilts (rad) toward the guest. The
+   *  box is presented with its open top facing the camera, so a lid opened ~77 degrees lies almost along the camera's line of sight (edge-on) and
+   *  leaves the frame above the box clear (Stage 1 opened it to 155 degrees, face-on, filling the top). */
+  reveal: { lid: 1.35, cardLift: 0.034, cardTilt: 0.2 },
   /** Resting position on the table (world). */
   rest: { x: 0, y: TABLE.h + 0.004, z: -0.86, yaw: 0 },
 } as const;

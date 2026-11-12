@@ -58,3 +58,16 @@ Factual status. No new product rule is approved by this entry.
 - Diva-2026's rigged first-person arms (mesh and solver) are reused as labelled placeholders; provenance in [ASSETS.md](ASSETS.md). Music is synthesised in code.
 - Checks: typecheck, build, 17 unit tests and 16 browser lifecycle checks pass on desktop headless Chromium with an emulated S24 Ultra viewport. All timings are from a software renderer.
 - Pending: Samsung S24 Ultra measurement, owner selection of the visual treatment and hand-quality direction. Not merged, not deployed.
+
+## 13 November 2026 — Owner decision on Stage 1; refinement pass implemented, awaiting owner review
+
+Owner decision (recorded as given): **"Detailed 3D selected as the visual direction. Reusable base approval pending refinement review and physical-phone evaluation."**
+
+- The room and invitation box remain the test scene. Pixel and Soft 3D remain available as comparison options.
+- Owner observations recorded: the hand movement began smoothly but became janky at one moment; Pixel is too coarse for the intended invitations; Soft 3D is clear but visually simple; Detailed 3D has the most appealing depth and material detail; final interface styling will depend on each invitation template.
+- Refinement pass on `feature/graphics-comparison` (factual status, no new product rule):
+  - Hand-motion hitch diagnosed and fixed: the per-frame contact push-out against a thin tabletop, a per-frame elbow-branch switch in the ported IK, a per-frame finger-curl search, a rest pose inside the tabletop, a hidden pose inside the table, idle sway that switched on at beats, and route timing that changed speed at keyframes. Evidence and method in [the review report](reviews/GRAPHICS-COMPARISON.md#hand-motion-hitch).
+  - Reveal recomposed: the box is presented with its open top facing the camera, the lid opens to about 77 degrees (nearly edge-on), the printed card carries the whole invitation and is the single visual focus; the HTML details are announced to screen readers, open on request with a Details button, and remain the failure fallback.
+  - Close-up materials refined (wood grain, weave, paper, ribbon, skin, sleeve and cuff; roughness-map range corrected). No palette colour was changed.
+  - Detailed 3D cost investigated: the window light's shadow is now rendered once from static objects, the lamp shadow is narrowed to the table, shaders and textures are prepared during loading. Device pixel ratio cap kept at 2 pending phone measurement.
+- Checks run on desktop headless Chromium with an emulated S24 Ultra viewport; all timings are from a software renderer. **Physical S24 Ultra evaluation is pending.** Not merged, not deployed.

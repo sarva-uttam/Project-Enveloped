@@ -234,9 +234,9 @@ if (!ONLY || ONLY === 'checks') {
     await page.waitForSelector('.overlay[role=alert]:not([hidden])', { timeout: 60000 });
     const kind = await page.getAttribute('.overlay[role=alert]', 'data-kind');
     await page.click('.overlay[role=alert] .show');
-    const shown = await page.evaluate(() => getComputedStyle(document.querySelector('.details')).opacity);
+    const shown = await page.evaluate(() => { const d = document.querySelector('.details'); return { hidden: d.hidden, display: getComputedStyle(d).display, text: d.textContent.includes('Asha') }; });
     await page.screenshot({ path: join(OUT, 'check-webgl-failure-details.jpg'), type: 'jpeg', quality: 85 });
-    check('WebGL failure shows an error and the invitation details remain reachable', kind === 'webgl' && shown === '1', { kind, shown });
+    check('WebGL failure shows an error and the invitation details remain reachable', kind === 'webgl' && !shown.hidden && shown.display !== 'none' && shown.text, { kind, shown });
     await ctx.close();
   }
   // 9. treatment switching disposes the previous renderer and keeps the journey moment
@@ -267,6 +267,67 @@ if (!ONLY || ONLY === 'checks') {
       return { reduced: e.reduced, t05: at(0.5), t15: at(1.5), t30: at(3.0), t45: at(4.5) };
     });
     check('reduced motion holds keyframe shots and joins them with fades', r.reduced && r.t05.z === r.t15.z && r.t05.y === r.t15.y && r.t30.fade > 0.9 && r.t45.z !== r.t05.z, r);
+    await ctx.close();
+  }
+  // 12. hand-motion continuity (Stage 1 hitch regression): step pickup -> withdraw at 120 Hz and bound
+  //     the per-step change of every arm bone, wrist and fingertip; contact must stay clean outside the
+  //     settled grip, and the hands must appear and disappear outside the frame
+  {
+    const { ctx, page } = await open('t=detailed&hud=0&chrome=0');
+    await ready(page);
+    const r = await page.evaluate(() => {
+      const app = window.__app, e = app.exp, dt = 1 / 120;
+      app.seek({ phase: 'awaitPickup', t: 0.5 }, true); e.pose();
+      const V = () => new e.camera.position.constructor(), Q = () => new e.camera.quaternion.constructor();
+      const snap = () => { const o = {}; for (const [k, a] of [['R', e.arms.right], ['L', e.arms.left]]) { o[k] = { up: a.b('upperarm').getWorldQuaternion(Q()), fo: a.b('forearm.twist').getWorldQuaternion(Q()), w: a.b('hand').getWorldPosition(V()), tip: a.b('middle.03').getWorldPosition(V()), pen: a.lastPenetration }; } o.box = e.box.root.getWorldPosition(V()); return o; };
+      const inFrame = () => [e.arms.right, e.arms.left].some((a) => ['hand', 'middle.03', 'index.03', 'thumb.03', 'pinky.03'].some((b) => { const p = a.b(b).getWorldPosition(V()).project(e.camera); return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1 && p.z < 1; }));
+      const ang = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))) * 180 / Math.PI;
+      let prev = snap(), maxBone = 0, maxWrist = 0, maxTip = 0, maxBox = 0, maxPenFree = -1, maxPenHeld = -1, at = '';
+      e.tap();
+      let firstVisibleIn = null, lastVisibleIn = null;
+      for (let i = 0; i < 2000 && e.journey.phase !== 'done'; i++) {
+        if (e.journey.phase === 'awaitPlace' && e.journey.t > 0.5) e.tap();
+        e.advance(dt); e.pose();
+        if (!e.arms.group.visible) continue;
+        const s = snap(), ph = e.journey.phase;
+        for (const k of ['R', 'L']) {
+          const b = Math.max(ang(prev[k].up, s[k].up), ang(prev[k].fo, s[k].fo));
+          if (b > maxBone) { maxBone = b; at = `${ph} ${e.journey.t.toFixed(3)}`; }
+          maxWrist = Math.max(maxWrist, prev[k].w.distanceTo(s[k].w) * 1000);
+          maxTip = Math.max(maxTip, prev[k].tip.distanceTo(s[k].tip) * 1000);
+          if (['grip', 'lift', 'reveal', 'awaitPlace', 'lidClose', 'place', 'release'].includes(ph)) maxPenHeld = Math.max(maxPenHeld, s[k].pen * 1000);
+          else maxPenFree = Math.max(maxPenFree, s[k].pen * 1000);
+        }
+        maxBox = Math.max(maxBox, prev.box.distanceTo(s.box) * 1000);
+        if (ph === 'withdraw') lastVisibleIn = inFrame();
+        prev = s;
+      }
+      // appearance: first visible frame of the hand beat
+      app.seek({ phase: 'approach', t: 9 - 1e-4 }, true); e.advance(2e-4); e.pose(); firstVisibleIn = e.arms.group.visible ? inFrame() : null;
+      const r2 = (x) => +x.toFixed(2);
+      return { maxBoneDegPerStep: r2(maxBone), at, maxWristMmPerStep: r2(maxWrist), maxTipMmPerStep: r2(maxTip), maxBoxMmPerStep: r2(maxBox), maxPenetrationHeldMm: r2(maxPenHeld), maxPenetrationFreeMm: r2(maxPenFree), firstVisibleInFrame: firstVisibleIn, lastVisibleInFrame: lastVisibleIn, phase: e.journey.phase };
+    });
+    // bounds: Stage 1 measured 178 deg and 125 mm single-step jumps here; smooth motion at the current
+    // timings stays below 1.5 deg and ~10 mm per 1/120 s step
+    check('hand motion is continuous from pickup to withdraw (no IK flips, no solver jumps)', r.maxBoneDegPerStep < 3 && r.maxWristMmPerStep < 15 && r.maxTipMmPerStep < 15 && r.maxBoxMmPerStep < 5, r);
+    check('grip contact settles cleanly and the hands stay clear of the table outside it', r.maxPenetrationHeldMm < 2 && r.maxPenetrationFreeMm <= 0.5, r);
+    check('hands enter and leave outside the frame (no pop-in)', r.firstVisibleInFrame === false && r.lastVisibleInFrame === false, r);
+    await ctx.close();
+  }
+  // 13. reveal: the printed card is the focus; the HTML details are announced and open only on request
+  {
+    const { ctx, page } = await open('t=detailed&view=reveal&hud=0');
+    await ready(page);
+    await page.waitForTimeout(500);
+    const a = await page.evaluate(() => ({ sheetHidden: document.querySelector('.details').hidden, button: !document.querySelector('.detailsBtn').hidden, status: document.querySelector('.srOnly[role=status]').textContent }));
+    await page.evaluate(() => window.__app.pause.set('user', false));
+    await page.click('.detailsBtn');
+    const b = await page.evaluate(() => ({ sheetHidden: document.querySelector('.details').hidden, phase: window.__app.exp.journey.phase }));
+    await page.screenshot({ path: join(OUT, 'check-reveal-details-open.jpg'), type: 'jpeg', quality: 85 });
+    const box = await page.locator('#stage').boundingBox();
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.3);
+    const c = await page.evaluate(() => ({ sheetHidden: document.querySelector('.details').hidden, phase: window.__app.exp.journey.phase }));
+    check('reveal shows the card only; details are announced, open on request and close without advancing', a.sheetHidden && a.button && a.status.includes('Asha') && !b.sheetHidden && b.phase === 'awaitPlace' && c.sheetHidden && c.phase === 'awaitPlace', { a, b, c });
     await ctx.close();
   }
   // 11. audio starts from the guest's tap; mute and pause control it

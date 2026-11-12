@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ROOM, DOOR, WINDOW, PORCH, TABLE, PROP } from './plan';
 import type { Kit } from './kit';
+import { SHADOW_LAYERS } from '../treatments/types';
 
 export function buildRoom(kit: Kit, scene: THREE.Scene): THREE.Group {
   const g = new THREE.Group();
@@ -110,21 +111,29 @@ export function buildRoom(kit: Kit, scene: THREE.Scene): THREE.Group {
   kit.mesh(kit.cyl(0.05, 0.07, 0.24), kit.mat({ slot: 'accent', pattern: 'paint', roughness: 0.25 }), -W + 0.16, 1.24, -0.68, g, 'vase');
   kit.mesh(kit.sphere(0.06, 0.6), kit.mat({ slot: 'propRibbon', pattern: 'paint', roughness: 0.4 }), -W + 0.16, 1.17, -0.3, g, 'bowl');
   kit.mesh(kit.box(1.0, 0.68, 0.04), trimM, 0, 1.75, -D + 0.02, g, 'frame');
-  kit.mesh(kit.plane(0.86, 0.54), kit.mat({ slot: 'rug', pattern: 'woven', tint: 1.15, roughness: 0.9 }), 0, 1.75, -D + 0.042, g, 'framePanel');
+  // picture 2 mm proud of its frame's front face (Stage 1 placed it exactly on it: z-fighting)
+  kit.mesh(kit.plane(0.86, 0.54), kit.mat({ slot: 'rug', pattern: 'woven', tint: 1.15, roughness: 0.9 }), 0, 1.75, -D + 0.044, g, 'framePanel');
   if (extras) kit.mesh(kit.box(0.92, 0.6, 0.012), kit.mat({ slot: 'accent', roughness: 0.3, metalness: 0.8 }), 0, 1.75, -D + 0.036, g);
 
   kit.decal(0.66, 0.45, g, TABLE.x, 0.004, TABLE.z);
   return g;
 }
 
+/** Close-up texture scales (m per texture tile). Repeats are derived from the surface's real size so the
+ *  grain and weave have one consistent scale (Stage 1 used [2, 1] / [2, 2] repeats regardless of size,
+ *  which stretched the runner weave 4:1 and blurred the tabletop grain). */
+const WOOD_TILE = 0.5, CLOTH_TILE = 0.13;
+
 function buildTable(kit: Kit, g: THREE.Group): void {
-  const woodM = kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: [2, 1], roughness: 0.45, bump: 0.8 });
-  const clothM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [2, 2], roughness: 0.9 });
+  const woodM = kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: [1, 1], roughness: 0.6, bump: 0.6 });
+  const topM = kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: [TABLE.w / WOOD_TILE, TABLE.d / WOOD_TILE], roughness: 0.6, bump: 0.6, close: 4 });
+  const clothM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [(TABLE.w + 0.01) / CLOTH_TILE, 0.26 / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
+  const dropM = kit.mat({ slot: 'tableCloth', pattern: 'fabric', repeat: [0.26 / CLOTH_TILE, 0.16 / CLOTH_TILE], roughness: 0.95, bump: 1.0, close: 2 });
   const table = new THREE.Group();
   table.name = 'table';
   table.position.set(TABLE.x, 0, TABLE.z);
   g.add(table);
-  kit.mesh(kit.box(TABLE.w, TABLE.top, TABLE.d), woodM, 0, TABLE.h - TABLE.top / 2, 0, table, 'tableTop');
+  kit.mesh(kit.box(TABLE.w, TABLE.top, TABLE.d), topM, 0, TABLE.h - TABLE.top / 2, 0, table, 'tableTop');
   const lx = TABLE.w / 2 - 0.07, lz = TABLE.d / 2 - 0.07, lh = TABLE.h - TABLE.top;
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
     kit.mesh(kit.cyl(TABLE.leg, TABLE.leg * 0.75, lh, 0.6), woodM, sx * lx, lh / 2, sz * lz, table, 'tableLeg');
@@ -142,5 +151,7 @@ function buildTable(kit: Kit, g: THREE.Group): void {
   // cloth runner across the table, hanging over the front and back edges
   const rz = PROP.rest.z - TABLE.z;
   kit.mesh(kit.box(TABLE.w + 0.01, 0.004, 0.26, 0), clothM, 0, TABLE.h + 0.002, rz, table, 'runner');
-  for (const s of [-1, 1]) kit.mesh(kit.box(0.004, 0.16, 0.26, 0), clothM, s * (TABLE.w / 2 + 0.006), TABLE.h - 0.08, rz, table, 'runnerDrop');
+  for (const s of [-1, 1]) kit.mesh(kit.box(0.004, 0.16, 0.26, 0), dropM, s * (TABLE.w / 2 + 0.006), TABLE.h - 0.08, rz, table, 'runnerDrop');
+  // the table casts into the lamp's (per-frame) shadow as well as the static window shadow
+  table.traverse((o) => o.layers.enable(SHADOW_LAYERS.table));
 }

@@ -1,0 +1,222 @@
+{
+ "date": "2026-11-12T21:10:56.664Z",
+ "base": "http://127.0.0.1:4173/",
+ "device": {
+  "viewport": {
+   "width": 384,
+   "height": 832
+  },
+  "deviceScaleFactor": 2.8125,
+  "isMobile": true,
+  "hasTouch": true
+ },
+ "browser": "156.0.8078.4",
+ "n": 5,
+ "note": "Software renderer timings (SwiftShader): relative only, not phone performance.",
+ "casters": {
+  "total": 93,
+  "triangles": 48212,
+  "moving": 19,
+  "movingTriangles": 37826
+ },
+ "defaults": {
+  "focus": 0.45,
+  "spotAuto": true,
+  "sunAuto": false,
+  "spotLayers": 4,
+  "sunLayers": 2
+ },
+ "views": {
+  "opening": {
+   "asBuilt": {
+    "ms": 289.5,
+    "calls": 108,
+    "triangles": 15370,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "mainOnly": {
+    "ms": 294.9,
+    "calls": 77,
+    "triangles": 10288,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "asBuilt_pr15": {
+    "ms": 172.2,
+    "calls": 108,
+    "triangles": 15370,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr15": {
+    "ms": 159.3,
+    "calls": 77,
+    "triangles": 10288,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr1": {
+    "ms": 99.3,
+    "calls": 77,
+    "triangles": 10288,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 384,
+    "renderH": 832
+   }
+  },
+  "interaction": {
+   "asBuilt": {
+    "ms": 799.2,
+    "calls": 82,
+    "triangles": 80530,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "mainOnly": {
+    "ms": 780.6,
+    "calls": 43,
+    "triangles": 39840,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "asBuilt_pr15": {
+    "ms": 471.7,
+    "calls": 82,
+    "triangles": 80530,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr15": {
+    "ms": 443.7,
+    "calls": 43,
+    "triangles": 39840,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr1": {
+    "ms": 226.5,
+    "calls": 43,
+    "triangles": 39840,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 384,
+    "renderH": 832
+   }
+  },
+  "reveal": {
+   "asBuilt": {
+    "ms": 725.7,
+    "calls": 84,
+    "triangles": 80842,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "mainOnly": {
+    "ms": 688.2,
+    "calls": 45,
+    "triangles": 40152,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 768,
+    "renderH": 1664
+   },
+   "asBuilt_pr15": {
+    "ms": 443.1,
+    "calls": 84,
+    "triangles": 80842,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr15": {
+    "ms": 413.7,
+    "calls": 45,
+    "triangles": 40152,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 576,
+    "renderH": 1248
+   },
+   "mainOnly_pr1": {
+    "ms": 201,
+    "calls": 45,
+    "triangles": 40152,
+    "spotMap": 1024,
+    "sunMap": 1024,
+    "focus": 0.45,
+    "sunAuto": false,
+    "spotAuto": true,
+    "renderW": 384,
+    "renderH": 832
+   }
+  }
+ },
+ "renderer": {
+  "gl": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "programs": 15
+ },
+ "errors": []
+}

@@ -53,9 +53,9 @@ describe('prop ownership', () => {
 
   it('the carrier path starts and ends exactly at the table rest pose', () => {
     const tp = tablePose();
-    expect(carrierFor('lift', 0, true, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
-    expect(carrierFor('place', 1, true, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
-    expect(carrierFor('lift', 1, true, 0).pos.distanceTo(presentPose().pos)).toBeLessThan(1e-9);
+    expect(carrierFor('lift', 0, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
+    expect(carrierFor('place', 1, 0).pos.distanceTo(tp.pos)).toBeLessThan(1e-9);
+    expect(carrierFor('lift', 1, 0).pos.distanceTo(presentPose().pos)).toBeLessThan(1e-9);
   });
 
   it('the resting box sits on the runner, not inside the table', () => {

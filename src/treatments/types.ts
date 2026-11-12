@@ -18,6 +18,10 @@ export interface SurfaceSpec {
   bump?: number;
   metalness?: number;
   side?: THREE.Side;
+  /** Seen at the closest gameplay distance (table top, runner, box, ribbon, sleeves): the treatment may
+   *  generate this surface's procedural maps up to this many times its base resolution (capped by
+   *  Treatment.textures.closeScale). */
+  close?: number;
 }
 
 export interface RendererSettings {
@@ -31,6 +35,14 @@ export interface RendererSettings {
   exposure: number;
 }
 
+/** Object layers used by shadow-casting lights (in addition to layer 0, which the camera renders). */
+export const SHADOW_LAYERS = {
+  /** Never moves: room, furniture. Rendered once into the static (window) shadow map. */
+  static: 1,
+  /** Near the table, including the moving box and hands: rendered into the lamp's shadow every frame. */
+  table: 2,
+} as const;
+
 export interface Treatment {
   id: TreatmentId;
   label: string;
@@ -38,7 +50,7 @@ export interface Treatment {
   summary: string;
   renderer: RendererSettings;
   geometry: { segments: number; round: number; roundSegments: number; extras: boolean };
-  textures: { size: number; nearest: boolean; normals: boolean } | null;
+  textures: { size: number; nearest: boolean; normals: boolean; closeScale?: number } | null;
   card: { w: number; h: number; pixel: boolean };
   /** Build an uncoloured material for a surface (the registry applies the palette colour). */
   material(spec: SurfaceSpec, maps: { map?: THREE.Texture; normal?: THREE.Texture; rough?: THREE.Texture }): THREE.Material;

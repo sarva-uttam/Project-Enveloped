@@ -14,7 +14,7 @@ export function softTreatment(): Treatment {
     renderer: { antialias: true, pixelRatioCap: 2, pixel: null, shadows: false, toneMapping: THREE.NoToneMapping, exposure: 1 },
     geometry: { segments: 20, round: 0.03, roundSegments: 3, extras: false },
     textures: null,
-    card: { w: 512, h: 320, pixel: false },
+    card: { w: 1024, h: 655, pixel: false },
     material: (spec) => toon({ side: spec.side ?? THREE.FrontSide }),
     glow: () => new THREE.MeshBasicMaterial({ toneMapped: false }),
     skin: () => toon({ color: 0xc8a083, vertexColors: true }),

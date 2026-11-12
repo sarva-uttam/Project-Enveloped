@@ -1,15 +1,16 @@
 // The owner-directed camera route: authored keyframes, sampled by time. Shared by every treatment.
 import * as THREE from 'three';
 
-export interface CamKey { u: number; pos: [number, number, number]; look: [number, number, number] }
+export interface CamKey { pos: [number, number, number]; look: [number, number, number] }
 
-/** Entrance -> inside -> arc right -> approach -> lean over the table. u is normalised route time. */
+/** Entrance -> inside -> arc right -> approach -> lean over the table. Timing comes from distance along
+ *  the path (see routeAt). */
 export const ROUTE: readonly CamKey[] = [
-  { u: 0.0, pos: [0, 1.6, 3.7], look: [0, 1.35, 0] },
-  { u: 0.28, pos: [0, 1.6, 2.15], look: [0.25, 1.25, -0.6] },
-  { u: 0.6, pos: [0.8, 1.56, 0.55], look: [0, 0.95, -0.86] },
-  { u: 0.84, pos: [0.22, 1.4, -0.12], look: [0, 0.8, -0.86] },
-  { u: 1.0, pos: [0, 1.18, -0.56], look: [0, 0.74, -0.9] },
+  { pos: [0, 1.6, 3.7], look: [0, 1.35, 0] },
+  { pos: [0, 1.6, 2.15], look: [0.25, 1.25, -0.6] },
+  { pos: [0.8, 1.56, 0.55], look: [0, 0.95, -0.86] },
+  { pos: [0.22, 1.4, -0.12], look: [0, 0.8, -0.86] },
+  { pos: [0, 1.18, -0.56], look: [0, 0.74, -0.9] },
 ];
 
 /** Fixed table poses after the route. */
@@ -21,24 +22,28 @@ export const TABLE_POSES = {
 
 const posCurve = new THREE.CatmullRomCurve3(ROUTE.map((k) => new THREE.Vector3(...k.pos)), false, 'centripetal');
 const lookCurve = new THREE.CatmullRomCurve3(ROUTE.map((k) => new THREE.Vector3(...k.look)), false, 'centripetal');
-
-/** Map route time u (0..1) to curve parameter so each keyframe is hit at its authored u. */
-function curveParam(u: number): number {
-  const n = ROUTE.length - 1;
-  const c = Math.min(1, Math.max(0, u));
-  for (let i = 0; i < n; i++) {
-    const a = ROUTE[i], b = ROUTE[i + 1];
-    if (c <= b.u) return (i + (c - a.u) / (b.u - a.u)) / n;
-  }
-  return 1;
-}
+posCurve.arcLengthDivisions = 2000; // fine arc-length table: the speed stays even between table entries
 
 export const easeInOut = (t: number): number => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
 
-/** Camera on the route at normalised time u (eased at the ends so the walk starts and stops gently). */
+/** Walk progress with a trapezoidal speed profile: accelerate over the first RAMP of the route, walk at
+ *  constant speed, decelerate to a standstill over the last RAMP. Speed is continuous everywhere and zero
+ *  at both ends (Stage 1 used a half-linear blend that still moved at 0.19 m/s at the last frame and then
+ *  stopped dead as the hands came in). */
+const RAMP = 0.2;
+export function walkProgress(u: number): number {
+  const c = Math.min(1, Math.max(0, u)), r = RAMP, vmax = 1 / (1 - r);
+  if (c < r) return (vmax * c * c) / (2 * r);
+  if (c > 1 - r) { const d = 1 - c; return 1 - (vmax * d * d) / (2 * r); }
+  return vmax * (c - r / 2);
+}
+
+/** Camera on the route at normalised time u (starts and stops gently, constant speed in between). */
 export function routeAt(u: number, outPos = new THREE.Vector3(), outLook = new THREE.Vector3()): { pos: THREE.Vector3; look: THREE.Vector3 } {
-  const e = easeInOut(u) * 0.5 + Math.min(1, Math.max(0, u)) * 0.5; // gentle ease, mostly constant speed
-  const p = curveParam(e);
+  // walk progress is distance along the path (arc length), so speed between the ramps is constant. Stage 1
+  // timed each keyframe segment separately, which changed speed abruptly at every keyframe (up to 6.5 m/s^2
+  // at the u = 0.84 key). The look curve uses the same curve parameter, so it stays paired with its keys.
+  const p = posCurve.getUtoTmapping(walkProgress(u), 0);
   posCurve.getPoint(p, outPos);
   lookCurve.getPoint(p, outLook);
   return { pos: outPos, look: outLook };

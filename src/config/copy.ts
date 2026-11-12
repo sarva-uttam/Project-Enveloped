@@ -18,6 +18,8 @@ export const COPY = {
   errorAsset: 'A file needed for the room did not load. Check the connection and try again.',
   retry: 'Try again',
   showDetails: 'Show invitation details',
+  details: 'Details',
+  closeDetails: 'Close',
   placeholderNote: 'Placeholder room, prop and hands for comparison only',
   treatmentLabels: { pixel: 'Pixel', soft: 'Soft 3D', detailed: 'Detailed 3D' },
   views: { opening: 'Opening', interaction: 'Interaction', reveal: 'Reveal', journey: 'Full journey' },
