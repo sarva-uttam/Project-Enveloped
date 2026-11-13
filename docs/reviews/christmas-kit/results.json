@@ -1,0 +1,1566 @@
+{
+  "date": "2026-11-13T00:18:00.223Z",
+  "base": "http://127.0.0.1:4173/",
+  "browser": "156.0.8078.4",
+  "captureViewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "captures": [
+    {
+      "file": "vignette-evening.jpg",
+      "state": {
+        "view": "vignette",
+        "light": "evening",
+        "palette": "christmas-evergreen"
+      },
+      "stats": {
+        "view": "vignette",
+        "c": "tree",
+        "calls": 175,
+        "triangles": 165584,
+        "shadowCalls": 221,
+        "shadowTris": 156598,
+        "geometries": 216,
+        "textures": 39,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1903,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "vignette-neutral.jpg",
+      "state": {
+        "light": "neutral"
+      },
+      "stats": {
+        "view": "vignette",
+        "c": "tree",
+        "calls": 175,
+        "triangles": 165584,
+        "shadowCalls": 221,
+        "shadowTris": 156598,
+        "geometries": 216,
+        "textures": 39,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1903,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "vignette-night.jpg",
+      "state": {
+        "light": "night"
+      },
+      "stats": {
+        "view": "vignette",
+        "c": "tree",
+        "calls": 175,
+        "triangles": 165584,
+        "shadowCalls": 221,
+        "shadowTris": 156598,
+        "geometries": 216,
+        "textures": 39,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1903,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "vignette-ivory-walnut.jpg",
+      "state": {
+        "light": "evening",
+        "palette": "ivory-walnut"
+      },
+      "stats": {
+        "view": "vignette",
+        "c": "tree",
+        "calls": 175,
+        "triangles": 165584,
+        "shadowCalls": 221,
+        "shadowTris": 156598,
+        "geometries": 216,
+        "textures": 39,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1903,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "top-down.jpg",
+      "state": {
+        "view": "top",
+        "palette": "christmas-evergreen"
+      },
+      "stats": {
+        "view": "top",
+        "c": "tree",
+        "calls": 237,
+        "triangles": 182966,
+        "shadowCalls": 218,
+        "shadowTris": 155698,
+        "geometries": 218,
+        "textures": 41,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1976,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "door-closed.jpg",
+      "state": {
+        "view": "door",
+        "door": 0
+      },
+      "stats": {
+        "view": "door",
+        "c": "tree",
+        "calls": 78,
+        "triangles": 20676,
+        "shadowCalls": 154,
+        "shadowTris": 138094,
+        "geometries": 139,
+        "textures": 36,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1166,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "door-half.jpg",
+      "state": {
+        "view": "door",
+        "door": 0.5
+      },
+      "stats": {
+        "view": "door",
+        "c": "tree",
+        "calls": 78,
+        "triangles": 20676,
+        "shadowCalls": 154,
+        "shadowTris": 138094,
+        "geometries": 139,
+        "textures": 36,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1166,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "door-open.jpg",
+      "state": {
+        "view": "door",
+        "door": 1
+      },
+      "stats": {
+        "view": "door",
+        "c": "tree",
+        "calls": 78,
+        "triangles": 20676,
+        "shadowCalls": 154,
+        "shadowTris": 138094,
+        "geometries": 139,
+        "textures": 36,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1166,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "close-foliage.jpg",
+      "state": {
+        "view": "close",
+        "c": "foliage"
+      },
+      "stats": {
+        "view": "close",
+        "c": "foliage",
+        "calls": 44,
+        "triangles": 122646,
+        "shadowCalls": 167,
+        "shadowTris": 141514,
+        "geometries": 172,
+        "textures": 33,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 776,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "close-gifts.jpg",
+      "state": {
+        "view": "close",
+        "c": "gifts"
+      },
+      "stats": {
+        "view": "close",
+        "c": "gifts",
+        "calls": 88,
+        "triangles": 135270,
+        "shadowCalls": 169,
+        "shadowTris": 142146,
+        "geometries": 174,
+        "textures": 33,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 2104,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "close-wood.jpg",
+      "state": {
+        "view": "close",
+        "c": "wood"
+      },
+      "stats": {
+        "view": "close",
+        "c": "wood",
+        "calls": 46,
+        "triangles": 132080,
+        "shadowCalls": 199,
+        "shadowTris": 153062,
+        "geometries": 204,
+        "textures": 34,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1347,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "close-fabric.jpg",
+      "state": {
+        "view": "close",
+        "c": "fabric"
+      },
+      "stats": {
+        "view": "close",
+        "c": "fabric",
+        "calls": 43,
+        "triangles": 9552,
+        "shadowCalls": 156,
+        "shadowTris": 137994,
+        "geometries": 143,
+        "textures": 32,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1066,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "close-trim.jpg",
+      "state": {
+        "view": "close",
+        "c": "trim"
+      },
+      "stats": {
+        "view": "close",
+        "c": "trim",
+        "calls": 49,
+        "triangles": 10814,
+        "shadowCalls": 158,
+        "shadowTris": 138594,
+        "geometries": 145,
+        "textures": 32,
+        "programs": 11,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 518,
+        "foliageInstances": 1673,
+        "foliageTris": 80304,
+        "transparent": 5,
+        "tracked": {
+          "geometries": 222,
+          "materials": 74,
+          "textures": 139
+        }
+      }
+    },
+    {
+      "file": "component-floor.jpg",
+      "state": {
+        "view": "component",
+        "c": "floor",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "floor",
+        "calls": 2,
+        "triangles": 24,
+        "shadowCalls": 2,
+        "shadowTris": 24,
+        "geometries": 2,
+        "textures": 7,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 413,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 2,
+          "materials": 2,
+          "textures": 6
+        }
+      }
+    },
+    {
+      "file": "component-wall.jpg",
+      "state": {
+        "view": "component",
+        "c": "wall",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "wall",
+        "calls": 4,
+        "triangles": 624,
+        "shadowCalls": 4,
+        "shadowTris": 624,
+        "geometries": 4,
+        "textures": 13,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 66,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 4,
+          "materials": 3,
+          "textures": 9
+        }
+      }
+    },
+    {
+      "file": "component-corner.jpg",
+      "state": {
+        "view": "component",
+        "c": "corner",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "corner",
+        "calls": 7,
+        "triangles": 1236,
+        "shadowCalls": 7,
+        "shadowTris": 1236,
+        "geometries": 7,
+        "textures": 13,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 305,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 7,
+          "materials": 6,
+          "textures": 18
+        }
+      }
+    },
+    {
+      "file": "component-trim.jpg",
+      "state": {
+        "view": "component",
+        "c": "trim",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "trim",
+        "calls": 3,
+        "triangles": 612,
+        "shadowCalls": 3,
+        "shadowTris": 612,
+        "geometries": 3,
+        "textures": 10,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 210,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 3,
+          "materials": 2,
+          "textures": 6
+        }
+      }
+    },
+    {
+      "file": "component-doorway.jpg",
+      "state": {
+        "view": "component",
+        "c": "doorway",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "doorway",
+        "calls": 34,
+        "triangles": 7780,
+        "shadowCalls": 34,
+        "shadowTris": 7780,
+        "geometries": 34,
+        "textures": 20,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 174,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 34,
+          "materials": 14,
+          "textures": 36
+        }
+      }
+    },
+    {
+      "file": "component-window.jpg",
+      "state": {
+        "view": "component",
+        "c": "window",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "window",
+        "calls": 20,
+        "triangles": 4262,
+        "shadowCalls": 19,
+        "shadowTris": 4260,
+        "geometries": 20,
+        "textures": 14,
+        "programs": 5,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 261,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 1,
+        "tracked": {
+          "geometries": 20,
+          "materials": 9,
+          "textures": 24
+        }
+      }
+    },
+    {
+      "file": "component-ceiling.jpg",
+      "state": {
+        "view": "component",
+        "c": "ceiling",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "ceiling",
+        "calls": 5,
+        "triangles": 924,
+        "shadowCalls": 4,
+        "shadowTris": 912,
+        "geometries": 5,
+        "textures": 13,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 416,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 5,
+          "materials": 3,
+          "textures": 9
+        }
+      }
+    },
+    {
+      "file": "component-console.jpg",
+      "state": {
+        "view": "component",
+        "c": "console",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "console",
+        "calls": 14,
+        "triangles": 3368,
+        "shadowCalls": 14,
+        "shadowTris": 3368,
+        "geometries": 14,
+        "textures": 19,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 139,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 14,
+          "materials": 9,
+          "textures": 27
+        }
+      }
+    },
+    {
+      "file": "component-pedestal.jpg",
+      "state": {
+        "view": "component",
+        "c": "pedestal",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "pedestal",
+        "calls": 8,
+        "triangles": 1284,
+        "shadowCalls": 8,
+        "shadowTris": 1284,
+        "geometries": 8,
+        "textures": 19,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 293,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 8,
+          "materials": 6,
+          "textures": 18
+        }
+      }
+    },
+    {
+      "file": "component-mantel.jpg",
+      "state": {
+        "view": "component",
+        "c": "mantel",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "mantel",
+        "calls": 8,
+        "triangles": 1352,
+        "shadowCalls": 8,
+        "shadowTris": 1352,
+        "geometries": 8,
+        "textures": 19,
+        "programs": 4,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 512,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 8,
+          "materials": 6,
+          "textures": 18
+        }
+      }
+    },
+    {
+      "file": "component-tree.jpg",
+      "state": {
+        "view": "component",
+        "c": "tree",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "tree",
+        "calls": 15,
+        "triangles": 115172,
+        "shadowCalls": 9,
+        "shadowTris": 92440,
+        "geometries": 13,
+        "textures": 25,
+        "programs": 8,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 649,
+        "foliageInstances": 1445,
+        "foliageTris": 69360,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 13,
+          "materials": 14,
+          "textures": 21
+        }
+      }
+    },
+    {
+      "file": "component-wreath.jpg",
+      "state": {
+        "view": "component",
+        "c": "wreath",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "wreath",
+        "calls": 27,
+        "triangles": 8932,
+        "shadowCalls": 26,
+        "shadowTris": 8292,
+        "geometries": 10,
+        "textures": 19,
+        "programs": 8,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 1085,
+        "foliageInstances": 96,
+        "foliageTris": 4608,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 10,
+          "materials": 6,
+          "textures": 15
+        }
+      }
+    },
+    {
+      "file": "component-garland.jpg",
+      "state": {
+        "view": "component",
+        "c": "garland",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "garland",
+        "calls": 4,
+        "triangles": 4776,
+        "shadowCalls": 3,
+        "shadowTris": 4440,
+        "geometries": 4,
+        "textures": 13,
+        "programs": 8,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 625,
+        "foliageInstances": 92,
+        "foliageTris": 4416,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 4,
+          "materials": 4,
+          "textures": 9
+        }
+      }
+    },
+    {
+      "file": "component-baubles.jpg",
+      "state": {
+        "view": "component",
+        "c": "baubles",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "baubles",
+        "calls": 8,
+        "triangles": 2616,
+        "shadowCalls": 6,
+        "shadowTris": 2256,
+        "geometries": 6,
+        "textures": 16,
+        "programs": 8,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 340,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 6,
+          "materials": 7,
+          "textures": 12
+        }
+      }
+    },
+    {
+      "file": "component-lights.jpg",
+      "state": {
+        "view": "component",
+        "c": "lights",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "lights",
+        "calls": 5,
+        "triangles": 2508,
+        "shadowCalls": 2,
+        "shadowTris": 24,
+        "geometries": 5,
+        "textures": 10,
+        "programs": 9,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 515,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 5,
+          "materials": 5,
+          "textures": 6
+        }
+      }
+    },
+    {
+      "file": "component-gifts.jpg",
+      "state": {
+        "view": "component",
+        "c": "gifts",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "gifts",
+        "calls": 74,
+        "triangles": 20760,
+        "shadowCalls": 74,
+        "shadowTris": 20760,
+        "geometries": 74,
+        "textures": 16,
+        "programs": 7,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 479,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 74,
+          "materials": 9,
+          "textures": 12
+        }
+      }
+    },
+    {
+      "file": "component-candle.jpg",
+      "state": {
+        "view": "component",
+        "c": "candle",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "candle",
+        "calls": 5,
+        "triangles": 804,
+        "shadowCalls": 4,
+        "shadowTris": 608,
+        "geometries": 5,
+        "textures": 16,
+        "programs": 8,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 308,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 0,
+        "tracked": {
+          "geometries": 5,
+          "materials": 5,
+          "textures": 12
+        }
+      }
+    },
+    {
+      "file": "component-lantern.jpg",
+      "state": {
+        "view": "component",
+        "c": "lantern",
+        "v": ""
+      },
+      "stats": {
+        "view": "component",
+        "c": "lantern",
+        "calls": 18,
+        "triangles": 3168,
+        "shadowCalls": 13,
+        "shadowTris": 2964,
+        "geometries": 18,
+        "textures": 16,
+        "programs": 9,
+        "renderW": 768,
+        "renderH": 1664,
+        "buildMs": 273,
+        "foliageInstances": 0,
+        "foliageTris": 0,
+        "transparent": 4,
+        "tracked": {
+          "geometries": 18,
+          "materials": 6,
+          "textures": 12
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "name": "all 18 components build alone, each with anchors and meshes",
+      "pass": true,
+      "detail": [
+        {
+          "c": "wall",
+          "geos": 4,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 3
+        },
+        {
+          "c": "corner",
+          "geos": 7,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 6
+        },
+        {
+          "c": "trim",
+          "geos": 3,
+          "tex": 10,
+          "built": true,
+          "anchors": 1,
+          "meshes": 2
+        },
+        {
+          "c": "doorway",
+          "geos": 34,
+          "tex": 20,
+          "built": true,
+          "anchors": 2,
+          "meshes": 33
+        },
+        {
+          "c": "window",
+          "geos": 20,
+          "tex": 14,
+          "built": true,
+          "anchors": 1,
+          "meshes": 19
+        },
+        {
+          "c": "ceiling",
+          "geos": 5,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 4
+        },
+        {
+          "c": "console",
+          "geos": 14,
+          "tex": 19,
+          "built": true,
+          "anchors": 5,
+          "meshes": 12
+        },
+        {
+          "c": "pedestal",
+          "geos": 8,
+          "tex": 19,
+          "built": true,
+          "anchors": 1,
+          "meshes": 6
+        },
+        {
+          "c": "mantel",
+          "geos": 8,
+          "tex": 19,
+          "built": true,
+          "anchors": 3,
+          "meshes": 6
+        },
+        {
+          "c": "tree",
+          "geos": 13,
+          "tex": 25,
+          "built": true,
+          "anchors": 4,
+          "meshes": 13
+        },
+        {
+          "c": "wreath",
+          "geos": 10,
+          "tex": 19,
+          "built": true,
+          "anchors": 1,
+          "meshes": 25
+        },
+        {
+          "c": "garland",
+          "geos": 4,
+          "tex": 13,
+          "built": true,
+          "anchors": 2,
+          "meshes": 2
+        },
+        {
+          "c": "baubles",
+          "geos": 6,
+          "tex": 16,
+          "built": true,
+          "anchors": 5,
+          "meshes": 6
+        },
+        {
+          "c": "lights",
+          "geos": 5,
+          "tex": 10,
+          "built": true,
+          "anchors": 2,
+          "meshes": 3
+        },
+        {
+          "c": "gifts",
+          "geos": 74,
+          "tex": 16,
+          "built": true,
+          "anchors": 5,
+          "meshes": 72
+        },
+        {
+          "c": "candle",
+          "geos": 5,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 3
+        },
+        {
+          "c": "lantern",
+          "geos": 18,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 16
+        }
+      ]
+    },
+    {
+      "name": "switching through every component and back returns to the same GPU geometry/texture counts (resources disposed)",
+      "pass": true,
+      "detail": {
+        "first": {
+          "geos": 2,
+          "tex": 7
+        },
+        "again": {
+          "c": "floor",
+          "geos": 2,
+          "tex": 7,
+          "built": true,
+          "anchors": 1,
+          "meshes": 1
+        }
+      }
+    },
+    {
+      "name": "dimensional variants build (10 variants across 8 components)",
+      "pass": true,
+      "detail": [
+        {
+          "c": "floor",
+          "v": "small",
+          "size": [
+            1.2,
+            0.03,
+            1.2
+          ]
+        },
+        {
+          "c": "doorway",
+          "v": "wide",
+          "size": [
+            2.2,
+            2.6,
+            0.18
+          ]
+        },
+        {
+          "c": "window",
+          "v": "narrow",
+          "size": [
+            2,
+            2.6,
+            0.26
+          ]
+        },
+        {
+          "c": "console",
+          "v": "narrow",
+          "size": [
+            0.9,
+            0.8,
+            0.4
+          ]
+        },
+        {
+          "c": "pedestal",
+          "v": "low",
+          "size": [
+            0.38,
+            0.704,
+            0.38
+          ]
+        },
+        {
+          "c": "mantel",
+          "v": "short",
+          "size": [
+            0.8,
+            0.26,
+            0.2
+          ]
+        },
+        {
+          "c": "tree",
+          "v": "small",
+          "size": [
+            0.98,
+            1.4,
+            0.98
+          ]
+        },
+        {
+          "c": "tree",
+          "v": "bare",
+          "size": [
+            1.3,
+            1.9,
+            1.3
+          ]
+        },
+        {
+          "c": "garland",
+          "v": "swag",
+          "size": [
+            1.1,
+            0.25,
+            0.13
+          ]
+        },
+        {
+          "c": "lights",
+          "v": "dense",
+          "size": [
+            1,
+            0.09,
+            0.02
+          ]
+        }
+      ]
+    },
+    {
+      "name": "placed objects rest on their anchors (base and lowest point within 1 mm of the surface) and inside the anchor area",
+      "pass": true,
+      "detail": [
+        {
+          "id": "gift-flat",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-cube",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-tall",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-small",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-long",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "invitation",
+          "on": "console",
+          "anchor": "interactionZone",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "candle",
+          "on": "console",
+          "anchor": "topLeft",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-console",
+          "on": "console",
+          "anchor": "topRight",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "lantern",
+          "on": "pedestal",
+          "anchor": "top",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        }
+      ]
+    },
+    {
+      "name": "free-standing items do not intersect (gifts, tree stand, pedestal, console) and stay inside the room",
+      "pass": true,
+      "detail": {
+        "overlaps": [],
+        "outside": []
+      }
+    },
+    {
+      "name": "the console interaction zone is kept clear for the future hand interaction (only the invitation box)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no coplanar, same-facing, overlapping faces between box meshes in the vignette (flicker risk)",
+      "pass": true,
+      "detail": {
+        "boxes": 78,
+        "hits": []
+      }
+    },
+    {
+      "name": "palette change recolours the intended materials in place (same scene, no rebuild)",
+      "pass": true,
+      "detail": {
+        "same": true,
+        "geosSame": true,
+        "foliage": [
+          "2f5a3e",
+          "2e4c38"
+        ],
+        "wall": [
+          "e6dac4",
+          "eee3cf"
+        ]
+      }
+    },
+    {
+      "name": "lighting presets switch in place without new shader programs",
+      "pass": true,
+      "detail": {
+        "same": true,
+        "progs": [
+          11,
+          11
+        ]
+      }
+    },
+    {
+      "name": "door swings 0..90 degrees into the room from the hinge edge and the wreath moves with the leaf",
+      "pass": true,
+      "detail": [
+        {
+          "s": 0,
+          "angle": 0,
+          "leafMinX": -1.794,
+          "leafMaxX": -1.648,
+          "wreathX": -1.694
+        },
+        {
+          "s": 0.25,
+          "angle": 22.5,
+          "leafMinX": -1.739,
+          "leafMaxX": -1.342,
+          "wreathX": -1.531
+        },
+        {
+          "s": 0.5,
+          "angle": 45,
+          "leafMinX": -1.73,
+          "leafMaxX": -1.09,
+          "wreathX": -1.394
+        },
+        {
+          "s": 0.75,
+          "angle": 67.5,
+          "leafMinX": -1.716,
+          "leafMaxX": -0.911,
+          "wreathX": -1.303
+        },
+        {
+          "s": 1,
+          "angle": 90,
+          "leafMinX": -1.7,
+          "leafMaxX": -0.846,
+          "wreathX": -1.273
+        }
+      ]
+    },
+    {
+      "name": "restarting the review (rebuild) keeps GPU geometry/texture counts stable",
+      "pass": true,
+      "detail": {
+        "a": [
+          216,
+          39
+        ],
+        "b": [
+          216,
+          39
+        ],
+        "c": [
+          216,
+          39
+        ]
+      }
+    },
+    {
+      "name": "desktop kit route: centred 384x832 portrait stage, review panel beside it (not over it)",
+      "pass": true,
+      "detail": {
+        "framed": true,
+        "app": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "canvas": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "panel": {
+          "x": 12,
+          "y": 12,
+          "w": 360,
+          "h": 876
+        },
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 393,
+          "renderH": 851,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "name": "phone (emulated): kit stage fills the viewport; review panel is a collapsed drawer inside it",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "drawer": true,
+        "open": false,
+        "inStage": true,
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 832
+        },
+        "win": [
+          384,
+          832
+        ]
+      }
+    },
+    {
+      "name": "kit route without WebGL (simulated): readable error instead of a blank page",
+      "pass": true,
+      "detail": {
+        "msg": "The Christmas kit view could not startThis browser could not create a 3D (WebGL) view."
+      }
+    }
+  ],
+  "measurements": {
+    "vignette": {
+      "renderW": 768,
+      "renderH": 1664,
+      "mainCalls": 175,
+      "mainTris": 165584,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "geometries": 216,
+      "textures": 39,
+      "programs": 11,
+      "foliageInstances": 1673,
+      "foliageTris": 80304,
+      "transparentMeshes": 5,
+      "buildMs": 2299,
+      "softwareMsPerFrame": 771
+    },
+    "top": {
+      "renderW": 768,
+      "renderH": 1664,
+      "mainCalls": 237,
+      "mainTris": 182966,
+      "shadowCalls": 218,
+      "shadowTris": 155698,
+      "geometries": 218,
+      "textures": 41,
+      "programs": 11,
+      "foliageInstances": 1673,
+      "foliageTris": 80304,
+      "transparentMeshes": 5,
+      "buildMs": 518,
+      "softwareMsPerFrame": 502
+    },
+    "door-open": {
+      "renderW": 768,
+      "renderH": 1664,
+      "mainCalls": 78,
+      "mainTris": 20676,
+      "shadowCalls": 154,
+      "shadowTris": 138094,
+      "geometries": 139,
+      "textures": 36,
+      "programs": 11,
+      "foliageInstances": 1673,
+      "foliageTris": 80304,
+      "transparentMeshes": 5,
+      "buildMs": 292,
+      "softwareMsPerFrame": 381
+    },
+    "close-foliage": {
+      "renderW": 768,
+      "renderH": 1664,
+      "mainCalls": 44,
+      "mainTris": 122646,
+      "shadowCalls": 167,
+      "shadowTris": 141514,
+      "geometries": 172,
+      "textures": 33,
+      "programs": 11,
+      "foliageInstances": 1673,
+      "foliageTris": 80304,
+      "transparentMeshes": 5,
+      "buildMs": 436,
+      "softwareMsPerFrame": 1771
+    },
+    "textureImages": {
+      "count": 38,
+      "megapixels": 13.12,
+      "approxGpuMB": 66.6
+    },
+    "env": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "dpr": 2,
+      "css": [
+        384,
+        832
+      ]
+    },
+    "firstLoadSeconds": 7.5,
+    "resources": [
+      {
+        "name": "kit-QCSFpqmA.js",
+        "bytes": 17571
+      },
+      {
+        "name": "frame-BTCUAo7x.js",
+        "bytes": 169174
+      },
+      {
+        "name": "OrbitControls-NvD3QwMI.js",
+        "bytes": 4420
+      },
+      {
+        "name": "frame-DGueaXIP.css",
+        "bytes": 2311
+      }
+    ]
+  },
+  "pageErrors": [],
+  "buildKitAssets": [
+    {
+      "f": "OrbitControls-NvD3QwMI.js",
+      "bytes": 20067
+    },
+    {
+      "f": "app-B8xBV12X.js",
+      "bytes": 83297
+    },
+    {
+      "f": "dev-DQrYOYzZ.js",
+      "bytes": 3781
+    },
+    {
+      "f": "frame-BTCUAo7x.js",
+      "bytes": 659216
+    },
+    {
+      "f": "frame-DGueaXIP.css",
+      "bytes": 7755
+    },
+    {
+      "f": "index-CKVP0aMu.js",
+      "bytes": 82
+    },
+    {
+      "f": "kit-QCSFpqmA.js",
+      "bytes": 48272
+    }
+  ]
+}

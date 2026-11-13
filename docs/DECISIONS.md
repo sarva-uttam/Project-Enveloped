@@ -98,3 +98,22 @@ Factual status, branch `feature/stage2-hands-objects` (from `feature/graphics-co
 - A placement defect found during this pass is fixed: the prop could be handed to the table at the last rendered frame's pose (a few millimetres above it) and replayed presets left it at its start spot.
 - The crisp Diva-style pixel treatment is recorded as the second art direction but not built in this pass; the Stage 1 Pixel treatment remains only as a comparison option.
 - Checks run on desktop headless Chromium (emulated phone viewports, software renderer). S24 Ultra results pending. Not merged, not deployed.
+
+## 13 November 2026 — Stage 2 pass 1 approved; Christmas chosen as the first template direction
+
+Owner decisions (recorded as given):
+
+- Stage 1 graphics exploration is complete. Accepted visual directions: detailed stylised 3D and crisp pixel art matching the accepted Diva-2026 aesthetic. Detailed stylised 3D is used for the Christmas component pass.
+- Stage 2 pass 1 (hands and objects, box and lantern) is visually approved.
+- The test room is a temporary integration fixture, to be retired once the production templates and their review tools exist. The approved box and lantern demonstrations stay available meanwhile.
+- Christmas is the first template direction. This pass prepares its environment and decoration kit.
+- The final Christmas layout, camera sequence and central interaction await owner approval after the kit review. The owner controls the camera; guests tap at planned moments.
+
+## 13 November 2026 — Stage 2 pass 2 (Christmas environment/decor kit) implemented, awaiting owner review
+
+Factual status, branch `feature/christmas-kit` (from `feature/stage2-hands-objects` @ 01d4841). No new product rule is approved by this entry.
+
+- 18 procedural components (architecture, furniture, decoration) with stated dimensions, orientation conventions, placement anchors and palette slots, reviewed on a development route (`kit.html`) with a component list, individual views, an assembled vignette (a review proposal, not the template), a top-down plan with names and markers, door states, close views and lighting presets. See [the Christmas kit review](reviews/CHRISTMAS-KIT.md).
+- Palette slots added for the kit (foliage, metal, berry, two gift papers, bulb); a Christmas test palette "Evergreen & brass" is available on the kit route, pending approval. No assets were bought; nothing was downloaded; all geometry and textures are generated in code.
+- Small corrections to the approved box prop found by the new flicker check: its base and walls no longer share faces and one ribbon band is 1 mm proud of the other. Hands, grips and choreography are unchanged.
+- Checks run on desktop headless Chromium with emulated viewports and a software renderer. S24 Ultra testing pending. Not merged, not deployed.

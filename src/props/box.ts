@@ -90,10 +90,12 @@ export class InvitationBox implements HeldProp {
     const ribbonM = kit.mat({ slot: 'propRibbon', pattern: 'fabric', repeat: [0.5, 4], roughness: 0.5, bump: 0.5, close: 2 });
     const bowM = kit.mat({ slot: 'propRibbon', pattern: 'fabric', repeat: [1, 1], roughness: 0.68, bump: 0.5, close: 2 });
     const r = Math.min(kit.t.geometry.round, 0.004);
-    kit.mesh(kit.box(w, wall, d, r), innerM, 0, wall / 2, 0, this.root, 'boxBottom');
+    // bottom inset 1 mm inside the walls' outer faces (Stage 2 pass 2: its sides were coplanar with the walls')
+    kit.mesh(kit.box(w - 0.002, wall, d - 0.002, r), innerM, 0, wall / 2, 0, this.root, 'boxBottom');
+    // walls start 1 mm above the base so their undersides never share the base's plane
     for (const s of [-1, 1]) {
-      kit.mesh(kit.box(w, h, wall, r), baseM, 0, h / 2, s * (d / 2 - wall / 2), this.root, 'boxWall');
-      kit.mesh(kit.box(wall, h, d - wall * 2, r), baseM, s * (w / 2 - wall / 2), h / 2, 0, this.root, 'boxWall');
+      kit.mesh(kit.box(w, h - 0.001, wall, r), baseM, 0, h / 2 + 0.0005, s * (d / 2 - wall / 2), this.root, 'boxWall');
+      kit.mesh(kit.box(wall, h - 0.001, d - wall * 2, r), baseM, s * (w / 2 - wall / 2), h / 2 + 0.0005, 0, this.root, 'boxWall');
     }
     // lid hinged along the back top edge
     const L = PROP.lid;
@@ -101,7 +103,7 @@ export class InvitationBox implements HeldProp {
     this.root.add(this.lid);
     kit.mesh(kit.box(L.w, L.h, L.d, Math.min(kit.t.geometry.round, 0.006)), lidM, 0, L.h / 2, L.d / 2, this.lid, 'lid');
     kit.mesh(kit.box(0.022, L.h + 0.002, L.d + 0.002, 0), ribbonM, 0, L.h / 2, L.d / 2, this.lid, 'ribbon');
-    kit.mesh(kit.box(L.w + 0.002, L.h + 0.002, 0.022, 0), ribbonM, 0, L.h / 2, L.d / 2, this.lid, 'ribbon');
+    kit.mesh(kit.box(L.w + 0.002, L.h + 0.004, 0.022, 0), ribbonM, 0, L.h / 2, L.d / 2, this.lid, 'ribbon'); // 1 mm proud of the crossing band (no shared top face)
     for (const s of [-1, 1]) {
       const bow = kit.mesh(kit.sphere(0.022, 0.5), bowM, s * 0.02, L.h + 0.006, L.d / 2, this.lid, 'bow');
       bow.scale.set(1, 0.45, 0.7);

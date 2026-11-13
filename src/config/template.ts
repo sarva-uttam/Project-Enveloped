@@ -33,6 +33,14 @@ export interface Palette {
   sleeve: number;
   lightWarm: number;
   sky: number;
+  /** Christmas kit slots (Stage 2 pass 2): evergreen foliage, antique brass/gold metal, burgundy/red
+   *  berry and ornament accent, two gift papers, and the amber of small warm bulbs. */
+  foliage: number;
+  metal: number;
+  berry: number;
+  giftA: number;
+  giftB: number;
+  bulb: number;
 }
 
 /** Two warm TEST palettes for the component work, pending owner approval. Catalogue designs will have
@@ -45,6 +53,7 @@ export const PALETTES: readonly Palette[] = [
     wall: 0xe9d3b4, wallTrim: 0x8a4b2a, floor: 0x9a6a45, rug: 0x9e2f3c, tableWood: 0x6b3b22,
     tableCloth: 0xc9412f, propBase: 0xd99a2b, propLid: 0xf0c25a, propRibbon: 0x8f1d2c,
     card: 0xfff4de, cardInk: 0x5a2410, accent: 0xf2a33a, sleeve: 0x4d4045, lightWarm: 0xffd2a3, sky: 0x2b1d3a,
+    foliage: 0x355a3a, metal: 0xc49a4a, berry: 0x8f1d2c, giftA: 0x2f5a44, giftB: 0x9a2a32, bulb: 0xffc070,
   },
   {
     // restrained: warm ivory walls, walnut wood, muted-rose runner, burgundy box with antique-gold ribbon
@@ -52,8 +61,20 @@ export const PALETTES: readonly Palette[] = [
     wall: 0xeee3cf, wallTrim: 0x5a3a28, floor: 0x76503a, rug: 0x6e2430, tableWood: 0x4f3222,
     tableCloth: 0xb98078, propBase: 0x6d1f2b, propLid: 0x84303c, propRibbon: 0xc9a35a,
     card: 0xfbf4e6, cardInk: 0x3d2418, accent: 0xb8924a, sleeve: 0x463c36, lightWarm: 0xffe4c4, sky: 0x241a20,
+    foliage: 0x2e4c38, metal: 0xb8924a, berry: 0x6d1f2b, giftA: 0x2b4a3a, giftB: 0x6d1f2b, bulb: 0xffcc88,
   },
 ];
+
+/** Christmas kit test palette (kit review route only, pending owner approval): walnut and natural wood,
+ *  deep evergreen, burgundy with restrained red, warm ivory, antique brass, amber light. */
+export const CHRISTMAS_PALETTE: Palette = {
+  id: 'christmas-evergreen', label: 'Evergreen & brass', approval: 'test-pending-approval',
+  wall: 0xe6dac4, wallTrim: 0x5b3a26, floor: 0x7a5236, rug: 0x5e1c26, tableWood: 0x4e3020,
+  tableCloth: 0x2c4636, propBase: 0x6f1e2a, propLid: 0x84303c, propRibbon: 0xb8924a,
+  card: 0xf8efdc, cardInk: 0x3a2216, accent: 0xb08a48, sleeve: 0x463c36, lightWarm: 0xffd6a0, sky: 0x141a26,
+  foliage: 0x2f5a3e, metal: 0xb08a48, berry: 0x7a1f2b, giftA: 0x2c4a3a, giftB: 0x7a2230, bulb: 0xffbf6a,
+};
+export const KIT_PALETTES: readonly Palette[] = [CHRISTMAS_PALETTE, ...PALETTES];
 
 export interface MusicTrack {
   id: string;

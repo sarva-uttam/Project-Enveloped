@@ -2,7 +2,7 @@
 // multiplies the pattern, so palette changes never redraw textures. Size sets the treatment's detail.
 import * as THREE from 'three';
 
-export type Pattern = 'plaster' | 'planks' | 'wood' | 'fabric' | 'woven' | 'paper' | 'paint';
+export type Pattern = 'plaster' | 'planks' | 'wood' | 'fabric' | 'woven' | 'paper' | 'paint' | 'needles' | 'brushed';
 
 function rng(seed: number): () => number {
   let s = seed >>> 0 || 1;
@@ -33,6 +33,20 @@ function field(p: Pattern, n: number, seed: number): (x: number, y: number) => n
   switch (p) {
     case 'plaster': return (x, y) => 0.86 + 0.07 * nA(x, y) + 0.05 * nB(x, y); // Stage 1: 0.1/0.08 read as blotchy behind the reveal
     case 'paint': return (x, y) => 0.92 + 0.06 * nB(x, y);
+    case 'needles': {
+      // evergreen fronds (Christmas kit): dense short needles angled off a centre rib (u runs along the
+      // frond), with darker gaps between them and a little tonal drift so instanced fronds do not repeat
+      const drift = noise2(n, n, 3, r);
+      const jitter = noise2(n, n, Math.max(8, Math.round(n / 4)), r);
+      return (x, y) => {
+        const u = x / n, v = y / n, side = v < 0.5 ? 1 : -1;
+        const rib = Math.exp(-Math.pow((v - 0.5) * 18, 2));
+        const k = (u * 34 + Math.abs(v - 0.5) * 22 * side + jitter(x, y) * 0.8) % 1;
+        const needle = Math.pow(0.5 + 0.5 * Math.cos(k * Math.PI * 2), 3);
+        return 0.58 + 0.3 * needle + 0.08 * rib + 0.08 * drift(x, y);
+      };
+    }
+    case 'brushed': return (x, y) => 0.86 + 0.08 * nB((x * 0.05) % n, y) + 0.05 * nA(x, y); // fine streaks along x
     case 'paper': return (x, y) => 0.9 + 0.06 * nB(x, y) + 0.04 * nA(x, y);
     case 'planks': {
       const rows = 4;

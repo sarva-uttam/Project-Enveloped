@@ -1,0 +1,163 @@
+// Evergreen foliage: one frond geometry (a bent, tapered strip with a raised centre rib, needle texture
+// along it) instanced with seeded variation for the tree, the wreath and the garland. Opaque, double-
+// sided geometry: no alpha cards, so no sorting or alpha-test overdraw (see the review's cost notes).
+import * as THREE from 'three';
+import type { Kit } from '../scene/kit';
+import type { ComponentDef } from './types';
+import { kitMaterials } from './materials';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
+
+/** Seeded random (xorshift) so every build is identical. */
+export function seeded(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1_000_000) / 1_000_000; };
+}
+
+/** Unit frond: length 1 along +x from the origin, up to `wide` (default 0.5) across, tapering to a point,
+ *  centre rib raised, drooping by `droop` at the tip. The outline is serrated (edge vertices alternate
+ *  between full and 55 % width) so a frond reads as a spray of needles rather than a leaf, without alpha
+ *  cut-outs. 12 segments x 2 sides = 48 triangles. */
+export function frondGeometry(droop = 0.18, wide = 0.5): THREE.BufferGeometry {
+  const seg = 12, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg;
+    const env = wide * Math.sin(Math.PI * Math.min(1, u * 1.5 + 0.08)) * (1 - u * 0.35);
+    const width = env * (i % 2 ? 1 : 0.55);
+    const y = -droop * u * u;
+    for (const [side, v] of [[-1, 0], [0, 0.5], [1, 1]] as const) {
+      pos.push(u + (side !== 0 && i % 2 ? 0.02 : 0), y + (side === 0 ? 0.04 * (1 - u) : -0.025 * (1 - u)), side * width / 2);
+      uv.push(u, v);
+    }
+  }
+  for (let i = 0; i < seg; i++) for (let k = 0; k < 2; k++) {
+    const a = i * 3 + k, b = a + 1, c = a + 3, d = a + 4;
+    idx.push(a, c, b, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Collects frond transforms and builds one InstancedMesh with per-instance tonal variation. */
+export class FrondBatch {
+  readonly mats: THREE.Matrix4[] = [];
+  readonly tones: number[] = [];
+  private readonly m = new THREE.Matrix4();
+  private readonly q = new THREE.Quaternion();
+  /** Frond starting at `at`, pointing along `dir`, rolled by `roll` about its axis, length `len`. */
+  add(at: THREE.Vector3, dir: THREE.Vector3, len: number, roll = 0, tone = 1): void {
+    const d = dir.clone().normalize();
+    this.q.setFromUnitVectors(V(1, 0, 0), d);
+    const r = new THREE.Quaternion().setFromAxisAngle(d, roll);
+    this.q.premultiply(r);
+    this.m.compose(at, this.q, V(len, len, len * 0.9));
+    this.mats.push(this.m.clone());
+    this.tones.push(tone);
+  }
+  build(kit: Kit, geo: THREE.BufferGeometry, mat: THREE.Material, name: string): THREE.InstancedMesh {
+    const mesh = new THREE.InstancedMesh(kit.reg.geometry(geo), mat, this.mats.length);
+    mesh.name = name;
+    const c = new THREE.Color();
+    this.mats.forEach((mm, i) => { mesh.setMatrixAt(i, mm); mesh.setColorAt(i, c.setScalar(this.tones[i])); });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.castShadow = kit.t.renderer.shadows;
+    mesh.receiveShadow = kit.t.renderer.shadows;
+    mesh.computeBoundingSphere();
+    return mesh;
+  }
+}
+
+// ------------------------------------------------------------------ wreath
+export const wreath: ComponentDef<{ d: number }> = {
+  id: 'wreath', label: 'Door wreath', category: 'decoration',
+  describe: 'Evergreen wreath, outer diameter 0.46 m (default), ~70 mm deep: three layers of fronds round a ring, red berry clusters, burgundy ribbon bow at the bottom. Back on z = 0; hangs from the hook point at the top.',
+  defaults: { d: 0.46 }, slots: ['foliage', 'berry'],
+  variants: { small: { d: 0.34 } },
+  build(kit, o) {
+    const { d } = { ...this.defaults, ...o };
+    const m = kitMaterials(kit);
+    const g = group('wreath');
+    const R = d / 2 - 0.06, rnd = seeded(31);
+    // dark ring core so gaps between fronds read as depth, not holes
+    const core = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(R, 0.028, 8, 40)), m.foliageCore(), 0, 0, 0.012, g, 'wreathCore');
+    core.scale.z = 0.5; // flat, recessed base: the frond rows sit in front of it
+    core.castShadow = false;
+    const b = new FrondBatch();
+    const n = 96;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd() * 0.05;
+      const layer = i % 3; // inner, middle, outer rows, all swept in one direction round the ring
+      const rr = R + (layer - 1) * 0.03;
+      const at = V(Math.cos(a) * rr, Math.sin(a) * rr, 0.03 + layer * 0.014 + (1 - Math.abs(layer - 1)) * 0.01);
+      const tangent = V(-Math.sin(a), Math.cos(a), 0);
+      const outward = V(Math.cos(a), Math.sin(a), 0);
+      // swept round the ring (tangent-dominant), splayed a little in and out by row, lifted off the door
+      const dir = tangent.clone().addScaledVector(outward, (layer - 1) * 0.28 + (rnd() - 0.5) * 0.12).add(V(0, 0, 0.12 + rnd() * 0.1));
+      b.add(at, dir, 0.085 + rnd() * 0.03, (rnd() - 0.5) * 0.6 + Math.PI / 2, 0.86 + rnd() * 0.2);
+    }
+    g.add(b.build(kit, frondGeometry(0.1, 0.42), m.foliage(), 'wreathFronds'));
+    // berries: clusters of 3 at six points
+    const berryM = m.berry(0.3, 0.1), bg = kit.sphere(0.009, 0.4);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + 0.3;
+      for (let j = 0; j < 3; j++) kit.mesh(bg, berryM, Math.cos(a) * (R + 0.01) + (j - 1) * 0.011, Math.sin(a) * (R + 0.01) + (j % 2) * 0.01, 0.075, g, 'berry');
+    }
+    // bow at the bottom: two loops, knot, two tails
+    const ribbon = m.ribbon('berry');
+    for (const s of [-1, 1]) {
+      const loop = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(0.035, 0.009, 6, 16)), ribbon, s * 0.038, -R - 0.005, 0.085, g, 'bowLoop');
+      loop.scale.set(1, 0.6, 0.45);
+      loop.rotation.z = s * 0.25;
+      const tail = kit.mesh(kit.box(0.022, 0.1, 0.004, 0.001), ribbon, s * 0.02, -R - 0.06, 0.083 + (s > 0 ? 0.003 : 0), g, 'bowTail'); // one tail over the other
+      tail.rotation.z = s * 0.3;
+    }
+    kit.mesh(kit.box(0.026, 0.024, 0.02, 0.006), ribbon, 0, -R - 0.005, 0.09, g, 'bowKnot');
+    return { group: g, size: V(d, d + 0.06, 0.1), anchors: [{ name: 'hook', pos: V(0, R + 0.035, 0), kind: 'hang' }] };
+  },
+};
+
+// ------------------------------------------------------------------ garland
+/** A garland section that tiles without a visible seam: fronds are spaced evenly with the first and last
+ *  half a spacing in from the ends, and their roll/length pattern repeats every `period` fronds, so two
+ *  sections placed end to end continue the pattern. */
+export const garland: ComponentDef<{ len: number; sag: number }> = {
+  id: 'garland', label: 'Greenery garland section', category: 'decoration',
+  describe: 'Evergreen garland, length 0.8 m (default) along x, ~0.12 m thick, optional sag (default 0 = straight, for a shelf edge). Attachment points at both ends; sections tile end to end without a seam.',
+  defaults: { len: 0.8, sag: 0 }, slots: ['foliage', 'berry'],
+  variants: { swag: { len: 1.0, sag: 0.12 }, short: { len: 0.4 } },
+  build(kit, o) {
+    const { len, sag } = { ...this.defaults, ...o };
+    const m = kitMaterials(kit);
+    const g = group('garland');
+    const path = (u: number): THREE.Vector3 => V(-len / 2 + u * len, -sag * 4 * u * (1 - u), 0);
+    const spacing = 0.035, n = Math.max(2, Math.round(len / spacing)), period = 8;
+    const pattern = Array.from({ length: period }, (_, i) => { const r = seeded(101 + i); return { roll: r() * Math.PI * 2, len: 0.13 + r() * 0.04, tilt: (r() - 0.5) * 0.6, tone: 0.8 + r() * 0.35 }; });
+    const b = new FrondBatch();
+    const rope = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => path(i / 8)));
+    const coreGeo = kit.reg.geometry(new THREE.TubeGeometry(rope, 24, 0.026, 7, false));
+    const core = kit.mesh(coreGeo, m.foliageCore(), 0, 0, 0, g, 'garlandCore');
+    core.castShadow = false;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 0.5) / n, p = pattern[i % period];
+      const at = path(u);
+      const tangent = path(Math.min(1, u + 0.01)).sub(path(Math.max(0, u - 0.01))).normalize();
+      for (const k of [0, 1, 2, 3]) {
+        const ang = p.roll + (k * Math.PI * 2) / 4;
+        const radial = V(0, Math.cos(ang), Math.sin(ang));
+        const dir = tangent.clone().multiplyScalar(0.8).addScaledVector(radial, 0.6 + p.tilt * 0.3);
+        b.add(at.clone().addScaledVector(radial, 0.012), dir, p.len * (k === 0 ? 1 : 0.85), ang, p.tone * (k === 2 ? 0.9 : 1));
+      }
+    }
+    g.add(b.build(kit, frondGeometry(0.1), m.foliage(), 'garlandFronds'));
+    return {
+      group: g, size: V(len + 0.1, 0.13 + sag, 0.13),
+      anchors: [{ name: 'endL', pos: path(0), kind: 'attach' }, { name: 'endR', pos: path(1), kind: 'attach' }],
+    };
+  },
+};

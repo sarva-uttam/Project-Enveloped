@@ -68,3 +68,19 @@ button:focus-visible, select:focus-visible { outline: 3px solid var(--focus); ou
 .devpanel button, .devpanel select { font: inherit; min-height: 30px; margin: 2px 2px 0 0; background: #2b3a2b; color: #d9f7d9; border: 1px solid #456; border-radius: 4px; }
 .devpanel[hidden] { display: none; }
 body > .devpanel { position: fixed; left: 12px; top: 12px; max-width: min(340px, calc(50vw - 220px)); white-space: pre-wrap; }
+
+/* Christmas kit review route (kit.html) */
+.kitLabels { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.kitLabel { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: #fff8ec; background: rgba(20, 14, 18, .72); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
+.kitMarker { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid #fff; font-size: 9px; color: #fff; text-indent: 12px; white-space: nowrap; line-height: 6px; text-shadow: 0 0 3px #000; }
+.kitMarker-support { background: #4caf6a; } .kitMarker-attach { background: #4a8ad8; } .kitMarker-hang { background: #e0a030; } .kitMarker-clear { background: transparent; border-style: dashed; border-color: #ff6a6a; width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+.kitPanel { font: 12px/1.35 system-ui, sans-serif; color: #f2e9dc; }
+body > div > .kitPanel { position: fixed; left: 12px; top: 12px; bottom: 12px; width: min(360px, calc(50vw - 230px)); overflow: auto; background: rgba(0,0,0,.55); border-radius: 12px; padding: 10px; }
+.kitDrawer { position: absolute; left: 8px; right: 8px; bottom: calc(8px + var(--safe-bottom)); z-index: 8; max-height: 55%; overflow: auto; background: rgba(18, 13, 16, .92); border-radius: 12px; padding: 6px 10px; }
+.kitDrawer summary { min-height: 40px; line-height: 40px; font-weight: 700; color: #f2e9dc; cursor: pointer; }
+.kitRow { margin: 6px 0 8px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.kitTitle { width: 100%; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #d8c4a4; }
+.kitPanel button { min-height: 32px; padding: 0 9px; border: 1px solid #5a4a42; background: #2a2024; color: #f2e9dc; border-radius: 7px; font-size: 12px; }
+.kitPanel button.on { background: #b08a48; color: #1c1408; border-color: #b08a48; }
+.kitPanel a { color: #e8c88a; }
+.kitStats { white-space: pre-wrap; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgba(0,0,0,.35); padding: 6px; border-radius: 6px; margin: 6px 0; }

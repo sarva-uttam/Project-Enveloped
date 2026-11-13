@@ -28,7 +28,9 @@ export function detailedTreatment(): Treatment {
     cardMaterial: (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.85, side: THREE.DoubleSide }),
     lights(scene, reg, renderer) {
       const pmrem = new THREE.PMREMGenerator(renderer);
-      const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      const room = new RoomEnvironment();
+      const env = pmrem.fromScene(room, 0.04).texture;
+      room.dispose(); // the generated room's own geometry/materials
       pmrem.dispose();
       reg.texture(env);
       scene.environment = env;
