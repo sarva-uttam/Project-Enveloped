@@ -11,13 +11,15 @@ import { join } from 'node:path';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
 const OUT = process.argv[2] ?? 'docs/reviews/christmas-kit';
 const ONLY = process.env.ONLY ?? '';
-const N = Number(process.env.N ?? 4);
+const N = Number(process.env.N ?? 5);
 const PHONE = { viewport: { width: 384, height: 832 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(), args: ARGS });
 const results = { date: new Date().toISOString(), base: BASE, browser: browser.version(), captureViewport: PHONE, captures: [], checks: [], measurements: {} };
 const errors = [];
+/** Every kit component (review order). */
+const IDS = ['floor', 'wall', 'corner', 'trim', 'doorway', 'window', 'ceiling', 'console', 'pedestal', 'mantel', 'tree', 'wreath', 'garland', 'garlandCorner', 'garlandEnd', 'baubles', 'lights', 'gifts', 'candle', 'lantern', 'rug', 'baubleBowl'];
 const check = (name, pass, detail) => { results.checks.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}  ${JSON.stringify(detail).slice(0, 400)}`); };
 
 async function open(query, ctx = PHONE) {
@@ -43,14 +45,17 @@ if (!ONLY || ONLY === 'captures') {
     results.captures.push({ file, state: s, stats: st });
     console.log('capture', file, st.calls, st.triangles);
   };
-  await shot('vignette-evening.jpg', { view: 'vignette', light: 'evening', palette: 'christmas-evergreen' });
+  await shot('vignette-evening.jpg', { view: 'vignette', light: 'evening', palette: 'christmas-luminous', glow: 'halo' });
   await shot('vignette-neutral.jpg', { light: 'neutral' });
   await shot('vignette-night.jpg', { light: 'night' });
-  await shot('vignette-ivory-walnut.jpg', { light: 'evening', palette: 'ivory-walnut' });
-  await shot('top-down.jpg', { view: 'top', palette: 'christmas-evergreen' });
+  await shot('vignette-bloom.jpg', { light: 'evening', glow: 'bloom' });
+  await shot('vignette-no-glow.jpg', { glow: 'none' });
+  await shot('vignette-evergreen-brass.jpg', { glow: 'halo', palette: 'christmas-evergreen' });
+  await shot('vignette-ivory-walnut.jpg', { palette: 'ivory-walnut' });
+  await shot('top-down.jpg', { view: 'top', palette: 'christmas-luminous' });
   for (const d of [0, 0.5, 1]) await shot(`door-${d === 0 ? 'closed' : d === 1 ? 'open' : 'half'}.jpg`, { view: 'door', door: d });
-  for (const k of ['foliage', 'gifts', 'wood', 'fabric', 'trim']) await shot(`close-${k}.jpg`, { view: 'close', c: k });
-  for (const id of ['floor', 'wall', 'corner', 'trim', 'doorway', 'window', 'ceiling', 'console', 'pedestal', 'mantel', 'tree', 'wreath', 'garland', 'baubles', 'lights', 'gifts', 'candle', 'lantern']) await shot(`component-${id}.jpg`, { view: 'component', c: id, v: '' });
+  for (const k of ['foliage', 'gifts', 'wood', 'fabric', 'trim', 'invitation']) await shot(`close-${k}.jpg`, { view: 'close', c: k });
+  for (const id of IDS) await shot(`component-${id}.jpg`, { view: 'component', c: id, v: '' });
   await c.close();
   // desktop window: portrait stage with the review panel beside it
   const d = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -67,7 +72,7 @@ if (!ONLY || ONLY === 'checks') {
   // 1. every component builds alone; cycling through all of them returns to the same resource counts
   {
     const { c, page } = await open('view=component&c=floor&panel=0');
-    const ids = ['floor', 'wall', 'corner', 'trim', 'doorway', 'window', 'ceiling', 'console', 'pedestal', 'mantel', 'tree', 'wreath', 'garland', 'baubles', 'lights', 'gifts', 'candle', 'lantern'];
+    const ids = IDS;
     const first = await page.evaluate(() => window.__kit.stats());
     const seen = [];
     for (const id of [...ids.slice(1), ...ids]) {
@@ -75,15 +80,15 @@ if (!ONLY || ONLY === 'checks') {
       seen.push(await page.evaluate(() => { const s = window.__kit.stats(); return { c: s.c, geos: s.geometries, tex: s.textures, built: !!window.__kit.built, anchors: window.__kit.built.anchors.length, meshes: (() => { let n = 0; window.__kit.built.group.traverse((o) => { if (o.isMesh) n++; }); return n; })() }; }));
     }
     const again = seen[seen.length - ids.length];
-    check('all 18 components build alone, each with anchors and meshes', seen.every((s) => s.built && s.anchors > 0 && s.meshes > 0), seen.slice(0, ids.length - 1));
+    check(`all ${IDS.length} components build alone, each with anchors and meshes`, seen.every((s) => s.built && s.anchors > 0 && s.meshes > 0), seen.slice(0, ids.length - 1));
     check('switching through every component and back returns to the same GPU geometry/texture counts (resources disposed)', again.c === 'floor' && again.geos === first.geometries && again.tex === first.textures, { first: { geos: first.geometries, tex: first.textures }, again });
     // variants build
     const vars = [];
-    for (const [id, v] of [['floor', 'small'], ['doorway', 'wide'], ['window', 'narrow'], ['console', 'narrow'], ['pedestal', 'low'], ['mantel', 'short'], ['tree', 'small'], ['tree', 'bare'], ['garland', 'swag'], ['lights', 'dense']]) {
+    for (const [id, v] of [['floor', 'small'], ['doorway', 'wide'], ['window', 'narrow'], ['console', 'narrow'], ['pedestal', 'low'], ['mantel', 'short'], ['tree', 'small'], ['tree', 'bare'], ['garland', 'swag'], ['garland', 'lit'], ['lights', 'dense'], ['garlandCorner', 'small'], ['garlandEnd', 'long'], ['rug', 'runner']]) {
       await setState(page, { view: 'component', c: id, v });
       vars.push(await page.evaluate(() => ({ c: window.__kit.state.c, v: window.__kit.state.v, size: window.__kit.built.size.toArray().map((x) => +x.toFixed(3)) })));
     }
-    check('dimensional variants build (10 variants across 8 components)', vars.every((x) => x.v && x.size.every((n) => n > 0)), vars);
+    check(`dimensional variants build (${vars.length} variants across ${new Set(vars.map((x) => x.c)).size} components)`, vars.every((x) => x.v && x.size.every((n) => n > 0)), vars);
     await c.close();
   }
   // 2. assembled vignette: placement anchors match the surfaces objects stand on; nothing intersects
@@ -94,7 +99,8 @@ if (!ONLY || ONLY === 'checks') {
       const placed = k.vignette.placed;
       const byId = Object.fromEntries(placed.map((p) => [p.id, p]));
       const world = (p, a) => a.pos.clone().applyMatrix4(p.object.matrixWorld);
-      const boxOf = (o) => { const b = new k.__Box3(); return b.setFromObject(o); };
+      // bounds recorded before static batching (batched pieces leave their component's group)
+      const boxOf = (o) => { const p = placed.find((x) => x.object === o); return p?.bounds ? p.bounds.clone() : new k.__Box3().setFromObject(o); };
       const out = { supports: [], overlaps: [], insideRoom: [] };
       for (const p of placed) {
         if (!p.support) continue;
@@ -106,19 +112,20 @@ if (!ONLY || ONLY === 'checks') {
         const within = !area || (bb.min.x >= area.x - area.sx / 2 - 0.005 && bb.max.x <= area.x + area.sx / 2 + 0.005 && bb.min.z >= area.z - area.sz / 2 - 0.005 && bb.max.z <= area.z + area.sz / 2 + 0.005);
         out.supports.push({ id: p.id, on: p.support.on, anchor: p.support.anchor, baseGapMm: +((base.y - surfaceY) * 1000).toFixed(2), lowestGapMm: +((bb.min.y - surfaceY) * 1000).toFixed(2), within });
       }
-      // free-standing items must not overlap each other (gifts, tree stand, pedestal, console)
-      const solids = placed.filter((p) => p.id.startsWith('gift-') && p.id !== 'gift-console' || ['pedestal', 'console'].includes(p.id));
+      // free-standing items must not overlap each other (gifts on the floor or the rug, tree stand, pedestal,
+      // console); gifts standing on another surface are covered by the support check
+      const solids = placed.filter((p) => p.id.startsWith('gift-') && ['floor', 'rug'].includes(p.support?.on) || ['pedestal', 'console'].includes(p.id));
       const stand = k.scene.getObjectByName('treeStand');
-      const items = [...solids.map((p) => ({ id: p.id, b: boxOf(p.object) })), { id: 'treeStand', b: boxOf(stand) }];
+      const items = [...solids.map((p) => ({ id: p.id, b: boxOf(p.object) })), { id: 'treeStand', b: new k.__Box3().setFromObject(stand) }];
       for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) { const a = items[i].b, b = items[j].b; if (a.intersectsBox(b)) { const ix = Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x), iz = Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z); if (ix > 0.002 && iz > 0.002) out.overlaps.push([items[i].id, items[j].id, +ix.toFixed(3), +iz.toFixed(3)]); } }
-      for (const p of placed) { if (['floor', 'ceiling', 'wall-left', 'wall-back', 'doorway', 'window', 'wreath', 'mantel', 'garland', 'lights'].includes(p.id)) continue; const b = boxOf(p.object); out.insideRoom.push({ id: p.id, ok: b.min.x >= -1.7 - 1e-3 && b.max.x <= 1.7 + 1e-3 && b.min.z >= -1.5 - 1e-3 && b.max.z <= 1.5 + 1e-3, min: b.min.toArray().map((x) => +x.toFixed(3)), max: b.max.toArray().map((x) => +x.toFixed(3)) }); }
+      for (const p of placed) { if (['floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'doorway', 'window', 'wreath', 'mantel'].includes(p.id)) continue; const b = boxOf(p.object); out.insideRoom.push({ id: p.id, ok: b.min.x >= -1.7 - 1e-3 && b.max.x <= 1.7 + 1e-3 && b.min.z >= -1.5 - 1e-3 && b.max.z <= 1.5 + 1e-3, min: b.min.toArray().map((x) => +x.toFixed(3)), max: b.max.toArray().map((x) => +x.toFixed(3)) }); }
       // the console's interaction zone holds only the invitation box
       const cons = byId.console, zone = cons.anchors.find((a) => a.name === 'interactionZone'), zw = world(cons, zone);
-      out.zoneIntruders = placed.filter((p) => !['console', 'invitation', 'floor', 'ceiling', 'wall-left', 'wall-back', 'mantel', 'garland', 'lights', 'window'].includes(p.id)).filter((p) => { const b = boxOf(p.object); return b.max.x > zw.x - zone.size[0] / 2 && b.min.x < zw.x + zone.size[0] / 2 && b.max.z > zw.z - zone.size[1] / 2 && b.min.z < zw.z + zone.size[1] / 2 && b.min.y < zw.y + 0.4 && b.max.y > zw.y; }).map((p) => p.id);
+      out.zoneIntruders = placed.filter((p) => !['console', 'invitation', 'floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'mantel', 'window'].includes(p.id)).filter((p) => { const b = boxOf(p.object); return b.max.x > zw.x - zone.size[0] / 2 && b.min.x < zw.x + zone.size[0] / 2 && b.max.z > zw.z - zone.size[1] / 2 && b.min.z < zw.z + zone.size[1] / 2 && b.min.y < zw.y + 0.4 && b.max.y > zw.y; }).map((p) => p.id);
       return out;
     });
-    check('placed objects rest on their anchors (base and lowest point within 1 mm of the surface) and inside the anchor area', r.supports.length >= 9 && r.supports.every((s) => Math.abs(s.baseGapMm) <= 1 && Math.abs(s.lowestGapMm) <= 1 && s.within), r.supports);
-    check('free-standing items do not intersect (gifts, tree stand, pedestal, console) and stay inside the room', r.overlaps.length === 0 && r.insideRoom.every((x) => x.ok), { overlaps: r.overlaps, outside: r.insideRoom.filter((x) => !x.ok) });
+    check('placed objects rest on their anchors (base and lowest point within 1 mm of the surface) and inside the anchor area', r.supports.length >= 20 && r.supports.every((s) => Math.abs(s.baseGapMm) <= 1 && Math.abs(s.lowestGapMm) <= 1 && s.within), r.supports);
+    check('free-standing items do not intersect (gifts on the floor and rug, tree stand, pedestal, console) and every placed component stays inside the room', r.overlaps.length === 0 && r.insideRoom.every((x) => x.ok), { overlaps: r.overlaps, outside: r.insideRoom.filter((x) => !x.ok) });
     check('the console interaction zone is kept clear for the future hand interaction (only the invitation box)', r.zoneIntruders.length === 0, r.zoneIntruders);
     // coplanar visible faces (flicker): axis-aligned box meshes whose faces share a plane, face the same way and overlap
     const cp = await page.evaluate(() => {
@@ -178,6 +185,30 @@ if (!ONLY || ONLY === 'checks') {
     });
     // (swing clearance against the frame is proven for every angle by the unit test on doorLayout)
     check('door swings 0..90 degrees into the room from the hinge edge and the wreath moves with the leaf', door[0].angle === 0 && door[4].angle === 90 && door[0].leafMaxX <= -1.7 + 0.06 /* knob */ && door[4].leafMaxX > door[0].leafMaxX + 0.6 && door[4].wreathX > door[0].wreathX + 0.3 && door.every((d) => d.leafMinX >= -1.7 - 0.14 - 0.001), door);
+    // the door leaf clears the greenery framing the doorway at every angle (leaf parts' boxes vs each
+    // greenery part's box recorded before batching)
+    const dg = await page.evaluate(async () => {
+      const k = window.__kit, parts = k.vignette.placed.find((p) => p.id === 'door-greenery').parts, hits = [];
+      let minGap = Infinity;
+      for (let a = 0; a <= 1.0001; a += 1 / 18) {
+        k.set({ door: a }); k.scene.updateMatrixWorld(true);
+        const leaf = k.scene.getObjectByName('doorLeaf');
+        leaf.children.filter((ch) => ch.isMesh).forEach((ch) => { const lb = new k.__Box3().setFromObject(ch); parts.forEach((pb, i) => { if (lb.intersectsBox(pb)) hits.push({ angle: +(a * 90).toFixed(0), part: i, mesh: ch.name }); else { const d = Math.max(pb.min.x - lb.max.x, lb.min.x - pb.max.x, pb.min.y - lb.max.y, lb.min.y - pb.max.y, pb.min.z - lb.max.z, lb.min.z - pb.max.z); minGap = Math.min(minGap, d); } }); });
+      }
+      k.set({ door: 0 });
+      return { parts: parts.length, hits, minGapMm: +(minGap * 1000).toFixed(1) };
+    });
+    check('door leaf (every part, 0-90 degrees in 5 degree steps) never touches the greenery framing the doorway', dg.parts >= 5 && dg.hits.length === 0 && dg.minGapMm > 5, dg);
+    // glow modes switch in place (halo / bloom / none); bloom's render targets are released when it is switched off
+    const gm = await page.evaluate(async () => {
+      const k = window.__kit, id = k.vignette.group.uuid, f = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const t0 = k.stats().textures; const out = { halo: k.stats().haloCount };
+      k.set({ glow: 'bloom' }); await f(); out.bloomTargets = k.postTargets().length; out.bloomTex = k.stats().textures;
+      k.set({ glow: 'none' }); await f(); out.noneTex = k.stats().textures; out.halosHidden = !k.halos.points.visible;
+      k.set({ glow: 'halo' }); await f(); out.haloTex = k.stats().textures; out.same = k.vignette.group.uuid === id; out.t0 = t0;
+      return out;
+    });
+    check('glow modes switch in place; bloom adds its render targets and switching it off releases them', gm.same && gm.halo > 100 && gm.bloomTargets > 2 && gm.bloomTex > gm.t0 && gm.noneTex === gm.t0 && gm.haloTex === gm.t0 && gm.halosHidden, gm);
     // restart (rebuild the same view): same resource counts
     const rs = await page.evaluate(async () => { const k = window.__kit; const a = k.stats(); k.rebuild(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const b = k.stats(); k.rebuild(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const c = k.stats(); return { a: [a.geometries, a.textures], b: [b.geometries, b.textures], c: [c.geometries, c.textures] }; });
     check('restarting the review (rebuild) keeps GPU geometry/texture counts stable', rs.b[0] === rs.c[0] && rs.b[1] === rs.c[1], rs);
@@ -215,7 +246,9 @@ if (!ONLY || ONLY === 'measure') {
   const { c, page } = await open('view=vignette&panel=0');
   const m = await page.evaluate(async (N) => {
     const k = window.__kit, r = k.pipeline.renderer, gl = r.getContext(), px = new Uint8Array(4);
-    const time = () => { const ts = []; for (let i = 0; i < N; i++) { const t0 = performance.now(); k.pipeline.render(k.scene, k.activeCamera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t0); } ts.sort((a, b) => a - b); return +ts[Math.floor(ts.length / 2)].toFixed(0); };
+    // one full frame (scene + glow); the review loop's own flicker renders are silenced while timing
+    const frame = () => k.renderFrame();
+    const time = () => { const keep = k.renderNow; k.renderNow = () => {}; frame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const ts = []; for (let i = 0; i < N; i++) { const t0 = performance.now(); frame(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); ts.push(performance.now() - t0); } k.renderNow = keep; ts.sort((a, b) => a - b); return +ts[Math.floor(ts.length / 2)].toFixed(0); };
     const out = {};
     for (const [name, s] of [['vignette', { view: 'vignette' }], ['top', { view: 'top' }], ['door-open', { view: 'door', door: 1 }], ['close-foliage', { view: 'close', c: 'foliage' }]]) {
       k.set(s);
@@ -223,7 +256,9 @@ if (!ONLY || ONLY === 'measure') {
       const st = k.stats();
       out[name] = { renderW: st.renderW, renderH: st.renderH, mainCalls: st.calls, mainTris: st.triangles, shadowCalls: st.shadowCalls, shadowTris: st.shadowTris, geometries: st.geometries, textures: st.textures, programs: st.programs, foliageInstances: st.foliageInstances, foliageTris: st.foliageTris, transparentMeshes: st.transparent, buildMs: st.buildMs, softwareMsPerFrame: time() };
     }
-    // texture memory estimate: every texture's image dimensions
+    out.batching = k.vignette?.batch ?? null;
+    // texture memory estimate: every texture's image dimensions (the before/after comparison in
+    // e2e/kit-compare.mjs adds the environment map and shadow map)
     let texPixels = 0; const seen = new Set();
     k.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const mm of ms) for (const v of Object.values(mm)) if (v && v.isTexture && !seen.has(v.source)) { seen.add(v.source); const im = v.source.data; if (im?.width) texPixels += im.width * im.height; } });
     out.textureImages = { count: seen.size, megapixels: +(texPixels / 1e6).toFixed(2), approxGpuMB: +((texPixels * 4 * 1.33) / 1048576).toFixed(1) };

@@ -49,3 +49,30 @@ describe('foliage', () => {
     for (let i = 0; i < 10; i++) expect(a()).toBe(b());
   });
 });
+
+describe('wrapped gifts (merged into one mesh per material, so checked here as data)', () => {
+  it('no two boxes of any gift share a visible face plane while overlapping (flicker risk)', async () => {
+    const { giftParts, GIFT_VARIANTS } = await import('../src/christmas/decor');
+    const E = 0.0005;
+    for (const [name, o] of Object.entries(GIFT_VARIANTS)) {
+      const B = giftParts(o).map((p) => ({ n: p.name, min: { x: p.x - p.w / 2, y: p.y - p.h / 2, z: p.z - p.d / 2 }, max: { x: p.x + p.w / 2, y: p.y + p.h / 2, z: p.z + p.d / 2 } }));
+      const ax = ['x', 'y', 'z'] as const;
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) for (const a of ax) for (const side of ['min', 'max'] as const) {
+        const A = B[i], C = B[j];
+        if (Math.abs(A[side][a] - C[side][a]) > E) continue;
+        if (a === 'y' && side === 'min' && Math.abs(A.min.y) < E) continue; // both on the ground: hidden faces
+        const o2 = ax.filter((q) => q !== a).map((q) => Math.min(A.max[q], C.max[q]) - Math.max(A.min[q], C.min[q]));
+        const inside = (P: typeof A, Q: typeof A): boolean => ax.every((q) => P.min[q] >= Q.min[q] - E && P.max[q] <= Q.max[q] + E);
+        if (o2[0] > 0.002 && o2[1] > 0.002 && !inside(A, C) && !inside(C, A)) expect.fail(`${name}: ${A.n} and ${C.n} share ${side}.${a}`);
+      }
+    }
+  });
+  it('every gift sits on its base (lowest point y = 0) with its top anchor at the lid', async () => {
+    const { giftParts, GIFT_VARIANTS } = await import('../src/christmas/decor');
+    for (const o of Object.values(GIFT_VARIANTS)) {
+      const parts = giftParts(o);
+      expect(Math.min(...parts.map((p) => p.y - p.h / 2))).toBeCloseTo(0, 9);
+      expect(Math.max(...parts.filter((p) => p.name === 'giftLid').map((p) => p.y + p.h / 2))).toBeCloseTo(o.h, 9);
+    }
+  });
+});

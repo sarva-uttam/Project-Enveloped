@@ -1,0 +1,219 @@
+{
+  "label": "after-bloom",
+  "date": "2026-11-13T10:39:53.497Z",
+  "base": "http://127.0.0.1:4173/",
+  "palette": "christmas-luminous",
+  "glow": "bloom",
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "shots": {
+    "vignette": {
+      "calls": 146,
+      "triangles": 343982,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 1426
+    },
+    "doorway": {
+      "calls": 92,
+      "triangles": 158102,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 855
+    },
+    "tree": {
+      "calls": 95,
+      "triangles": 307210,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 1558
+    },
+    "gifts": {
+      "calls": 73,
+      "triangles": 297282,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 1617
+    },
+    "invitation": {
+      "calls": 78,
+      "triangles": 285050,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 929
+    },
+    "vignette-neutral": {
+      "calls": 146,
+      "triangles": 343982,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "bloom",
+      "transparent": 5,
+      "softwareMsPerFrame": 1414
+    }
+  },
+  "textures": {
+    "images": 36,
+    "materialMB": 64.4,
+    "environmentMB": 0.5,
+    "shadowMB": 4,
+    "totalMB": 68.9,
+    "renderTargetsMB": 47.9,
+    "renderTargets": [
+      {
+        "name": "composer1",
+        "w": 768,
+        "h": 1664,
+        "bytes": 20447232
+      },
+      {
+        "name": "composer2",
+        "w": 768,
+        "h": 1664,
+        "bytes": 20447232
+      },
+      {
+        "name": "bloom",
+        "w": 384,
+        "h": 832,
+        "bytes": 2555904
+      },
+      {
+        "name": "bloom",
+        "w": 384,
+        "h": 832,
+        "bytes": 2555904
+      },
+      {
+        "name": "bloom",
+        "w": 192,
+        "h": 416,
+        "bytes": 638976
+      },
+      {
+        "name": "bloom",
+        "w": 96,
+        "h": 208,
+        "bytes": 159744
+      },
+      {
+        "name": "bloom",
+        "w": 48,
+        "h": 104,
+        "bytes": 39936
+      },
+      {
+        "name": "bloom",
+        "w": 24,
+        "h": 52,
+        "bytes": 9984
+      },
+      {
+        "name": "bloom",
+        "w": 384,
+        "h": 832,
+        "bytes": 2555904
+      },
+      {
+        "name": "bloom",
+        "w": 192,
+        "h": 416,
+        "bytes": 638976
+      },
+      {
+        "name": "bloom",
+        "w": 96,
+        "h": 208,
+        "bytes": 159744
+      },
+      {
+        "name": "bloom",
+        "w": 48,
+        "h": 104,
+        "bytes": 39936
+      },
+      {
+        "name": "bloom",
+        "w": 24,
+        "h": 52,
+        "bytes": 9984
+      }
+    ],
+    "bySize": [
+      [
+        "environment:256x256",
+        1
+      ],
+      [
+        "map:1024x1024",
+        3
+      ],
+      [
+        "map:1024x655",
+        1
+      ],
+      [
+        "map:256x256",
+        7
+      ],
+      [
+        "map:512x512",
+        5
+      ],
+      [
+        "normalMap:1024x1024",
+        2
+      ],
+      [
+        "normalMap:256x256",
+        2
+      ],
+      [
+        "normalMap:512x512",
+        5
+      ],
+      [
+        "roughnessMap:1024x1024",
+        2
+      ],
+      [
+        "roughnessMap:256x256",
+        2
+      ],
+      [
+        "roughnessMap:512x512",
+        5
+      ],
+      [
+        "shadowMap:1024x1024",
+        1
+      ]
+    ],
+    "rendererTextureCount": 51
+  },
+  "load": {
+    "navigationToFirstFrameSeconds": 11.7,
+    "buildMs": 3189,
+    "programs": 35,
+    "compileMs": 26.200000002980232
+  },
+  "pageErrors": []
+}

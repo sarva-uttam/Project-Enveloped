@@ -1,0 +1,140 @@
+{
+  "label": "before",
+  "date": "2026-11-13T10:12:55.949Z",
+  "base": "http://127.0.0.1:4174/",
+  "palette": "christmas-evergreen",
+  "glow": null,
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "shots": {
+    "vignette": {
+      "calls": 175,
+      "triangles": 165584,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 860
+    },
+    "doorway": {
+      "calls": 78,
+      "triangles": 20676,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 384
+    },
+    "tree": {
+      "calls": 135,
+      "triangles": 156800,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 973
+    },
+    "gifts": {
+      "calls": 92,
+      "triangles": 136578,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 1080
+    },
+    "invitation": {
+      "calls": 51,
+      "triangles": 126340,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 419
+    },
+    "vignette-neutral": {
+      "calls": 175,
+      "triangles": 165584,
+      "shadowCalls": 221,
+      "shadowTris": 156598,
+      "glow": null,
+      "transparent": 5,
+      "softwareMsPerFrame": 804
+    }
+  },
+  "textures": {
+    "images": 40,
+    "materialMB": 66.7,
+    "environmentMB": 0.5,
+    "shadowMB": 4,
+    "totalMB": 71.2,
+    "renderTargetsMB": 0,
+    "renderTargets": [],
+    "bySize": [
+      [
+        "environment:256x256",
+        1
+      ],
+      [
+        "map:1024x1024",
+        2
+      ],
+      [
+        "map:1024x655",
+        1
+      ],
+      [
+        "map:256x256",
+        3
+      ],
+      [
+        "map:512x512",
+        6
+      ],
+      [
+        "normalMap:1024x1024",
+        2
+      ],
+      [
+        "normalMap:256x256",
+        4
+      ],
+      [
+        "normalMap:512x512",
+        9
+      ],
+      [
+        "roughnessMap:1024x1024",
+        2
+      ],
+      [
+        "roughnessMap:256x256",
+        3
+      ],
+      [
+        "roughnessMap:512x512",
+        6
+      ],
+      [
+        "shadowMap:1024x1024",
+        1
+      ]
+    ],
+    "rendererTextureCount": 42
+  },
+  "load": {
+    "navigationToFirstFrameSeconds": 6.4,
+    "buildMs": 2279,
+    "programs": 11,
+    "compileMs": null
+  },
+  "pageErrors": []
+}

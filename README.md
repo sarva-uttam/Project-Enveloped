@@ -2,7 +2,7 @@
 
 A mobile-first invitation service built around owner-designed interactive 3D experiences.
 
-**Current milestone — Stage 2 pass 2 (Christmas environment/decor kit) awaiting owner review.** Christmas is the first template direction; this pass builds its component kit, reviewed on `kit.html`. The final layout, camera sequence and central interaction await owner approval. Branch `feature/christmas-kit`. See [the Christmas kit review](docs/reviews/CHRISTMAS-KIT.md).
+**Current milestone — Stage 2 pass 2 (Christmas environment/decor kit), colour/lighting/decoration refinement awaiting owner visual approval.** Christmas is the first template direction; this pass builds its component kit, reviewed on `kit.html`. The final layout, camera sequence and central interaction await owner approval. Branch `feature/christmas-kit`. See [the Christmas kit review](docs/reviews/CHRISTMAS-KIT.md).
 
 Previous milestone — Stage 2 pass 1 (hands and objects), approved. Art directions: detailed stylised 3D (accepted) and crisp Diva-style pixel art (to be built). Pass 1 makes the desktop review a phone portrait, re-frames the arms to show hands, wrists and forearms, replaces the blue test palette, and proves the shared hand mechanism on a second prop (a handled lantern) next to the invitation box. Branch `feature/stage2-hands-objects`. See [the Stage 2 review](docs/reviews/STAGE-2-HANDS-OBJECTS.md) and [the graphics review](docs/reviews/GRAPHICS-COMPARISON.md). Catalogue, accounts, payments, survey and RSVP are not built. Nothing is deployed.
 
@@ -54,9 +54,9 @@ node e2e/record.mjs  # deterministic WebM recordings per prop (normal speed + 0.
 | http://127.0.0.1:5173/kit.html?view=component&c=tree | Individual component review (pick any component in the panel; `c=` id, `&v=` variant) |
 | http://127.0.0.1:5173/kit.html?view=top | Top-down layout with component names and placement markers |
 | http://127.0.0.1:5173/kit.html?view=door&state=0.5 | Door states (`state=0`, `0.5`, `1`) |
-| http://127.0.0.1:5173/kit.html?view=close&c=foliage | Close views: `foliage`, `gifts`, `wood`, `fabric`, `trim` |
+| http://127.0.0.1:5173/kit.html?view=close&c=foliage | Close views: `foliage`, `gifts`, `wood`, `fabric`, `trim`, `invitation` |
 
-Add `&light=evening|neutral|night` (lighting comparison), `&palette=christmas-evergreen|marigold-dusk|ivory-walnut`, `&orbit=1` (orbit inspection), `&frame=wide` (fill the desktop window). `e2e/kit.mjs` captures, checks and measures the kit.
+Add `&light=evening|neutral|night` (lighting comparison), `&glow=halo|bloom|none` (light-source glow), `&palette=christmas-luminous|christmas-evergreen|marigold-dusk|ivory-walnut`, `&orbit=1` (orbit inspection), `&frame=wide` (fill the desktop window). `e2e/kit.mjs` captures, checks and measures the kit; `e2e/kit-compare.mjs` makes matched before/after captures and measurements.
 
 ### Portrait review links
 
@@ -115,7 +115,7 @@ Alternatives: `adb reverse tcp:4173 tcp:4173` does the same from a terminal; on 
 | First-person arm rig and placeholder hand mesh | `src/hands/rig.ts` (ported from Diva-2026), `src/hands/arms.ts`, `public/models/reference-hands/` |
 | Page, lifecycle, audio, loading/errors | `src/app/` |
 | Development route | `src/dev/dev.ts`, `dev.html` |
-| Christmas kit: component contract, architecture, furniture, tree, greenery, decor, lighting, vignette | `src/christmas/` |
+| Christmas kit: component contract, architecture, furniture, tree, greenery, decor, materials, lighting, glow, static batching, vignette | `src/christmas/` |
 | Christmas kit review route | `src/kit/kit.ts`, `kit.html` |
 | Probes and checks | `e2e/kit.mjs` (Christmas kit), `e2e/review.mjs` (captures + lifecycle checks), `e2e/motion.mjs`, `e2e/perf.mjs`, `e2e/record.mjs`, `e2e/hitch-strip.mjs`, `tests/` |
 

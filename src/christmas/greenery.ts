@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { Kit } from '../scene/kit';
 import type { ComponentDef } from './types';
 import { kitMaterials } from './materials';
+import { addBulbs } from './tree';
+import { sharedGeometry } from './batch';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
@@ -43,14 +45,22 @@ export function frondGeometry(droop = 0.18, wide = 0.5): THREE.BufferGeometry {
   return g;
 }
 
+/** Brighter, slightly yellower new-growth tone (relative to the foliage slot colour, so palettes still
+ *  control the green): the brighter green accents among deep evergreen. */
+export const newGrowth = (tone: number): [number, number, number] => [tone * 1.18, tone * 1.38, tone * 0.9];
+
+/** The frond geometry shared by every component in a scene (so garland runs, clusters and bowls batch). */
+export const sharedFrond = (kit: Kit, droop = 0.1, wide = 0.5): THREE.BufferGeometry => sharedGeometry(kit, `frond:${droop}:${wide}`, () => frondGeometry(droop, wide));
+
 /** Collects frond transforms and builds one InstancedMesh with per-instance tonal variation. */
 export class FrondBatch {
   readonly mats: THREE.Matrix4[] = [];
-  readonly tones: number[] = [];
+  /** Per-instance colour multiplier: a grey tone, or an [r, g, b] multiplier (new-growth tips). */
+  readonly tones: (number | [number, number, number])[] = [];
   private readonly m = new THREE.Matrix4();
   private readonly q = new THREE.Quaternion();
   /** Frond starting at `at`, pointing along `dir`, rolled by `roll` about its axis, length `len`. */
-  add(at: THREE.Vector3, dir: THREE.Vector3, len: number, roll = 0, tone = 1): void {
+  add(at: THREE.Vector3, dir: THREE.Vector3, len: number, roll = 0, tone: number | [number, number, number] = 1): void {
     const d = dir.clone().normalize();
     this.q.setFromUnitVectors(V(1, 0, 0), d);
     const r = new THREE.Quaternion().setFromAxisAngle(d, roll);
@@ -63,7 +73,7 @@ export class FrondBatch {
     const mesh = new THREE.InstancedMesh(kit.reg.geometry(geo), mat, this.mats.length);
     mesh.name = name;
     const c = new THREE.Color();
-    this.mats.forEach((mm, i) => { mesh.setMatrixAt(i, mm); mesh.setColorAt(i, c.setScalar(this.tones[i])); });
+    this.mats.forEach((mm, i) => { const t = this.tones[i]; mesh.setMatrixAt(i, mm); mesh.setColorAt(i, typeof t === 'number' ? c.setScalar(t) : c.setRGB(t[0], t[1], t[2])); });
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.castShadow = kit.t.renderer.shadows;
@@ -103,11 +113,15 @@ export const wreath: ComponentDef<{ d: number }> = {
     }
     g.add(b.build(kit, frondGeometry(0.1, 0.42), m.foliage(), 'wreathFronds'));
     // berries: clusters of 3 at six points
-    const berryM = m.berry(0.3, 0.1), bg = kit.sphere(0.009, 0.4);
+    // berries: clusters of 3 at six points (one instanced mesh)
+    const berries = new THREE.InstancedMesh(kit.sphere(0.009, 0.4), m.berry(0.18, 0), 18);
+    const bm = new THREE.Matrix4();
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * Math.PI * 2 + 0.3;
-      for (let j = 0; j < 3; j++) kit.mesh(bg, berryM, Math.cos(a) * (R + 0.01) + (j - 1) * 0.011, Math.sin(a) * (R + 0.01) + (j % 2) * 0.01, 0.075, g, 'berry');
+      for (let j = 0; j < 3; j++) berries.setMatrixAt(k * 3 + j, bm.makeTranslation(Math.cos(a) * (R + 0.01) + (j - 1) * 0.011, Math.sin(a) * (R + 0.01) + (j % 2) * 0.01, 0.075));
     }
+    berries.name = 'berries'; berries.castShadow = false; berries.receiveShadow = kit.t.renderer.shadows;
+    g.add(berries);
     // bow at the bottom: two loops, knot, two tails
     const ribbon = m.ribbon('berry');
     for (const s of [-1, 1]) {
@@ -123,40 +137,109 @@ export const wreath: ComponentDef<{ d: number }> = {
 };
 
 // ------------------------------------------------------------------ garland
+export interface GarlandPathOpts {
+  /** Thickness scale (1 = ~0.13 m across). */
+  thick: number;
+  /** Fraction of the length over which the fronds shrink at the start / end (tapered end pieces). */
+  taperStart: number;
+  taperEnd: number;
+  /** Threaded warm lights: bulbs every `lightSpacing` m wound round the rope (0 = none). */
+  lightSpacing: number;
+  /** Direction away from the supporting surface (fronds are kept off it). */
+  out: THREE.Vector3;
+  /** Brighter new-growth tips: share of fronds lightened and warmed (0..1). */
+  tips: number;
+}
+const PATH_DEFAULTS: GarlandPathOpts = { thick: 1, taperStart: 0, taperEnd: 0, lightSpacing: 0, out: V(0, 0, 1), tips: 0.25 };
+
+/** Greenery rope along any polyline (smoothed): fronds swept along the rope in a pattern that repeats
+ *  every 8 fronds (so straight sections tile without a seam), kept off the wall behind, optional tapered
+ *  ends, optional lights threaded through it (bulbs wound round the rope, wire hidden inside). Returns the
+ *  group, the curve and the bulb mesh (for glow). */
+export function buildGarlandPath(kit: Kit, pts: THREE.Vector3[], opts: Partial<GarlandPathOpts> = {}): { group: THREE.Group; curve: THREE.Curve<THREE.Vector3>; bulbs: THREE.InstancedMesh | null; length: number } {
+  const o = { ...PATH_DEFAULTS, ...opts };
+  const m = kitMaterials(kit);
+  const g = group('garland');
+  const curve = pts.length === 2 ? new THREE.LineCurve3(pts[0], pts[1]) : new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const length = curve.getLength();
+  const spacing = 0.035, n = Math.max(2, Math.round(length / spacing)), period = 8;
+  const pattern = Array.from({ length: period }, (_, i) => { const r = seeded(101 + i); return { roll: r() * Math.PI * 2, len: 0.13 + r() * 0.04, tilt: (r() - 0.5) * 0.6, tone: 0.8 + r() * 0.35, tip: r() }; });
+  const rope = kit.reg.geometry(new THREE.TubeGeometry(curve, Math.max(8, Math.round(length * 30)), 0.019 * o.thick, 7, false));
+  const core = kit.mesh(rope, m.foliageCore(), 0, 0, 0, g, 'garlandCore');
+  core.castShadow = false;
+  const b = new FrondBatch();
+  const taper = (u: number): number => {
+    let k = 1;
+    if (o.taperStart > 0 && u < o.taperStart) k = Math.min(k, 0.35 + 0.65 * (u / o.taperStart));
+    if (o.taperEnd > 0 && u > 1 - o.taperEnd) k = Math.min(k, 0.35 + 0.65 * ((1 - u) / o.taperEnd));
+    return k;
+  };
+  const out = o.out.clone().normalize();
+  const frame = (u: number): { at: THREE.Vector3; t: THREE.Vector3; side: THREE.Vector3; nrm: THREE.Vector3 } => {
+    const at = curve.getPointAt(u), t = curve.getTangentAt(u).normalize();
+    let nrm = out.clone().addScaledVector(t, -out.dot(t));
+    if (nrm.lengthSq() < 1e-4) nrm = V(0, 1, 0).addScaledVector(t, -t.y);
+    nrm.normalize();
+    return { at, t, side: new THREE.Vector3().crossVectors(t, nrm).normalize(), nrm };
+  };
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n, p = pattern[i % period], k = taper(u);
+    const { at, t, side, nrm } = frame(u);
+    for (const q of [0, 1, 2, 3]) {
+      const ang = p.roll + (q * Math.PI * 2) / 4;
+      // radial direction round the rope; the half toward the wall is folded flat along it (fronds stay off it)
+      let ny = Math.sin(ang);
+      if (ny < -0.05) ny = -0.05;
+      const radial = side.clone().multiplyScalar(Math.cos(ang)).addScaledVector(nrm, ny).normalize();
+      const dir = t.clone().multiplyScalar(0.8).addScaledVector(radial, 0.6 + p.tilt * 0.3);
+      const tone = p.tone * (q === 2 ? 0.9 : 1);
+      b.add(at.clone().addScaledVector(radial, 0.012 * o.thick), dir, p.len * (q === 0 ? 1 : 0.85) * o.thick * k, ang, q === 0 && p.tip < o.tips ? newGrowth(tone) : tone);
+    }
+    // a shorter frond toward the viewer on alternate stations covers the rope's front face
+    if (i % 2 === 0) {
+      const fwd = side.clone().multiplyScalar(Math.cos(p.roll) * 0.4).addScaledVector(nrm, 0.9).normalize();
+      b.add(at.clone().addScaledVector(nrm, 0.012 * o.thick), t.clone().multiplyScalar(0.7).addScaledVector(fwd, 0.7), p.len * 0.7 * o.thick * k, p.roll, p.tone * 1.05);
+    }
+  }
+  const fronds = b.build(kit, sharedFrond(kit), m.foliage(), 'garlandFronds');
+  fronds.castShadow = false; // wall-hugging: its speckled shadow on the plaster read as noise, and it saves the shadow pass
+  g.add(fronds);
+  let bulbs: THREE.InstancedMesh | null = null;
+  if (o.lightSpacing > 0) {
+    // lights wound round the rope (about one turn per 0.3 m), sitting among the frond bases, front half only
+    // shown as bulbs (the back half would be hidden against the wall)
+    const nb = Math.max(2, Math.round(length / o.lightSpacing));
+    const turns = length / 0.3;
+    const at: THREE.Vector3[] = [], wire: THREE.Vector3[] = [];
+    for (let i = 0; i <= nb * 4; i++) {
+      const u = i / (nb * 4), { at: c, side, nrm } = frame(u);
+      const a = u * turns * Math.PI * 2;
+      const r = 0.05 * o.thick * taper(u);
+      const pnt = c.clone().addScaledVector(side, Math.cos(a) * r).addScaledVector(nrm, Math.abs(Math.sin(a)) * r * 0.9 + 0.01);
+      wire.push(pnt);
+      if (i % 4 === 2) at.push(pnt);
+    }
+    const w = kit.mesh(kit.reg.geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), wire.length * 2, 0.0012, 4, false)), kit.mat({ slot: 'foliage', tint: 0.3, roughness: 0.6 }), 0, 0, 0, g, 'wire');
+    w.castShadow = false;
+    bulbs = addBulbs(kit, g, at, 0.0085);
+  }
+  return { group: g, curve, bulbs, length };
+}
+
 /** A garland section that tiles without a visible seam: fronds are spaced evenly with the first and last
  *  half a spacing in from the ends, and their roll/length pattern repeats every `period` fronds, so two
  *  sections placed end to end continue the pattern. */
-export const garland: ComponentDef<{ len: number; sag: number }> = {
+export const garland: ComponentDef<{ len: number; sag: number; lights: number }> = {
   id: 'garland', label: 'Greenery garland section', category: 'decoration',
-  describe: 'Evergreen garland, length 0.8 m (default) along x, ~0.12 m thick, optional sag (default 0 = straight, for a shelf edge). Attachment points at both ends; sections tile end to end without a seam.',
-  defaults: { len: 0.8, sag: 0 }, slots: ['foliage', 'berry'],
-  variants: { swag: { len: 1.0, sag: 0.12 }, short: { len: 0.4 } },
+  describe: 'Evergreen garland, length 0.8 m (default) along x, ~0.13 m thick, optional sag (default 0 = straight, for a shelf edge), optional warm lights threaded through it (bulbs every 90 mm wound round the rope). Attachment points at both ends; sections tile end to end without a seam. The same rope follows any path (doorway and window frames) with tapered ends.',
+  defaults: { len: 0.8, sag: 0, lights: 0 }, slots: ['foliage', 'berry', 'bulb'],
+  variants: { swag: { len: 1.0, sag: 0.12 }, short: { len: 0.4 }, lit: { lights: 1 } },
   build(kit, o) {
-    const { len, sag } = { ...this.defaults, ...o };
-    const m = kitMaterials(kit);
-    const g = group('garland');
+    const { len, sag, lights } = { ...this.defaults, ...o };
     const path = (u: number): THREE.Vector3 => V(-len / 2 + u * len, -sag * 4 * u * (1 - u), 0);
-    const spacing = 0.035, n = Math.max(2, Math.round(len / spacing)), period = 8;
-    const pattern = Array.from({ length: period }, (_, i) => { const r = seeded(101 + i); return { roll: r() * Math.PI * 2, len: 0.13 + r() * 0.04, tilt: (r() - 0.5) * 0.6, tone: 0.8 + r() * 0.35 }; });
-    const b = new FrondBatch();
-    const rope = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => path(i / 8)));
-    const coreGeo = kit.reg.geometry(new THREE.TubeGeometry(rope, 24, 0.026, 7, false));
-    const core = kit.mesh(coreGeo, m.foliageCore(), 0, 0, 0, g, 'garlandCore');
-    core.castShadow = false;
-    for (let i = 0; i < n; i++) {
-      const u = (i + 0.5) / n, p = pattern[i % period];
-      const at = path(u);
-      const tangent = path(Math.min(1, u + 0.01)).sub(path(Math.max(0, u - 0.01))).normalize();
-      for (const k of [0, 1, 2, 3]) {
-        const ang = p.roll + (k * Math.PI * 2) / 4;
-        const radial = V(0, Math.cos(ang), Math.sin(ang));
-        const dir = tangent.clone().multiplyScalar(0.8).addScaledVector(radial, 0.6 + p.tilt * 0.3);
-        b.add(at.clone().addScaledVector(radial, 0.012), dir, p.len * (k === 0 ? 1 : 0.85), ang, p.tone * (k === 2 ? 0.9 : 1));
-      }
-    }
-    g.add(b.build(kit, frondGeometry(0.1), m.foliage(), 'garlandFronds'));
+    const r = buildGarlandPath(kit, sag > 0 ? Array.from({ length: 9 }, (_, i) => path(i / 8)) : [path(0), path(1)], { lightSpacing: lights ? 0.09 : 0, tips: 0 });
     return {
-      group: g, size: V(len + 0.1, 0.13 + sag, 0.13),
+      group: r.group, size: V(len + 0.1, 0.13 + sag, 0.13),
       anchors: [{ name: 'endL', pos: path(0), kind: 'attach' }, { name: 'endR', pos: path(1), kind: 'attach' }],
     };
   },

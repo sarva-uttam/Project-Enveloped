@@ -7,27 +7,33 @@ import type { Kit } from '../scene/kit';
 import type { Anchor, ComponentDef } from './types';
 import { kitMaterials } from './materials';
 import { FrondBatch, frondGeometry, seeded } from './greenery';
+import { sharedGeometry } from './batch';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
 
 export interface BranchTip { pos: THREE.Vector3; dir: THREE.Vector3; h: number }
 
-/** Bauble finishes: brass (metal), burgundy satin (berry), ivory matte (card). */
+/** Bauble finishes (refinement pass: five, visibly different under the same light): mirror gold, glossy
+ *  cranberry, ivory pearl (satin), champagne gold, matte cranberry velvet. */
 export const BAUBLE_FINISHES = [
-  { name: 'brass', slot: 'metal', rough: 0.22, metal: 0.9 },
-  { name: 'burgundy', slot: 'berry', rough: 0.32, metal: 0.35 },
-  { name: 'ivory', slot: 'card', rough: 0.6, metal: 0 },
+  { name: 'gold', slot: 'metal', rough: 0.14, metal: 1 },
+  { name: 'cranberry', slot: 'berry', rough: 0.1, metal: 0 },
+  { name: 'ivory', slot: 'card', rough: 0.34, metal: 0 },
+  { name: 'champagne', slot: 'champagne', rough: 0.3, metal: 1 },
+  { name: 'velvet', slot: 'berry', rough: 0.8, metal: 0 },
 ] as const;
 
 export function baubleMaterial(kit: Kit, f: (typeof BAUBLE_FINISHES)[number]): THREE.Material {
-  return kit.mat({ slot: f.slot, pattern: 'paint', roughness: f.rough, metalness: f.metal });
+  return kit.mat({ slot: f.slot, pattern: 'paint', roughness: f.rough, metalness: f.metal, tint: f.name === 'velvet' ? 0.82 : 1 });
 }
 
-/** Instanced baubles (one InstancedMesh per finish) with brass caps; `at` is the hanging point. */
-export function addBaubles(kit: Kit, parent: THREE.Object3D, points: { at: THREE.Vector3; r: number; finish: number }[]): void {
+/** Instanced baubles (one InstancedMesh per finish) with brass caps; `at` is the hanging point (or, with
+ *  hang = false, the bauble's centre plus the cap allowance: resting baubles, cap up, no thread). */
+export function addBaubles(kit: Kit, parent: THREE.Object3D, points: { at: THREE.Vector3; r: number; finish: number }[], hang = true): void {
   const m = kitMaterials(kit);
-  const sphere = kit.sphere(1, 0.7), cap = kit.cyl(1, 1, 1, 0.4), thread = kit.cyl(1, 1, 1, 0.25);
+  // shared unit geometries (batched across components once assembled); same tessellation as before
+  const sphere = sharedGeometry(kit, 'bauble', () => new THREE.SphereGeometry(1, 20, 12)), cap = sharedGeometry(kit, 'baubleCap', () => new THREE.CylinderGeometry(1, 1, 1, 11)), thread = sharedGeometry(kit, 'thread', () => new THREE.CylinderGeometry(1, 1, 1, 7));
   const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   BAUBLE_FINISHES.forEach((f, fi) => {
     const pts = points.filter((p) => p.finish === fi);
@@ -39,21 +45,32 @@ export function addBaubles(kit: Kit, parent: THREE.Object3D, points: { at: THREE
     parent.add(balls);
   });
   const caps = new THREE.InstancedMesh(cap, m.brass(0.3), points.length);
-  const threads = new THREE.InstancedMesh(thread, m.brass(0.4), points.length);
-  caps.name = 'baubleCaps'; threads.name = 'baubleThreads';
-  points.forEach((p, i) => {
-    caps.setMatrixAt(i, mat4.compose(p.at.clone().add(V(0, -0.022 - 0.004, 0)), q, V(p.r * 0.32, 0.01, p.r * 0.32)));
-    threads.setMatrixAt(i, mat4.compose(p.at.clone().add(V(0, -0.009, 0)), q, V(0.0012, 0.022, 0.0012)));
-  });
-  caps.castShadow = threads.castShadow = false;
-  parent.add(caps, threads);
+  caps.name = 'baubleCaps';
+  points.forEach((p, i) => caps.setMatrixAt(i, mat4.compose(p.at.clone().add(V(0, -0.022 - 0.004, 0)), q, V(p.r * 0.32, 0.01, p.r * 0.32))));
+  caps.castShadow = false;
+  parent.add(caps);
+  if (hang) {
+    const threads = new THREE.InstancedMesh(thread, m.brass(0.4), points.length);
+    threads.name = 'baubleThreads';
+    points.forEach((p, i) => threads.setMatrixAt(i, mat4.compose(p.at.clone().add(V(0, -0.009, 0)), q, V(0.0012, 0.022, 0.0012))));
+    threads.castShadow = false;
+    parent.add(threads);
+  }
+}
+
+/** One shared emissive bulb material per scene (every string, garland and the tree use it). */
+const bulbMats = new WeakMap<Kit, THREE.MeshStandardMaterial>();
+function bulbMaterial(kit: Kit): THREE.MeshStandardMaterial {
+  let m = bulbMats.get(kit);
+  if (!m) bulbMats.set(kit, (m = kitMaterials(kit).bulb()));
+  return m;
 }
 
 /** Warm bulbs (instanced emissive spheres with a dark cap) at the given points. */
 export function addBulbs(kit: Kit, parent: THREE.Object3D, points: THREE.Vector3[], r = 0.009): THREE.InstancedMesh {
-  const m = kitMaterials(kit);
-  const bulbs = new THREE.InstancedMesh(kit.sphere(1, 0.45), m.bulb(), points.length);
-  const caps = new THREE.InstancedMesh(kit.cyl(1, 1, 1, 0.25), kit.mat({ slot: 'foliage', tint: 0.35, roughness: 0.6 }), points.length);
+  // bulbs are 2-4 px across at room distance: 8 x 5 segments (was 13 x 8), shared and batched
+  const bulbs = new THREE.InstancedMesh(sharedGeometry(kit, 'bulb', () => new THREE.SphereGeometry(1, 8, 5)), bulbMaterial(kit), points.length);
+  const caps = new THREE.InstancedMesh(sharedGeometry(kit, 'bulbCap', () => new THREE.CylinderGeometry(1, 1, 1, 7)), kit.mat({ slot: 'foliage', tint: 0.35, roughness: 0.6 }), points.length);
   bulbs.name = 'bulbs'; caps.name = 'bulbCaps';
   const mat4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   points.forEach((p, i) => {
@@ -79,7 +96,7 @@ function starGeometry(r: number, depth: number): THREE.BufferGeometry {
 
 export const christmasTree: ComponentDef<{ h: number; r: number; baubles: number; lights: number }> = {
   id: 'tree', label: 'Christmas tree', category: 'decoration',
-  describe: 'Fir, height 1.9 m to the star (default), base radius 0.62 m: walnut-stained trunk on a brass-banded stand, 14 whorls of instanced fronds over a dark inner mass, baubles in three finishes hung from branch tips, warm bulbs on the branches, brass star. Origin at the floor centre; front +z.',
+  describe: 'Fir, height 1.9 m to the star (default), base radius 0.62 m: walnut-stained trunk on a brass-banded stand, 14 whorls of instanced fronds over a dark inner mass, baubles in five finishes hung from branch tips (single and in clusters of three), a champagne bead garland draped in a spiral, warm bulbs on and inside the branches, brass star. Origin at the floor centre; front +z.',
   defaults: { h: 1.9, r: 0.62, baubles: 1, lights: 1 }, slots: ['foliage', 'tableWood', 'metal', 'berry', 'card', 'bulb'],
   variants: { small: { h: 1.4, r: 0.46 }, bare: { baubles: 0, lights: 0 } },
   build(kit, o) {
@@ -132,18 +149,48 @@ export const christmasTree: ComponentDef<{ h: number; r: number; baubles: number
     // star
     const star = kit.mesh(kit.reg.geometry(starGeometry(0.075, 0.016)), m.brass(0.25), 0, top + 0.06, 0, g, 'star');
     star.castShadow = false;
-    // baubles: every third branch tip below the top fifth, hung just inside the tip (attached to the frond)
+    // baubles: every second branch tip below the top tenth, hung just inside the tip (attached to the frond);
+    // every fifth of those is a cluster of three (large, medium, small in three finishes) for deliberate
+    // groupings rather than an even scatter
     if (baubles) {
-      const pts = tips.filter((tp, i) => i % 3 === 1 && tp.h < 0.82).map((tp, i) => ({ at: tp.pos.clone().addScaledVector(tp.dir, -0.04).add(V(0, -0.006, 0)), r: 0.026 + ((i * 7) % 5) * 0.004 + (1 - tp.h) * 0.008, finish: i % 3 }));
+      const pts: { at: THREE.Vector3; r: number; finish: number }[] = [];
+      tips.filter((tp, i) => i % 2 === 1 && tp.h < 0.9).forEach((tp, i) => {
+        const at = tp.pos.clone().addScaledVector(tp.dir, -0.04).add(V(0, -0.006, 0));
+        const r = 0.024 + ((i * 7) % 5) * 0.004 + (1 - tp.h) * 0.01;
+        pts.push({ at, r, finish: (i * 3) % 5 });
+        if (i % 5 === 2 && tp.h < 0.75) {
+          const side = V(-tp.dir.z, 0, tp.dir.x).normalize();
+          pts.push({ at: at.clone().addScaledVector(side, r * 1.7).add(V(0, 0.012, 0)), r: r * 0.7, finish: (i * 3 + 1) % 5 });
+          pts.push({ at: at.clone().addScaledVector(side, -r * 1.5).add(V(0, -0.006, 0)).addScaledVector(tp.dir, -0.01), r: r * 0.55, finish: (i * 3 + 3) % 5 });
+        }
+      });
       addBaubles(kit, g, pts);
+      // champagne bead garland: swags draped between branch tips on a spiral round the tree (one instanced
+      // mesh of small beads)
+      const beads: THREE.Vector3[] = [];
+      const turns = 4.2, swags = 7; // swags per turn
+      const span = (top - 0.3) - (y0 + 0.12);
+      const pAt = (u: number): THREE.Vector3 => { const y = y0 + 0.12 + span * u, a = u * turns * Math.PI * 2 + 0.6; const rr = env(y) * 0.86 + 0.02; return V(Math.cos(a) * rr, y, Math.sin(a) * rr); };
+      const nSw = Math.round(turns * swags);
+      for (let k = 0; k < nSw; k++) {
+        const a = pAt(k / nSw), b2 = pAt((k + 1) / nSw), L = a.distanceTo(b2), nb = Math.max(4, Math.round(L / 0.017));
+        for (let j = 0; j < nb; j++) { const t = j / nb; beads.push(a.clone().lerp(b2, t).add(V(0, -0.045 * 4 * t * (1 - t) * Math.min(1, L / 0.25), 0))); }
+      }
+      const bm = new THREE.InstancedMesh(sharedGeometry(kit, 'bead', () => new THREE.SphereGeometry(1, 7, 4)), m.champagne(0.22), beads.length);
+      const mtx = new THREE.Matrix4(), q0 = new THREE.Quaternion();
+      beads.forEach((p, i) => bm.setMatrixAt(i, mtx.compose(p, q0, V(0.0055, 0.0055, 0.0055))));
+      bm.name = 'beadGarland'; bm.castShadow = false; bm.receiveShadow = kit.t.renderer.shadows;
+      g.add(bm);
     }
-    // bulbs: on top of branches (two thirds out), every second branch, so they sit on the fronds
+    // bulbs: on top of every branch (two thirds out) and part way in on alternate branches, so the tree
+    // glows from inside as well as at the surface
     if (lights) {
-      const pts = tips.filter((_, i) => i % 2 === 0).map((tp) => tp.pos.clone().addScaledVector(tp.dir, -0.12).add(V(0, 0.022, 0)));
+      const pts = tips.map((tp) => tp.pos.clone().addScaledVector(tp.dir, -0.12).add(V(0, 0.022, 0)));
+      tips.forEach((tp, i) => { if (i % 2 === 1 && tp.h < 0.8) pts.push(tp.pos.clone().addScaledVector(tp.dir, -0.26).add(V(0, 0.03, 0))); });
       addBulbs(kit, g, pts);
       // one shared warm light inside the tree for the glow (not one per bulb), no shadows
-      const glow = new THREE.PointLight(0xffffff, 0.55, 1.6, 2);
-      kit.reg.bind(glow, 'bulb');
+      const glow = new THREE.PointLight(0xffffff, 0.55, 2.6, 2);
+      kit.reg.bind(glow, 'lightWarm'); // the room light colour (paler than the bulbs' amber: no orange wash on walls and gifts)
       glow.position.set(0, h * 0.42, 0);
       glow.name = 'treeGlow';
       g.add(glow);

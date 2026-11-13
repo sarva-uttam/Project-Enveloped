@@ -4,24 +4,45 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SHADOW_LAYERS, type Treatment, type SurfaceSpec } from '../treatments/types';
 import type { Registry } from '../render/registry';
-import { patternTextures } from '../render/textures';
+import { patternTextures, type Pattern } from '../render/textures';
+
+/** Reusable styling controls a scene may opt into (the Christmas kit route does; the approved box and
+ *  lantern journeys keep the defaults, so their appearance is unchanged).
+ *  - normalizeMaps: divide each surface's palette colour by its pattern's mean (linear) brightness, so the
+ *    rendered average equals the palette value instead of 30-50 % darker (grey patterns are sRGB-encoded
+ *    and multiply the colour).
+ *  - patternSize: one image size per pattern (the larger of this and the requested size), so the same
+ *    pattern is not generated and uploaded at several sizes.
+ *  - sharedNormals: one normal image per pattern at a reference strength; per-surface relief is set with
+ *    the material's normalScale instead of a separate image per strength.  */
+export interface KitOptions {
+  normalizeMaps?: boolean;
+  patternSize?: Partial<Record<Pattern, number>>;
+  sharedNormals?: boolean;
+}
+const REF_NORMAL = 1;
 
 export class Kit {
   private readonly mats = new Map<string, THREE.Material>();
   private decalMat: THREE.MeshBasicMaterial | null = null;
 
-  constructor(readonly t: Treatment, readonly reg: Registry) {}
+  constructor(readonly t: Treatment, readonly reg: Registry, readonly opts: KitOptions = {}) {}
 
   mat(spec: SurfaceSpec): THREE.Material {
     const key = `${spec.slot}:${spec.pattern ?? ''}:${spec.repeat?.join('x') ?? ''}:${spec.tint ?? 1}:${spec.roughness ?? ''}:${spec.metalness ?? ''}:${spec.side ?? ''}:${spec.bump ?? ''}:${spec.close ?? 0}`;
     const hit = this.mats.get(key);
     if (hit) return hit;
-    const tx = this.t.textures;
+    const tx = this.t.textures, o = this.opts;
+    let size = tx ? (spec.close && tx.closeScale ? Math.min(1024, tx.size * Math.min(spec.close, tx.closeScale)) : tx.size) : 0;
+    if (spec.pattern && o.patternSize?.[spec.pattern]) size = Math.max(size, o.patternSize[spec.pattern]!);
     const maps = spec.pattern && tx
-      ? patternTextures(spec.pattern, { size: spec.close && tx.closeScale ? Math.min(1024, tx.size * Math.min(spec.close, tx.closeScale)) : tx.size, nearest: tx.nearest, normals: tx.normals, repeat: spec.repeat ?? [1, 1], normalStrength: spec.bump })
+      ? patternTextures(spec.pattern, { size, nearest: tx.nearest, normals: tx.normals, repeat: spec.repeat ?? [1, 1], normalStrength: o.sharedNormals ? REF_NORMAL : spec.bump })
       : null;
     const m = this.t.material(spec, { map: maps?.map, normal: maps?.normal, rough: maps?.rough });
-    this.reg.bind(m as THREE.MeshStandardMaterial, spec.slot, spec.tint ?? 1);
+    const std = m as THREE.MeshStandardMaterial;
+    if (o.sharedNormals && std.normalScale && maps?.normal) std.normalScale.multiplyScalar((spec.bump ?? 2.5) / REF_NORMAL);
+    const comp = o.normalizeMaps && maps ? 1 / maps.meanLinear : 1;
+    this.reg.bind(std, spec.slot, (spec.tint ?? 1) * comp);
     this.mats.set(key, m);
     return m;
   }

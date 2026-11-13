@@ -1,6 +1,8 @@
 # Stage 2 pass 2 — Christmas environment and decoration kit
 
-Status: **implemented and checked on desktop headless Chromium (emulated viewports, software renderer). Awaiting owner visual review. Samsung S24 Ultra testing pending.**
+Status: **pass 2 implemented; colour, lighting and decoration refinement implemented and checked on desktop headless Chromium (emulated viewports, software renderer). Awaiting owner visual approval. Physical Samsung S24 Ultra performance remains unverified.**
+
+The refinement pass is described first ([below](#refinement-pass-colour-lighting-and-decoration)); the pass 2 sections after it describe the kit's contract, which is unchanged. Their measurement and check tables are kept as the pass 2 record; the current figures are in the refinement section. The capture files in `christmas-kit/` were regenerated for this pass.
 
 Branch `feature/christmas-kit`, based on the approved Stage 2 pass 1 (`feature/stage2-hands-objects` @ `01d4841`). Evidence generated 13 November 2026 against the production review build by `node e2e/kit.mjs` (raw data: [christmas-kit/results.json](christmas-kit/results.json)); regression of the approved journeys by `e2e/review.mjs` (checks only: [christmas-kit/regression/results-checks.json](christmas-kit/regression/results-checks.json)).
 
@@ -16,15 +18,200 @@ Dev server (`npm run dev`); the same paths work on the review build at `http://1
 | Individual component review | http://127.0.0.1:5173/kit.html?view=component&c=tree (choose any component in the panel; `c=` id, `&v=` variant) |
 | Top-down layout | http://127.0.0.1:5173/kit.html?view=top |
 | Door states | http://127.0.0.1:5173/kit.html?view=door&state=0 · `state=0.5` · `state=1` |
-| Close views | http://127.0.0.1:5173/kit.html?view=close&c=foliage (also `gifts`, `wood`, `fabric`, `trim`) |
+| Close views | http://127.0.0.1:5173/kit.html?view=close&c=foliage (also `gifts`, `wood`, `fabric`, `trim`, `invitation`) |
+| Light-source glow | add `&glow=halo` (default), `&glow=bloom`, `&glow=none` |
 | Lighting comparison | add `&light=evening`, `&light=neutral`, `&light=night` |
-| Palettes | add `&palette=christmas-evergreen` (default here), `marigold-dusk`, `ivory-walnut` |
+| Palettes | add `&palette=christmas-luminous` (refinement, default here), `christmas-evergreen` (pass 2), `marigold-dusk`, `ivory-walnut` |
 | Preserved box journey | http://127.0.0.1:5173/?t=detailed (diagnostics: http://127.0.0.1:5173/dev.html?t=detailed) |
 | Preserved lantern journey | http://127.0.0.1:5173/?t=detailed&prop=lantern |
 
 On a desktop the kit route keeps the 384 × 832 portrait stage centred and scaled to fit, with the review panel (views, component list, variants, door state, lighting, palette, orbit and marker toggles, live cost figures) beside it. On a phone the stage fills the screen and the panel is a collapsed **Review** drawer inside it. Orbit (`&orbit=1`), top-down and `&frame=wide` are explicit development views.
 
 ![Desktop window: portrait stage with the review panel beside it](christmas-kit/desktop-kit-1440x900.png)
+
+
+## Refinement pass: colour, lighting and decoration
+
+Owner direction: the kit read as dull and not abundant enough. Aim for a richly decorated, luminous Christmas evening while keeping the Detailed 3D treatment and the component structure. A Diwali image was named as the reference for richness, highlights, contrast, density and depth. **It was not attached to the task as received**, so I worked from those stated qualities alone.
+
+### Before and after (matched portrait captures)
+
+Every pair uses the same camera, the same 384 × 832 CSS px portrait at DPR 2 (768 × 1664 rendered), the vignette with the door closed and the evening preset. The neutral pair separates palette changes from lighting changes. The cameras are defined in `e2e/kit-compare.mjs`, not taken from either build, so both builds are photographed identically. "Before" is a build of `30eb9f4` with the *Evergreen & brass* palette. "After" is this pass with *Cranberry & gold evening* and halo glow.
+
+| View | Before | After |
+|---|---|---|
+| Full vignette | ![](christmas-kit/refinement/before-vignette.jpg) | ![](christmas-kit/refinement/after-vignette.jpg) |
+| Doorway | ![](christmas-kit/refinement/before-doorway.jpg) | ![](christmas-kit/refinement/after-doorway.jpg) |
+| Tree and foliage | ![](christmas-kit/refinement/before-tree.jpg) | ![](christmas-kit/refinement/after-tree.jpg) |
+| Gifts and textiles | ![](christmas-kit/refinement/before-gifts.jpg) | ![](christmas-kit/refinement/after-gifts.jpg) |
+| Invitation interaction area | ![](christmas-kit/refinement/before-invitation.jpg) | ![](christmas-kit/refinement/after-invitation.jpg) |
+| Neutral light (materials) | ![](christmas-kit/refinement/before-vignette-neutral.jpg) | ![](christmas-kit/refinement/after-vignette-neutral.jpg) |
+
+More comparisons from the same cameras:
+
+- `after-bloom-*` (bloom instead of halos)
+- `after-noglow-*` (emissive bulbs only)
+- `after-evergreen-palette-*` (the pass 2 palette under the new lighting and materials)
+- in `christmas-kit/`: `vignette-night.jpg`, `vignette-bloom.jpg`, `vignette-ivory-walnut.jpg`
+
+In the invitation view the mantel now sits 12 cm higher; see the layout notes below.
+
+### Configuration errors found and corrected
+
+I inspected the colour management, tone mapping, materials and lighting before changing any values. Output is sRGB with neutral (hue-preserving) tone mapping, and colour textures are sRGB. Those settings were correct and are unchanged. These were wrong:
+
+1. **Texture darkening.** The grey detail patterns are sRGB-encoded and multiply the palette colour. In linear light they averaged 0.5 (wood, planks, needles) to 0.8 (plaster), so walnut and foliage rendered about half as bright as their palette values. That was the main cause of the dull, brown look.
+   - Fix: on the kit route, each surface's colour is divided by its pattern's linear mean, so the rendered average now equals the palette value.
+   - Control: `KitOptions.normalizeMaps`.
+2. **Window light.** It shone from behind the back wall with no shadow, so it lit only faces turned away from the camera. That is why the evening and neutral presets looked almost identical.
+   - Fix: it is replaced by a dim, cool moonlight from the window side.
+3. **Key light.** It followed the camera like a flash, which flattened form.
+   - Fix: the room views use fixed, motivated light positions. Component views keep a studio set-up.
+4. **Metals and gloss.** These reflected a grey studio environment at one scene-wide low level, because three.js's scene environment overrides each material's own reflection strength.
+   - Fix: a generated evening room is now the environment, with dark warm walls, a pale-gold lamp, warm points and a cool window. Each material gets its own reflection strength by family.
+5. **Orange wash.** The fill and tree lights used the saturated bulb amber, which tinted the walls and ceiling ochre.
+   - Fix: they now use the pale warm-light colour. Only the bulbs themselves are amber.
+6. **Bauble finish.** The burgundy bauble finish was partly metallic (0.35), which muddies a dielectric colour. It is now replaced by distinct finishes.
+
+### Art direction changes and their purpose
+
+| Change | Visual purpose |
+|---|---|
+| New test palette *Cranberry & gold evening* (`christmas-luminous`, pending approval). Saturated cranberry rug, gifts, ribbons and baubles; deep evergreen; warm ivory walls and paper; golden brass; deep walnut; pale-gold bulbs. Two accent slots, `champagne` and `copper`, added to every palette. Existing palettes are kept with their values. | Large, recognisable colour areas that stay apart under warm light |
+| Light hierarchy: a ceiling key over the console (the brightest lit surface is the invitation area and the mantel display); candle-and-lantern fill (mantel end, pedestal, doorway); tree glow (gifts, rug); cool moonlight; low ambient; ceiling a step darker | A focal point, midtone furniture, receding corners |
+| Glow: one point-sprite batch for all 341 bulbs and flames, with a pale-gold centre and a restrained amber falloff. Additive and depth-tested, so foliage in front hides it. | Luminous sources without blurring edges or text |
+| Materials: fully metallic brass, champagne and copper with clear highlights; five bauble finishes (mirror gold, glossy cranberry, ivory pearl, champagne, matte cranberry velvet); satin ribbon (physical sheen); semi-matte paper; lightly polished walnut; matte fabric, foliage and plaster | Each surface responds to light differently |
+| Greenery framing the doorway: a lit head run, corner clusters and tapered lit drops. Lit swag round the window. Lights threaded through every garland. New `garlandCorner` and `garlandEnd` components. | Fuller, layered framing |
+| Tree: baubles on every second branch tip, with clusters of three; a champagne bead garland in a spiral; bulbs on and inside the branches; brighter new-growth tips in the garlands | Deliberate ornament groupings, depth inside the tree |
+| Eight gift proportions and five wrapping patterns (candy stripe with gold pinstripe, gold stars, tartan, polka dot, harlequin), plus plain papers; stacked and foreground gifts; gifts on the console's lower shelf | Varied heights, sizes and wraps |
+| Patterned rug (new `rug` component): medallion, lattice, border and fringe | Foreground decoration and a large cranberry area |
+| Mantel display (two lit candlesticks, a bowl of baubles, small gifts); bowl of baubles on the console; wall wreath; right wall closing the corner beside the tree | Small groupings, closed background |
+
+Layout notes:
+
+- The mantel moved from 1.30 to 1.42 m. The new lit garland's lowest fronds then stay above the console interaction clearance (top + 0.4 m), so the clear-zone check still passes without any exemption.
+- The console's top-right gift moved to the lower shelf and a bauble bowl took its place.
+- The interaction zone, door swing and future camera passage stay clear. The rug is flat and clear of the door swing. The approved hands, grips, box and lantern journeys are unchanged.
+
+### Reusable styling controls versus Christmas-specific choices
+
+**Reusable** (any template can opt in; the approved journeys keep the defaults, so their appearance is unchanged):
+
+- `KitOptions` in `src/scene/kit.ts`: `normalizeMaps`, `patternSize` (one image size per pattern), `sharedNormals` (one normal image per pattern, with relief set by `normalScale`)
+- multi-colour mask materials (`wrap` in `materials.ts`, masks in `textures.ts`)
+- `Halos` and `Bloom` (`glow.ts`)
+- `batchStatic` and `sharedGeometry` (`batch.ts`)
+- the per-family reflection weights (`envWeight`)
+- the preset structure in `KitLighting` (fixed lights; presets change values only)
+
+**Christmas-specific:**
+
+- the palette values
+- the evening environment's content
+- light positions and preset values
+- the wrapping and rug patterns
+- the greenery, tree, gift and rug components
+- the vignette layout
+
+### Measurements, before and after
+
+Method: desktop headless Chromium 156.0.8078.4 (Playwright) with SwiftShader software WebGL, emulating 384 × 832 CSS px at DPR 2 (768 × 1664 rendered), on the production review build. The cameras are identical for each pair. Draw calls and triangles come from `renderer.info` over one full frame. The shadow pass is measured by forcing the static shadow to re-render and subtracting a frame without it. It only runs after something moves.
+
+Software time per frame is the median of 5 frames, with the review loop's own renders paused and queued work drained first. **These times compare builds on this machine only. They are not phone frame rates. Physical S24 Ultra performance remains unverified.**
+
+| View | Before: calls / triangles / ms | After (halo): calls / triangles / ms |
+|---|---|---|
+| Full vignette | 175 / 165,584 / 860 | 133 / 343,968 / 1,128 |
+| Doorway | 78 / 20,676 / 384 | 79 / 158,088 / 534 |
+| Tree and foliage | 135 / 156,800 / 973 | 82 / 307,196 / 1,264 |
+| Gifts and textiles | 92 / 136,578 / 1,080 | 60 / 297,268 / 1,312 |
+| Invitation area | 51 / 126,340 / 419 | 65 / 285,036 / 614 |
+| Static shadow pass (when re-rendered) | 221 / 156,598 | 93 / 188,514 |
+
+- **Draw calls fell** in the vignette (175 → 133) and shadow pass (221 → 93) despite much more decoration.
+  - After assembly, static decorations sharing geometry and material are batched: 90 instanced meshes became 15 and 35 meshes became 8. Gifts are merged into 2 meshes each instead of 13.
+  - Wall-hugging garlands no longer cast shadows; their speckled shadow read as noise.
+  - Architecture, furniture, gifts and anything animated or interactive are not batched, so the flicker and overlap checks still see them individually.
+- **Triangles roughly doubled.** The causes:
+  - more foliage: 2,607 fronds and 125k triangles, against 1,673 fronds and 80k before
+  - about 150 more baubles, kept at the same 20 × 12 tessellation
+  - a bead garland of small spheres
+  - 341 bulbs
+- **One tessellation reduction, stated openly:** bulb spheres went from 13 × 8 to 8 × 5 segments. They are 2–4 px across at room distance.
+- **Software frame time** rose about 30–45%. About 40% of a frame is foliage (measured by hiding groups). Halos cost about 1 call, with time within measurement noise (vignette 1,128 ms halo against 1,139 ms none).
+
+Glow comparison (vignette, same camera):
+
+| | Halo (chosen) | Bloom | None |
+|---|---|---|---|
+| Draw calls | 133 | 146 | 132 |
+| Software ms per frame | 1,128 | 1,426 | 1,139 |
+| Extra render targets | none | 47.9 MB (two 768 × 1664 half-float targets with 4× MSAA plus the bloom mip chain) | none |
+| Shader programs | 15 | 35 | 15 |
+| Appearance | Crisp centres, restrained falloff, edges and text untouched | Softer golden haze, but it also blooms the lit wall above the console and softens ornament edges | Bulbs read as dots |
+
+Texture memory, estimated by counting every distinct image the scene uses:
+
+- RGBA8 canvases at 4 bytes per pixel, × 4/3 with mipmaps
+- the PMREM environment at 8 bytes per pixel
+- the shadow map at 4 bytes per pixel
+
+| | Before | After |
+|---|---|---|
+| Images | 40 | 36 |
+| Material textures | 66.7 MB | 64.4 MB |
+| Environment map | 0.5 MB | 0.5 MB |
+| Shadow map | 4.0 MB | 4.0 MB |
+| **Total** | **71.2 MB** | **68.9 MB** |
+
+The pass 2 report's ≈67 MB figure was the material textures alone; this audit adds the environment and shadow maps. The removed duplication:
+
+- one normal image per pattern instead of one per relief strength (512 px normal maps 9 → 5, 256 px 4 → 2)
+- one size per pattern, using the largest requested, which never lowers a surface's resolution (walnut is now 1024 px everywhere instead of 256, 512 and 1024)
+
+New content added the rug mask at 1024 px and five wrapping masks at 256 px per tile. No existing surface lost resolution. The largest items are still the 1024 px wood and plank sets.
+
+Loading:
+
+- Navigation to first frame: 6.4 s → 9.5 s on the software renderer.
+- Scene build: 2.3 s → 2.7 s.
+- Shader programs: 11 → 15. The four new ones are the multi-colour paper, satin, halo and bulb variants. Shaders are compiled behind the loading overlay; the `renderer.compile` call itself takes about 26 ms.
+- Palette, light and glow changes apply in place without rebuilding. Bloom compiles its own programs and allocates its targets when selected, and releases the targets when deselected (checked).
+
+### Checks for this pass
+
+- Typecheck, both builds and 36 unit tests pass. The two new unit tests prove that no wrapped-gift parts share a face plane, and that every gift rests on its base.
+- `e2e/kit.mjs`: **16/16** checks pass with 0 page errors ([results.json](christmas-kit/results.json)). New or extended:
+  - all 22 components and 14 variants build
+  - resources return to the same counts after cycling and rebuilding
+  - more than 20 placed objects rest within 1 mm on their anchors, including gifts on the rug and a gift stacked on a gift
+  - nothing intersects and everything stays inside the room
+  - the console zone holds only the invitation box
+  - the door leaf clears the door greenery at every 5° from 0 to 90°, with at least 31.6 mm clearance
+  - glow modes switch in place
+  - palette and lighting changes apply in place
+  - desktop portrait and phone drawer layouts
+  - the no-WebGL fallback
+- Approved box and lantern journeys (`e2e/review.mjs`, checks): **32/32** pass with 0 page errors ([regression](christmas-kit/regression/results-checks.json)). They were re-run because shared rendering code (`src/scene/kit.ts`, `src/render/textures.ts`) changed. The new controls are opt-in and those journeys do not use them.
+- I inspected every capture myself during tuning. I corrected these before handover:
+  - an orange wash on walls and ceiling
+  - a hot, yellow key-light spot on the wall
+  - halos that were too large and white
+  - a near-black door
+  - fronds reaching into the plaster
+  - a garland reaching into the interaction clearance
+  - bowl baubles sinking below the bowl
+  - crowded top-down labels
+
+### Remaining limitations
+
+- **Physical S24 Ultra performance is unverified.** Triangles roughly doubled and software frame time rose by about a third, so phone measurement should come before template assembly.
+- Foliage up close still reads as stylised serrated sprays. Garland fronds are 40% of the frame cost.
+- Ivory pearl baubles read grey-beige under the evening preset. They are white under neutral light.
+- The rug pattern is bold and graphic. Its scale and contrast are a starting point.
+- Bloom is kept only as a comparison option.
+- Texture memory (68.9 MB) is still dominated by the 1024 px wood and plank sets.
+- Component inspection views still show the dark backdrop beyond the 3 m review floor.
 
 ## Conventions (every component)
 
@@ -155,10 +342,10 @@ The approved box prop received two geometry corrections from the flicker check (
 
 - **No physical phone result.** All views are emulated; all timings are software-rendered.
 - **Foliage up close** reads as stylised serrated sprays rather than individual needles; at the vignette distance it reads as a layered fir. Alpha-tested needle cards would look finer at the closest views at the cost of overdraw.
-- **Texture memory** (≈ 67 MB) is high for a phone and should be measured on the S24 Ultra.
+- **Texture memory** (68.9 MB after the refinement audit) is high for a phone and should be measured on the S24 Ultra.
 - The night preset tints the ceiling warm; the evening preset still shows a soft warm pool behind the shelf.
 - The pedestal column's grain runs round the column (a turned look) rather than along it.
-- The garland is a straight or gently sagging section; corner turns and multi-section swags are not built. String lights are a separate draped section, not threaded through the garland.
+- (Refinement) Garlands now follow any path, with corner clusters, tapered end drops and threaded lights.
 - Window glass shows the night sky colour only; there is no exterior.
 - Gift ribbons are thin boxes (no fabric folds); bows are two loops and a knot.
 - The hinged door's swing is set from the review panel; no hand interaction opens it.

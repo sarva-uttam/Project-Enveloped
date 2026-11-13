@@ -5,7 +5,9 @@
 //   kit.html?view=top                top-down plan with component names and placement markers
 //   kit.html?view=door&state=0.5     door at closed (0) / half-open (0.5) / open (1)
 //   kit.html?view=close&c=foliage    close views: foliage | gifts | wood | fabric | trim
+//   kit.html?view=close&c=invitation close views: foliage | gifts | wood | fabric | trim | invitation
 //   &light=evening|neutral|night     lighting preset      &palette=<id>  palette (recolours in place)
+//   &glow=halo|bloom|none            light-source glow (halo sprites default; bloom for comparison)
 //   &orbit=1                         orbit inspection      &frame=wide    fill the desktop window
 //   &markers=0                       hide anchor markers   &panel=0       hide the review panel
 // Desktop: the 384 x 832 portrait stage with the review panel beside it. Phone: the stage fills the
@@ -22,20 +24,29 @@ import { applyFrame, detectFrameMode, type FrameMode } from '../app/frame';
 import { webglAvailable } from '../app/assets';
 import { COMPONENTS, componentById } from '../christmas';
 import { KitLighting, LIGHT_PRESETS, type LightPreset } from '../christmas/lighting';
+import { Halos, Bloom, GLOW_MODES, type GlowMode } from '../christmas/glow';
+import type { KitOptions } from '../scene/kit';
 import { buildVignette, VIGNETTE_CAMERAS, type Vignette } from '../christmas/vignette';
 import { buildWall } from '../christmas/architecture';
 import { floorSection } from '../christmas/architecture';
 import type { Anchor, Built } from '../christmas/types';
 
 export type KitView = 'vignette' | 'component' | 'top' | 'door' | 'close';
-const CLOSE = ['foliage', 'gifts', 'wood', 'fabric', 'trim'] as const;
+const CLOSE = ['foliage', 'gifts', 'wood', 'fabric', 'trim', 'invitation'] as const;
+/** Styling controls this route opts into (see KitOptions): rendered colours match palette values, one
+ *  image size and one normal image per pattern (sizes = the largest each pattern was requested at). */
+export const KIT_STYLE: KitOptions = {
+  normalizeMaps: true, sharedNormals: true,
+  patternSize: { wood: 1024, planks: 1024, plaster: 256, brushed: 512, paper: 512, fabric: 512, needles: 512, paint: 256 },
+};
 /** Wall-mounted components are shown on a wall; the rest stand on a floor. */
 const MOUNT: Record<string, { wall: boolean; y?: number; z?: number }> = {
   wreath: { wall: true, y: 1.3, z: 0.004 }, garland: { wall: true, y: 1.2, z: 0.07 }, lights: { wall: true, y: 1.2, z: 0.05 },
   baubles: { wall: true, y: 0.85, z: 0.15 }, mantel: { wall: true, y: 0 },
+  garlandCorner: { wall: true, y: 1.3, z: 0.004 }, garlandEnd: { wall: true, y: 1.5, z: 0.004 },
 };
 
-interface State { view: KitView; c: string; v: string; door: number; light: LightPreset; palette: string; orbit: boolean; markers: boolean }
+interface State { view: KitView; c: string; v: string; door: number; light: LightPreset; palette: string; orbit: boolean; markers: boolean; glow: GlowMode }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 
@@ -64,6 +75,9 @@ export class KitReview {
   private last = 0;
   private t0 = performance.now();
   private bulbMats: THREE.MeshStandardMaterial[] = [];
+  halos: Halos | null = null;
+  bloom: Bloom | null = null;
+  compileMs = 0;
   /** three.js Box3, for the review checks (bounds of placed components). */
   readonly __Box3 = THREE.Box3;
   /** Shadow-pass cost measured the last time the static shadow was re-rendered. */
@@ -79,6 +93,7 @@ export class KitReview {
       light: (LIGHT_PRESETS as readonly string[]).includes(q.get('light') ?? '') ? (q.get('light') as LightPreset) : 'evening',
       palette: KIT_PALETTES.some((p) => p.id === q.get('palette')) ? q.get('palette')! : KIT_PALETTES[0].id,
       orbit: q.get('orbit') === '1', markers: q.get('markers') !== '0',
+      glow: (GLOW_MODES as readonly string[]).includes(q.get('glow') ?? '') ? (q.get('glow') as GlowMode) : 'halo',
     };
     this.frameMode = detectFrameMode(true);
     this.frameScale = applyFrame(this.root, this.frameMode);
@@ -102,7 +117,7 @@ export class KitReview {
     this.disposeScene();
     const palette = KIT_PALETTES.find((p) => p.id === this.state.palette) ?? KIT_PALETTES[0];
     this.reg = new Registry(palette);
-    this.kit = new Kit(this.treatment, this.reg);
+    this.kit = new Kit(this.treatment, this.reg, KIT_STYLE);
     this.scene = new THREE.Scene();
     this.reg.onPalette((p) => { this.scene.background = new THREE.Color(p.sky); });
     this.lighting = new KitLighting(this.scene, this.reg, this.pipeline.renderer);
@@ -116,12 +131,24 @@ export class KitReview {
       this.vignette.setState?.(s.view === 'door' ? s.door : 0);
     }
     this.bulbMats = [];
-    this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial; if (m?.emissive && m.emissiveIntensity > 1 && !this.bulbMats.includes(m)) this.bulbMats.push(m); });
+    const std = new Set<THREE.MeshStandardMaterial>(), treeLights: THREE.PointLight[] = [];
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
+      if (m?.emissive && m.emissiveIntensity > 1 && !this.bulbMats.includes(m)) this.bulbMats.push(m);
+      if (m?.isMeshStandardMaterial) std.add(m);
+      if (o.name === 'treeGlow') treeLights.push(o as THREE.PointLight);
+    });
+    this.halos = new Halos(this.scene, this.reg);
+    this.halos.points.visible = s.glow === 'halo';
+    this.lighting.attach([...std], treeLights, (v) => { if (this.halos) this.halos.intensity = v; if (this.bloom) this.bloom.strength = v; });
     this.lighting.apply(s.light, this.pipeline.renderer, this.bulbMats);
     this.placeCamera();
     this.resize();
+    this.syncBloom();
     // first frame: compile and upload behind the overlay; record the shadow pass cost
+    const tc = performance.now();
     this.pipeline.renderer.compile(this.scene, this.activeCamera);
+    this.compileMs = performance.now() - tc;
     this.renderNow(true);
     this.buildMs = performance.now() - t0;
     this.dirty = true;
@@ -140,6 +167,7 @@ export class KitReview {
       if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => this.reg.material(x));
     });
     this.scene.environment = null;
+    this.bloom?.dispose(); this.bloom = null; this.halos = null;
     this.lighting?.dispose();
     this.reg.dispose();
     this.scene.clear();
@@ -173,13 +201,14 @@ export class KitReview {
 
   placeCamera(): void {
     const s = this.state;
-    const look = (p: readonly number[], l: readonly number[]): void => { this.camera.position.set(p[0], p[1], p[2]); this.camera.lookAt(l[0], l[1], l[2]); this.lighting.aim(new THREE.Vector3(l[0], Math.min(l[1], 0.9), l[2]), new THREE.Vector3(p[0] * 0.5 + 0.3, 2.45, p[2] * 0.5)); };
+    // assembled-room views use the room's motivated light positions (not lights that follow the camera)
+    const look = (p: readonly number[], l: readonly number[]): void => { this.camera.position.set(p[0], p[1], p[2]); this.camera.lookAt(l[0], l[1], l[2]); this.lighting.stage('vignette'); };
     if (s.view === 'vignette') look(VIGNETTE_CAMERAS.vignette.pos, VIGNETTE_CAMERAS.vignette.look);
     else if (s.view === 'door') look(VIGNETTE_CAMERAS.door.pos, VIGNETTE_CAMERAS.door.look);
     else if (s.view === 'close') { const c = VIGNETTE_CAMERAS[s.c] ?? VIGNETTE_CAMERAS.foliage; look(c.pos, c.look); }
     else if (s.view === 'top') {
       this.ortho.position.set(0, 6, 0); this.ortho.up.set(0, 0, -1); this.ortho.lookAt(0, 0, 0);
-      this.lighting.aim(new THREE.Vector3(0, 0.5, -0.5), new THREE.Vector3(0.3, 2.45, 0.6));
+      this.lighting.stage('vignette');
     } else if (this.built) {
       // frame the component's bounds from the front, slightly above, in the portrait frustum
       const box = new THREE.Box3().setFromObject(this.built.group);
@@ -189,6 +218,7 @@ export class KitReview {
       const dir = new THREE.Vector3(0.28, 0.38, 1).normalize();
       this.camera.position.copy(c).addScaledVector(dir, dist);
       this.camera.lookAt(c);
+      this.lighting.stage('component');
       this.lighting.aim(c, c.clone().add(new THREE.Vector3(1.0, 2.0, 2.6))); // from well in front: no hot spot on the backdrop
     }
     if (s.orbit && s.view !== 'top') {
@@ -212,18 +242,46 @@ export class KitReview {
     const hw = Math.max(halfW, halfH * a), hh = hw / a;
     this.ortho.left = -hw; this.ortho.right = hw; this.ortho.top = hh; this.ortho.bottom = -hh;
     this.ortho.updateProjectionMatrix();
+    const b = this.pipeline.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.bloom?.setSize(b.x, b.y);
     this.dirty = true;
   }
+
+  /** Create or drop the bloom chain for the current glow mode (halos are always built; shown in 'halo'). */
+  private syncBloom(): void {
+    if (this.halos) this.halos.points.visible = this.state.glow === 'halo';
+    if (this.state.glow === 'bloom' && !this.bloom) {
+      this.bloom = new Bloom(this.pipeline.renderer, this.scene, this.activeCamera);
+      const b = this.pipeline.renderer.getDrawingBufferSize(new THREE.Vector2());
+      this.bloom.setSize(b.x, b.y);
+      this.lighting.apply(this.state.light, this.pipeline.renderer, this.bulbMats);
+    } else if (this.state.glow !== 'bloom' && this.bloom) { this.bloom.dispose(); this.bloom = null; }
+  }
+
+  /** One frame of the current view (scene + glow), counting every pass's draw calls and triangles. */
+  renderFrame(): void {
+    const cam = this.activeCamera, r = this.pipeline.renderer;
+    if (this.halos) this.halos.update(cam, r.getDrawingBufferSize(new THREE.Vector2()).y);
+    if (this.bloom) {
+      r.info.reset();
+      this.bloom.setCamera(cam);
+      this.bloom.composer.render();
+      this.pipeline.last = { calls: r.info.render.calls, triangles: r.info.render.triangles };
+    } else this.pipeline.render(this.scene, cam);
+  }
+
+  /** Off-screen render targets used by post-processing (memory estimate). */
+  postTargets(): { name: string; w: number; h: number; bytes: number }[] { return this.bloom ? this.bloom.targets() : []; }
 
   private renderNow(forceShadow = false): void {
     if (forceShadow) this.lighting.invalidate();
     const shadowing = this.lighting.key.shadow.needsUpdate;
     if (this.state.view === 'top') this.scene.traverse((o) => { if (o.name === 'ceilingSlab' || o.name === 'beam') o.visible = false; });
-    this.pipeline.render(this.scene, this.activeCamera);
+    this.renderFrame();
     if (shadowing) {
       // the same frame again without the shadow update gives the main-pass cost; the difference is the shadow pass
       const withShadow = { ...this.pipeline.last };
-      this.pipeline.render(this.scene, this.activeCamera);
+      this.renderFrame();
       this.shadowPass = { calls: withShadow.calls - this.pipeline.last.calls, triangles: withShadow.triangles - this.pipeline.last.triangles };
     }
     this.updateLabels();
@@ -255,6 +313,7 @@ export class KitReview {
     if (p.palette && p.palette !== prev.palette) this.reg.apply(KIT_PALETTES.find((x) => x.id === p.palette)!);
     if (p.light && p.light !== prev.light) this.lighting.apply(p.light, this.pipeline.renderer, this.bulbMats);
     if (p.door !== undefined) { this.built?.setState?.(p.door); this.lighting.invalidate(); }
+    if (p.glow && p.glow !== prev.glow) this.syncBloom();
     if (p.c !== undefined && this.state.view === 'close') this.placeCamera();
     this.dirty = true;
     this.syncPanel();
@@ -267,7 +326,7 @@ export class KitReview {
     if (s.view === 'component' || s.view === 'close') q.set('c', s.c); else q.delete('c');
     if (s.view === 'component' && s.v) q.set('v', s.v); else q.delete('v');
     if (s.view === 'door') q.set('state', String(s.door)); else q.delete('state');
-    q.set('light', s.light); q.set('palette', s.palette);
+    q.set('light', s.light); q.set('palette', s.palette); q.set('glow', s.glow);
     history.replaceState(null, '', `${location.pathname}?${q.toString()}`);
   }
 
@@ -282,14 +341,27 @@ export class KitReview {
       // one label per component (gifts grouped), kept inside the stage
       const groups = new Map<string, THREE.Vector3[]>();
       for (const pl of this.vignette.placed) {
-        if (['floor', 'ceiling', 'wall-left', 'wall-back'].includes(pl.id)) continue;
-        const label = pl.id.startsWith('gift-') && pl.id !== 'gift-console' ? 'Gifts' : pl.label.replace(/ \(.*\)$/, '');
-        const c = new THREE.Box3().setFromObject(pl.object).getCenter(new THREE.Vector3());
+        if (['floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right'].includes(pl.id)) continue;
+        // one label per kind (gifts grouped; the mantel's small pieces read as one display)
+        const label = /^(mantel|candle-mantel|bowl-mantel|gift-mantel|garland|wreath-wall)/.test(pl.id) ? 'Mantel: garland, wreath, display'
+          : /^(console|candle$|bowl-console|gift-console)/.test(pl.id) ? 'Console: candle, bowl, shelf gifts'
+          : pl.id === 'wreath' ? 'Door wreath' : pl.id === 'door-greenery' ? 'Door greenery'
+          : pl.id.startsWith('gift-') ? 'Gifts' : pl.label.replace(/ \(.*\)$/, '');
+        // bounds recorded before static batching (batched pieces no longer sit under their component)
+        const c = (pl.bounds ?? new THREE.Box3().setFromObject(pl.object)).getCenter(new THREE.Vector3());
         (groups.get(label) ?? groups.set(label, []).get(label)!).push(c);
       }
       for (const [label, pts] of groups) {
         const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
         const at = proj(c); if (at) items.push({ x: Math.min(w - 50, Math.max(50, at.x)), y: at.y, text: label, kind: 'label' });
+      }
+      // keep labels from overlapping: push a label down until it clears those already placed
+      const placedLabels: { x: number; y: number; hw: number }[] = [];
+      for (const it of items.filter((i) => i.kind === 'label').sort((a, b) => a.y - b.y)) {
+        const hw = (it.text?.length ?? 4) * 3.6 + 8;
+        const y0 = it.y;
+        for (let k = 1; placedLabels.some((q) => Math.abs(q.x - it.x) < q.hw + hw && Math.abs(q.y - it.y) < 17) && k < 12; k++) it.y = y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9;
+        placedLabels.push({ x: it.x, y: it.y, hw });
       }
     }
     if (s.markers && (s.view === 'top' || s.view === 'component')) {
@@ -331,6 +403,7 @@ export class KitReview {
     const variants = def?.variants ? row('Variants', btn('default', !s.v, () => this.set({ v: '' })), ...Object.keys(def.variants).map((k) => btn(k, s.v === k, () => this.set({ v: k }), `v-${k}`))) : null;
     const doorRow = (s.view === 'door' || s.c === 'doorway') ? row('Door', ...[0, 0.5, 1].map((d) => btn(d === 0 ? 'closed' : d === 1 ? 'open' : 'half', s.door === d, () => this.set({ door: d }), `door-${d}`))) : null;
     const light = row('Lighting', ...LIGHT_PRESETS.map((l) => btn(l, s.light === l, () => this.set({ light: l }), `light-${l}`)));
+    const glow = row('Glow', ...GLOW_MODES.map((g) => btn(g, s.glow === g, () => this.set({ glow: g }), `glow-${g}`)));
     const pal = row('Palette', ...KIT_PALETTES.map((x) => btn(x.label, s.palette === x.id, () => this.set({ palette: x.id }), `pal-${x.id}`)));
     const misc = row('Inspect', btn('Orbit', s.orbit, () => this.set({ orbit: !s.orbit }), 'orbit'), btn('Markers', s.markers, () => { this.set({ markers: !s.markers }); this.labels.dataset.key = ''; }, 'markers'));
     const info = el('pre', 'kitStats');
@@ -341,10 +414,11 @@ export class KitReview {
       `static shadow pass (when re-rendered): ${st.shadowCalls} calls, ${st.shadowTris} tris`,
       `geometries ${st.geometries}  textures ${st.textures}  programs ${st.programs}`,
       `foliage: ${st.foliageInstances} fronds, ${st.foliageTris} tris; transparent meshes ${st.transparent}`,
+      `glow: ${st.glow} (${st.haloCount} emitters)  shader compile ${st.compileMs} ms`,
     ].filter(Boolean).join('\n');
     const links = el('div', 'kitRow');
     links.innerHTML = '<div class="kitTitle">Regression journeys</div><a href="dev.html?t=detailed">Box journey</a> · <a href="dev.html?t=detailed&prop=lantern">Lantern journey</a>';
-    p.replaceChildren(...[views, comps, variants, doorRow, light, pal, misc, info, links].filter((x): x is HTMLElement => !!x));
+    p.replaceChildren(...[views, comps, variants, doorRow, light, glow, pal, misc, info, links].filter((x): x is HTMLElement => !!x));
   }
 
   stats() {
@@ -362,6 +436,7 @@ export class KitReview {
       geometries: info.memory.geometries, textures: info.memory.textures, programs: info.programs?.length ?? 0,
       renderW: this.pipeline.view.renderW, renderH: this.pipeline.view.renderH, buildMs: Math.round(this.buildMs),
       foliageInstances, foliageTris, transparent, tracked: this.reg ? this.reg.stats() : null,
+      glow: this.state.glow, haloCount: this.halos?.count ?? 0, compileMs: Math.round(this.compileMs),
     };
   }
 

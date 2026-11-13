@@ -106,7 +106,13 @@ function field(p: Pattern, n: number, seed: number): (x: number, y: number) => n
   }
 }
 
-export interface PatternSet { map: THREE.CanvasTexture; normal?: THREE.CanvasTexture; rough?: THREE.CanvasTexture }
+export interface PatternSet {
+  map: THREE.CanvasTexture; normal?: THREE.CanvasTexture; rough?: THREE.CanvasTexture;
+  /** Mean of the colour map in linear light (the sRGB-encoded grey decoded). A palette colour multiplied
+   *  by this map renders this much darker on average; dividing the colour by it restores the palette value
+   *  (Kit option `normalizeMaps`). */
+  meanLinear: number;
+}
 
 export interface PatternOpts { size: number; nearest: boolean; normals: boolean; repeat: [number, number]; seed?: number; normalStrength?: number }
 
@@ -115,6 +121,7 @@ export interface PatternOpts { size: number; nearest: boolean; normals: boolean;
  *  would cost seconds at the close-up resolution. GPU textures are per scene and disposed with it. */
 const images = new Map<string, HTMLCanvasElement>();
 const heights = new Map<string, Float32Array>();
+const means = new Map<string, number>();
 /** Per-scene textures: one per image (shared GPU upload), plus clones carrying each surface's repeat. */
 const bases = new Map<string, THREE.CanvasTexture>();
 const sets = new Map<string, PatternSet>();
@@ -162,7 +169,14 @@ export function patternTextures(p: Pattern, o: PatternOpts): PatternSet {
   }
   const hh = h;
   const mapC = image(`${base}:map`, n, (i, x, y, d) => { const v = Math.round(hh[y * n + x] * 255); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; });
-  const set: PatternSet = { map: texture(`${base}:map:${o.nearest}`, mapC, o, true) };
+  let mean = means.get(base);
+  if (mean === undefined) {
+    let acc = 0;
+    for (let i = 0; i < hh.length; i++) { const v = Math.round(hh[i] * 255) / 255; acc += v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    mean = acc / hh.length;
+    means.set(base, mean);
+  }
+  const set: PatternSet = { map: texture(`${base}:map:${o.nearest}`, mapC, o, true), meanLinear: mean };
   if (o.normals) {
     const H = (x: number, y: number): number => hh[((y + n) % n) * n + ((x + n) % n)];
     const nC = image(`${base}:normal:${s}`, n, (i, x, y, d) => {
@@ -185,6 +199,116 @@ export function patternTextures(p: Pattern, o: PatternOpts): PatternSet {
  *  are kept for the next scene. */
 export function clearPatternCache(): void {
   for (const t of bases.values()) t.dispose();
+  for (const t of maskBases.values()) t.dispose();
   bases.clear();
+  maskBases.clear();
   sets.clear();
+}
+
+// ------------------------------------------------------------------ multi-colour pattern masks
+/** Masks for surfaces that show more than one palette colour (wrapping paper, the rug). Channels: R = weight
+ *  of the second colour, G = weight of the third (usually metallic gold), B = surface detail brightness
+ *  (1 = none). Stored as data (no colour-space decode). Drawn in code like the grey patterns. */
+export type Mask = 'stripes' | 'dots' | 'plaid' | 'stars' | 'rug' | 'diamonds';
+
+function maskField(k: Mask, n: number, seed: number): (x: number, y: number) => [number, number, number] {
+  const r = rng(seed);
+  const grain = noise2(n, n, Math.max(4, Math.round(n / 3)), r), drift = noise2(n, n, 3, r);
+  const detail = (x: number, y: number): number => 0.93 + 0.05 * grain(x, y) + 0.02 * drift(x, y);
+  const aa = (d: number, w: number): number => Math.min(1, Math.max(0, 0.5 - d / w)); // ~1 px soft edge
+  const px = 1 / n;
+  switch (k) {
+    case 'stripes': return (x, y) => {
+      // diagonal candy stripe (2nd colour) with a fine gold pinstripe either side
+      const u = ((x + y) / n) * 4 % 1;
+      const band = aa(Math.abs(u - 0.5) - 0.17, 2 * px * 4);
+      const pin = aa(Math.abs(Math.abs(u - 0.5) - 0.24) - 0.012, 2 * px * 4);
+      return [band, pin, detail(x, y)];
+    };
+    case 'dots': return (x, y) => {
+      // offset polka dots (2nd colour), tiny gold dots between them
+      const cell = n / 6, cx = x / cell, cy = y / cell, row = Math.floor(cy);
+      const fx = (cx + (row % 2) * 0.5) % 1 - 0.5, fy = cy % 1 - 0.5;
+      const big = aa(Math.hypot(fx, fy) - 0.2, 2 / cell);
+      const gx = (cx + (row % 2) * 0.5 + 0.5) % 1 - 0.5, gy = (cy + 0.5) % 1 - 0.5;
+      const small = aa(Math.hypot(gx, gy) - 0.06, 2 / cell);
+      return [big, small, detail(x, y)];
+    };
+    case 'plaid': return (x, y) => {
+      // tartan: broad bands of the 2nd colour both ways (crossings stronger), thin gold lines
+      const u = (x / n) * 3 % 1, v = (y / n) * 3 % 1;
+      const bu = aa(Math.abs(u - 0.5) - 0.16, 4 * px * 3), bv = aa(Math.abs(v - 0.5) - 0.16, 4 * px * 3);
+      const lu = aa(Math.abs(u - 0.06) - 0.012, 3 * px * 3), lv = aa(Math.abs(v - 0.06) - 0.012, 3 * px * 3);
+      const twill = 0.96 + 0.04 * (((x + y) >> 1) % 2);
+      return [Math.min(1, 0.45 * bu + 0.45 * bv + 0.25 * bu * bv), Math.max(lu, lv), detail(x, y) * twill];
+    };
+    case 'stars': return (x, y) => {
+      // scattered small five-point gold stars on the plain paper
+      const cell = n / 5, i = Math.floor(x / cell), j = Math.floor(y / cell);
+      const h = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453, jx = (h - Math.floor(h)) * 0.4 - 0.2, jy = ((h * 7.13) % 1 + 1) % 1 * 0.4 - 0.2;
+      const fx = (x / cell) % 1 - 0.5 - jx, fy = (y / cell) % 1 - 0.5 - jy;
+      const a = Math.atan2(fy, fx), rr = Math.hypot(fx, fy);
+      const edge = 0.13 * (0.55 + 0.45 * Math.pow(Math.abs(Math.cos(((a + Math.PI / 2) * 5) / 2)), 2.2));
+      return [0, aa(rr - edge, 2 / cell), detail(x, y)];
+    };
+    case 'diamonds': return (x, y) => {
+      // harlequin lattice (2nd colour) with gold seams
+      const u = (x / n) * 4 % 1 - 0.5, v = (y / n) * 4 % 1 - 0.5;
+      const d = Math.abs(u) + Math.abs(v);
+      return [aa(d - 0.42, 8 * px), aa(Math.abs(d - 0.48) - 0.015, 8 * px), detail(x, y)];
+    };
+    case 'rug': return (x, y) => {
+      // one rug across the whole texture (base colour = the field, 2nd = ivory, 3rd = gold thread):
+      // ivory guard, gold line, a border band with an ivory diamond chain, gold line, ivory guard, then a
+      // field with a faint ivory lattice and gold knots at its crossings, and a stepped central medallion
+      const fr = (t: number): number => t - Math.floor(t);
+      const u = x / n, v = y / n, e = Math.min(u, v, 1 - u, 1 - v);
+      const weave = 0.9 + 0.06 * (((x >> 1) + (y >> 1)) % 2) + 0.04 * grain(x, y);
+      const line = (d: number, w: number): number => aa(Math.abs(d) - w, 1.5 * px);
+      let ivory = 0, gold = 0;
+      if (e < 0.02) ivory = 1;
+      else if (e < 0.1) {
+        gold = Math.max(line(e - 0.024, 0.0035), line(e - 0.096, 0.0035));
+        // diamond chain along the band (runs along whichever edge is nearest)
+        const along = (Math.min(u, 1 - u) < Math.min(v, 1 - v) ? v : u) * 26, w = (e - 0.06) / 0.03;
+        const dd = Math.abs(fr(along) - 0.5) * 2 + Math.abs(w);
+        ivory = Math.max(aa(dd - 0.62, 0.08), 0) * (1 - aa(dd - 0.3, 0.08)) + aa(dd - 0.16, 0.08);
+      } else if (e < 0.11) ivory = 1;
+      else {
+        const lu = (u - 0.5) * 6, lv = (v - 0.5) * 9;
+        const du = Math.abs(fr(lu + lv) - 0.5), dv = Math.abs(fr(lu - lv) - 0.5);
+        ivory = 0.32 * Math.max(line(du - 0.5 + 0.02, 0.012), line(dv - 0.5 + 0.02, 0.012));
+        const knot = Math.hypot(fr(lu + lv + 0.5) - 0.5, fr(lu - lv + 0.5) - 0.5);
+        gold = aa(knot - 0.05, 0.03);
+        // medallion: stepped diamond with gold outlines, ivory band, inner field, ivory rosette
+        const md = Math.abs((u - 0.5) / 0.2) + Math.abs((v - 0.5) / 0.28);
+        if (md < 1.04) {
+          ivory = md > 0.88 ? 1 : md > 0.6 ? 0 : md > 0.5 ? 0.9 : md > 0.22 ? 0.12 * line(fr(md * 12) - 0.5, 0.2) : 1;
+          gold = Math.max(line(md - 1.0, 0.012), line(md - 0.86, 0.01), line(md - 0.48, 0.01), line(md - 0.2, 0.012));
+          const ro = Math.hypot((u - 0.5) / 0.2, (v - 0.5) / 0.28), ang = Math.atan2(v - 0.5, u - 0.5);
+          if (md < 0.2) { ivory = 1 - aa(ro - 0.07 - 0.03 * Math.cos(ang * 8), 0.02); gold = Math.max(gold, aa(ro - 0.035, 0.015)); }
+        }
+      }
+      return [Math.min(1, ivory), Math.min(1, gold), weave];
+    };
+  }
+}
+
+const maskBases = new Map<string, THREE.CanvasTexture>();
+/** A mask texture (cached image, per-scene GPU texture) with the given repeat. */
+export function maskTexture(k: Mask, size: number, repeat: [number, number] = [1, 1]): THREE.CanvasTexture {
+  const key = `mask:${k}:${size}`;
+  let base = maskBases.get(key);
+  if (!base) {
+    const f = maskField(k, size, 11);
+    const c = image(key, size, (i, x, y, d) => { const [a, b, det] = f(x, y); d[i] = Math.round(a * 255); d[i + 1] = Math.round(b * 255); d[i + 2] = Math.round(det * 255); d[i + 3] = 255; });
+    base = new THREE.CanvasTexture(c);
+    base.wrapS = base.wrapT = k === 'rug' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    base.anisotropy = 4;
+    base.colorSpace = THREE.NoColorSpace;
+    maskBases.set(key, base);
+  }
+  const t = base.clone();
+  t.repeat.set(repeat[0], repeat[1]);
+  return t;
 }

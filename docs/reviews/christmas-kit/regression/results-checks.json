@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-13T00:16:07.903Z",
+  "date": "2026-11-13T10:11:03.426Z",
   "base": "http://127.0.0.1:4173/",
   "device": {
     "viewport": {
@@ -35,14 +35,14 @@
       "pass": true,
       "detail": {
         "before": {
-          "box": "c5c2ac3c-576c-4931-a86b-9d0f2fc73114",
+          "box": "0370761d-cea2-499f-b457-6b8086b5a678",
           "bound": 29,
           "wall": "e9d3b4",
           "geos": 68
         },
         "after": {
           "same": true,
-          "box": "c5c2ac3c-576c-4931-a86b-9d0f2fc73114",
+          "box": "0370761d-cea2-499f-b457-6b8086b5a678",
           "bound": 29,
           "wall": "eee3cf",
           "geos": 68,
@@ -184,9 +184,9 @@
       "name": "pause freezes the journey; resume continues it",
       "pass": true,
       "detail": {
-        "t1": 2.3167000000000004,
-        "t2": 2.3167000000000004,
-        "t3": 3.500099999999999
+        "t1": 2.3000000000000003,
+        "t2": 2.3000000000000003,
+        "t3": 3.4665999999999992
       }
     },
     {
@@ -198,12 +198,12 @@
           "reasons": [
             "hidden"
           ],
-          "t": 3.500099999999999
+          "t": 3.4665999999999992
         },
-        "h2": 3.500099999999999,
+        "h2": 3.4665999999999992,
         "h3": {
           "paused": false,
-          "t": 4.283499999999998
+          "t": 4.233199999999998
         }
       }
     },
@@ -944,12 +944,12 @@
   "pageErrors": [],
   "build_dist": [
     {
-      "file": "assets/index-BnQlFbwb.css",
-      "bytes": 5986
+      "file": "assets/index-DGueaXIP.css",
+      "bytes": 7755
     },
     {
-      "file": "assets/index-CFe71Y3M.js",
-      "bytes": 712446
+      "file": "assets/index-Dwp8dOs8.js",
+      "bytes": 713597
     },
     {
       "file": "index.html",
@@ -962,32 +962,32 @@
   ],
   "build_dist-review": [
     {
-      "file": "assets/OrbitControls-NvD3QwMI.js",
+      "file": "assets/OrbitControls-CK-raVO4.js",
       "bytes": 20067
     },
     {
-      "file": "assets/app-B8xBV12X.js",
-      "bytes": 83297
+      "file": "assets/app-B2U989DC.js",
+      "bytes": 82340
     },
     {
-      "file": "assets/dev-DQrYOYzZ.js",
+      "file": "assets/dev-hIJc6EcN.js",
       "bytes": 3781
     },
     {
-      "file": "assets/frame-BTCUAo7x.js",
-      "bytes": 659216
+      "file": "assets/frame-BBCRaagB.js",
+      "bytes": 669313
     },
     {
       "file": "assets/frame-DGueaXIP.css",
       "bytes": 7755
     },
     {
-      "file": "assets/index-CKVP0aMu.js",
+      "file": "assets/index-DK7rvDrm.js",
       "bytes": 82
     },
     {
-      "file": "assets/kit-QCSFpqmA.js",
-      "bytes": 48272
+      "file": "assets/kit-Dhui3EO7.js",
+      "bytes": 92735
     },
     {
       "file": "dev.html",
