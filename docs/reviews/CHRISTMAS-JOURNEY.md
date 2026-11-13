@@ -6,6 +6,8 @@ Branch `feature/christmas-journey`, based on `feature/christmas-kit` @ `8917114`
 
 This demonstration shows the reusable Christmas room, a directed camera and the approved two-handed box interaction working together. The Stage 1 test room stays a test fixture and does not define this design. The owner's Christmas reference image guided the room's arrangement (entrance, console with a framed focal wall, tree by the window, gifts and rug); dimensions were adapted to camera clearance and hand reach.
 
+A second styling treatment of this same journey, **Crisp Pixel**, is compared in [the Crisp Pixel review](CRISP-PIXEL.md) (`?style=crisp`, or the top-bar switch).
+
 ## Review links
 
 Dev server (`npm run dev`); the same paths work on the review build at `http://127.0.0.1:4173/`. On a desktop each opens as the 384 × 832 portrait with the review panel beside it; on a phone the panel is a collapsed **Review** drawer inside the stage.

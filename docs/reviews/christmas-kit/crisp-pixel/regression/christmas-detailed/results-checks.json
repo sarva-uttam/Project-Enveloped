@@ -1,0 +1,474 @@
+{
+  "date": "2026-11-13T22:50:44.242Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [],
+  "measurements": {},
+  "checks": [
+    {
+      "name": "camera route (entrance -> console, and the closing move) keeps >= 0.2 m from every component, wall piece and the swinging door; near plane 0.02 m",
+      "pass": true,
+      "detail": {
+        "minClearance": 0.263,
+        "at": "tree @ withdraw 1.83",
+        "minDoorClearance": 0.29,
+        "atDoor": "arrive 5.97",
+        "near": 0.02,
+        "boxes": 86,
+        "samples": 387
+      }
+    },
+    {
+      "name": "the box rests on the runner anchor (exact), door closed at the opening and fully open (90 deg) before the camera is within 0.25 m of the doorway",
+      "pass": true,
+      "detail": {
+        "restDelta": 0,
+        "support": {
+          "gap": 0,
+          "onTable": true,
+          "tilt": 0
+        },
+        "closed": 0,
+        "atCross": {
+          "angle": 90,
+          "phase": "arrive",
+          "t": 5.4
+        }
+      }
+    },
+    {
+      "name": "console: one box instance; world transform preserved at the table->hands transfer",
+      "pass": true,
+      "detail": {
+        "ownerBefore": "table",
+        "ownerAfter": "hands",
+        "maxDelta": 3.838976000000481e-7,
+        "parent": "carrier"
+      }
+    },
+    {
+      "name": "console: box resting on the runner (gap < 1 mm, on the console, upright) at the hands->table transfer",
+      "pass": true,
+      "detail": {
+        "ownerAfter": "table",
+        "maxDelta": 0.0004851311763057872,
+        "parent": "tableAnchor",
+        "support": {
+          "gap": 0,
+          "onTable": true,
+          "tilt": 0
+        }
+      }
+    },
+    {
+      "name": "console: hand contact while holding < 2 mm; reach <= 1",
+      "pass": true,
+      "detail": {
+        "attach": {
+          "ownerBefore": "table",
+          "ownerAfter": "hands",
+          "maxDelta": 3.838976000000481e-7,
+          "parent": "carrier"
+        },
+        "detach": {
+          "ownerAfter": "table",
+          "maxDelta": 0.0004851311763057872,
+          "parent": "tableAnchor",
+          "support": {
+            "gap": 0,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "sameInstance": true,
+        "maxPenetrationMm": 1.12,
+        "maxReach": 0.89
+      }
+    },
+    {
+      "name": "console: hand motion continuous from pickup to withdraw; hands clear of the console and box outside the grip",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.18,
+        "maxWristMmPerStep": 7.54,
+        "maxBoxMmPerStep": 2.44,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleIn": false,
+        "lastVisibleIn": false,
+        "rows": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 53.6
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 41.4
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 73.8
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 49.2
+          },
+          {
+            "beat": "reveal",
+            "upper": 0,
+            "foreMin": 37.8
+          },
+          {
+            "beat": "carry",
+            "upper": 0,
+            "foreMin": 37.5
+          },
+          {
+            "beat": "placement",
+            "upper": 0,
+            "foreMin": 73.8
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 53.1
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "console: hands enter and leave outside the frame (no pop-in)",
+      "pass": true,
+      "detail": {
+        "first": false,
+        "last": false
+      }
+    },
+    {
+      "name": "console: arm framing at every beat: upper arm/shoulder <= 1% of its mesh in frame; forearm >= 25% while its hand is in view",
+      "pass": true,
+      "detail": {
+        "upperMax": 0,
+        "foreMin": 37.5,
+        "rows": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 53.6
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 41.4
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 73.8
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 49.2
+          },
+          {
+            "beat": "reveal",
+            "upper": 0,
+            "foreMin": 37.8
+          },
+          {
+            "beat": "carry",
+            "upper": 0,
+            "foreMin": 37.5
+          },
+          {
+            "beat": "placement",
+            "upper": 0,
+            "foreMin": 73.8
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 53.1
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "reveal: card fully in frame and at least 40% of the frame width; every sampled point of the card is unobstructed (no lid, finger, decoration or interface); camera still while reading",
+      "pass": true,
+      "detail": {
+        "rect": {
+          "x0": 89.08299759993363,
+          "x1": 294.9170024000664,
+          "y0": 376.05524571527314,
+          "y1": 503.83180015608065
+        },
+        "cssW": 206,
+        "cssH": 128,
+        "occl": {
+          "ok": 20,
+          "total": 20,
+          "blockers": {}
+        },
+        "still": [
+          [
+            -0.15,
+            1.28,
+            -0.936
+          ],
+          [
+            -0.15,
+            1.28,
+            -0.936
+          ],
+          [
+            -0.15,
+            1.28,
+            -0.936
+          ]
+        ]
+      }
+    },
+    {
+      "name": "6 rapid taps at the opening start the arrival exactly once; 8 at each beat give one pickup, one reveal, one placement",
+      "pass": true,
+      "detail": {
+        "a": {
+          "phase": "arrive",
+          "pickups": 0,
+          "reveals": 0,
+          "places": 0,
+          "taps": 6,
+          "ignoredTaps": 5,
+          "starts": 1
+        },
+        "b": {
+          "phase": "done",
+          "pickups": 1,
+          "reveals": 1,
+          "places": 1,
+          "taps": 23,
+          "ignoredTaps": 19,
+          "starts": 2
+        }
+      }
+    },
+    {
+      "name": "closing offers Replay; replay returns to the entrance: door closed, box on the runner with the lid shut, hands hidden",
+      "pass": true,
+      "detail": {
+        "prompt": "Replay",
+        "rp": {
+          "phase": "intro",
+          "owner": "table",
+          "parent": "tableAnchor",
+          "lid": 0,
+          "hands": false,
+          "door": 0,
+          "box": [
+            -0.15,
+            0.804,
+            -1.276
+          ],
+          "camX": -4.15,
+          "gap": 0
+        }
+      }
+    },
+    {
+      "name": "audio starts from the start tap; pause freezes the journey and suspends audio; resume continues",
+      "pass": true,
+      "detail": {
+        "au": {
+          "state": "running",
+          "track": "bells-loop",
+          "phase": "arrive"
+        },
+        "t1": 0.2,
+        "t2": {
+          "t": 0.2,
+          "audio": "suspended"
+        },
+        "t3": 0.30000000000000004
+      }
+    },
+    {
+      "name": "hidden tab pauses and visible resumes; mute toggles",
+      "pass": true,
+      "detail": {
+        "h1": {
+          "paused": true,
+          "reasons": [
+            "hidden"
+          ],
+          "t": 0.30000000000000004
+        },
+        "h2": 0.30000000000000004,
+        "h3": {
+          "paused": false,
+          "t": 0.4
+        },
+        "muted": true
+      }
+    },
+    {
+      "name": "reduced motion: the camera holds shots (two cuts, each through a fade) instead of travelling; the door still opens",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "a": {
+          "x": -4.15,
+          "z": -0.25,
+          "fade": 0
+        },
+        "b": {
+          "x": -4.15,
+          "z": -0.25,
+          "fade": 0
+        },
+        "doorOpen": true,
+        "peaks": 2,
+        "cameraChanges": 2
+      }
+    },
+    {
+      "name": "no WebGL: error shown and the invitation details remain reachable",
+      "pass": true,
+      "detail": {
+        "kind": "webgl",
+        "shown": {
+          "hidden": false,
+          "text": true
+        }
+      }
+    },
+    {
+      "name": "asset failure shows an actionable error; retry recovers the Christmas scene",
+      "pass": true,
+      "detail": {
+        "msg": "A file needed for the room did not load. Check the connection and try again."
+      }
+    },
+    {
+      "name": "repeated replays and palette/lighting changes keep one scene and stable GPU geometry/texture counts",
+      "pass": true,
+      "detail": {
+        "a": [
+          254,
+          45
+        ],
+        "b": [
+          254,
+          45
+        ],
+        "c": [
+          254,
+          45
+        ],
+        "same": true,
+        "programs": 26
+      }
+    },
+    {
+      "name": "desktop: centred 384x832 portrait stage, review panel beside it (not over it)",
+      "pass": true,
+      "detail": {
+        "win": [
+          1440,
+          900
+        ],
+        "framed": true,
+        "app": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "canvas": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "panel": {
+          "x": 12,
+          "y": 12,
+          "w": 360,
+          "h": 876
+        },
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 393,
+          "renderH": 851,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "name": "phone 412x915 (emulated): stage fills the viewport; review panel is a collapsed drawer; prompt and controls inside",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "win": [
+          412,
+          915
+        ],
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 412,
+          "h": 915
+        },
+        "drawer": true,
+        "open": false,
+        "inStage": true,
+        "prompt": {
+          "x": 104.3125,
+          "y": 787,
+          "w": 203.375,
+          "h": 52
+        },
+        "controls": {
+          "x": 174.40625,
+          "y": 861,
+          "w": 229.59375,
+          "h": 44
+        }
+      }
+    }
+  ],
+  "pageErrors": []
+}

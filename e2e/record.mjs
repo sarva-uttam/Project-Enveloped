@@ -8,6 +8,8 @@
 // Output per prop: <prop>-journey.webm (normal speed, beats tapped after a 1.5 s pause),
 //                  <prop>-contact-release-slow.webm (0.25x around the grip and the release).
 // ROUTE=christmas: the Christmas camera/reveal demonstration (christmas.html): christmas-journey.webm only.
+//   Q=style=crisp adds a query (Crisp Pixel); NAME=christmas-crisp names the file. For Crisp Pixel use
+//   SCALE=1.40625: 540 x 1170 device pixels = the 270 x 585 art pixels at exactly x2.
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -41,14 +43,14 @@ function encoder(file) {
 for (const prop of PROPS) {
   const ctx = await browser.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: SCALE, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  await page.goto(ROUTE === 'christmas' ? `${BASE}christmas.html?chrome=0&panel=0` : `${BASE}dev.html?t=${T}&prop=${prop}&chrome=0&hud=0`, { timeout: 240000 });
+  await page.goto(ROUTE === 'christmas' ? `${BASE}christmas.html?chrome=0&panel=0${process.env.Q ? `&${process.env.Q}` : ''}` : `${BASE}dev.html?t=${T}&prop=${prop}&chrome=0&hud=0`, { timeout: 240000 });
   await page.waitForFunction(() => window.__app?.exp?.arms && window.__app.exp.pipeline.last.calls > 0, null, { timeout: 240000 });
   await page.evaluate(() => { window.__app.pause.set('user', true); });
   const frame = async (enc) => enc.write(await page.screenshot({ type: 'jpeg', quality: 88 }));
 
   // 1) the whole journey at normal speed
   {
-    const file = join(OUT, `${prop}-journey.webm`);
+    const file = join(OUT, `${process.env.NAME ?? prop}-journey.webm`);
     const enc = encoder(file);
     await page.evaluate(() => { const e = window.__app.exp; e.replay(); e.pose(); e.render(); });
     for (let i = 0; i < FPS; i++) await frame(enc); // 1 s on the entrance before the begin tap

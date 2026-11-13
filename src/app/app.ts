@@ -2,7 +2,9 @@
 // (loading, failure, pause/resume, hidden tab, mute, restart, reduced motion, resize, disposal).
 import { COPY } from '../config/copy';
 import { DEFAULT_CONFIG, PALETTES, KIT_PALETTES, CHRISTMAS_LUMINOUS_PALETTE, MUSIC, TREATMENT_IDS, parseConfig, type InvitationConfig, type TreatmentId, type Palette } from '../config/template';
-import { Experience, type FrameInfo, type DesignId, type DesignOptions, type SetFactory } from './experience';
+import { Experience, type FrameInfo, type DesignId, type DesignOptions, type SetFactory, type Moment } from './experience';
+import { CHRISTMAS_STYLES, STYLE_LABELS, type ChristmasStyle } from '../christmas/style';
+import { CRISP_RESOLUTIONS } from '../render/crisp';
 import { AudioPlayer } from './audio';
 import { PauseController } from './pause';
 import { fetchWithProgress, webglAvailable, AssetError } from './assets';
@@ -82,11 +84,17 @@ export class App {
   readonly palettes: readonly Palette[];
   readonly presets: Record<string, PresetDef>;
   readonly menu: readonly ViewPreset[];
+  /** Christmas route: styling treatment, light, glow and pixel settings of the next build (kept across
+   *  rebuilds, so switching treatment keeps the other review choices). */
+  readonly designOpts: DesignOptions;
 
   constructor(readonly opts: AppOptions) {
     const q = new URLSearchParams(location.search);
     this.design = opts.design ?? 'test-room';
     const xmas = this.design === 'christmas';
+    const st = q.get('style') as ChristmasStyle | null;
+    const px = Number(q.get('px'));
+    this.designOpts = { ...opts.designOpts, style: st && CHRISTMAS_STYLES.includes(st) ? st : opts.designOpts?.style ?? 'detailed', crisp: { ...opts.designOpts?.crisp, ...(px >= 96 && px <= 1080 ? { targetWidth: Math.round(px) } : {}) } };
     // the Christmas demonstration offers the Christmas test palettes (cranberry & gold evening first) and
     // runs in Detailed 3D; the comparison page keeps its treatments and palettes
     this.palettes = xmas ? KIT_PALETTES : PALETTES;
@@ -145,6 +153,16 @@ export class App {
       b.dataset.treatment = id;
       b.addEventListener('click', () => void this.setTreatment(id));
       seg.append(b);
+    }
+    if (this.design === 'christmas') {
+      // the Christmas styling comparison: both treatments over the same room, camera, timing and hands
+      seg.setAttribute('aria-label', 'Graphics treatment');
+      for (const id of CHRISTMAS_STYLES) {
+        const b = el('button', 'styleBtn', STYLE_LABELS[id]);
+        b.dataset.style = id;
+        b.addEventListener('click', (e) => { e.stopPropagation(); void this.setStyle(id); });
+        seg.append(b);
+      }
     }
     if (seg.childElementCount) top.append(seg);
     const sw = el('div', 'seg');
@@ -280,6 +298,8 @@ export class App {
     this.ui.muteB.textContent = this.audio.muted ? COPY.unmute : COPY.mute;
     this.ui.paused.hidden = !this.pause.has('user');
     this.root.querySelectorAll<HTMLButtonElement>('[data-treatment]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.treatment === this.config.treatment)));
+    this.root.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === this.designOpts.style)));
+    if (this.design === 'christmas') this.root.dataset.activeStyle = this.designOpts.style;
     this.root.querySelectorAll<HTMLButtonElement>('[data-palette]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.palette === this.config.paletteId)));
     this.root.querySelectorAll<HTMLButtonElement>('[data-music]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.music === this.config.musicId)));
   }
@@ -294,13 +314,13 @@ export class App {
 
   // ------------------------------------------------------------------ build / switch
   /** Build (or rebuild) the scene for the current config, optionally restoring a journey state. */
-  async build(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
+  async build(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean; moment?: Moment }): Promise<void> {
     if (this.building) await this.building;
     this.building = this.doBuild(restore);
     try { await this.building; } finally { this.building = null; }
   }
 
-  private async doBuild(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
+  private async doBuild(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean; moment?: Moment }): Promise<void> {
     this.ui.error.hidden = true;
     this.ui.loading.hidden = false;
     const bar = this.ui.loading.querySelector('.bar > div') as HTMLElement;
@@ -326,7 +346,7 @@ export class App {
     this.stage.append(canvas);
     let exp: Experience;
     try {
-      exp = new Experience(canvas, this.config, this.propId, makeSet, this.opts.designOpts);
+      exp = new Experience(canvas, this.config, this.propId, makeSet, this.designOpts);
       await exp.attachHands(buf);
     } catch (e) {
       canvas.remove();
@@ -345,7 +365,7 @@ export class App {
     this.warmUpMs = exp.warmUp(); // compile and upload everything behind the loading screen
     bar.style.width = '100%';
     if (restore && 'preset' in restore) this.seekPreset(restore.preset);
-    else if (restore) this.seek(restore, restore.paused);
+    else if (restore) { this.seek(restore, restore.paused); if (restore.moment) exp.restoreMoment(restore.moment); }
     this.ui.loading.hidden = true;
     this.dirty = true;
     this.syncControls();
@@ -368,6 +388,29 @@ export class App {
     this.updateUrl();
     await this.build(keep);
   }
+
+  /** Christmas route: switch styling treatment. The scene is rebuilt (the previous renderer and every GPU
+   *  resource it held are released) and the journey is restored to the same moment: phase, time, idle clock
+   *  and sway, so the camera and hands are exactly where they were, paused or running as before. */
+  async setStyle(id: ChristmasStyle): Promise<void> {
+    if (this.design !== 'christmas' || (id === this.designOpts.style && this.exp)) return;
+    if (this.building) await this.building;
+    const exp = this.exp;
+    const keep = exp ? { phase: exp.journey.phase, t: exp.journey.t, paused: this.pause.has('user'), moment: exp.moment() } : undefined;
+    this.designOpts.style = id;
+    this.updateUrl();
+    this.syncControls();
+    await this.build(keep);
+  }
+
+  /** Crisp Pixel internal width target (review comparison; no rebuild: only the passes are resized). */
+  setPixelTarget(w: number): void {
+    this.designOpts.crisp = { ...this.designOpts.crisp, targetWidth: w };
+    const c = this.exp?.pipeline.crisp;
+    if (c) { c.settings.targetWidth = w; this.resize(); }
+    this.updateUrl();
+  }
+  static readonly PIXEL_TARGETS = CRISP_RESOLUTIONS;
 
   /** Switch the demonstration prop: a new scene with the same treatment and palette; the journey restarts
    *  at the same moment (a time past the new prop's phase length carries into its next phase). */
@@ -405,7 +448,12 @@ export class App {
 
   private updateUrl(): void {
     const q = new URLSearchParams(location.search);
-    if (this.design === 'christmas') q.delete('t'); else q.set('t', this.config.treatment);
+    if (this.design === 'christmas') {
+      q.delete('t');
+      if (this.designOpts.style === 'crisp') q.set('style', 'crisp'); else q.delete('style');
+      const px = this.designOpts.crisp?.targetWidth;
+      if (this.designOpts.style === 'crisp' && px) q.set('px', String(px)); else q.delete('px');
+    } else q.set('t', this.config.treatment);
     q.set('palette', this.config.paletteId);
     q.set('music', this.config.musicId);
     if (this.propId === 'box') q.delete('prop'); else q.set('prop', this.propId);

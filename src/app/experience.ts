@@ -16,14 +16,20 @@ import { cameraFor, carrierFor, detailsOpacity, handsFor, shoulderWorld, bodyFra
 import type { ContactField, Side } from '../hands/rig';
 import { FramingProbe, type ArmFraming } from '../hands/framing';
 import type { ChristmasSet } from '../christmas/journey';
-import { KIT_STYLE } from '../christmas/style';
+import { KIT_STYLE, CRISP_KIT_STYLE, type ChristmasStyle } from '../christmas/style';
+import { crispPixelTreatment } from '../treatments/crisp';
+import { adaptTree, crispMaterialUniforms, inkLayer, type CrispMaterialUniforms, type CrispSettings } from '../render/crisp';
+import { CardFace } from '../render/card';
 import type { LightPreset } from '../christmas/lighting';
 import type { GlowMode } from '../christmas/glow';
 
 /** Which set the shared journey runs in: the Stage 1 test room (comparison fixture) or the Christmas
  *  camera/reveal demonstration (review proposal). */
 export type DesignId = 'test-room' | 'christmas';
-export interface DesignOptions { light?: LightPreset; glow?: GlowMode }
+export interface DesignOptions { light?: LightPreset; glow?: GlowMode; style?: ChristmasStyle; crisp?: Partial<CrispSettings> }
+/** Everything that places the journey at one moment (switching treatment rebuilds the scene and restores
+ *  this exactly, so the camera and hands are where they were). */
+export interface Moment { phase: Phase; t: number; idle: number; sway: [number, number, number, number] }
 /** Builds the Christmas set (loaded on demand by the Christmas route only, so the comparison page does not
  *  carry the Christmas kit in its bundle). */
 export type SetFactory = (kit: Kit, scene: THREE.Scene, reg: Registry, renderer: THREE.WebGLRenderer, text: InvitationConfig['text']) => ChristmasSet;
@@ -59,13 +65,21 @@ export class Experience {
   readonly set: ChristmasSet | null = null;
 
   readonly design: DesignId;
+  /** Christmas styling treatment (null in the Stage 1 test room). */
+  readonly style: ChristmasStyle | null;
+  /** Crisp Pixel material controls shared by every adapted material (null otherwise). */
+  readonly crispUniforms: CrispMaterialUniforms | null = null;
+  /** Crisp Pixel: the invitation's lettering drawn at full resolution (null otherwise). */
+  ink: THREE.Mesh | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement, public config: InvitationConfig, readonly propId: PropId = 'box', makeSet?: SetFactory, designOpts: DesignOptions = {}) {
     this.design = makeSet ? 'christmas' : 'test-room';
-    this.treatment = makeTreatment(makeSet ? 'detailed' : config.treatment);
+    this.style = makeSet ? designOpts.style ?? 'detailed' : null;
+    const crisp = this.style === 'crisp';
+    this.treatment = crisp ? crispPixelTreatment(designOpts.crisp) : makeTreatment(makeSet ? 'detailed' : config.treatment);
     this.pipeline = new Pipeline(canvas, this.treatment.renderer);
     this.reg = new Registry(paletteById(config.paletteId));
-    this.kit = new Kit(this.treatment, this.reg, makeSet ? KIT_STYLE : {});
+    this.kit = new Kit(this.treatment, this.reg, makeSet ? (crisp ? CRISP_KIT_STYLE : KIT_STYLE) : {});
     this.reg.onPalette((p) => { this.scene.background = new THREE.Color(p.sky); });
     if (makeSet) this.set = makeSet(this.kit, this.scene, this.reg, this.pipeline.renderer, config.text);
     else {
@@ -82,12 +96,57 @@ export class Experience {
     this.scene.add(this.camera);
     const support = this.set?.field ?? tableField;
     this.field = (p, r) => Math.max(this.prop.field(p, r), support(p, r));
-    this.set?.dress(designOpts.light ?? 'evening', designOpts.glow ?? 'halo');
+    this.set?.dress(designOpts.light ?? 'evening', designOpts.glow ?? 'halo', crisp ? 'stepped' : 'soft');
+    if (crisp && this.pipeline.crisp) {
+      this.crispUniforms = crispMaterialUniforms(this.pipeline.crisp.settings);
+      this.adaptCrisp(this.scene);
+      // simplification: the rug's ivory fringe tassels are a row of sub-pixel sticks at this resolution
+      this.scene.traverse((o) => { if (o.name === 'rugFringe') o.visible = false; });
+      // three's PCF rotates its samples with per-pixel noise: at this resolution the noise reads as speckle
+      // along every shadow edge. Radius 0 keeps the hardware 2x2 comparison only (a clean edge the bands step).
+      if (this.set) this.set.lighting.key.shadow.radius = 0;
+      const card = this.prop.root.getObjectByName('card') as THREE.Mesh | undefined;
+      if (card) {
+        const face = new CardFace(1024, 655, false, config.text, 'ink');
+        face.texture.colorSpace = THREE.NoColorSpace; // drawn and output as sRGB values, like the upscaled image
+        this.reg.texture(face.texture);
+        this.ink = inkLayer(card, face.texture, this.pipeline.crisp);
+        this.reg.material(this.ink.material as THREE.Material);
+        this.reg.onPalette((p) => face.draw(p));
+      }
+    }
+  }
+
+  /** Crisp Pixel: stepped lighting, hue keeping, flattened grain and outline flags for every lit material. */
+  private adaptCrisp(root: THREE.Object3D): void {
+    const u = this.crispUniforms, s = this.pipeline.crisp?.settings;
+    if (!u || !s) return;
+    adaptTree(root, u, (m) => {
+      const slot = this.reg.slotOf(m), pattern = !!m.userData.pattern;
+      if (slot === 'foliage') return { band: 1, hueKeep: s.foliageHueKeep, outline: 0, detail: s.detail * 0.7 };
+      // large planes lit by point lights (walls, panels, ceiling, floor): softer steps, no bullseye rings
+      const large = slot === 'wall' || slot === 'panel' || slot === 'floor';
+      return { band: large ? s.largeBand : 1, hueKeep: s.hueKeep, outline: 1, detail: pattern ? s.detail : 1 };
+    });
+  }
+
+  /** The journey moment, exactly (see Moment). */
+  moment(): Moment {
+    const j = this.journey, c = this.sway.camera, h = this.sway.hold;
+    return { phase: j.phase, t: j.t, idle: this.elapsedIdle, sway: [c.x, c.v, h.x, h.v] };
+  }
+  /** After seeking to the moment's phase and time: restore the idle clock and sway (camera breathing,
+   *  held-box sway) so the camera and hands match the moment exactly. */
+  restoreMoment(m: Moment): void {
+    if (this.journey.phase !== m.phase || Math.abs(this.journey.t - m.t) > 1e-6) return;
+    this.elapsedIdle = m.idle;
+    [this.sway.camera.x, this.sway.camera.v, this.sway.hold.x, this.sway.hold.v] = m.sway;
   }
 
   async attachHands(buf: ArrayBuffer): Promise<void> {
     this.arms = await ReferenceArms.fromBuffer(buf, this.kit);
     this.scene.add(this.arms.group);
+    this.adaptCrisp(this.arms.group);
     this.arms.group.visible = false;
     this.settleGrips();
     this.framing = new FramingProbe(this.arms.group);
@@ -111,7 +170,12 @@ export class Experience {
     const arms = this.arms?.group;
     const was = arms?.visible ?? false;
     if (arms) arms.visible = true;
-    this.pipeline.renderer.compile(this.scene, this.camera);
+    // Crisp Pixel renders the scene into its internal target (no tone mapping, linear output): compile the
+    // programs for that target, not the canvas, or every material is compiled twice
+    const r = this.pipeline.renderer, crisp = this.pipeline.crisp;
+    if (crisp) r.setRenderTarget(crisp.scene);
+    r.compile(this.scene, this.camera);
+    if (crisp) r.setRenderTarget(null);
     this.pose();
     if (arms) arms.visible = true;
     this.render();
@@ -262,7 +326,7 @@ export class Experience {
   }
 
   render(): void {
-    this.set?.beforeRender(this.camera, this.journey.phase);
+    this.set?.beforeRender(this.camera, this.journey.phase, this.pipeline.view.renderH);
     this.pipeline.render(this.scene, this.camera);
   }
 
@@ -271,7 +335,7 @@ export class Experience {
     const r = this.reg.stats();
     const info = this.pipeline.renderer.info;
     return {
-      treatment: this.treatment.id, calls: this.pipeline.last.calls, triangles: this.pipeline.last.triangles,
+      treatment: this.treatment.id, style: this.style ?? '', calls: this.pipeline.last.calls, triangles: this.pipeline.last.triangles,
       geometries: info.memory.geometries, textures: info.memory.textures, trackedMaterials: r.materials,
       programs: info.programs?.length ?? 0, handTriangles: this.arms?.triangles ?? 0,
       renderW: this.pipeline.view.renderW, renderH: this.pipeline.view.renderH, scale: this.pipeline.view.scale,

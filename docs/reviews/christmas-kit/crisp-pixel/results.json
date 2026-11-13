@@ -1,0 +1,1591 @@
+{
+  "date": "2026-11-13T22:43:58.338Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [
+    {
+      "view": "opening",
+      "file": "res-216-opening.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 258,
+        "triangles": 322918,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 216,
+        "renderH": 468,
+        "scale": 5,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "view": "approach",
+      "file": "res-216-approach.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 111,
+        "triangles": 296472,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 216,
+        "renderH": 468,
+        "scale": 5,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "approach",
+        "t": 0.748,
+        "cam": [
+          -1.0887,
+          1.5028,
+          -0.3335
+        ]
+      }
+    },
+    {
+      "view": "contact",
+      "file": "res-216-contact.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 178,
+        "triangles": 498054,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 216,
+        "renderH": 468,
+        "scale": 5,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "grip",
+        "t": 0.591,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "reveal",
+      "file": "res-216-reveal.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 181,
+        "triangles": 499218,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 216,
+        "renderH": 468,
+        "scale": 5,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.28,
+          -0.936
+        ]
+      }
+    },
+    {
+      "view": "closing",
+      "file": "res-216-closing.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 118,
+        "triangles": 296794,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 216,
+        "renderH": 468,
+        "scale": 5,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5195,
+          0.62
+        ]
+      }
+    },
+    {
+      "view": "opening",
+      "file": "res-270-opening.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 258,
+        "triangles": 322918,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "view": "approach",
+      "file": "res-270-approach.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 111,
+        "triangles": 296472,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "approach",
+        "t": 0.748,
+        "cam": [
+          -1.0887,
+          1.5028,
+          -0.3335
+        ]
+      }
+    },
+    {
+      "view": "contact",
+      "file": "res-270-contact.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 178,
+        "triangles": 498054,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "grip",
+        "t": 0.591,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "reveal",
+      "file": "res-270-reveal.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 181,
+        "triangles": 499218,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.28,
+          -0.936
+        ]
+      }
+    },
+    {
+      "view": "closing",
+      "file": "res-270-closing.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 118,
+        "triangles": 296794,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5195,
+          0.62
+        ]
+      }
+    },
+    {
+      "view": "opening",
+      "file": "res-360-opening.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 258,
+        "triangles": 322918,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "view": "approach",
+      "file": "res-360-approach.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 111,
+        "triangles": 296472,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "approach",
+        "t": 0.748,
+        "cam": [
+          -1.0887,
+          1.5028,
+          -0.3335
+        ]
+      }
+    },
+    {
+      "view": "contact",
+      "file": "res-360-contact.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 178,
+        "triangles": 498054,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "grip",
+        "t": 0.591,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "reveal",
+      "file": "res-360-reveal.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 181,
+        "triangles": 499218,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.28,
+          -0.936
+        ]
+      }
+    },
+    {
+      "view": "closing",
+      "file": "res-360-closing.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 118,
+        "triangles": 296794,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5195,
+          0.62
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "opening",
+      "file": "beat-detailed-1-opening.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 257,
+        "triangles": 356264,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "arrival",
+      "file": "beat-detailed-2-arrival.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 200,
+        "triangles": 344238,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "arrive",
+        "t": 4.092,
+        "cam": [
+          -2.9363,
+          1.4926,
+          -0.2486
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "approach",
+      "file": "beat-detailed-3-approach.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 109,
+        "triangles": 310986,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "approach",
+        "t": 0.748,
+        "cam": [
+          -1.0887,
+          1.5028,
+          -0.3335
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "contact",
+      "file": "beat-detailed-4-contact.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 176,
+        "triangles": 517732,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "grip",
+        "t": 0.591,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "lift",
+      "file": "beat-detailed-5-lift.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 177,
+        "triangles": 517588,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.84,
+        "reachL": 0.84,
+        "phase": "lift",
+        "t": 0.75,
+        "cam": [
+          -0.15,
+          1.25,
+          -0.956
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "reveal",
+      "file": "beat-detailed-6-reveal.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517888,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.28,
+          -0.936
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "placement",
+      "file": "beat-detailed-7-placement.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 176,
+        "triangles": 517732,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.88,
+        "penL": 0.88,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "place",
+        "t": 1.379,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "closing",
+      "file": "beat-detailed-8-closing.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 116,
+        "triangles": 312056,
+        "geometries": 254,
+        "textures": 45,
+        "trackedMaterials": 137,
+        "programs": 26,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.88,
+        "penL": 0.88,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5195,
+          0.62
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "opening",
+      "file": "beat-crisp-1-opening.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 258,
+        "triangles": 322918,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "arrival",
+      "file": "beat-crisp-2-arrival.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 202,
+        "triangles": 317480,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "arrive",
+        "t": 4.092,
+        "cam": [
+          -2.9363,
+          1.4926,
+          -0.2486
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "approach",
+      "file": "beat-crisp-3-approach.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 111,
+        "triangles": 296472,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 29,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.89,
+        "reachL": 0.89,
+        "phase": "approach",
+        "t": 0.748,
+        "cam": [
+          -1.0887,
+          1.5028,
+          -0.3335
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "contact",
+      "file": "beat-crisp-4-contact.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 178,
+        "triangles": 498054,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 1.12,
+        "penL": 1.12,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "grip",
+        "t": 0.591,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "lift",
+      "file": "beat-crisp-5-lift.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 499110,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.84,
+        "reachL": 0.84,
+        "phase": "lift",
+        "t": 0.75,
+        "cam": [
+          -0.15,
+          1.25,
+          -0.956
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "reveal",
+      "file": "beat-crisp-6-reveal.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 181,
+        "triangles": 499218,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.19,
+        "penL": 0.19,
+        "reachR": 0.82,
+        "reachL": 0.82,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.28,
+          -0.936
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "placement",
+      "file": "beat-crisp-7-placement.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 178,
+        "triangles": 498054,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.88,
+        "penL": 0.88,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "place",
+        "t": 1.379,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "closing",
+      "file": "beat-crisp-8-closing.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 118,
+        "triangles": 296794,
+        "geometries": 253,
+        "textures": 32,
+        "trackedMaterials": 138,
+        "programs": 33,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.88,
+        "penL": 0.88,
+        "reachR": 0.889,
+        "reachL": 0.889,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5195,
+          0.62
+        ]
+      }
+    }
+  ],
+  "sheets": [
+    "sheet-resolutions-opening.png",
+    "sheet-resolutions-approach.png",
+    "sheet-resolutions-contact.png",
+    "sheet-resolutions-reveal.png",
+    "sheet-resolutions-closing.png",
+    "sheet-compare-1-opening.jpg",
+    "sheet-compare-2-arrival.jpg",
+    "sheet-compare-3-approach.jpg",
+    "sheet-compare-4-contact.jpg",
+    "sheet-compare-5-lift.jpg",
+    "sheet-compare-6-reveal.jpg",
+    "sheet-compare-7-placement.jpg",
+    "sheet-compare-8-closing.jpg",
+    "sheet-journey-overview.png"
+  ],
+  "measurements": {
+    "resolutions": {
+      "216": {
+        "width": 216,
+        "internal": "216x468",
+        "scale": 5,
+        "shimmer": {
+          "walk through the doorway": {
+            "flickerPct": 0.52,
+            "changedPct": 13.91,
+            "frames": 14,
+            "pixels": 101088
+          },
+          "tree moment": {
+            "flickerPct": 0.711,
+            "changedPct": 22.91,
+            "frames": 14,
+            "pixels": 101088
+          },
+          "turn to the console": {
+            "flickerPct": 0.192,
+            "changedPct": 15.08,
+            "frames": 14,
+            "pixels": 101088
+          },
+          "lift (box and hands move)": {
+            "flickerPct": 0.202,
+            "changedPct": 12.44,
+            "frames": 14,
+            "pixels": 101088
+          }
+        }
+      },
+      "270": {
+        "width": 270,
+        "internal": "270x585",
+        "scale": 4,
+        "shimmer": {
+          "walk through the doorway": {
+            "flickerPct": 0.489,
+            "changedPct": 13.95,
+            "frames": 14,
+            "pixels": 157950
+          },
+          "tree moment": {
+            "flickerPct": 0.711,
+            "changedPct": 22.77,
+            "frames": 14,
+            "pixels": 157950
+          },
+          "turn to the console": {
+            "flickerPct": 0.214,
+            "changedPct": 14.9,
+            "frames": 14,
+            "pixels": 157950
+          },
+          "lift (box and hands move)": {
+            "flickerPct": 0.244,
+            "changedPct": 12.33,
+            "frames": 14,
+            "pixels": 157950
+          }
+        }
+      },
+      "360": {
+        "width": 360,
+        "internal": "360x780",
+        "scale": 3,
+        "shimmer": {
+          "walk through the doorway": {
+            "flickerPct": 0.46,
+            "changedPct": 13.99,
+            "frames": 14,
+            "pixels": 280800
+          },
+          "tree moment": {
+            "flickerPct": 0.714,
+            "changedPct": 22.85,
+            "frames": 14,
+            "pixels": 280800
+          },
+          "turn to the console": {
+            "flickerPct": 0.24,
+            "changedPct": 14.62,
+            "frames": 14,
+            "pixels": 280800
+          },
+          "lift (box and hands move)": {
+            "flickerPct": 0.309,
+            "changedPct": 12.36,
+            "frames": 14,
+            "pixels": 280800
+          }
+        }
+      }
+    },
+    "shimmer": {
+      "crisp": {
+        "walk through the doorway": {
+          "flickerPct": 0.489,
+          "changedPct": 13.95,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 0.711,
+          "changedPct": 22.82,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.215,
+          "changedPct": 15.02,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.244,
+          "changedPct": 12.33,
+          "frames": 14,
+          "pixels": 157950
+        }
+      },
+      "crispFullTextureNoOutline": {
+        "walk through the doorway": {
+          "flickerPct": 0.439,
+          "changedPct": 15.36,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 0.682,
+          "changedPct": 24.16,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.179,
+          "changedPct": 18.59,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.198,
+          "changedPct": 15.83,
+          "frames": 14,
+          "pixels": 157950
+        }
+      },
+      "detailedAt270": {
+        "walk through the doorway": {
+          "flickerPct": 0.272,
+          "changedPct": 12.65,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 0.267,
+          "changedPct": 24.28,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.193,
+          "changedPct": 15.05,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.056,
+          "changedPct": 12.39,
+          "frames": 14,
+          "pixels": 157950
+        }
+      }
+    },
+    "cost": {
+      "detailed": {
+        "load": {
+          "navigationToFirstFrameSeconds": 4.3,
+          "warmUpMs": 1397,
+          "programs": 26
+        },
+        "beats": {
+          "opening": {
+            "mainCalls": 257,
+            "mainTris": 356264,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1739,
+            "render": "768x1664"
+          },
+          "arrival": {
+            "mainCalls": 200,
+            "mainTris": 344238,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1629,
+            "render": "768x1664"
+          },
+          "approach": {
+            "mainCalls": 109,
+            "mainTris": 310986,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1641,
+            "render": "768x1664"
+          },
+          "contact": {
+            "mainCalls": 69,
+            "mainTris": 307730,
+            "shadowCalls": 107,
+            "shadowTris": 210002,
+            "softwareMsPerFrame": 937,
+            "render": "768x1664"
+          },
+          "lift": {
+            "mainCalls": 70,
+            "mainTris": 307586,
+            "shadowCalls": 107,
+            "shadowTris": 210002,
+            "softwareMsPerFrame": 972,
+            "render": "768x1664"
+          },
+          "reveal": {
+            "mainCalls": 71,
+            "mainTris": 307886,
+            "shadowCalls": 107,
+            "shadowTris": 210002,
+            "softwareMsPerFrame": 919,
+            "render": "768x1664"
+          },
+          "placement": {
+            "mainCalls": 69,
+            "mainTris": 307730,
+            "shadowCalls": 107,
+            "shadowTris": 210002,
+            "softwareMsPerFrame": 920,
+            "render": "768x1664"
+          },
+          "closing": {
+            "mainCalls": 116,
+            "mainTris": 312056,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1035,
+            "render": "768x1664"
+          }
+        },
+        "textures": {
+          "images": 41,
+          "totalMB": 75.08,
+          "materialMB": 70.58,
+          "environmentMB": 0.5,
+          "shadowMB": 4,
+          "renderTargetsMB": 0,
+          "canvas": [
+            768,
+            1664
+          ],
+          "antialias": true,
+          "rendererTextureCount": 45,
+          "geometries": 254
+        }
+      },
+      "crisp": {
+        "load": {
+          "navigationToFirstFrameSeconds": 3,
+          "warmUpMs": 918,
+          "programs": 29
+        },
+        "beats": {
+          "opening": {
+            "mainCalls": 258,
+            "mainTris": 322918,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 402,
+            "render": "270x585"
+          },
+          "arrival": {
+            "mainCalls": 202,
+            "mainTris": 317480,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 241,
+            "render": "270x585"
+          },
+          "approach": {
+            "mainCalls": 111,
+            "mainTris": 296472,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 246,
+            "render": "270x585"
+          },
+          "contact": {
+            "mainCalls": 71,
+            "mainTris": 299612,
+            "shadowCalls": 107,
+            "shadowTris": 198442,
+            "softwareMsPerFrame": 165,
+            "render": "270x585"
+          },
+          "lift": {
+            "mainCalls": 73,
+            "mainTris": 300668,
+            "shadowCalls": 107,
+            "shadowTris": 198442,
+            "softwareMsPerFrame": 179,
+            "render": "270x585"
+          },
+          "reveal": {
+            "mainCalls": 74,
+            "mainTris": 300776,
+            "shadowCalls": 107,
+            "shadowTris": 198442,
+            "softwareMsPerFrame": 172,
+            "render": "270x585"
+          },
+          "placement": {
+            "mainCalls": 71,
+            "mainTris": 299612,
+            "shadowCalls": 107,
+            "shadowTris": 198442,
+            "softwareMsPerFrame": 168,
+            "render": "270x585"
+          },
+          "closing": {
+            "mainCalls": 118,
+            "mainTris": 296794,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 184,
+            "render": "270x585"
+          }
+        },
+        "textures": {
+          "images": 26,
+          "totalMB": 25.68,
+          "materialMB": 18.77,
+          "environmentMB": 0.5,
+          "shadowMB": 4,
+          "renderTargetsMB": 2.41,
+          "canvas": [
+            1080,
+            2340
+          ],
+          "antialias": false,
+          "rendererTextureCount": 32,
+          "geometries": 253
+        }
+      }
+    }
+  },
+  "checks": [
+    {
+      "name": "matched captures: identical camera position at every beat in both treatments",
+      "pass": true,
+      "detail": [
+        [
+          "-4.15,1.45,-0.25",
+          "-4.15,1.45,-0.25"
+        ],
+        [
+          "-2.9363,1.4926,-0.2486",
+          "-2.9363,1.4926,-0.2486"
+        ],
+        [
+          "-1.0887,1.5028,-0.3335",
+          "-1.0887,1.5028,-0.3335"
+        ],
+        [
+          "-0.15,1.22,-0.976",
+          "-0.15,1.22,-0.976"
+        ],
+        [
+          "-0.15,1.25,-0.956",
+          "-0.15,1.25,-0.956"
+        ],
+        [
+          "-0.15,1.28,-0.936",
+          "-0.15,1.28,-0.936"
+        ],
+        [
+          "-0.15,1.22,-0.976",
+          "-0.15,1.22,-0.976"
+        ],
+        [
+          "0.05,1.5195,0.62",
+          "0.05,1.5195,0.62"
+        ]
+      ]
+    },
+    {
+      "name": "internal resolution 270 x 585 on the 1080 x 2340 buffer, exact x4 enlargement (offset 0)",
+      "pass": true,
+      "detail": {
+        "device": [
+          1080,
+          2340
+        ],
+        "internal": [
+          270,
+          585
+        ],
+        "scale": 4,
+        "offset": [
+          0,
+          0
+        ],
+        "blocks": 157950,
+        "mixedBlocks": 0,
+        "antialias": false,
+        "css": "pixelated",
+        "offGrid": 0,
+        "targetFilter": [
+          1003,
+          1003
+        ]
+      }
+    },
+    {
+      "name": "no smoothing: every 4 x 4 block of the canvas is one colour (nearest neighbour), canvas antialias off, CSS image-rendering pixelated, colours on the 32-level grid",
+      "pass": true,
+      "detail": {
+        "device": [
+          1080,
+          2340
+        ],
+        "internal": [
+          270,
+          585
+        ],
+        "scale": 4,
+        "offset": [
+          0,
+          0
+        ],
+        "blocks": 157950,
+        "mixedBlocks": 0,
+        "antialias": false,
+        "css": "pixelated",
+        "offGrid": 0,
+        "targetFilter": [
+          1003,
+          1003
+        ]
+      }
+    },
+    {
+      "name": "paused frames are identical render to render (no temporal dithering or noise) at the walk and the reveal",
+      "pass": true,
+      "detail": {
+        "approach": 0,
+        "reveal": 0
+      }
+    },
+    {
+      "name": "invitation lettering at full device resolution: drawn only inside the card at the reveal (>= 4000 device px, none outside), texture texels >= device pixels across the card, hidden while the box is closed",
+      "pass": true,
+      "detail": {
+        "reveal": {
+          "changed": 18288,
+          "outside": 0,
+          "cardWidthDevicePx": 579
+        },
+        "contact": {
+          "changed": 0,
+          "outside": 0,
+          "cardWidthDevicePx": 387
+        },
+        "placement": {
+          "changed": 0,
+          "outside": 0,
+          "cardWidthDevicePx": 387
+        },
+        "inkTextureWidth": 1024
+      }
+    },
+    {
+      "name": "stepped halos: max blending (no additive build-up), size cap odd and <= 2% of the internal height",
+      "pass": true,
+      "detail": {
+        "style": "stepped",
+        "count": 445,
+        "equation": 104,
+        "maxPx": 11,
+        "internalH": 585
+      }
+    },
+    {
+      "name": "switching Detailed 3D -> Crisp Pixel at the paused reveal keeps phase, time, pause, camera, box and both hands (< 1e-6); previous WebGL context released; one canvas",
+      "pass": true,
+      "detail": {
+        "a": {
+          "phase": "awaitPlace",
+          "t": 0.6
+        },
+        "b": {
+          "phase": "awaitPlace",
+          "t": 0.6,
+          "paused": true
+        },
+        "maxDelta": 0,
+        "lost": true,
+        "canvases": 1
+      }
+    },
+    {
+      "name": "switching Crisp Pixel -> Detailed 3D mid-walk keeps the same moment, camera and box (< 1e-6), hands hidden in both",
+      "pass": true,
+      "detail": {
+        "c": {
+          "phase": "approach",
+          "t": 1.3837000000000002,
+          "cam": [
+            -0.7208128215063206,
+            1.4552943812186854,
+            -0.5121231169648516
+          ]
+        },
+        "d": {
+          "phase": "approach",
+          "t": 1.3837000000000002,
+          "cam": [
+            -0.7208128215063206,
+            1.4552943812186854,
+            -0.5121231169648516
+          ]
+        },
+        "maxDelta": 0
+      }
+    },
+    {
+      "name": "repeated switching: GPU geometry/texture counts identical on each visit to a treatment; one canvas",
+      "pass": true,
+      "detail": {
+        "mem": [
+          [
+            253,
+            32
+          ],
+          [
+            254,
+            45
+          ],
+          [
+            253,
+            32
+          ],
+          [
+            254,
+            45
+          ]
+        ],
+        "heapMB": 52
+      }
+    },
+    {
+      "name": "treatment switch in the topbar shows \"Detailed 3D\" and \"Crisp Pixel\", the active one pressed",
+      "pass": true,
+      "detail": [
+        {
+          "label": "Detailed 3D",
+          "pressed": "false",
+          "visible": true
+        },
+        {
+          "label": "Crisp Pixel",
+          "pressed": "true",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "desktop 1440x900 at DPR 1: portrait frame with the panel beside it; Crisp Pixel at a whole-number enlargement (x2 here: 197 x 426 art pixels) and pixelated CSS; active treatment named in the panel; resizing the window keeps a whole-number enlargement of at least x2",
+      "pass": true,
+      "detail": {
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 197,
+          "renderH": 426,
+          "scale": 2
+        },
+        "sizes": [
+          {
+            "win": [
+              1600,
+              1000
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.1442307692307692,
+            "deviceW": 439,
+            "deviceH": 952,
+            "renderW": 220,
+            "renderH": 476,
+            "scale": 2
+          },
+          {
+            "win": [
+              1280,
+              760
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 0.8557692307692307,
+            "deviceW": 329,
+            "deviceH": 712,
+            "renderW": 165,
+            "renderH": 356,
+            "scale": 2
+          },
+          {
+            "win": [
+              1440,
+              900
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.0240384615384615,
+            "deviceW": 393,
+            "deviceH": 852,
+            "renderW": 197,
+            "renderH": 426,
+            "scale": 2
+          }
+        ],
+        "active": "Crisp Pixel · 197×426 art pixels, ×2 · Cranberry & gold evening · evening light · halo glow"
+      }
+    }
+  ],
+  "pageErrors": []
+}

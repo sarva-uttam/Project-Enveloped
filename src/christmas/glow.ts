@@ -54,12 +54,49 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Crisp Pixel variant: small stepped halos on the pixel grid. Odd whole-pixel sprite sizes (3, 5, 7 ... art
+// pixels), three flat rings (pale-gold centre, gold, amber) and MAX blending: a halo only shows where it is
+// brighter than what is already there, so neighbouring halos never add up and bright surfaces get nothing.
+const STEP_VERT = /* glsl */ `
+attribute float size;
+attribute float bright;
+uniform float scale;
+uniform float maxPx;
+varying float vBright;
+varying float vPx;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float dist = -mv.z;
+  mv.xyz += normalize(-mv.xyz) * 0.02;
+  gl_Position = projectionMatrix * mv;
+  float px = clamp(floor(size * 0.55 * scale / dist * 0.5) * 2.0 + 1.0, 3.0, maxPx);
+  gl_PointSize = px;
+  vPx = px;
+  vBright = bright * smoothstep(0.18, 0.55, dist);
+}`;
+const STEP_FRAG = /* glsl */ `
+uniform vec3 core;
+uniform vec3 glow;
+uniform float intensity;
+varying float vBright;
+varying float vPx;
+void main() {
+  vec2 q = floor(gl_PointCoord * vPx) - floor(vPx * 0.5);
+  float r = length(q), R = (vPx - 1.0) * 0.5;
+  float ring = r <= max(0.5, R * 0.34) ? 1.0 : r <= R * 0.7 ? 0.42 : r <= R + 0.2 ? 0.18 : 0.0;
+  if (ring == 0.0) discard;
+  vec3 c = (ring > 0.9 ? core * 1.6 : glow * ring * 1.4) * intensity * vBright;
+  gl_FragColor = vec4(c, 0.0);
+}`;
+
+export type HaloStyle = 'soft' | 'stepped';
+
 export class Halos {
   readonly points: THREE.Points;
   private readonly mat: THREE.ShaderMaterial;
   readonly count: number;
 
-  constructor(scene: THREE.Scene, reg: Registry) {
+  constructor(scene: THREE.Scene, reg: Registry, readonly style: HaloStyle = 'soft') {
     scene.updateMatrixWorld(true);
     const pos: number[] = [], size: number[] = [], bright: number[] = [];
     const m = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -82,7 +119,11 @@ export class Halos {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
     g.setAttribute('bright', new THREE.Float32BufferAttribute(bright, 1));
-    this.mat = reg.material(new THREE.ShaderMaterial({
+    this.mat = reg.material(new THREE.ShaderMaterial(style === 'stepped' ? {
+      vertexShader: STEP_VERT, fragmentShader: STEP_FRAG, transparent: true, depthWrite: false, depthTest: true, toneMapped: false,
+      blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
+      uniforms: { scale: { value: 400 }, maxPx: { value: 11 }, core: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, intensity: { value: 1 } },
+    } : {
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true,
       // screen blend: result = src + dst - src * dst (never brighter than white, little added on bright areas)
       blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor,
@@ -107,7 +148,7 @@ export class Halos {
     const p = (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5];
     this.mat.uniforms.scale.value = (camera as THREE.OrthographicCamera).isOrthographicCamera ? bufferHeight * 0.1 : (p * bufferHeight) / 2;
     // largest halo: 3.2 % of the frame height (about 27 CSS px on the 832 px portrait), whatever the DPR
-    this.mat.uniforms.maxPx.value = Math.max(6, bufferHeight * 0.032);
+    this.mat.uniforms.maxPx.value = this.style === 'stepped' ? Math.max(3, Math.floor(bufferHeight * 0.02 / 2) * 2 + 1) : Math.max(6, bufferHeight * 0.032);
   }
 }
 

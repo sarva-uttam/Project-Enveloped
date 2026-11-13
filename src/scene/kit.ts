@@ -43,6 +43,7 @@ export class Kit {
     if (o.sharedNormals && std.normalScale && maps?.normal) std.normalScale.multiplyScalar((spec.bump ?? 2.5) / REF_NORMAL);
     const comp = o.normalizeMaps && maps ? 1 / maps.meanLinear : 1;
     this.reg.bind(std, spec.slot, (spec.tint ?? 1) * comp);
+    if (spec.pattern) m.userData.pattern = spec.pattern;
     this.mats.set(key, m);
     return m;
   }

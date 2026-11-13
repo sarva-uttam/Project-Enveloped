@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 import type { TreatmentId } from '../config/template';
 import type { Registry, Slot } from '../render/registry';
 import type { Pattern } from '../render/textures';
+import type { CrispSettings } from '../render/crisp';
 
 export interface SurfaceSpec {
   slot: Slot;
@@ -30,6 +31,8 @@ export interface RendererSettings {
   pixelRatioCap: number;
   /** Pixel treatment: logical width target and colour posterisation levels. */
   pixel: { targetWidth: number; levels: number } | null;
+  /** Crisp Pixel treatment (Christmas styling comparison): internal-resolution passes in src/render/crisp.ts. */
+  crisp?: CrispSettings | null;
   shadows: boolean;
   toneMapping: THREE.ToneMapping;
   exposure: number;
@@ -44,14 +47,15 @@ export const SHADOW_LAYERS = {
 } as const;
 
 export interface Treatment {
-  id: TreatmentId;
+  id: TreatmentId | 'crisp';
   label: string;
   /** Plain-language description of what differs (shown in the review document and dev route). */
   summary: string;
   renderer: RendererSettings;
   geometry: { segments: number; round: number; roundSegments: number; extras: boolean };
   textures: { size: number; nearest: boolean; normals: boolean; closeScale?: number } | null;
-  card: { w: number; h: number; pixel: boolean };
+  /** Printed card face size; layer 'paper' leaves the lettering to a separate full-resolution pass. */
+  card: { w: number; h: number; pixel: boolean; layer?: 'all' | 'paper' };
   /** Build an uncoloured material for a surface (the registry applies the palette colour). */
   material(spec: SurfaceSpec, maps: { map?: THREE.Texture; normal?: THREE.Texture; rough?: THREE.Texture }): THREE.Material;
   /** Unlit/emissive glow (lamp bulb, window sky). */

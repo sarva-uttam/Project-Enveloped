@@ -83,6 +83,7 @@ export function kitMaterials(kit: Kit) {
         roughness: metal ? 0.3 : 0.36, metalness: metal ? 0.9 : 0, sheen: metal ? 0 : 0.9, sheenRoughness: 0.32, sheenColor: new THREE.Color(0xfff0e0),
       }));
       reg.bind(m, slot, kit.opts.normalizeMaps ? 1 / r.meanLinear : 1);
+      m.userData.pattern = 'fabric';
       return m;
     }),
     /** Burgundy velvet (runners, bows, tree skirt): matte pile that brightens at grazing angles (physical
@@ -94,6 +95,7 @@ export function kitMaterials(kit: Kit) {
         roughness: 0.9, metalness: 0, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(),
       }));
       reg.bind(m, 'velvet', kit.opts.normalizeMaps ? 1 / r.meanLinear : 1);
+      m.userData.pattern = 'fabric';
       reg.onPalette((p) => m.sheenColor.set(p.velvet).multiplyScalar(1.8).lerp(new THREE.Color(0xffd0c8), 0.12));
       return m;
     }),

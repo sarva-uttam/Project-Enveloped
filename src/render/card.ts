@@ -7,7 +7,9 @@ const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
 export class CardFace {
   readonly canvas = document.createElement('canvas');
   readonly texture: THREE.CanvasTexture;
-  constructor(readonly w: number, readonly h: number, readonly pixel: boolean, private readonly text: InvitationText) {
+  /** 'all' = the whole printed face; 'paper' = paper, borders and motifs only; 'ink' = the lettering alone on
+   *  a transparent background (Crisp Pixel draws it at full resolution over the low-resolution card). */
+  constructor(readonly w: number, readonly h: number, readonly pixel: boolean, private readonly text: InvitationText, readonly layer: 'all' | 'paper' | 'ink' = 'all') {
     this.canvas.width = w;
     this.canvas.height = h;
     this.texture = new THREE.CanvasTexture(this.canvas);
@@ -20,9 +22,11 @@ export class CardFace {
     const g = this.canvas.getContext('2d')!;
     const { w, h } = this;
     g.imageSmoothingEnabled = !this.pixel;
+    const u = Math.max(1, Math.round(w / 96));
+    if (this.layer === 'ink') g.clearRect(0, 0, w, h);
+    else {
     g.fillStyle = hex(p.card);
     g.fillRect(0, 0, w, h);
-    const u = Math.max(1, Math.round(w / 96));
     g.strokeStyle = hex(p.propRibbon);
     g.lineWidth = u * 2;
     g.strokeRect(u * 3, u * 3, w - u * 6, h - u * 6);
@@ -34,6 +38,8 @@ export class CardFace {
     for (const [x, y] of [[u * 6, u * 6], [w - u * 6, u * 6], [u * 6, h - u * 6], [w - u * 6, h - u * 6]]) {
       g.beginPath(); g.arc(x, y, u * 2.5, 0, Math.PI * 2); g.fill();
     }
+    }
+    if (this.layer === 'paper') { this.texture.needsUpdate = true; return; }
     g.fillStyle = hex(p.cardInk);
     g.textAlign = 'center';
     g.textBaseline = 'middle';

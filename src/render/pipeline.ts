@@ -3,6 +3,7 @@
 // Counts draw calls and triangles across all passes of a frame.
 import * as THREE from 'three';
 import type { RendererSettings } from '../treatments/types';
+import { CrispPass } from './crisp';
 
 const VERT = /* glsl */ `void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const FRAG = /* glsl */ `
@@ -29,6 +30,8 @@ export class Pipeline {
   private readonly quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   view: ViewStats = { cssW: 1, cssH: 1, dpr: 1, deviceW: 1, deviceH: 1, renderW: 1, renderH: 1, scale: 1 };
   last = { calls: 0, triangles: 0 };
+  /** Crisp Pixel passes (null for the other treatments). */
+  readonly crisp: CrispPass | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly settings: RendererSettings) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: settings.antialias, alpha: false, powerPreference: 'high-performance' });
@@ -38,6 +41,11 @@ export class Pipeline {
     this.renderer.shadowMap.enabled = settings.shadows;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.info.autoReset = false;
+    if (settings.crisp) {
+      this.crisp = new CrispPass(settings.crisp);
+      // the browser must not smooth the enlarged canvas either (the desktop frame is CSS-scaled)
+      canvas.style.imageRendering = 'pixelated';
+    }
     if (settings.pixel) {
       this.target = new THREE.WebGLRenderTarget(288, 512, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
       this.target.texture.colorSpace = THREE.SRGBColorSpace;
@@ -60,7 +68,12 @@ export class Pipeline {
 
   resize(cssW: number, cssH: number, dpr: number, pixelRatioCap = this.pixelRatioOverride ?? this.settings.pixelRatioCap): ViewStats {
     const deviceW = Math.max(1, Math.round(cssW * dpr)), deviceH = Math.max(1, Math.round(cssH * dpr));
-    if (this.target && this.quadMat) {
+    if (this.crisp) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(deviceW, deviceH, false);
+      const v = this.crisp.resize(deviceW, deviceH);
+      this.view = { cssW, cssH, dpr, deviceW, deviceH, renderW: v.w, renderH: v.h, scale: v.scale };
+    } else if (this.target && this.quadMat) {
       this.pixelWidth = this.settings.pixel ? this.pixelWidth : 288;
       const scale = Math.max(1, Math.round(deviceW / this.pixelWidth));
       const lw = Math.ceil(deviceW / scale), lh = Math.ceil(deviceH / scale);
@@ -87,7 +100,8 @@ export class Pipeline {
   render(scene: THREE.Scene, camera: THREE.Camera): void {
     const info = this.renderer.info;
     info.reset();
-    if (this.target && this.quadScene) {
+    if (this.crisp) this.crisp.render(this.renderer, scene, camera as THREE.PerspectiveCamera);
+    else if (this.target && this.quadScene) {
       this.renderer.setRenderTarget(this.target);
       this.renderer.render(scene, camera);
       this.renderer.setRenderTarget(null);
@@ -97,6 +111,7 @@ export class Pipeline {
   }
 
   dispose(): void {
+    this.crisp?.dispose();
     this.target?.dispose();
     this.quadMat?.dispose();
     this.quadScene?.traverse((o) => (o as THREE.Mesh).geometry?.dispose());

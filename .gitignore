@@ -7,3 +7,4 @@ review-tmp/
 # Secrets, customer data and receipts never belong in Git.
 .env
 .env.*
+e2e/.scratch/

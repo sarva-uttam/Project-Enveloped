@@ -88,3 +88,5 @@ body > div > .kitPanel { position: fixed; left: 12px; top: 12px; bottom: 12px; w
 .kitPanel a { color: #e8c88a; }
 .kitActive { font-weight: 700; color: #ffe2a8; }
 .kitStats { white-space: pre-wrap; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgba(0,0,0,.35); padding: 6px; border-radius: 6px; margin: 6px 0; }
+/* Christmas styling comparison switch (Detailed 3D | Crisp Pixel) */
+.seg button.styleBtn { padding: 0 9px; font-size: 13px; white-space: nowrap; }

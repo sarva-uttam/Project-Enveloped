@@ -3,7 +3,7 @@
 //
 //   npm run build:review && npm run preview -- --outDir dist-review   (serves http://127.0.0.1:4173/)
 //   node e2e/christmas.mjs [outDir]          (default docs/reviews/christmas-kit/journey)
-// Env: BASE (default http://127.0.0.1:4173/), ONLY=captures|measure|checks, DPR (default 2.8125: the S24
+// Env: BASE (default http://127.0.0.1:4173/), ONLY=captures|measure|checks, EXTRA=style=crisp (Crisp Pixel), DPR (default 2.8125: the S24
 // Ultra emulation of earlier stages; 2 for quicker iteration).
 // GPU = SwiftShader (software): timings compare runs on this machine only and say nothing about a phone.
 import { chromium } from 'playwright-core';
@@ -13,6 +13,8 @@ import { join } from 'node:path';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
 const OUT = process.argv[2] ?? 'docs/reviews/christmas-kit/journey';
 const ONLY = process.env.ONLY ?? '';
+// EXTRA: query added to every page (EXTRA=style=crisp runs every check on the Crisp Pixel treatment)
+const EXTRA = process.env.EXTRA ? `&${process.env.EXTRA}` : '';
 const DEVICE = { viewport: { width: 384, height: 832 }, deviceScaleFactor: Number(process.env.DPR ?? 2.8125), isMobile: true, hasTouch: true };
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
 const BEATS = ['opening', 'arrival', 'approach', 'contact', 'lift', 'reveal', 'placement', 'closing'];
@@ -30,7 +32,7 @@ async function open(query, ctxOpts = DEVICE, init) {
   page.on('pageerror', (e) => errors.push(`${query}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${query}: console ${m.text()}`); });
   const t0 = Date.now();
-  await page.goto(`${BASE}christmas.html?${query}`, { timeout: 240000 });
+  await page.goto(`${BASE}christmas.html?${query}${EXTRA}`, { timeout: 240000 });
   return { ctx, page, t0 };
 }
 const ready = (page) => page.waitForFunction(() => window.__app?.exp && window.__app.exp.pipeline.last.calls > 0 && document.querySelector('.overlay')?.hidden, null, { timeout: 240000 });
@@ -311,7 +313,7 @@ if (!ONLY || ONLY === 'checks') {
   {
     const ctx = await browser.newContext({ ...DEVICE, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
-    await page.goto(`${BASE}christmas.html?chrome=0&panel=0`, { timeout: 240000 });
+    await page.goto(`${BASE}christmas.html?chrome=0&panel=0${EXTRA}`, { timeout: 240000 });
     await ready(page);
     const r = await page.evaluate(() => {
       const app = window.__app, e = app.exp;
@@ -340,7 +342,7 @@ if (!ONLY || ONLY === 'checks') {
     await ctx2.route('**/bloo-arms-v1.glb', (route) => (block ? route.abort() : route.continue()));
     const p2 = await ctx2.newPage();
     p2.on('pageerror', (e) => errors.push(`asset: ${e.message}`));
-    await p2.goto(`${BASE}christmas.html?panel=0`, { timeout: 240000 });
+    await p2.goto(`${BASE}christmas.html?panel=0${EXTRA}`, { timeout: 240000 });
     await p2.waitForSelector('.overlay[role=alert]:not([hidden])', { timeout: 60000 });
     const msg = await p2.textContent('.overlay[role=alert] .msg');
     block = false;
@@ -371,7 +373,7 @@ if (!ONLY || ONLY === 'checks') {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`desktop: ${e.message}`));
-    await page.goto(`${BASE}christmas.html`, { timeout: 240000 });
+    await page.goto(`${BASE}christmas.html?${EXTRA}`, { timeout: 240000 });
     await ready(page);
     const m = await page.evaluate(() => { const box = (sel) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; }; return { win: [innerWidth, innerHeight], framed: document.body.classList.contains('framed'), app: box('#app'), canvas: box('#stage canvas'), panel: box('.kitPanel'), view: window.__app.exp.pipeline.view }; });
     await page.screenshot({ path: join(OUT, 'desktop-christmas-1440x900.png') });
@@ -380,7 +382,7 @@ if (!ONLY || ONLY === 'checks') {
     await ctx.close();
     const ctx2 = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
     const p2 = await ctx2.newPage();
-    await p2.goto(`${BASE}christmas.html`, { timeout: 240000 });
+    await p2.goto(`${BASE}christmas.html?${EXTRA}`, { timeout: 240000 });
     await ready(p2);
     const ph = await p2.evaluate(() => { const box = (sel) => { const b = document.querySelector(sel)?.getBoundingClientRect(); return b ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; }; const d = document.querySelector('.kitDrawer'); return { framed: document.body.classList.contains('framed'), win: [innerWidth, innerHeight], app: box('#app'), drawer: !!d, open: d?.open ?? null, inStage: !!d && document.getElementById('app').contains(d), prompt: box('.prompt'), controls: box('.controls') }; });
     const inside = (b) => b && b.x >= 4 && b.y >= 4 && b.x + b.w <= ph.win[0] - 4 && b.y + b.h <= ph.win[1] - 4;

@@ -35,6 +35,9 @@ export class Registry {
     for (const fn of this.fns) fn(p);
   }
 
+  /** Palette slot a material or light is bound to (first binding), if any. */
+  slotOf(target: object): Slot | undefined { return this.bindings.find((b) => b.target === target)?.slot; }
+
   /** Number of palette-bound targets (diagnostics/tests). */
   get boundCount(): number { return this.bindings.length; }
 

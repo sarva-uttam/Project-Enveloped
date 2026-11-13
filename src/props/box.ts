@@ -85,6 +85,8 @@ export class InvitationBox implements HeldProp {
   readonly lid = new THREE.Group();
   readonly card = new THREE.Group();
   readonly face: CardFace;
+  /** The printed card's plane (the Crisp Pixel ink pass draws the lettering on the same geometry). */
+  readonly cardMesh: THREE.Mesh;
   private readonly inv = new THREE.Matrix4();
   private readonly tmp = new THREE.Vector3();
 
@@ -121,11 +123,11 @@ export class InvitationBox implements HeldProp {
     // card: pivot at the front of the interior, card extends toward the back; stands up toward the guest
     this.card.position.set(0, wall + 0.003, d / 2 - wall - 0.004);
     this.root.add(this.card);
-    this.face = new CardFace(kit.t.card.w, kit.t.card.h, kit.t.card.pixel, text);
+    this.face = new CardFace(kit.t.card.w, kit.t.card.h, kit.t.card.pixel, text, kit.t.card.layer ?? 'all');
     kit.reg.texture(this.face.texture);
     const cardM = kit.reg.material(kit.t.cardMaterial(this.face.texture));
-    const plane = kit.mesh(kit.plane(PROP.card.w, PROP.card.h), cardM, 0, 0, -PROP.card.h / 2, this.card, 'card');
-    plane.rotation.x = -Math.PI / 2;
+    this.cardMesh = kit.mesh(kit.plane(PROP.card.w, PROP.card.h), cardM, 0, 0, -PROP.card.h / 2, this.card, 'card');
+    this.cardMesh.rotation.x = -Math.PI / 2;
     kit.reg.onPalette((p) => this.face.draw(p));
     // the box moves: it casts into the lamp's per-frame shadow, not the static window shadow
     this.root.traverse((o) => { o.layers.disable(SHADOW_LAYERS.static); o.layers.enable(SHADOW_LAYERS.table); });

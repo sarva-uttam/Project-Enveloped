@@ -28,7 +28,7 @@ import { buildVignette, CONSOLE, type Vignette } from './vignette';
 import { RUNNER_T, RUNNER_W } from './furniture';
 import { KitLighting, type LightPreset } from './lighting';
 import { dressScene } from './dress';
-import type { Halos, GlowMode } from './glow';
+import type { Halos, GlowMode, HaloStyle } from './glow';
 
 type V3 = [number, number, number];
 export interface ShotKey { pos: V3; look: V3 }
@@ -147,9 +147,9 @@ export class ChristmasSet {
   }
 
   /** Lights and glow, once the prop is in the scene. */
-  dress(preset: LightPreset, glow: GlowMode): void {
+  dress(preset: LightPreset, glow: GlowMode, haloStyle: HaloStyle = 'soft'): void {
     this.preset = preset; this.glow = glow;
-    const d = dressScene(this.scene, this.reg, this.renderer, this.lighting, preset, glow);
+    const d = dressScene(this.scene, this.reg, this.renderer, this.lighting, preset, glow, undefined, haloStyle);
     this.halos = d.halos; this.bulbMats = d.bulbMats;
   }
 
@@ -169,9 +169,10 @@ export class ChristmasSet {
   }
 
   /** Before each render: halo sizing for this camera; re-render the key light's shadow while the box or
-   *  the hands move (static otherwise). */
-  beforeRender(camera: THREE.Camera, phase: Phase): void {
-    this.halos?.update(camera, this.renderer.getDrawingBufferSize(new THREE.Vector2()).y);
+   *  the hands move (static otherwise). bufferHeight: the height actually rendered (the internal resolution
+   *  in Crisp Pixel). */
+  beforeRender(camera: THREE.Camera, phase: Phase, bufferHeight = this.renderer.getDrawingBufferSize(new THREE.Vector2()).y): void {
+    this.halos?.update(camera, bufferHeight);
     if (MOVING.includes(phase)) { this.lighting.invalidate(); this.shadowUpdates++; }
   }
 
