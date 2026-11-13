@@ -10,7 +10,7 @@ import { ARM, POSES, type ContactField } from '../hands/rig';
 import { SHADOW_LAYERS } from '../treatments/types';
 import { TABLE_POSES, easeInOut } from '../scene/route';
 import type { Phase } from '../scene/journey';
-import type { GripSpec, HeldProp, Pose, PropStaging } from './types';
+import type { CamKey, GripSpec, HeldProp, Pose, PropStaging } from './types';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
@@ -19,9 +19,9 @@ const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
  *  ~50 degrees). Facing the camera keeps the card readable face-on and lets the lid stand nearly edge-on.
  *  Stage 1 held the box closer (0.34 m) and tilted only 0.5 rad. */
 export const PRESENT = { dist: 0.35, below: 0.012, tilt: 0.8 } as const;
-export function presentPose(): Pose {
-  const eye = V(...TABLE_POSES.present.pos);
-  const dir = V(...TABLE_POSES.present.look).sub(eye).normalize();
+export function presentPose(present: { pos: readonly number[]; look: readonly number[] } = TABLE_POSES.present): Pose {
+  const eye = V(present.pos[0], present.pos[1], present.pos[2]);
+  const dir = V(present.look[0], present.look[1], present.look[2]).sub(eye).normalize();
   const up = V(0, 1, 0).sub(dir.clone().multiplyScalar(dir.y)).normalize(); // camera up
   const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(PRESENT.tilt, 0, 0));
   // the box origin is its bottom centre: shift so the middle of the box (not its base) is on the axis
@@ -59,19 +59,27 @@ export const BOX_GRIP: GripSpec = {
   settle: 'bisect',
 };
 
-export function boxStaging(): PropStaging {
-  const rest = tablePose(), hold = presentPose();
-  return {
-    rest, hold, carryEnd: hold, place: rest, arc: 0.035,
-    camera: { lean: cam(TABLE_POSES.lean), present: cam(TABLE_POSES.present), carry: cam(TABLE_POSES.present), placeLean: cam(TABLE_POSES.lean), final: cam(TABLE_POSES.final) },
-  };
+/** The box's staging. Default: the Stage 1 test room. A design may supply its own rest pose and camera
+ *  stops (the Christmas console): the hold pose is derived from its present camera exactly as before, so
+ *  the approved grip, lift and reveal presentation carry over unchanged. */
+export function boxStaging(at?: { rest: Pose; camera: { lean: CamKey; present: CamKey; final: CamKey } }): PropStaging {
+  if (!at) {
+    const rest = tablePose(), hold = presentPose();
+    return {
+      rest, hold, carryEnd: hold, place: rest, arc: 0.035,
+      camera: { lean: cam(TABLE_POSES.lean), present: cam(TABLE_POSES.present), carry: cam(TABLE_POSES.present), placeLean: cam(TABLE_POSES.lean), final: cam(TABLE_POSES.final) },
+    };
+  }
+  const hold = presentPose(at.camera.present);
+  const c = at.camera;
+  return { rest: at.rest, hold, carryEnd: hold, place: at.rest, arc: 0.035, camera: { lean: c.lean, present: c.present, carry: c.present, placeLean: c.lean, final: c.final } };
 }
 
 export class InvitationBox implements HeldProp {
   readonly id = 'box' as const;
   readonly label = 'Invitation box';
   readonly grips = { '1': BOX_GRIP, '-1': BOX_GRIP };
-  readonly staging = boxStaging();
+  readonly staging: PropStaging;
   readonly hasCard = true;
   readonly root = new THREE.Group();
   readonly lid = new THREE.Group();
@@ -80,7 +88,8 @@ export class InvitationBox implements HeldProp {
   private readonly inv = new THREE.Matrix4();
   private readonly tmp = new THREE.Vector3();
 
-  constructor(kit: Kit, text: InvitationText) {
+  constructor(kit: Kit, text: InvitationText, staging?: PropStaging) {
+    this.staging = staging ?? boxStaging();
     const { w, h, d, wall } = PROP;
     this.root.name = 'invitationBox';
     // card-stock box (matte, faint paper tooth) and a satin ribbon (soft sheen, fine weave, not glossy)

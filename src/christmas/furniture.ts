@@ -4,19 +4,62 @@
 import * as THREE from 'three';
 import type { ComponentDef } from './types';
 import { kitMaterials } from './materials';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RUNNER_SHAPE } from '../render/textures';
+import type { Kit } from '../scene/kit';
+
+/** Runner thickness and width (m): the invitation box rests on it. */
+export const RUNNER_T = 0.004;
+export const RUNNER_W = RUNNER_SHAPE.w;
+
+/** Burgundy velvet runner across the console from the back edge, over the front edge and down into a
+ *  point, with a gold border drawn to follow its outline and a small gold tassel at the point. One mesh
+ *  (flat part and drape share one unfolded mask image), one tassel. Origin: console top centre. */
+export function buildRunner(kit: Kit, depth: number): THREE.Group {
+  const S = RUNNER_SHAPE, t = RUNNER_T, L = S.top + S.drape;
+  const g = group('runner');
+  const back = -depth / 2 + 0.012, flat = depth / 2 - back; // flat length on the top
+  const top = new THREE.BoxGeometry(S.w, t, flat).translate(0, t / 2, back + flat / 2);
+  const sh = new THREE.Shape();
+  sh.moveTo(-S.w / 2, 0); sh.lineTo(S.w / 2, 0); sh.lineTo(S.w / 2, -(S.drape - S.point)); sh.lineTo(0, -S.drape); sh.lineTo(-S.w / 2, -(S.drape - S.point)); sh.closePath();
+  const drape = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }).translate(0, t, depth / 2 + 0.001);
+  // unfolded mask coordinates: v runs from the back end (image top) along the flat part, then down the drape
+  const uvTop = (g2: THREE.BufferGeometry, along: (x: number, y: number, z: number) => number): THREE.BufferGeometry => {
+    const ng = g2.index ? g2.toNonIndexed() : g2;
+    const p = ng.attributes.position, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) { uv[i * 2] = (p.getX(i) + S.w / 2) / S.w; uv[i * 2 + 1] = 1 - Math.min(1, Math.max(0, along(p.getX(i), p.getY(i), p.getZ(i)) / L)); }
+    ng.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    return ng;
+  };
+  const a = uvTop(top, (_x, _y, z) => ((z - back) / flat) * S.top);
+  const b = uvTop(drape, (_x, y) => S.top + (t - y));
+  for (const x of [a, b]) for (const k of Object.keys(x.attributes)) if (!['position', 'normal', 'uv'].includes(k)) x.deleteAttribute(k);
+  const merged = mergeGeometries([a, b], false)!;
+  [top, drape, a, b].forEach((x) => x.dispose());
+  const mat = kitMaterials(kit).wrap('velvet', 'velvet', 'metal', 'runner', [1, 1], { velvet: true, aspect: L / S.w, size: 512, foilMetal: 0.75, foilRough: 0.32, relief: 'fabric' });
+  const mesh = kit.mesh(kit.reg.geometry(merged), mat, 0, 0, 0, g, 'runnerCloth');
+  mesh.castShadow = false;
+  // tassel: cap and fringe cone at the point
+  const brass = kitMaterials(kit).brass(0.3);
+  const tz = depth / 2 + 0.001 + t / 2, ty = t - S.drape;
+  kit.mesh(kit.sphere(0.007, 0.4), brass, 0, ty - 0.004, tz, g, 'tasselCap').castShadow = false;
+  const fr = kit.mesh(kit.cyl(0.004, 0.009, 0.034, 0.35), brass, 0, ty - 0.026, tz, g, 'tassel');
+  fr.castShadow = false;
+  return g;
+}
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
 
 /** Console table: walnut top with a rounded edge, apron with a drawer front, square tapered legs, lower
  *  shelf. Back against a wall: back edge at z = -d/2. */
-export const consoleTable: ComponentDef<{ w: number; d: number; h: number }> = {
+export const consoleTable: ComponentDef<{ w: number; d: number; h: number; runner: number }> = {
   id: 'console', label: 'Console table', category: 'furniture',
-  describe: 'Walnut console, w × d × h (default 1.10 × 0.40 × 0.80 m), 35 mm top with rounded edge, 90 mm apron with a drawer front and brass pull, 50 mm square legs, lower shelf at 0.18 m. Back edge on z = −d/2 for wall placement.',
-  defaults: { w: 1.1, d: 0.4, h: 0.8 }, slots: ['tableWood', 'metal'],
-  variants: { narrow: { w: 0.9 }, deep: { d: 0.48 } },
+  describe: 'Walnut console, w × d × h (default 1.10 × 0.40 × 0.80 m), 35 mm top with rounded edge, 90 mm apron with a drawer front and brass pull, 50 mm square legs, lower shelf at 0.18 m. Optional burgundy velvet runner (34 cm wide, 4 mm) from the back edge over the front into a pointed drape with a gold border and tassel; the invitation box rests on it. Back edge on z = −d/2 for wall placement.',
+  defaults: { w: 1.1, d: 0.4, h: 0.8, runner: 0 }, slots: ['tableWood', 'metal', 'velvet'],
+  variants: { narrow: { w: 0.9 }, deep: { d: 0.48 }, runner: { runner: 1 } },
   build(kit, o) {
-    const { w, d, h } = { ...this.defaults, ...o };
+    const { w, d, h, runner } = { ...this.defaults, ...o };
     const m = kitMaterials(kit);
     const g = group('console');
     const top = 0.035, legS = 0.05, apronH = 0.09; // aprons sit between the legs, 6 mm in from their faces
@@ -36,12 +79,15 @@ export const consoleTable: ComponentDef<{ w: number; d: number; h: number }> = {
     pull.rotation.z = Math.PI / 2;
     kit.mesh(kit.box(2 * lx - 0.02, 0.022, 2 * lz - 0.02, 0.004), m.walnut(w, d), 0, 0.18, 0, g, 'lowerShelf');
     const usable: [number, number] = [w - 0.04, d - 0.04];
+    const rt = runner ? RUNNER_T : 0;
+    if (runner) { const r = buildRunner(kit, d); r.position.y = h; g.add(r); }
     return {
       group: g, size: V(w, h, d),
       anchors: [
         { name: 'top', pos: V(0, h, 0), kind: 'support', size: usable },
         // centre third of the top kept free of decoration for the future hand interaction (invitation)
-        { name: 'interactionZone', pos: V(0, h, 0.02), kind: 'clear', size: [0.36, 0.3] },
+        // (with the runner, the box rests on the cloth: the zone's surface is the runner's top)
+        { name: 'interactionZone', pos: V(0, h + rt, 0.02), kind: 'clear', size: [0.36, 0.3] },
         { name: 'topLeft', pos: V(-w * 0.34, h, -0.02), kind: 'support', size: [w * 0.26, d - 0.08] },
         { name: 'topRight', pos: V(w * 0.34, h, -0.02), kind: 'support', size: [w * 0.26, d - 0.08] },
         { name: 'lowerShelf', pos: V(0, 0.191, 0), kind: 'support', size: [2 * lx - 0.06, 2 * lz - 0.06] },

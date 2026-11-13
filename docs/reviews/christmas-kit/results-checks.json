@@ -1,0 +1,779 @@
+{
+  "date": "2026-11-13T19:35:01.459Z",
+  "base": "http://127.0.0.1:4173/",
+  "browser": "156.0.8078.4",
+  "captureViewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "captures": [],
+  "checks": [
+    {
+      "name": "all 24 components build alone, each with anchors and meshes",
+      "pass": true,
+      "detail": [
+        {
+          "c": "wall",
+          "geos": 5,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 3
+        },
+        {
+          "c": "corner",
+          "geos": 8,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 6
+        },
+        {
+          "c": "trim",
+          "geos": 4,
+          "tex": 10,
+          "built": true,
+          "anchors": 1,
+          "meshes": 2
+        },
+        {
+          "c": "doorway",
+          "geos": 35,
+          "tex": 16,
+          "built": true,
+          "anchors": 2,
+          "meshes": 33
+        },
+        {
+          "c": "window",
+          "geos": 21,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 19
+        },
+        {
+          "c": "ceiling",
+          "geos": 6,
+          "tex": 13,
+          "built": true,
+          "anchors": 1,
+          "meshes": 4
+        },
+        {
+          "c": "wallPanel",
+          "geos": 5,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 3
+        },
+        {
+          "c": "console",
+          "geos": 15,
+          "tex": 16,
+          "built": true,
+          "anchors": 5,
+          "meshes": 12
+        },
+        {
+          "c": "pedestal",
+          "geos": 9,
+          "tex": 19,
+          "built": true,
+          "anchors": 1,
+          "meshes": 6
+        },
+        {
+          "c": "mantel",
+          "geos": 9,
+          "tex": 16,
+          "built": true,
+          "anchors": 3,
+          "meshes": 6
+        },
+        {
+          "c": "tree",
+          "geos": 16,
+          "tex": 24,
+          "built": true,
+          "anchors": 4,
+          "meshes": 17
+        },
+        {
+          "c": "wreath",
+          "geos": 10,
+          "tex": 24,
+          "built": true,
+          "anchors": 1,
+          "meshes": 9
+        },
+        {
+          "c": "garland",
+          "geos": 5,
+          "tex": 13,
+          "built": true,
+          "anchors": 2,
+          "meshes": 2
+        },
+        {
+          "c": "garlandCorner",
+          "geos": 9,
+          "tex": 24,
+          "built": true,
+          "anchors": 1,
+          "meshes": 8
+        },
+        {
+          "c": "garlandEnd",
+          "geos": 12,
+          "tex": 22,
+          "built": true,
+          "anchors": 1,
+          "meshes": 9
+        },
+        {
+          "c": "baubles",
+          "geos": 7,
+          "tex": 16,
+          "built": true,
+          "anchors": 5,
+          "meshes": 8
+        },
+        {
+          "c": "lights",
+          "geos": 6,
+          "tex": 10,
+          "built": true,
+          "anchors": 2,
+          "meshes": 3
+        },
+        {
+          "c": "gifts",
+          "geos": 19,
+          "tex": 21,
+          "built": true,
+          "anchors": 8,
+          "meshes": 16
+        },
+        {
+          "c": "candle",
+          "geos": 6,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 3
+        },
+        {
+          "c": "lantern",
+          "geos": 19,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 16
+        },
+        {
+          "c": "rug",
+          "geos": 5,
+          "tex": 16,
+          "built": true,
+          "anchors": 1,
+          "meshes": 2
+        },
+        {
+          "c": "baubleBowl",
+          "geos": 7,
+          "tex": 19,
+          "built": true,
+          "anchors": 1,
+          "meshes": 8
+        },
+        {
+          "c": "treeSkirt",
+          "geos": 5,
+          "tex": 14,
+          "built": true,
+          "anchors": 1,
+          "meshes": 2
+        }
+      ]
+    },
+    {
+      "name": "switching through every component and back returns to the same GPU geometry/texture counts (resources disposed)",
+      "pass": true,
+      "detail": {
+        "first": {
+          "geos": 3,
+          "tex": 7
+        },
+        "again": {
+          "c": "floor",
+          "geos": 3,
+          "tex": 7,
+          "built": true,
+          "anchors": 1,
+          "meshes": 1
+        }
+      }
+    },
+    {
+      "name": "dimensional variants build (14 variants across 12 components)",
+      "pass": true,
+      "detail": [
+        {
+          "c": "floor",
+          "v": "small",
+          "size": [
+            1.2,
+            0.03,
+            1.2
+          ]
+        },
+        {
+          "c": "doorway",
+          "v": "wide",
+          "size": [
+            2.2,
+            2.6,
+            0.18
+          ]
+        },
+        {
+          "c": "window",
+          "v": "narrow",
+          "size": [
+            2,
+            2.6,
+            0.26
+          ]
+        },
+        {
+          "c": "console",
+          "v": "narrow",
+          "size": [
+            0.9,
+            0.8,
+            0.4
+          ]
+        },
+        {
+          "c": "pedestal",
+          "v": "low",
+          "size": [
+            0.38,
+            0.704,
+            0.38
+          ]
+        },
+        {
+          "c": "mantel",
+          "v": "short",
+          "size": [
+            0.8,
+            0.26,
+            0.2
+          ]
+        },
+        {
+          "c": "tree",
+          "v": "small",
+          "size": [
+            0.98,
+            1.4,
+            0.98
+          ]
+        },
+        {
+          "c": "tree",
+          "v": "bare",
+          "size": [
+            1.3,
+            1.9,
+            1.3
+          ]
+        },
+        {
+          "c": "garland",
+          "v": "swag",
+          "size": [
+            1.1,
+            0.25,
+            0.13
+          ]
+        },
+        {
+          "c": "garland",
+          "v": "lit",
+          "size": [
+            0.9,
+            0.13,
+            0.13
+          ]
+        },
+        {
+          "c": "lights",
+          "v": "dense",
+          "size": [
+            1,
+            0.09,
+            0.02
+          ]
+        },
+        {
+          "c": "garlandCorner",
+          "v": "small",
+          "size": [
+            0.18,
+            0.165,
+            0.075
+          ]
+        },
+        {
+          "c": "garlandEnd",
+          "v": "long",
+          "size": [
+            0.14,
+            0.76,
+            0.12
+          ]
+        },
+        {
+          "c": "rug",
+          "v": "runner",
+          "size": [
+            1.69,
+            0.006,
+            0.7
+          ]
+        }
+      ]
+    },
+    {
+      "name": "placed objects rest on their anchors (base and lowest point within 1 mm of the surface) and inside the anchor area",
+      "pass": true,
+      "detail": [
+        {
+          "id": "rug",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "invitation",
+          "on": "console",
+          "anchor": "interactionZone",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "candle-L",
+          "on": "console",
+          "anchor": "topLeft",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "candle-R",
+          "on": "console",
+          "anchor": "topRight",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-console-top",
+          "on": "console",
+          "anchor": "topLeft",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "bowl-console",
+          "on": "console",
+          "anchor": "topRight",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-console",
+          "on": "console",
+          "anchor": "lowerShelf",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-console2",
+          "on": "console",
+          "anchor": "lowerShelf",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "skirt",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0.29,
+          "within": true
+        },
+        {
+          "id": "gift-flat",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-cube",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-tall",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-small",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-long",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-slim",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-big",
+          "on": "rug",
+          "anchor": "top",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-stack",
+          "on": "gift-big",
+          "anchor": "top",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-rug2",
+          "on": "rug",
+          "anchor": "top",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "gift-back",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "lantern",
+          "on": "pedestal",
+          "anchor": "top",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "hall-rug",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "hall-lanternL",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        },
+        {
+          "id": "hall-lanternR",
+          "on": "floor",
+          "anchor": "floor",
+          "baseGapMm": 0,
+          "lowestGapMm": 0,
+          "within": true
+        }
+      ]
+    },
+    {
+      "name": "free-standing items do not intersect (gifts on the floor and rug, tree stand, pedestal, console) and every placed component stays inside its area (room, or the entrance hall)",
+      "pass": true,
+      "detail": {
+        "overlaps": [],
+        "outside": []
+      }
+    },
+    {
+      "name": "the console interaction zone is kept clear for the future hand interaction (only the invitation box)",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no coplanar, same-facing, overlapping faces between box meshes in the vignette (flicker risk)",
+      "pass": true,
+      "detail": {
+        "boxes": 86,
+        "hits": []
+      }
+    },
+    {
+      "name": "palette change recolours the intended materials in place (same scene, no rebuild)",
+      "pass": true,
+      "detail": {
+        "same": true,
+        "geosSame": true,
+        "foliage": [
+          "2a7449",
+          "41694f"
+        ],
+        "wall": [
+          "fffdeb",
+          "fff7e1"
+        ]
+      }
+    },
+    {
+      "name": "lighting presets switch in place without new shader programs",
+      "pass": true,
+      "detail": {
+        "same": true,
+        "progs": [
+          21,
+          21
+        ]
+      }
+    },
+    {
+      "name": "door swings 0..90 degrees into the room from the hinge edge and the wreath moves with the leaf",
+      "pass": true,
+      "detail": [
+        {
+          "s": 0,
+          "angle": 0,
+          "leafMinX": -1.794,
+          "leafMaxX": -1.648,
+          "wreathX": -1.744
+        },
+        {
+          "s": 0.25,
+          "angle": 22.5,
+          "leafMinX": -1.739,
+          "leafMaxX": -1.342,
+          "wreathX": -1.577
+        },
+        {
+          "s": 0.5,
+          "angle": 45,
+          "leafMinX": -1.73,
+          "leafMaxX": -1.09,
+          "wreathX": -1.429
+        },
+        {
+          "s": 0.75,
+          "angle": 67.5,
+          "leafMinX": -1.716,
+          "leafMaxX": -0.911,
+          "wreathX": -1.322
+        },
+        {
+          "s": 1,
+          "angle": 90,
+          "leafMinX": -1.7,
+          "leafMaxX": -0.846,
+          "wreathX": -1.273
+        }
+      ]
+    },
+    {
+      "name": "door leaf (every part and the wreath it carries, 0-90 degrees in 5 degree steps) never touches the greenery framing either face of the doorway",
+      "pass": true,
+      "detail": {
+        "parts": 10,
+        "hits": [],
+        "minGapMm": 31.7
+      }
+    },
+    {
+      "name": "glow modes switch in place; bloom adds its render targets and switching it off releases them",
+      "pass": true,
+      "detail": {
+        "halo": 445,
+        "bloomTargets": 13,
+        "bloomTex": 52,
+        "noneTex": 39,
+        "halosHidden": true,
+        "haloTex": 39,
+        "same": true,
+        "t0": 39
+      }
+    },
+    {
+      "name": "restarting the review (rebuild) keeps GPU geometry/texture counts stable",
+      "pass": true,
+      "detail": {
+        "a": [
+          153,
+          39
+        ],
+        "b": [
+          153,
+          39
+        ],
+        "c": [
+          153,
+          39
+        ]
+      }
+    },
+    {
+      "name": "desktop kit route: centred 384x832 portrait stage, review panel beside it (not over it)",
+      "pass": true,
+      "detail": {
+        "framed": true,
+        "app": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "canvas": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "panel": {
+          "x": 12,
+          "y": 12,
+          "w": 360,
+          "h": 876
+        },
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 393,
+          "renderH": 851,
+          "scale": 1
+        }
+      }
+    },
+    {
+      "name": "phone (emulated): kit stage fills the viewport; review panel is a collapsed drawer inside it",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "drawer": true,
+        "open": false,
+        "inStage": true,
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 832
+        },
+        "win": [
+          384,
+          832
+        ]
+      }
+    },
+    {
+      "name": "kit route without WebGL (simulated): readable error instead of a blank page",
+      "pass": true,
+      "detail": {
+        "msg": "The Christmas kit view could not startThis browser could not create a 3D (WebGL) view."
+      }
+    }
+  ],
+  "measurements": {},
+  "pageErrors": [],
+  "buildKitAssets": [
+    {
+      "f": "OrbitControls-CbJJ_m-7.js",
+      "bytes": 20068
+    },
+    {
+      "f": "app-BpAs0UwY.js",
+      "bytes": 32587
+    },
+    {
+      "f": "christmas-Cg-6QPvr.js",
+      "bytes": 3522
+    },
+    {
+      "f": "dev-CVM9PnVH.js",
+      "bytes": 3786
+    },
+    {
+      "f": "frame-BKVz7QG4.js",
+      "bytes": 728480
+    },
+    {
+      "f": "frame-BLto62_Y.css",
+      "bytes": 8154
+    },
+    {
+      "f": "index-D2RsOhpp.js",
+      "bytes": 82
+    },
+    {
+      "f": "journey-b-D6na5v.js",
+      "bytes": 94170
+    },
+    {
+      "f": "kit-Djcdakfe.js",
+      "bytes": 16921
+    }
+  ]
+}

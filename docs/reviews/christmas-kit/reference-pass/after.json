@@ -1,0 +1,178 @@
+{
+  "label": "after",
+  "date": "2026-11-13T20:01:21.836Z",
+  "base": "http://127.0.0.1:4173/",
+  "palette": "christmas-luminous",
+  "glow": null,
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "shots": {
+    "vignette": {
+      "calls": 154,
+      "triangles": 325558,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 1683
+    },
+    "doorway": {
+      "calls": 150,
+      "triangles": 196132,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 1135
+    },
+    "tree": {
+      "calls": 94,
+      "triangles": 304842,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 2167
+    },
+    "gifts": {
+      "calls": 74,
+      "triangles": 299650,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 2226
+    },
+    "invitation": {
+      "calls": 75,
+      "triangles": 298682,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 809
+    },
+    "vignette-neutral": {
+      "calls": 154,
+      "triangles": 325558,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 1716
+    },
+    "entrance": {
+      "calls": 257,
+      "triangles": 356264,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 2073
+    },
+    "focal": {
+      "calls": 101,
+      "triangles": 308096,
+      "shadowCalls": 99,
+      "shadowTris": 174394,
+      "glow": "halo",
+      "transparent": 14,
+      "softwareMsPerFrame": 1083
+    }
+  },
+  "textures": {
+    "images": 41,
+    "materialMB": 70.6,
+    "environmentMB": 0.5,
+    "shadowMB": 4,
+    "totalMB": 75.1,
+    "renderTargetsMB": 0,
+    "renderTargets": [],
+    "bySize": [
+      [
+        "environment:256x256",
+        1
+      ],
+      [
+        "map:1024x1024",
+        2
+      ],
+      [
+        "map:1024x655",
+        1
+      ],
+      [
+        "map:1024x674",
+        1
+      ],
+      [
+        "map:256x256",
+        7
+      ],
+      [
+        "map:512x212",
+        1
+      ],
+      [
+        "map:512x416",
+        1
+      ],
+      [
+        "map:512x512",
+        6
+      ],
+      [
+        "map:512x994",
+        1
+      ],
+      [
+        "map:768x624",
+        1
+      ],
+      [
+        "normalMap:1024x1024",
+        2
+      ],
+      [
+        "normalMap:256x256",
+        2
+      ],
+      [
+        "normalMap:512x512",
+        5
+      ],
+      [
+        "roughnessMap:1024x1024",
+        2
+      ],
+      [
+        "roughnessMap:256x256",
+        2
+      ],
+      [
+        "roughnessMap:512x512",
+        5
+      ],
+      [
+        "shadowMap:1024x1024",
+        1
+      ]
+    ],
+    "rendererTextureCount": 43
+  },
+  "load": {
+    "navigationToFirstFrameSeconds": 13.6,
+    "buildMs": 3492,
+    "programs": 21,
+    "compileMs": 45.80000001192093
+  },
+  "pageErrors": []
+}

@@ -22,6 +22,7 @@ export const COPY = {
   closeDetails: 'Close',
   placeholderNote: 'Placeholder room, props and hands for component review',
   treatmentLabels: { pixel: 'Pixel', soft: 'Soft 3D', detailed: 'Detailed 3D' },
-  views: { opening: 'Opening', reach: 'Reach', contact: 'Contact', lift: 'Lift', hold: 'Hold', place: 'Placement', release: 'Release', interaction: 'Interaction', reveal: 'Reveal', journey: 'Full journey' },
+  views: { opening: 'Opening', reach: 'Reach', contact: 'Contact', lift: 'Lift', hold: 'Hold', place: 'Placement', release: 'Release', interaction: 'Interaction', reveal: 'Reveal', journey: 'Full journey', arrival: 'Arrival', approach: 'Approach', placement: 'Placement', closing: 'Closing' } as Record<string, string>,
+  christmasNote: 'Christmas camera/reveal demonstration: review proposal, placeholder hands',
   props: { box: 'Invitation box', lantern: 'Lantern' },
 } as const;

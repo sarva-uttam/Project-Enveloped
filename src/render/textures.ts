@@ -209,7 +209,11 @@ export function clearPatternCache(): void {
 /** Masks for surfaces that show more than one palette colour (wrapping paper, the rug). Channels: R = weight
  *  of the second colour, G = weight of the third (usually metallic gold), B = surface detail brightness
  *  (1 = none). Stored as data (no colour-space decode). Drawn in code like the grey patterns. */
-export type Mask = 'stripes' | 'dots' | 'plaid' | 'stars' | 'rug' | 'diamonds';
+export type Mask = 'stripes' | 'dots' | 'plaid' | 'stars' | 'diamonds' | DrawnMask;
+/** Masks drawn as one picture across a whole surface (not tiled), with vector strokes: the rug, the console
+ *  runner (top and pointed drape unfolded into one image) and the tree skirt. */
+export type DrawnMask = 'rug' | 'runner' | 'skirt';
+export const DRAWN_MASKS: readonly DrawnMask[] = ['rug', 'runner', 'skirt'];
 
 function maskField(k: Mask, n: number, seed: number): (x: number, y: number) => [number, number, number] {
   const r = rng(seed);
@@ -257,53 +261,25 @@ function maskField(k: Mask, n: number, seed: number): (x: number, y: number) => 
       const d = Math.abs(u) + Math.abs(v);
       return [aa(d - 0.42, 8 * px), aa(Math.abs(d - 0.48) - 0.015, 8 * px), detail(x, y)];
     };
-    case 'rug': return (x, y) => {
-      // one rug across the whole texture (base colour = the field, 2nd = ivory, 3rd = gold thread):
-      // ivory guard, gold line, a border band with an ivory diamond chain, gold line, ivory guard, then a
-      // field with a faint ivory lattice and gold knots at its crossings, and a stepped central medallion
-      const fr = (t: number): number => t - Math.floor(t);
-      const u = x / n, v = y / n, e = Math.min(u, v, 1 - u, 1 - v);
-      const weave = 0.9 + 0.06 * (((x >> 1) + (y >> 1)) % 2) + 0.04 * grain(x, y);
-      const line = (d: number, w: number): number => aa(Math.abs(d) - w, 1.5 * px);
-      let ivory = 0, gold = 0;
-      if (e < 0.02) ivory = 1;
-      else if (e < 0.1) {
-        gold = Math.max(line(e - 0.024, 0.0035), line(e - 0.096, 0.0035));
-        // diamond chain along the band (runs along whichever edge is nearest)
-        const along = (Math.min(u, 1 - u) < Math.min(v, 1 - v) ? v : u) * 26, w = (e - 0.06) / 0.03;
-        const dd = Math.abs(fr(along) - 0.5) * 2 + Math.abs(w);
-        ivory = Math.max(aa(dd - 0.62, 0.08), 0) * (1 - aa(dd - 0.3, 0.08)) + aa(dd - 0.16, 0.08);
-      } else if (e < 0.11) ivory = 1;
-      else {
-        const lu = (u - 0.5) * 6, lv = (v - 0.5) * 9;
-        const du = Math.abs(fr(lu + lv) - 0.5), dv = Math.abs(fr(lu - lv) - 0.5);
-        ivory = 0.32 * Math.max(line(du - 0.5 + 0.02, 0.012), line(dv - 0.5 + 0.02, 0.012));
-        const knot = Math.hypot(fr(lu + lv + 0.5) - 0.5, fr(lu - lv + 0.5) - 0.5);
-        gold = aa(knot - 0.05, 0.03);
-        // medallion: stepped diamond with gold outlines, ivory band, inner field, ivory rosette
-        const md = Math.abs((u - 0.5) / 0.2) + Math.abs((v - 0.5) / 0.28);
-        if (md < 1.04) {
-          ivory = md > 0.88 ? 1 : md > 0.6 ? 0 : md > 0.5 ? 0.9 : md > 0.22 ? 0.12 * line(fr(md * 12) - 0.5, 0.2) : 1;
-          gold = Math.max(line(md - 1.0, 0.012), line(md - 0.86, 0.01), line(md - 0.48, 0.01), line(md - 0.2, 0.012));
-          const ro = Math.hypot((u - 0.5) / 0.2, (v - 0.5) / 0.28), ang = Math.atan2(v - 0.5, u - 0.5);
-          if (md < 0.2) { ivory = 1 - aa(ro - 0.07 - 0.03 * Math.cos(ang * 8), 0.02); gold = Math.max(gold, aa(ro - 0.035, 0.015)); }
-        }
-      }
-      return [Math.min(1, ivory), Math.min(1, gold), weave];
-    };
+    default: throw new Error(`${k} is a drawn mask`);
   }
 }
 
 const maskBases = new Map<string, THREE.CanvasTexture>();
 /** A mask texture (cached image, per-scene GPU texture) with the given repeat. */
-export function maskTexture(k: Mask, size: number, repeat: [number, number] = [1, 1]): THREE.CanvasTexture {
-  const key = `mask:${k}:${size}`;
+export function maskTexture(k: Mask, size: number, repeat: [number, number] = [1, 1], aspect = 1): THREE.CanvasTexture {
+  const drawn = (DRAWN_MASKS as readonly string[]).includes(k);
+  const key = `mask:${k}:${size}:${drawn ? aspect.toFixed(3) : ''}`;
   let base = maskBases.get(key);
   if (!base) {
-    const f = maskField(k, size, 11);
-    const c = image(key, size, (i, x, y, d) => { const [a, b, det] = f(x, y); d[i] = Math.round(a * 255); d[i + 1] = Math.round(b * 255); d[i + 2] = Math.round(det * 255); d[i + 3] = 255; });
+    let c: HTMLCanvasElement;
+    if (drawn) c = drawnMask(k as DrawnMask, size, Math.max(16, Math.round(size * aspect)));
+    else {
+      const f = maskField(k, size, 11);
+      c = image(key, size, (i, x, y, d) => { const [a, b, det] = f(x, y); d[i] = Math.round(a * 255); d[i + 1] = Math.round(b * 255); d[i + 2] = Math.round(det * 255); d[i + 3] = 255; });
+    }
     base = new THREE.CanvasTexture(c);
-    base.wrapS = base.wrapT = k === 'rug' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
+    base.wrapS = base.wrapT = drawn ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
     base.anisotropy = 4;
     base.colorSpace = THREE.NoColorSpace;
     maskBases.set(key, base);
@@ -311,4 +287,144 @@ export function maskTexture(k: Mask, size: number, repeat: [number, number] = [1
   const t = base.clone();
   t.repeat.set(repeat[0], repeat[1]);
   return t;
+}
+
+// ------------------------------------------------------------------ drawn masks (rug, runner, skirt)
+/** Runner proportions (metres): width, flat length on the console top, drape length to the point. Shared
+ *  with the runner geometry (src/christmas/furniture.ts) so the drawn border follows the cloth's outline. */
+export const RUNNER_SHAPE = { w: 0.34, top: 0.42, drape: 0.24, point: 0.11 } as const;
+
+/** Inward offset of a convex polygon (clockwise or anticlockwise, given in drawing order). */
+function insetPolygon(pts: [number, number][], d: number): [number, number][] {
+  const n = pts.length;
+  let area = 0;
+  for (let i = 0; i < n; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[(i + 1) % n]; area += x0 * y1 - x1 * y0; }
+  const sgn = area > 0 ? 1 : -1;
+  const lines = pts.map((p, i) => {
+    const q = pts[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy);
+    const nx = (-dy / l) * sgn, ny = (dx / l) * sgn; // inward normal
+    return { px: p[0] + nx * d, py: p[1] + ny * d, dx, dy };
+  });
+  return lines.map((a, i) => {
+    const b = lines[(i + n - 1) % n];
+    const den = a.dx * b.dy - a.dy * b.dx;
+    if (Math.abs(den) < 1e-9) return [a.px, a.py] as [number, number];
+    const t = ((b.px - a.px) * b.dy - (b.py - a.py) * b.dx) / den;
+    return [a.px + a.dx * t, a.py + a.dy * t] as [number, number];
+  });
+}
+
+/** A gold vine along a sampled path (s in 0..1 -> point and unit normal): a gently waving stem with a leaf
+ *  pair and a small curl in every period. `amp`, `period`, `lw` in pixels. */
+function vine(g: CanvasRenderingContext2D, at: (s: number) => { x: number; y: number; nx: number; ny: number }, length: number, amp: number, period: number, lw: number): void {
+  const n = Math.max(1, Math.round(length / period)), steps = Math.max(8, Math.round(length / 2));
+  const pt = (s: number): { x: number; y: number; tx: number; ty: number; nx: number; ny: number } => {
+    const p = at(s), w = amp * Math.sin(2 * Math.PI * n * s);
+    const q = at(Math.min(1, s + 1e-3)), r = at(Math.max(0, s - 1e-3));
+    const tl = Math.hypot(q.x - r.x, q.y - r.y) || 1;
+    return { x: p.x + p.nx * w, y: p.y + p.ny * w, tx: (q.x - r.x) / tl, ty: (q.y - r.y) / tl, nx: p.nx, ny: p.ny };
+  };
+  g.lineWidth = lw; g.lineCap = 'round';
+  g.beginPath();
+  for (let i = 0; i <= steps; i++) { const p = pt(i / steps); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); }
+  g.stroke();
+  const leaf = (x: number, y: number, ang: number, L: number): void => {
+    g.save(); g.translate(x, y); g.rotate(ang); g.beginPath(); g.ellipse(L / 2, 0, L / 2, L / 5.5, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  };
+  for (let i = 0; i < n * 2; i++) {
+    const s = (i + 0.5) / (2 * n), p = pt(s), side = i % 2 ? 1 : -1;
+    const base = Math.atan2(p.ty, p.tx);
+    // leaf pair leaning forward off the stem toward the outside of the wave
+    leaf(p.x, p.y, base + side * 0.75, amp * 1.5);
+    leaf(p.x, p.y, base + side * 0.25 + Math.PI * 0.12 * side, amp * 1.0);
+    // curl at the crest
+    const c = pt((i + 1) / (2 * n) - 0.25 / (2 * n));
+    const cx = c.x + c.nx * side * amp * 0.55, cy = c.y + c.ny * side * amp * 0.55;
+    g.lineWidth = lw * 0.8;
+    g.beginPath(); g.arc(cx, cy, amp * 0.4, base, base + Math.PI * 1.4 * side, side < 0); g.stroke();
+    g.beginPath(); g.arc(cx, cy, amp * 0.1, 0, Math.PI * 2); g.fill();
+    g.lineWidth = lw;
+  }
+}
+
+/** Corner rosette: four leaves round a dot. */
+function rosette(g: CanvasRenderingContext2D, x: number, y: number, r: number, rot = Math.PI / 4): void {
+  for (let k = 0; k < 4; k++) { g.save(); g.translate(x, y); g.rotate(rot + (k * Math.PI) / 2); g.beginPath(); g.ellipse(r * 0.55, 0, r * 0.55, r * 0.22, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  g.beginPath(); g.arc(x, y, r * 0.22, 0, Math.PI * 2); g.fill();
+}
+
+function strokePoly(g: CanvasRenderingContext2D, pts: [number, number][], lw: number): void {
+  g.lineWidth = lw; g.lineJoin = 'miter'; g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath(); g.stroke();
+}
+
+/** Drawn mask image (W x H px): G = gold thread, B = surface detail (weave/pile) darkened where a band is
+ *  shaded, R = 0 (unused). The gold and the shading are vector-drawn, so edges stay clean at any size. */
+function drawnMask(k: DrawnMask, W: number, H: number): HTMLCanvasElement {
+  const key = `drawn:${k}:${W}x${H}`;
+  const hit = images.get(key);
+  if (hit) return hit;
+  const layer = (): [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.fillStyle = g.strokeStyle = '#fff'; return [c, g]; };
+  const [, gold] = layer(), [, shade] = layer();
+  if (k === 'rug') {
+    // rug 1.9 x 1.25 m at default: quiet cranberry field; a slightly deeper border band between two fine
+    // gold lines carrying a gold vine scroll, rosettes at the corners, a hairline inner guard
+    const ppm = W / 1.9, m = (x: number): number => x * ppm;
+    const band0 = m(0.045), band1 = m(0.155);
+    shade.fillRect(0, 0, W, H); shade.fillStyle = '#000'; shade.fillRect(band1, band1, W - 2 * band1, H - 2 * band1);
+    shade.fillStyle = '#555'; shade.fillRect(0, 0, W, band0 * 0.6); shade.fillRect(0, H - band0 * 0.6, W, band0 * 0.6); shade.fillRect(0, 0, band0 * 0.6, H); shade.fillRect(W - band0 * 0.6, 0, band0 * 0.6, H);
+    const rect = (d: number): [number, number][] => [[d, d], [W - d, d], [W - d, H - d], [d, H - d]];
+    strokePoly(gold, rect(band0), m(0.006));
+    strokePoly(gold, rect(band1), m(0.005));
+    strokePoly(gold, rect(band1 + m(0.022)), m(0.0018));
+    const mid = (band0 + band1) / 2, amp = m(0.026), lw = m(0.0045), gap = m(0.09);
+    const seg = (x0: number, y0: number, x1: number, y1: number, nx: number, ny: number): void => {
+      const L = Math.hypot(x1 - x0, y1 - y0);
+      vine(gold, (s) => ({ x: x0 + (x1 - x0) * s, y: y0 + (y1 - y0) * s, nx, ny }), L, amp, m(0.2), lw);
+    };
+    seg(mid + gap, mid, W - mid - gap, mid, 0, 1); seg(W - mid - gap, H - mid, mid + gap, H - mid, 0, -1);
+    seg(mid, H - mid - gap, mid, mid + gap, 1, 0); seg(W - mid, mid + gap, W - mid, H - mid - gap, -1, 0);
+    for (const [x, y] of rect(mid)) rosette(gold, x, y, m(0.05));
+  } else if (k === 'runner') {
+    // unfolded runner: flat part (y 0 .. top) then the drape ending in a point at the bottom of the image
+    const S = RUNNER_SHAPE, L = S.top + S.drape, sx = W / S.w, sy = H / L;
+    const P = (x: number, y: number): [number, number] => [x * sx, y * sy];
+    const outline: [number, number][] = [[0, 0], [S.w, 0], [S.w, L - S.point], [S.w / 2, L], [0, L - S.point]];
+    const px = (pts: [number, number][]): [number, number][] => pts.map(([x, y]) => P(x, y));
+    // inset in metres (sx ~ sy by construction)
+    strokePoly(gold, px(insetPolygon(outline, 0.016)), 0.0035 * sx);
+    strokePoly(gold, px(insetPolygon(outline, 0.026)), 0.0014 * sx);
+    shade.fillRect(0, 0, W, H); shade.fillStyle = '#000';
+    const inner = px(insetPolygon(outline, 0.016));
+    shade.beginPath(); inner.forEach(([x, y], i) => (i ? shade.lineTo(x, y) : shade.moveTo(x, y))); shade.closePath(); shade.fill();
+    // vine flourish in the drape: up the centre from the point, and a short scroll each side
+    const tipY = L - 0.045, top = S.top + 0.02;
+    vine(gold, (s) => { const [x, y] = P(S.w / 2, tipY - (tipY - top) * s); return { x, y, nx: 1, ny: 0 }; }, (tipY - top) * sy, 0.01 * sx, 0.06 * sy, 0.0026 * sx);
+    rosette(gold, ...P(S.w / 2, top - 0.012), 0.022 * sx);
+    rosette(gold, ...P(S.w / 2, 0.05), 0.02 * sx);
+  } else {
+    // round tree skirt: deeper border ring between gold lines with a vine running round it
+    const c = W / 2, R = W / 2;
+    shade.beginPath(); shade.arc(c, c, R, 0, Math.PI * 2); shade.arc(c, c, R * 0.82, 0, Math.PI * 2, true); shade.fill();
+    gold.lineWidth = R * 0.012; gold.beginPath(); gold.arc(c, c, R * 0.955, 0, Math.PI * 2); gold.stroke();
+    gold.lineWidth = R * 0.009; gold.beginPath(); gold.arc(c, c, R * 0.82, 0, Math.PI * 2); gold.stroke();
+    const rv = R * 0.887;
+    vine(gold, (s) => { const a = s * Math.PI * 2; return { x: c + Math.cos(a) * rv, y: c + Math.sin(a) * rv, nx: Math.cos(a), ny: Math.sin(a) }; }, Math.PI * 2 * rv, R * 0.032, R * 0.22, R * 0.009);
+  }
+  const gd = gold.getImageData(0, 0, W, H).data, sd = shade.getImageData(0, 0, W, H).data;
+  const r = rng(29);
+  const grain = noise2(W, H, Math.max(8, Math.round(W / 3)), r), drift = noise2(W, H, 5, r);
+  const out = document.createElement('canvas');
+  out.width = W; out.height = H;
+  const og = out.getContext('2d')!;
+  const img = og.createImageData(W, H), d = img.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    const pile = 0.93 + 0.045 * grain(x, y) + 0.025 * drift(x, y);
+    d[i] = 0; d[i + 1] = gd[i]; d[i + 2] = Math.round(255 * pile * (1 - 0.2 * (sd[i] / 255))); d[i + 3] = 255;
+  }
+  og.putImageData(img, 0, 0);
+  images.set(key, out);
+  return out;
 }

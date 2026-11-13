@@ -100,7 +100,8 @@ export function buildGift(kit: Kit, o: GiftOpts): Built {
   const geos: Record<'paper' | 'ribbon', THREE.BufferGeometry[]> = { paper: [], ribbon: [] };
   for (const p of parts) {
     const r = Math.min(p.r, Math.min(p.w, p.h, p.d) * 0.45);
-    const bg = r > 0.0005 ? new RoundedBoxGeometry(p.w, p.h, p.d, kit.t.geometry.roundSegments, r) : new THREE.BoxGeometry(p.w, p.h, p.d);
+    // rounding below 1.5 mm is invisible at any viewing distance but cost ~300 triangles per band
+    const bg = r > 0.0015 ? new RoundedBoxGeometry(p.w, p.h, p.d, kit.t.geometry.roundSegments, r) : new THREE.BoxGeometry(p.w, p.h, p.d);
     geos[p.mat].push(bg.translate(p.x, p.y, p.z));
   }
   if (o.bow) {
@@ -154,19 +155,42 @@ export const giftSet: ComponentDef<{ spacing: number }> = {
 
 // ------------------------------------------------------------------ clusters, ends, rug, bowl
 /** Satin bow: two loops, knot and two tails, centred on the origin, facing +z. Merged into one mesh. */
-export function buildBow(kit: Kit, slot: 'berry' | 'metal' | 'card' | 'champagne' | 'copper', s = 1): THREE.Mesh {
+export function buildBow(kit: Kit, slot: 'berry' | 'metal' | 'card' | 'champagne' | 'copper' | 'velvet', s = 1): THREE.Mesh {
+  const merged = bowGeometry(s);
+  const mesh = kit.mesh(kit.reg.geometry(merged), slot === 'velvet' ? kitMaterials(kit).velvet() : kitMaterials(kit).ribbon(slot));
+  mesh.name = 'bow';
+  return mesh;
+}
+
+/** Bow geometry (two loops, knot, two tails; 0.15 m across at s = 1), facing +z. */
+export function bowGeometry(s = 1): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const M = (x: number, y: number, z: number, rz: number, sx: number, sy: number, sz: number): THREE.Matrix4 => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz)), V(sx, sy, sz));
   for (const k of [-1, 1]) {
-    parts.push(new THREE.TorusGeometry(0.035, 0.01, 6, 16).applyMatrix4(M(k * 0.04 * s, 0, 0.012 * s, k * 0.25, s, 0.62 * s, 0.5 * s)));
+    parts.push(new THREE.TorusGeometry(0.03, 0.021, 6, 16).applyMatrix4(M(k * 0.04 * s, 0, 0.012 * s, k * 0.25, s, 0.62 * s, 0.5 * s))); // full loops: read as folded ribbon, not rings
     parts.push(new THREE.BoxGeometry(0.024, 0.11, 0.004).applyMatrix4(M(k * 0.022 * s, -0.062 * s, 0.006 * s + (k > 0 ? 0.003 : 0), k * 0.3, s, s, s))); // one tail over the other
   }
   parts.push(new THREE.BoxGeometry(0.028, 0.026, 0.022).applyMatrix4(M(0, 0, 0.02 * s, 0, s, s, s)));
   const merged = mergeGeometries(parts.map(flat), false)!;
   parts.forEach((p) => p.dispose());
-  const mesh = kit.mesh(kit.reg.geometry(merged), kitMaterials(kit).ribbon(slot));
-  mesh.name = 'bow';
-  return mesh;
+  return merged;
+}
+
+/** Instanced velvet bows (one shared geometry per scene): tree, garland swags. `dir` = facing direction. */
+export function addBows(kit: Kit, parent: THREE.Object3D, at: { pos: THREE.Vector3; dir: THREE.Vector3; s: number; roll?: number }[]): THREE.InstancedMesh {
+  const geo = sharedGeometry(kit, 'bow', () => bowGeometry(1));
+  const bows = new THREE.InstancedMesh(geo, kitMaterials(kit).velvet(), at.length);
+  const q = new THREE.Quaternion(), r = new THREE.Quaternion(), mtx = new THREE.Matrix4();
+  at.forEach((b, i) => {
+    const d = b.dir.clone().setY(0).normalize();
+    q.setFromUnitVectors(V(0, 0, 1), d.lengthSq() > 0 ? d : V(0, 0, 1));
+    r.setFromAxisAngle(V(0, 0, 1), b.roll ?? 0);
+    bows.setMatrixAt(i, mtx.compose(b.pos, q.multiply(r), V(b.s, b.s, b.s)));
+  });
+  bows.name = 'velvetBows';
+  bows.castShadow = false; bows.receiveShadow = kit.t.renderer.shadows;
+  parent.add(bows);
+  return bows;
 }
 
 /** Instanced pine cones (lathe with scale ridges) at the given points, pointing along `dir`. */
@@ -184,8 +208,8 @@ export function addCones(kit: Kit, parent: THREE.Object3D, at: { pos: THREE.Vect
 
 export const garlandCorner: ComponentDef<{ s: number }> = {
   id: 'garlandCorner', label: 'Garland corner cluster', category: 'decoration',
-  describe: 'Cluster that covers the joint where garland runs meet (door and window corners): cranberry satin bow, three baubles (gold, champagne, cranberry), two pine cones and a spray of short fronds. About 0.24 × 0.22 m, 0.1 m deep; back on z = 0, centre at the joint.',
-  defaults: { s: 1 }, slots: ['foliage', 'berry', 'metal', 'champagne'],
+  describe: 'Cluster that covers the joint where garland runs meet (door and window corners): burgundy velvet bow, three baubles (gold, champagne, cranberry), two pine cones and a spray of short fronds. About 0.24 × 0.22 m, 0.1 m deep; back on z = 0, centre at the joint.',
+  defaults: { s: 1 }, slots: ['foliage', 'velvet', 'berry', 'metal', 'champagne'],
   variants: { small: { s: 0.75 } },
   build(kit, o) {
     const { s } = { ...this.defaults, ...o };
@@ -195,7 +219,7 @@ export const garlandCorner: ComponentDef<{ s: number }> = {
     const cf = b.build(kit, sharedFrond(kit), kitMaterials(kit).foliage(), 'cornerFronds');
     cf.castShadow = false;
     g.add(cf);
-    const bow = buildBow(kit, 'berry', s * 0.8); bow.position.set(0, 0.015 * s, 0.055 * s); g.add(bow);
+    const bow = buildBow(kit, 'velvet', s * 0.8); bow.position.set(0, 0.015 * s, 0.055 * s); g.add(bow);
     addBaubles(kit, g, [
       { at: V(-0.05 * s, -0.04 * s, 0.07 * s), r: 0.03 * s, finish: 0 },
       { at: V(0.055 * s, -0.05 * s, 0.065 * s), r: 0.026 * s, finish: 3 },
@@ -222,15 +246,15 @@ export const garlandEnd: ComponentDef<{ len: number; lights: number }> = {
 };
 
 export const rug: ComponentDef<{ w: number; d: number }> = {
-  id: 'rug', label: 'Patterned rug', category: 'decoration',
-  describe: 'Woven rug 1.9 × 1.25 m (default), 6 mm thick, cranberry field with a faint ivory lattice, central medallion, ivory border with a cranberry diamond chain and gold-thread lines; ivory fringe on the short ends. Origin at the floor centre; top surface is a support anchor.',
-  defaults: { w: 1.9, d: 1.25 }, slots: ['rug', 'card', 'metal'],
-  variants: { runner: { w: 2.2, d: 0.7 }, small: { w: 1.2, d: 0.8 } },
+  id: 'rug', label: 'Rug (cranberry field, gold border)', category: 'decoration',
+  describe: 'Woven rug 1.9 × 1.25 m (default), 6 mm thick: a quiet cranberry field with only a soft pile texture, a slightly deeper border band between fine gold lines carrying a gold vine scroll, corner rosettes and a hairline inner guard; ivory fringe on the short ends. The pattern is drawn to the rug\'s own proportions. Origin at the floor centre; top surface is a support anchor.',
+  defaults: { w: 1.9, d: 1.25 }, slots: ['rug', 'metal', 'card'],
+  variants: { runner: { w: 1.6, d: 0.7 }, small: { w: 1.2, d: 0.8 } },
   build(kit, o) {
     const { w, d } = { ...this.defaults, ...o };
     const g = group('rug');
     const t = 0.006;
-    const mat = kitMaterials(kit).wrap('rug', 'card', 'metal', 'rug', [1, 1], { relief: 'fabric', rough: 0.96, foilRough: 0.7, foilMetal: 0.25 });
+    const mat = kitMaterials(kit).wrap('rug', 'rug', 'metal', 'rug', [1, 1], { relief: 'fabric', rough: 0.96, foilRough: 0.55, foilMetal: 0.35, aspect: d / w, size: w > 1.7 ? 1024 : 512 });
     const body = kit.mesh(kit.box(w, t, d, 0.002), mat, 0, t / 2, 0, g, 'rugBody');
     body.castShadow = false;
     // fringe: instanced tassels along both short ends
@@ -242,6 +266,25 @@ export const rug: ComponentDef<{ w: number; d: number }> = {
     tas.name = 'rugFringe'; tas.castShadow = false; tas.receiveShadow = kit.t.renderer.shadows;
     g.add(tas);
     return { group: g, size: V(w + 0.09, t, d), anchors: [{ name: 'top', pos: V(0, t, 0), kind: 'support', size: [w - 0.04, d - 0.04] }] };
+  },
+};
+
+export const treeSkirt: ComponentDef<{ r: number }> = {
+  id: 'treeSkirt', label: 'Velvet tree skirt', category: 'decoration',
+  describe: 'Round burgundy velvet skirt, radius 0.72 m (default), 3 mm (12 mm rolled edge), lying on the floor round the tree stand (centre hole 0.2 m): deeper border ring between gold lines with a gold vine running round it, and a soft rolled velvet edge. Gifts stand on the floor through it. Origin at the floor centre.',
+  defaults: { r: 0.72 }, slots: ['velvet', 'metal'],
+  variants: { small: { r: 0.55 } },
+  build(kit, o) {
+    const { r } = { ...this.defaults, ...o };
+    const g = group('treeSkirt');
+    const m = kitMaterials(kit);
+    const disc = new THREE.Mesh(kit.reg.geometry(new THREE.RingGeometry(0.2, r, 64, 1).rotateX(-Math.PI / 2)), m.wrap('velvet', 'velvet', 'metal', 'skirt', [1, 1], { velvet: true, size: 512, foilMetal: 0.7, foilRough: 0.35, relief: 'fabric' }));
+    // RingGeometry UVs span the outer square (u = x / 2r + 0.5): the drawn circle fits it exactly
+    disc.position.y = 0.003; disc.name = 'skirtCloth'; disc.receiveShadow = kit.t.renderer.shadows;
+    g.add(disc);
+    const edge = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(r, 0.006, 5, 72).rotateX(Math.PI / 2)), m.velvet(), 0, 0.006, 0, g, 'skirtEdge'); // rests on the floor (lowest point y = 0)
+    edge.castShadow = false;
+    return { group: g, size: V(2 * r + 0.016, 0.014, 2 * r + 0.016), anchors: [{ name: 'floor', pos: V(0, 0, 0), kind: 'support', size: [2 * r, 2 * r] }] };
   },
 };
 

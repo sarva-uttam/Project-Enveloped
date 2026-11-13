@@ -1,8 +1,13 @@
 // Light-source glow for the Christmas kit. Two approaches, compared on the review route (&glow=):
 //
 //   halo  (default) one point-sprite batch for every bulb and flame: a pale-gold centre and a restrained
-//         amber falloff, additive, depth-tested (foliage in front hides it). One draw call, no extra
-//         render targets, nothing else in the image is blurred, so ornament edges and text stay crisp.
+//         amber falloff, depth-tested (foliage in front hides it). One draw call, no extra render targets,
+//         nothing else in the image is blurred, so ornament edges and text stay crisp.
+//         Reference pass (laptop recording showed large white patches): sprites are SCREEN-blended
+//         (1 - (1 - a)(1 - b)) instead of added, so dense garlands and bright surfaces can no longer sum to
+//         white; a sprite's size is capped at a fraction of the frame height and it fades out when the
+//         camera comes within ~0.5 m (passing a garland no longer fills the frame with glow); the centre
+//         is dimmer and the falloff narrower.
 //   bloom UnrealBloomPass on a half-float render target (threshold on the bright emissive centres): a
 //         softer, more photographic spread, at the cost of several full-screen passes and render targets.
 //   none  emissive bulbs only (the previous pass).
@@ -22,14 +27,17 @@ const VERT = /* glsl */ `
 attribute float size;
 attribute float bright;
 uniform float scale;
+uniform float maxPx;
 varying float vBright;
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  float dist = -mv.z;
   // pulled 2 cm toward the camera so the sprite is not cut by its own bulb
   mv.xyz += normalize(-mv.xyz) * 0.02;
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = size * scale / -mv.z;
-  vBright = bright;
+  gl_PointSize = min(size * scale / dist, maxPx);
+  // close to the camera a bulb is seen as itself, not as a glow: fade the halo out inside ~0.5 m
+  vBright = bright * smoothstep(0.18, 0.55, dist);
 }`;
 const FRAG = /* glsl */ `
 uniform vec3 core;
@@ -39,9 +47,9 @@ varying float vBright;
 void main() {
   float r = length(gl_PointCoord - 0.5) * 2.0;
   if (r > 1.0) discard;
-  float centre = exp(-r * r * 26.0);            // small pale-gold centre
-  float halo = pow(1.0 - r, 2.6) * 0.28;          // restrained amber falloff
-  vec3 c = (core * centre * 1.2 + glow * halo) * intensity * vBright;
+  float centre = exp(-r * r * 30.0);            // small pale-gold centre
+  float halo = pow(1.0 - r, 3.0) * 0.2;           // restrained amber falloff
+  vec3 c = min(vec3(1.0), (core * centre * 0.85 + glow * halo) * intensity * vBright);
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -62,11 +70,11 @@ export class Halos {
           im.getMatrixAt(i, m);
           v.setFromMatrixPosition(m.premultiply(im.matrixWorld));
           const s = new THREE.Vector3().setFromMatrixScale(m).x; // bulb radius
-          pos.push(v.x, v.y, v.z); size.push(Math.max(0.05, s * 7.5)); bright.push(1);
+          pos.push(v.x, v.y, v.z); size.push(Math.max(0.045, s * 6.2)); bright.push(1);
         }
       } else if ((o as THREE.Mesh).isMesh && o.name === 'flame') {
         o.getWorldPosition(v);
-        pos.push(v.x, v.y, v.z); size.push(0.1); bright.push(1.1);
+        pos.push(v.x, v.y, v.z); size.push(0.09); bright.push(1.0);
       }
     });
     this.count = pos.length / 3;
@@ -75,8 +83,10 @@ export class Halos {
     g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
     g.setAttribute('bright', new THREE.Float32BufferAttribute(bright, 1));
     this.mat = reg.material(new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending,
-      uniforms: { scale: { value: 400 }, core: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, intensity: { value: 1 } },
+      vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, depthTest: true,
+      // screen blend: result = src + dst - src * dst (never brighter than white, little added on bright areas)
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneMinusDstColorFactor, blendDst: THREE.OneFactor,
+      uniforms: { scale: { value: 400 }, maxPx: { value: 40 }, core: { value: new THREE.Color() }, glow: { value: new THREE.Color() }, intensity: { value: 1 } },
     }));
     reg.onPalette((p) => {
       const c = new THREE.Color(p.bulb);
@@ -96,6 +106,8 @@ export class Halos {
   update(camera: THREE.Camera, bufferHeight: number): void {
     const p = (camera as THREE.PerspectiveCamera).projectionMatrix.elements[5];
     this.mat.uniforms.scale.value = (camera as THREE.OrthographicCamera).isOrthographicCamera ? bufferHeight * 0.1 : (p * bufferHeight) / 2;
+    // largest halo: 3.2 % of the frame height (about 27 CSS px on the 832 px portrait), whatever the DPR
+    this.mat.uniforms.maxPx.value = Math.max(6, bufferHeight * 0.032);
   }
 }
 

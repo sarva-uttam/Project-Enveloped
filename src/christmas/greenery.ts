@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import type { Kit } from '../scene/kit';
 import type { ComponentDef } from './types';
 import { kitMaterials } from './materials';
-import { addBulbs } from './tree';
+import { addBulbs, addBaubles } from './tree';
+import { buildBow, addCones } from './decor';
 import { sharedGeometry } from './batch';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -20,9 +21,10 @@ export function seeded(seed: number): () => number {
 /** Unit frond: length 1 along +x from the origin, up to `wide` (default 0.5) across, tapering to a point,
  *  centre rib raised, drooping by `droop` at the tip. The outline is serrated (edge vertices alternate
  *  between full and 55 % width) so a frond reads as a spray of needles rather than a leaf, without alpha
- *  cut-outs. 12 segments x 2 sides = 48 triangles. */
+ *  cut-outs. 10 segments x 2 sides = 40 triangles (reference pass: 12 -> 10, five teeth per side; the
+ *  silhouette difference is below a pixel at the portrait viewing distances). */
 export function frondGeometry(droop = 0.18, wide = 0.5): THREE.BufferGeometry {
-  const seg = 12, pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  const seg = 10, pos: number[] = [], uv: number[] = [], idx: number[] = [];
   for (let i = 0; i <= seg; i++) {
     const u = i / seg;
     const env = wide * Math.sin(Math.PI * Math.min(1, u * 1.5 + 0.08)) * (1 - u * 0.35);
@@ -85,54 +87,55 @@ export class FrondBatch {
 
 // ------------------------------------------------------------------ wreath
 export const wreath: ComponentDef<{ d: number }> = {
-  id: 'wreath', label: 'Door wreath', category: 'decoration',
-  describe: 'Evergreen wreath, outer diameter 0.46 m (default), ~70 mm deep: three layers of fronds round a ring, red berry clusters, burgundy ribbon bow at the bottom. Back on z = 0; hangs from the hook point at the top.',
-  defaults: { d: 0.46 }, slots: ['foliage', 'berry'],
-  variants: { small: { d: 0.34 } },
+  id: 'wreath', label: 'Wreath', category: 'decoration',
+  describe: 'Evergreen wreath, outer diameter 0.46 m (default), ~90 mm deep: three rows of fronds round a ring (count scales with the size), red berry clusters, gold and champagne baubles and pine cones in five groups, a burgundy velvet bow at the bottom. Back on z = 0; hangs from the hook point at the top.',
+  defaults: { d: 0.46 }, slots: ['foliage', 'berry', 'velvet', 'metal', 'champagne'],
+  variants: { small: { d: 0.34 }, large: { d: 0.56 } },
   build(kit, o) {
     const { d } = { ...this.defaults, ...o };
     const m = kitMaterials(kit);
     const g = group('wreath');
-    const R = d / 2 - 0.06, rnd = seeded(31);
+    const k = d / 0.46, R = d / 2 - 0.06 * k, rnd = seeded(31);
     // dark ring core so gaps between fronds read as depth, not holes
-    const core = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(R, 0.028, 8, 40)), m.foliageCore(), 0, 0, 0.012, g, 'wreathCore');
+    const core = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(R, 0.03 * k, 8, 40)), m.foliageCore(), 0, 0, 0.012, g, 'wreathCore');
     core.scale.z = 0.5; // flat, recessed base: the frond rows sit in front of it
     core.castShadow = false;
     const b = new FrondBatch();
-    const n = 96;
+    const n = Math.round(108 * k);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + rnd() * 0.05;
       const layer = i % 3; // inner, middle, outer rows, all swept in one direction round the ring
-      const rr = R + (layer - 1) * 0.03;
-      const at = V(Math.cos(a) * rr, Math.sin(a) * rr, 0.03 + layer * 0.014 + (1 - Math.abs(layer - 1)) * 0.01);
+      const rr = R + (layer - 1) * 0.034 * k;
+      const at = V(Math.cos(a) * rr, Math.sin(a) * rr, 0.03 + layer * 0.014 + (1 - Math.abs(layer - 1)) * 0.012);
       const tangent = V(-Math.sin(a), Math.cos(a), 0);
       const outward = V(Math.cos(a), Math.sin(a), 0);
-      // swept round the ring (tangent-dominant), splayed a little in and out by row, lifted off the door
-      const dir = tangent.clone().addScaledVector(outward, (layer - 1) * 0.28 + (rnd() - 0.5) * 0.12).add(V(0, 0, 0.12 + rnd() * 0.1));
-      b.add(at, dir, 0.085 + rnd() * 0.03, (rnd() - 0.5) * 0.6 + Math.PI / 2, 0.86 + rnd() * 0.2);
+      const dir = tangent.clone().addScaledVector(outward, (layer - 1) * 0.3 + (rnd() - 0.5) * 0.14).add(V(0, 0, 0.12 + rnd() * 0.1));
+      b.add(at, dir, (0.095 + rnd() * 0.035) * k, (rnd() - 0.5) * 0.6 + Math.PI / 2, i % 7 === 0 ? newGrowth(1) : 0.86 + rnd() * 0.2);
     }
-    g.add(b.build(kit, frondGeometry(0.1, 0.42), m.foliage(), 'wreathFronds'));
-    // berries: clusters of 3 at six points
-    // berries: clusters of 3 at six points (one instanced mesh)
-    const berries = new THREE.InstancedMesh(kit.sphere(0.009, 0.4), m.berry(0.18, 0), 18);
+    g.add(b.build(kit, sharedFrond(kit, 0.1, 0.5), m.foliage(), 'wreathFronds'));
+    // five decoration groups round the ring (the bow takes the bottom): berries, a bauble pair, a cone
+    const berries = new THREE.InstancedMesh(kit.sphere(0.009, 0.4), m.berry(0.18, 0), 15);
     const bm = new THREE.Matrix4();
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * Math.PI * 2 + 0.3;
-      for (let j = 0; j < 3; j++) berries.setMatrixAt(k * 3 + j, bm.makeTranslation(Math.cos(a) * (R + 0.01) + (j - 1) * 0.011, Math.sin(a) * (R + 0.01) + (j % 2) * 0.01, 0.075));
+    const baubles: { at: THREE.Vector3; r: number; finish: number }[] = [], cones: { pos: THREE.Vector3; dir: THREE.Vector3; s: number }[] = [];
+    for (let j = 0; j < 5; j++) {
+      const a = Math.PI / 2 + (j - 2) * 0.95 + (j > 2 ? 0.35 : j < 2 ? -0.35 : 0); // spread over the top four-fifths
+      const c = V(Math.cos(a) * R, Math.sin(a) * R, 0);
+      for (let q = 0; q < 3; q++) berries.setMatrixAt(j * 3 + q, bm.makeTranslation(c.x + (q - 1) * 0.012 * k + Math.cos(a) * 0.03 * k, c.y + (q % 2) * 0.011 + Math.sin(a) * 0.03 * k, 0.08));
+      const side = V(-Math.sin(a), Math.cos(a), 0);
+      // 'at' for resting baubles = centre + radius + cap allowance (they sit in the foliage, cap toward the ring)
+      baubles.push({ at: c.clone().addScaledVector(side, 0.03 * k).add(V(0, 0.024 * k + 0.022, 0.07)), r: 0.024 * k, finish: j % 2 ? 3 : 0 });
+      baubles.push({ at: c.clone().addScaledVector(side, -0.022 * k).add(V(0, 0.018 * k + 0.022, 0.075)), r: 0.018 * k, finish: j === 2 ? 1 : 0 });
+      cones.push({ pos: c.clone().addScaledVector(side, -0.055 * k).add(V(0, 0, 0.06)), dir: side.clone().negate().add(V(0, 0, 0.4)), s: 0.85 * k });
     }
     berries.name = 'berries'; berries.castShadow = false; berries.receiveShadow = kit.t.renderer.shadows;
     g.add(berries);
-    // bow at the bottom: two loops, knot, two tails
-    const ribbon = m.ribbon('berry');
-    for (const s of [-1, 1]) {
-      const loop = kit.mesh(kit.reg.geometry(new THREE.TorusGeometry(0.035, 0.009, 6, 16)), ribbon, s * 0.038, -R - 0.005, 0.085, g, 'bowLoop');
-      loop.scale.set(1, 0.6, 0.45);
-      loop.rotation.z = s * 0.25;
-      const tail = kit.mesh(kit.box(0.022, 0.1, 0.004, 0.001), ribbon, s * 0.02, -R - 0.06, 0.083 + (s > 0 ? 0.003 : 0), g, 'bowTail'); // one tail over the other
-      tail.rotation.z = s * 0.3;
-    }
-    kit.mesh(kit.box(0.026, 0.024, 0.02, 0.006), ribbon, 0, -R - 0.005, 0.09, g, 'bowKnot');
-    return { group: g, size: V(d, d + 0.06, 0.1), anchors: [{ name: 'hook', pos: V(0, R + 0.035, 0), kind: 'hang' }] };
+    addBaubles(kit, g, baubles, false);
+    addCones(kit, g, cones);
+    const bow = buildBow(kit, 'velvet', 1.05 * k);
+    bow.position.set(0, -R - 0.01 * k, 0.07);
+    bow.name = 'wreathBow';
+    g.add(bow);
+    return { group: g, size: V(d, d + 0.08 * k, 0.11), anchors: [{ name: 'hook', pos: V(0, R + 0.035 * k, 0), kind: 'hang' }] };
   },
 };
 

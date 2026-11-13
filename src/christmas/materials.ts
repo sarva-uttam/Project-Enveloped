@@ -47,6 +47,8 @@ function relief(kit: Kit, pattern: 'fabric' | 'paper', repeat: [number, number])
 export function kitMaterials(kit: Kit) {
   const reg = kit.reg;
   return {
+    /** Cranberry panel field (painted, softly satin): the dominant wall colour of the reference pass. */
+    panel: (w: number, h: number) => kit.mat({ slot: 'panel', pattern: 'paint', repeat: rep(w, h, TILE.plaster), roughness: 0.62, bump: 0.5 }),
     plaster: (w: number, h: number) => kit.mat({ slot: 'wall', pattern: 'plaster', repeat: rep(w, h, TILE.plaster), roughness: 0.92, bump: 0.8 }),
     /** Walnut joinery (frames, trim, furniture): lightly polished. */
     walnut: (w = 0.5, h = 0.5, close = 2) => kit.mat({ slot: 'tableWood', pattern: 'wood', repeat: rep(w, h, TILE.wood), roughness: 0.4, bump: 0.6, close }),
@@ -67,6 +69,8 @@ export function kitMaterials(kit: Kit) {
     foliage: () => kit.mat({ slot: 'foliage', pattern: 'needles', roughness: 0.88, bump: 1.0, side: THREE.DoubleSide, close: 2 }),
     /** Dark inner foliage mass (fills gaps behind the fronds; no texture needed). */
     foliageCore: () => kit.mat({ slot: 'foliage', tint: 0.4, roughness: 1 }),
+    /** Tree's inner mass: needle texture at a darker tone (foliage in its own shade). */
+    foliageMass: () => kit.mat({ slot: 'foliage', pattern: 'needles', repeat: [6, 5], tint: 0.55, roughness: 0.95, bump: 1, side: THREE.DoubleSide }),
     bark: () => kit.mat({ slot: 'tableWood', pattern: 'wood', tint: 0.7, repeat: [1, 3], roughness: 0.9, bump: 1.2 }),
     /** Cranberry: glossy (berries, glossy baubles) by default. */
     berry: (rough = 0.2, metal = 0) => kit.mat({ slot: 'berry', pattern: 'paint', roughness: rough, metalness: metal }),
@@ -81,11 +85,23 @@ export function kitMaterials(kit: Kit) {
       reg.bind(m, slot, kit.opts.normalizeMaps ? 1 / r.meanLinear : 1);
       return m;
     }),
+    /** Burgundy velvet (runners, bows, tree skirt): matte pile that brightens at grazing angles (physical
+     *  sheen) instead of a specular highlight; deep where it faces the light. */
+    velvet: () => cached(kit, 'velvet', () => {
+      const r = relief(kit, 'fabric', [3, 3]);
+      const m = reg.material(new THREE.MeshPhysicalMaterial({
+        map: r.map, normalMap: r.normal ?? null, normalScale: new THREE.Vector2(0.25, 0.25),
+        roughness: 0.9, metalness: 0, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(),
+      }));
+      reg.bind(m, 'velvet', kit.opts.normalizeMaps ? 1 / r.meanLinear : 1);
+      reg.onPalette((p) => m.sheenColor.set(p.velvet).multiplyScalar(1.8).lerp(new THREE.Color(0xffd0c8), 0.12));
+      return m;
+    }),
     /** Plain wrapping paper (semi-matte, restrained texture). */
     paper: (slot: 'giftA' | 'giftB' | 'card' | 'berry') => kit.mat({ slot, pattern: 'paper', roughness: 0.62, bump: 0.6, close: 2 }),
     /** Patterned wrapping paper / textile: base slot plus up to two palette colours drawn by a mask (the
      *  third is a glossier metallic foil, e.g. gold stripes). One shared shader program for all of them. */
-    wrap: (base: Slot, second: Slot, third: Slot, mask: Mask, repeat: [number, number] = [1, 1], o: { rough?: number; foilRough?: number; foilMetal?: number; relief?: 'paper' | 'fabric' } = {}) =>
+    wrap: (base: Slot, second: Slot, third: Slot, mask: Mask, repeat: [number, number] = [1, 1], o: WrapOpts = {}) =>
       cached(kit, `wrap:${base}:${second}:${third}:${mask}:${repeat.join('x')}:${JSON.stringify(o)}`, () => multiTone(kit, base, second, third, mask, repeat, o)),
     /** Small warm bulbs: emissive pale gold (bound to the palette's bulb slot), tone-mapped, controlled. */
     bulb: (r = reg) => {
@@ -101,14 +117,27 @@ export type KitMaterials = ReturnType<typeof kitMaterials>;
 
 /** Multi-colour surface: the mask's red and green channels blend the second and third palette colours over
  *  the base; the third may be metallic foil. Blue carries surface detail. */
-function multiTone(kit: Kit, base: Slot, second: Slot, third: Slot, mask: Mask, repeat: [number, number], o: { rough?: number; foilRough?: number; foilMetal?: number; relief?: 'paper' | 'fabric' }): THREE.MeshStandardMaterial {
+export interface WrapOpts {
+  rough?: number; foilRough?: number; foilMetal?: number; relief?: 'paper' | 'fabric';
+  /** Velvet pile (physical sheen) instead of paper/woven: runner and tree skirt. */
+  velvet?: boolean;
+  /** Drawn masks: image height / width (the surface's proportions) and width in pixels. */
+  aspect?: number; size?: number;
+}
+
+function multiTone(kit: Kit, base: Slot, second: Slot, third: Slot, mask: Mask, repeat: [number, number], o: WrapOpts): THREE.MeshStandardMaterial {
   const reg = kit.reg;
   const tx = kit.t.textures!;
   const r = relief(kit, o.relief ?? 'paper', [repeat[0] * 2, repeat[1] * 2]);
-  // the rug is one pattern across ~1.9 m in the foreground (1024 px); wrapping papers tile 1-4 times
-  // across a gift, so 256 px per tile already gives more texels than screen pixels at the closest view
-  const map = reg.texture(maskTexture(mask, mask === 'rug' ? 1024 : tx.size, repeat));
-  const m = reg.material(new THREE.MeshStandardMaterial({ map, normalMap: r.normal ?? null, roughnessMap: r.rough ?? null, normalScale: new THREE.Vector2(0.35, 0.35), roughness: o.rough ?? 0.62, metalness: 0 }));
+  // drawn masks are one picture across a whole surface (rug 1024 px across ~1.9 m in the foreground, runner
+  // and skirt 512 px); wrapping papers tile 1-4 times across a gift, so 256 px per tile already gives more
+  // texels than screen pixels at the closest view
+  const map = reg.texture(maskTexture(mask, o.size ?? tx.size, repeat, o.aspect ?? 1));
+  const params = { map, normalMap: r.normal ?? null, roughnessMap: r.rough ?? null, normalScale: new THREE.Vector2(0.35, 0.35), roughness: o.rough ?? 0.62, metalness: 0 };
+  const m = reg.material(o.velvet
+    ? new THREE.MeshPhysicalMaterial({ ...params, normalScale: new THREE.Vector2(0.22, 0.22), roughness: o.rough ?? 0.9, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color() })
+    : new THREE.MeshStandardMaterial(params));
+  if (o.velvet) reg.onPalette((p) => (m as THREE.MeshPhysicalMaterial).sheenColor.set(p[base]).multiplyScalar(1.8).lerp(new THREE.Color(0xffd0c8), 0.12));
   const u = { toneB: { value: new THREE.Color() }, toneC: { value: new THREE.Color() }, foilRough: { value: o.foilRough ?? 0.3 }, foilMetal: { value: o.foilMetal ?? 0.9 } };
   reg.bind(m, base);
   reg.onPalette((p) => { u.toneB.value.set(p[second]); u.toneC.value.set(p[third]); });

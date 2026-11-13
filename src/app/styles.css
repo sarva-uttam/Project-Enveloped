@@ -71,6 +71,9 @@ body > .devpanel { position: fixed; left: 12px; top: 12px; max-width: min(340px,
 
 /* Christmas kit review route (kit.html) */
 .kitLabels { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.kitRoute { position: absolute; inset: 0; }
+.kitStop { position: absolute; transform: translate(-6px, -50%); font-size: 10px; font-weight: 700; color: #1c1408; background: #ffd98a; padding: 1px 5px 1px 14px; border-radius: 8px; white-space: nowrap; }
+.kitStop::before { content: ''; position: absolute; left: 3px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: #1c1408; }
 .kitLabel { position: absolute; transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: #fff8ec; background: rgba(20, 14, 18, .72); padding: 2px 5px; border-radius: 5px; white-space: nowrap; }
 .kitMarker { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid #fff; font-size: 9px; color: #fff; text-indent: 12px; white-space: nowrap; line-height: 6px; text-shadow: 0 0 3px #000; }
 .kitMarker-support { background: #4caf6a; } .kitMarker-attach { background: #4a8ad8; } .kitMarker-hang { background: #e0a030; } .kitMarker-clear { background: transparent; border-style: dashed; border-color: #ff6a6a; width: 14px; height: 14px; margin: -7px 0 0 -7px; }
@@ -83,4 +86,5 @@ body > div > .kitPanel { position: fixed; left: 12px; top: 12px; bottom: 12px; w
 .kitPanel button { min-height: 32px; padding: 0 9px; border: 1px solid #5a4a42; background: #2a2024; color: #f2e9dc; border-radius: 7px; font-size: 12px; }
 .kitPanel button.on { background: #b08a48; color: #1c1408; border-color: #b08a48; }
 .kitPanel a { color: #e8c88a; }
+.kitActive { font-weight: 700; color: #ffe2a8; }
 .kitStats { white-space: pre-wrap; font: 11px/1.4 ui-monospace, Menlo, Consolas, monospace; background: rgba(0,0,0,.35); padding: 6px; border-radius: 6px; margin: 6px 0; }

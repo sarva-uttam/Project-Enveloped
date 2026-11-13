@@ -1,5 +1,7 @@
 // Every duration in the journey (seconds). Tune here, nowhere else.
 export const TIMING = {
+  /** Door-opening arrival beat (designs with an entrance; Christmas demonstration overrides it). */
+  arrive: 4.4,
   /** Camera route from the entrance to the table lean. */
   approach: 9.0,
   /** Hands rise into view at the end of the approach. */

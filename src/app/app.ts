@@ -1,8 +1,8 @@
 // The comparison page: treatment selector, palette choice, repeatable view presets, journey lifecycle
 // (loading, failure, pause/resume, hidden tab, mute, restart, reduced motion, resize, disposal).
 import { COPY } from '../config/copy';
-import { DEFAULT_CONFIG, PALETTES, MUSIC, TREATMENT_IDS, parseConfig, type InvitationConfig, type TreatmentId } from '../config/template';
-import { Experience, type FrameInfo } from './experience';
+import { DEFAULT_CONFIG, PALETTES, KIT_PALETTES, CHRISTMAS_LUMINOUS_PALETTE, MUSIC, TREATMENT_IDS, parseConfig, type InvitationConfig, type TreatmentId, type Palette } from '../config/template';
+import { Experience, type FrameInfo, type DesignId, type DesignOptions, type SetFactory } from './experience';
 import { AudioPlayer } from './audio';
 import { PauseController } from './pause';
 import { fetchWithProgress, webglAvailable, AssetError } from './assets';
@@ -13,10 +13,11 @@ import { applyFrame, detectFrameMode, type FrameMode } from './frame';
 import { PROP_IDS, type PropId } from '../props';
 import { phaseDuration } from '../scene/journey';
 
-export type ViewPreset = 'opening' | 'reach' | 'contact' | 'lift' | 'hold' | 'place' | 'release' | 'interaction' | 'reveal' | 'journey';
+export type ViewPreset = string;
+export interface PresetDef { phase: Phase; t?: number; k?: number }
 /** Repeatable view/action presets: the journey is replayed to this exact state, then paused. `k` is a
  *  fraction of the phase (phase lengths differ per prop), `t` seconds into an untimed beat. */
-export const PRESETS: Record<Exclude<ViewPreset, 'journey'>, { phase: Phase; t?: number; k?: number }> = {
+export const PRESETS: Record<string, PresetDef> = {
   opening: { phase: 'approach', t: 1.2 },
   reach: { phase: 'reach', k: 0.55 },
   contact: { phase: 'grip', k: 0.985 }, // grip formed, prop still on its support
@@ -30,7 +31,20 @@ export const PRESETS: Record<Exclude<ViewPreset, 'journey'>, { phase: Phase; t?:
 };
 export const MENU_PRESETS: readonly ViewPreset[] = ['opening', 'reach', 'contact', 'lift', 'hold', 'place', 'release', 'journey'];
 
-export interface AppOptions { dev: boolean }
+/** Christmas demonstration review presets (paused at each beat; review proposal). */
+export const CHRISTMAS_PRESETS: Record<string, PresetDef> = {
+  opening: { phase: 'intro', t: 0 },
+  arrival: { phase: 'arrive', k: 0.66 }, // door open, the camera stepping up to the doorway
+  approach: { phase: 'approach', k: 0.22 }, // inside: the tree's moment before the turn to the console
+  contact: { phase: 'grip', k: 0.985 },
+  lift: { phase: 'lift', k: 0.5 },
+  reveal: { phase: 'awaitPlace', t: 0.6 },
+  placement: { phase: 'place', k: 0.985 },
+  closing: { phase: 'done', t: 1.0 },
+};
+export const CHRISTMAS_MENU: readonly ViewPreset[] = ['opening', 'arrival', 'approach', 'contact', 'lift', 'reveal', 'placement', 'closing', 'journey'];
+
+export interface AppOptions { dev: boolean; design?: DesignId; designOpts?: DesignOptions }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -63,19 +77,34 @@ export class App {
   /** Visual scale of the portrait frame (1 when filling). The canvas renders at dpr x scale. */
   frameScale = 1;
 
+  /** Which set the journey runs in (development choice per route, not part of the invitation config). */
+  readonly design: DesignId;
+  readonly palettes: readonly Palette[];
+  readonly presets: Record<string, PresetDef>;
+  readonly menu: readonly ViewPreset[];
+
   constructor(readonly opts: AppOptions) {
     const q = new URLSearchParams(location.search);
+    this.design = opts.design ?? 'test-room';
+    const xmas = this.design === 'christmas';
+    // the Christmas demonstration offers the Christmas test palettes (cranberry & gold evening first) and
+    // runs in Detailed 3D; the comparison page keeps its treatments and palettes
+    this.palettes = xmas ? KIT_PALETTES : PALETTES;
+    this.presets = xmas ? CHRISTMAS_PRESETS : PRESETS;
+    this.menu = xmas ? CHRISTMAS_MENU : MENU_PRESETS;
     const t = q.get('t') as TreatmentId | null;
     const candidate = {
       ...DEFAULT_CONFIG,
-      treatment: t && TREATMENT_IDS.includes(t) ? t : DEFAULT_CONFIG.treatment,
-      paletteId: PALETTES.some((p) => p.id === q.get('palette')) ? q.get('palette')! : DEFAULT_CONFIG.paletteId,
+      treatment: xmas ? 'detailed' as const : t && TREATMENT_IDS.includes(t) ? t : DEFAULT_CONFIG.treatment,
+      paletteId: this.palettes.some((p) => p.id === q.get('palette')) ? q.get('palette')! : xmas ? CHRISTMAS_LUMINOUS_PALETTE.id : DEFAULT_CONFIG.paletteId,
       musicId: MUSIC.some((m) => m.id === q.get('music')) ? q.get('music')! : DEFAULT_CONFIG.musicId,
     };
-    const parsed = parseConfig(candidate);
+    // the customer configuration rules (parseConfig) cover the comparison template; the Christmas review
+    // route's test palette ids are validated against its own list above
+    const parsed = xmas ? { ok: true as const, config: candidate } : parseConfig(candidate);
     this.config = parsed.ok ? parsed.config : DEFAULT_CONFIG;
     const pr = q.get('prop') as PropId | null;
-    this.propId = pr && PROP_IDS.includes(pr) ? pr : 'box';
+    this.propId = !xmas && pr && PROP_IDS.includes(pr) ? pr : 'box';
     if (q.get('reduced') === '1') this.reducedForced = true;
     if (q.get('reduced') === '0') this.reducedForced = false;
     this.frameMode = detectFrameMode(opts.dev);
@@ -91,7 +120,7 @@ export class App {
       if ((e.key === ' ' || e.key === 'Enter') && (e.target === document.body || e.target === this.stage)) { e.preventDefault(); this.tap(); }
     });
     const view = q.get('view') as ViewPreset | null;
-    void this.build(view && view in PRESETS ? { preset: view as keyof typeof PRESETS } : undefined);
+    void this.build(view && view in this.presets ? { preset: view } : undefined);
     this.raf = requestAnimationFrame(this.loop);
   }
 
@@ -111,23 +140,26 @@ export class App {
     const seg = el('div', 'seg');
     seg.setAttribute('role', 'group');
     seg.setAttribute('aria-label', 'Graphics treatment');
-    for (const id of TREATMENT_IDS) {
+    for (const id of this.design === 'christmas' ? [] : TREATMENT_IDS) {
       const b = el('button', '', COPY.treatmentLabels[id]);
       b.dataset.treatment = id;
       b.addEventListener('click', () => void this.setTreatment(id));
       seg.append(b);
     }
-    top.append(seg);
+    if (seg.childElementCount) top.append(seg);
     const sw = el('div', 'seg');
     sw.setAttribute('role', 'group');
     sw.setAttribute('aria-label', 'Colour palette');
-    for (const p of PALETTES) {
+    for (const p of this.palettes) {
       const b = el('button', 'swatch');
       b.dataset.palette = p.id;
       b.title = p.label;
       b.setAttribute('aria-label', `Palette: ${p.label}`);
       const s = el('span');
-      s.style.background = `linear-gradient(135deg, #${p.wall.toString(16).padStart(6, '0')} 0 33%, #${p.tableCloth.toString(16).padStart(6, '0')} 33% 66%, #${p.propBase.toString(16).padStart(6, '0')} 66%)`;
+      const hex = (n: number): string => `#${n.toString(16).padStart(6, '0')}`;
+      s.style.background = this.design === 'christmas'
+        ? `linear-gradient(135deg, ${hex(p.panel)} 0 33%, ${hex(p.foliage)} 33% 66%, ${hex(p.metal)} 66%)`
+        : `linear-gradient(135deg, ${hex(p.wall)} 0 33%, ${hex(p.tableCloth)} 33% 66%, ${hex(p.propBase)} 66%)`;
       b.append(s);
       b.addEventListener('click', () => this.setPalette(p.id));
       sw.append(b);
@@ -142,8 +174,8 @@ export class App {
 
     const menu = el('div', 'menu');
     menu.setAttribute('role', 'menu');
-    for (const v of MENU_PRESETS) {
-      const b = el('button', '', COPY.views[v]);
+    for (const v of this.menu) {
+      const b = el('button', '', COPY.views[v] ?? v);
       b.setAttribute('role', 'menuitem');
       b.dataset.view = v;
       b.addEventListener('click', () => { menu.classList.remove('open'); viewsBtn.setAttribute('aria-expanded', 'false'); void this.applyView(v); });
@@ -183,7 +215,7 @@ export class App {
       this.tap();
     });
 
-    const note = el('div', 'note', COPY.placeholderNote);
+    const note = el('div', 'note', this.design === 'christmas' ? COPY.christmasNote : COPY.placeholderNote);
     r.append(note);
 
     const t = this.config.text;
@@ -262,13 +294,13 @@ export class App {
 
   // ------------------------------------------------------------------ build / switch
   /** Build (or rebuild) the scene for the current config, optionally restoring a journey state. */
-  async build(restore?: { preset: keyof typeof PRESETS } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
+  async build(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
     if (this.building) await this.building;
     this.building = this.doBuild(restore);
     try { await this.building; } finally { this.building = null; }
   }
 
-  private async doBuild(restore?: { preset: keyof typeof PRESETS } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
+  private async doBuild(restore?: { preset: string } | { phase: Phase; t: number; paused: boolean }): Promise<void> {
     this.ui.error.hidden = true;
     this.ui.loading.hidden = false;
     const bar = this.ui.loading.querySelector('.bar > div') as HTMLElement;
@@ -282,11 +314,19 @@ export class App {
       this.showError('asset', e instanceof AssetError ? e.message : String(e));
       return;
     }
+    // the Christmas set is loaded only by the Christmas route (kept out of the comparison page's bundle)
+    let makeSet: SetFactory | undefined;
+    if (this.design === 'christmas') {
+      try {
+        const { ChristmasSet } = await import('../christmas/journey');
+        makeSet = (kit, scene, reg, renderer, text) => new ChristmasSet(kit, scene, reg, renderer, text);
+      } catch (e) { this.showError('asset', String(e)); return; }
+    }
     const canvas = document.createElement('canvas');
     this.stage.append(canvas);
     let exp: Experience;
     try {
-      exp = new Experience(canvas, this.config, this.propId);
+      exp = new Experience(canvas, this.config, this.propId, makeSet, this.opts.designOpts);
       await exp.attachHands(buf);
     } catch (e) {
       canvas.remove();
@@ -341,8 +381,9 @@ export class App {
   }
 
   /** Replay to a named preset and pause there. */
-  seekPreset(v: Exclude<ViewPreset, 'journey'>): void {
-    const p = PRESETS[v];
+  seekPreset(v: ViewPreset): void {
+    const p = this.presets[v];
+    if (!p) return;
     const t = p.k !== undefined ? p.k * phaseDuration(p.phase, this.exp?.journey.durations) : (p.t ?? 0);
     this.seek({ phase: p.phase, t }, true);
   }
@@ -364,7 +405,7 @@ export class App {
 
   private updateUrl(): void {
     const q = new URLSearchParams(location.search);
-    q.set('t', this.config.treatment);
+    if (this.design === 'christmas') q.delete('t'); else q.set('t', this.config.treatment);
     q.set('palette', this.config.paletteId);
     q.set('music', this.config.musicId);
     if (this.propId === 'box') q.delete('prop'); else q.set('prop', this.propId);

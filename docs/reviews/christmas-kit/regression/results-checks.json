@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-13T10:11:03.426Z",
+  "date": "2026-11-13T18:54:03.428Z",
   "base": "http://127.0.0.1:4173/",
   "device": {
     "viewport": {
@@ -35,14 +35,14 @@
       "pass": true,
       "detail": {
         "before": {
-          "box": "0370761d-cea2-499f-b457-6b8086b5a678",
+          "box": "46d68148-75c0-42a7-9054-fb00cc74fe20",
           "bound": 29,
           "wall": "e9d3b4",
           "geos": 68
         },
         "after": {
           "same": true,
-          "box": "0370761d-cea2-499f-b457-6b8086b5a678",
+          "box": "46d68148-75c0-42a7-9054-fb00cc74fe20",
           "bound": 29,
           "wall": "eee3cf",
           "geos": 68,
@@ -186,7 +186,7 @@
       "detail": {
         "t1": 2.3000000000000003,
         "t2": 2.3000000000000003,
-        "t3": 3.4665999999999992
+        "t3": 3.4332999999999996
       }
     },
     {
@@ -198,9 +198,9 @@
           "reasons": [
             "hidden"
           ],
-          "t": 3.4665999999999992
+          "t": 3.4999
         },
-        "h2": 3.4665999999999992,
+        "h2": 3.4999,
         "h3": {
           "paused": false,
           "t": 4.233199999999998
@@ -944,12 +944,16 @@
   "pageErrors": [],
   "build_dist": [
     {
-      "file": "assets/index-DGueaXIP.css",
-      "bytes": 7755
+      "file": "assets/index-B0hft_ue.css",
+      "bytes": 8113
     },
     {
-      "file": "assets/index-Dwp8dOs8.js",
-      "bytes": 713597
+      "file": "assets/index-Dn6t5I5j.js",
+      "bytes": 756739
+    },
+    {
+      "file": "assets/journey-BtszfmkU.js",
+      "bytes": 63774
     },
     {
       "file": "index.html",
@@ -962,32 +966,44 @@
   ],
   "build_dist-review": [
     {
-      "file": "assets/OrbitControls-CK-raVO4.js",
-      "bytes": 20067
+      "file": "assets/OrbitControls-CbJJ_m-7.js",
+      "bytes": 20068
     },
     {
-      "file": "assets/app-B2U989DC.js",
-      "bytes": 82340
+      "file": "assets/app-D3lOrYLz.js",
+      "bytes": 32587
     },
     {
-      "file": "assets/dev-hIJc6EcN.js",
-      "bytes": 3781
+      "file": "assets/christmas-D0ro1RAh.js",
+      "bytes": 3522
     },
     {
-      "file": "assets/frame-BBCRaagB.js",
-      "bytes": 669313
+      "file": "assets/dev-DkZxCmBC.js",
+      "bytes": 3786
     },
     {
-      "file": "assets/frame-DGueaXIP.css",
-      "bytes": 7755
+      "file": "assets/frame-BKVz7QG4.js",
+      "bytes": 728480
     },
     {
-      "file": "assets/index-DK7rvDrm.js",
+      "file": "assets/frame-BLto62_Y.css",
+      "bytes": 8154
+    },
+    {
+      "file": "assets/index-BPnk_u5M.js",
       "bytes": 82
     },
     {
-      "file": "assets/kit-Dhui3EO7.js",
-      "bytes": 92735
+      "file": "assets/journey-CXhwavk_.js",
+      "bytes": 94163
+    },
+    {
+      "file": "assets/kit-LI965RQQ.js",
+      "bytes": 16921
+    },
+    {
+      "file": "christmas.html",
+      "bytes": 1005
     },
     {
       "file": "dev.html",
@@ -999,7 +1015,7 @@
     },
     {
       "file": "kit.html",
-      "bytes": 828
+      "bytes": 905
     },
     {
       "file": "models/reference-hands/bloo-arms-v1.glb",

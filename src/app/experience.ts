@@ -15,6 +15,18 @@ import { Journey, type JourneyEvent, type Phase } from '../scene/journey';
 import { cameraFor, carrierFor, detailsOpacity, handsFor, shoulderWorld, bodyFrame, tableField, swayTargets, Sway, gripSettleTarget, type CameraPose, type SettledGrips } from '../scene/director';
 import type { ContactField, Side } from '../hands/rig';
 import { FramingProbe, type ArmFraming } from '../hands/framing';
+import type { ChristmasSet } from '../christmas/journey';
+import { KIT_STYLE } from '../christmas/style';
+import type { LightPreset } from '../christmas/lighting';
+import type { GlowMode } from '../christmas/glow';
+
+/** Which set the shared journey runs in: the Stage 1 test room (comparison fixture) or the Christmas
+ *  camera/reveal demonstration (review proposal). */
+export type DesignId = 'test-room' | 'christmas';
+export interface DesignOptions { light?: LightPreset; glow?: GlowMode }
+/** Builds the Christmas set (loaded on demand by the Christmas route only, so the comparison page does not
+ *  carry the Christmas kit in its bundle). */
+export type SetFactory = (kit: Kit, scene: THREE.Scene, reg: Registry, renderer: THREE.WebGLRenderer, text: InvitationConfig['text']) => ChristmasSet;
 
 export interface FrameInfo { phase: Phase; t: number; details: number; fade: number; tapBeat: boolean }
 
@@ -43,23 +55,34 @@ export class Experience {
   readonly listeners: ((e: JourneyEvent) => void)[] = [];
   private readonly field: ContactField;
 
-  constructor(readonly canvas: HTMLCanvasElement, public config: InvitationConfig, readonly propId: PropId = 'box') {
-    this.treatment = makeTreatment(config.treatment);
+  /** The Christmas demonstration's set (room, lights, camera route), or null in the Stage 1 test room. */
+  readonly set: ChristmasSet | null = null;
+
+  readonly design: DesignId;
+
+  constructor(readonly canvas: HTMLCanvasElement, public config: InvitationConfig, readonly propId: PropId = 'box', makeSet?: SetFactory, designOpts: DesignOptions = {}) {
+    this.design = makeSet ? 'christmas' : 'test-room';
+    this.treatment = makeTreatment(makeSet ? 'detailed' : config.treatment);
     this.pipeline = new Pipeline(canvas, this.treatment.renderer);
     this.reg = new Registry(paletteById(config.paletteId));
-    this.kit = new Kit(this.treatment, this.reg);
+    this.kit = new Kit(this.treatment, this.reg, makeSet ? KIT_STYLE : {});
     this.reg.onPalette((p) => { this.scene.background = new THREE.Color(p.sky); });
-    this.treatment.lights(this.scene, this.reg, this.pipeline.renderer);
-    buildRoom(this.kit, this.scene);
+    if (makeSet) this.set = makeSet(this.kit, this.scene, this.reg, this.pipeline.renderer, config.text);
+    else {
+      this.treatment.lights(this.scene, this.reg, this.pipeline.renderer);
+      buildRoom(this.kit, this.scene);
+    }
     this.carrier.name = 'carrier';
     this.tableAnchor.name = 'tableAnchor';
     this.scene.add(this.carrier, this.tableAnchor);
-    this.prop = makeProp(propId, this.kit, config.text);
-    this.journey = new Journey(this.prop.staging.durations);
+    this.prop = makeProp(this.set ? 'box' : propId, this.kit, config.text, this.set?.staging);
+    this.journey = this.set ? new Journey({ ...this.prop.staging.durations, ...this.set.durations }, { arrival: true }) : new Journey(this.prop.staging.durations);
     this.tableAnchor.add(this.prop.root);
     this.placeOnTable();
     this.scene.add(this.camera);
-    this.field = (p, r) => Math.max(this.prop.field(p, r), tableField(p, r));
+    const support = this.set?.field ?? tableField;
+    this.field = (p, r) => Math.max(this.prop.field(p, r), support(p, r));
+    this.set?.dress(designOpts.light ?? 'evening', designOpts.glow ?? 'halo');
   }
 
   async attachHands(buf: ArrayBuffer): Promise<void> {
@@ -182,15 +205,17 @@ export class Experience {
   measureSupport(): { gap: number; onTable: boolean; tilt: number } {
     const p = this.prop.root.getWorldPosition(new THREE.Vector3());
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.prop.root.getWorldQuaternion(new THREE.Quaternion()));
-    const onTable = Math.abs(p.x - TABLE.x) < TABLE.w / 2 - 0.05 && Math.abs(p.z - TABLE.z) < TABLE.d / 2 - 0.05;
-    return { gap: p.y - supportHeight(p.x, p.z), onTable, tilt: THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0))) };
+    const set = this.set;
+    const onTable = set ? set.onSupport(p.x, p.z) : Math.abs(p.x - TABLE.x) < TABLE.w / 2 - 0.05 && Math.abs(p.z - TABLE.z) < TABLE.d / 2 - 0.05;
+    return { gap: p.y - (set ? set.supportHeight(p.x, p.z) : supportHeight(p.x, p.z)), onTable, tilt: THREE.MathUtils.radToDeg(up.angleTo(new THREE.Vector3(0, 1, 0))) };
   }
 
   /** Pose everything for the current journey state. */
   pose(): FrameInfo {
     const j = this.journey;
     const st = this.prop.staging;
-    const cam = cameraFor(j.phase, j.t, j.k, this.reduced, this.elapsedIdle, this.sway.camera.x, st);
+    const cam = (this.set && this.set.camera(j.phase, j.t, this.reduced, j.durations)) || cameraFor(j.phase, j.t, j.k, this.reduced, this.elapsedIdle, this.sway.camera.x, st);
+    this.set?.update(j.phase, j.k, this.elapsedIdle);
     this.lastCam = cam;
     if (!this.inspect) {
       this.camera.position.copy(cam.pos);
@@ -206,7 +231,10 @@ export class Experience {
     this.prop.animate(j.phase, j.k, this.elapsedIdle);
     this.prop.root.updateMatrixWorld(true);
     if (this.arms) {
-      const h = handsFor(j.phase, j.k, cam, this.prop, this.elapsedIdle, this.reduced, this.grips);
+      // Christmas: the hands finish withdrawing early in the (longer) withdraw beat while the camera keeps
+      // settling into the closing view
+      const hk = this.set && j.phase === 'withdraw' ? Math.min(1, j.t / this.set.handWithdraw) : j.k;
+      const h = handsFor(j.phase, hk, cam, this.prop, this.elapsedIdle, this.reduced, this.grips);
       this.arms.group.visible = h.visible;
       if (h.visible && h.targets) {
         const body = bodyFrame(cam);
@@ -233,7 +261,10 @@ export class Experience {
     this.camera.updateProjectionMatrix();
   }
 
-  render(): void { this.pipeline.render(this.scene, this.camera); }
+  render(): void {
+    this.set?.beforeRender(this.camera, this.journey.phase);
+    this.pipeline.render(this.scene, this.camera);
+  }
 
   /** Diagnostics for the dev route and review capture. */
   stats(): Record<string, number | string> {
@@ -259,6 +290,7 @@ export class Experience {
       if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => this.reg.material(x));
     });
     this.scene.environment = null;
+    this.set?.dispose();
     this.reg.dispose();
     this.scene.clear();
     this.pipeline.dispose();

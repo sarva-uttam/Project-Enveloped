@@ -1,8 +1,8 @@
 # Stage 2 pass 2 — Christmas environment and decoration kit
 
-Status: **pass 2 implemented; colour, lighting and decoration refinement implemented and checked on desktop headless Chromium (emulated viewports, software renderer). Awaiting owner visual approval. Physical Samsung S24 Ultra performance remains unverified.**
+Status: **pass 2 implemented; colour, lighting and decoration refinement and the reference-image pass implemented and checked on desktop headless Chromium (emulated viewports, software renderer). Awaiting owner visual review. Physical phone testing is deferred by the owner and remains pending.** The Christmas camera/reveal demonstration built on this kit has its own report: [Christmas journey review](CHRISTMAS-JOURNEY.md).
 
-The refinement pass is described first ([below](#refinement-pass-colour-lighting-and-decoration)); the pass 2 sections after it describe the kit's contract, which is unchanged. Their measurement and check tables are kept as the pass 2 record; the current figures are in the refinement section. The capture files in `christmas-kit/` were regenerated for this pass.
+The reference-image pass is described first ([below](#reference-pass-the-owners-christmas-room-image)), then the earlier refinement pass; the pass 2 sections after them describe the kit's contract, which is unchanged apart from the components the reference pass adds. Their measurement and check tables are kept as the pass 2 record; the current figures are in the refinement section. The capture files in `christmas-kit/` were regenerated for this pass.
 
 Branch `feature/christmas-kit`, based on the approved Stage 2 pass 1 (`feature/stage2-hands-objects` @ `01d4841`). Evidence generated 13 November 2026 against the production review build by `node e2e/kit.mjs` (raw data: [christmas-kit/results.json](christmas-kit/results.json)); regression of the approved journeys by `e2e/review.mjs` (checks only: [christmas-kit/regression/results-checks.json](christmas-kit/regression/results-checks.json)).
 
@@ -18,10 +18,12 @@ Dev server (`npm run dev`); the same paths work on the review build at `http://1
 | Individual component review | http://127.0.0.1:5173/kit.html?view=component&c=tree (choose any component in the panel; `c=` id, `&v=` variant) |
 | Top-down layout | http://127.0.0.1:5173/kit.html?view=top |
 | Door states | http://127.0.0.1:5173/kit.html?view=door&state=0 · `state=0.5` · `state=1` |
-| Close views | http://127.0.0.1:5173/kit.html?view=close&c=foliage (also `gifts`, `wood`, `fabric`, `trim`, `invitation`) |
+| Close views | http://127.0.0.1:5173/kit.html?view=close&c=entrance (also `focal`, `foliage`, `gifts`, `wood`, `fabric`, `trim`, `invitation`) |
+| New components (reference pass) | http://127.0.0.1:5173/kit.html?view=component&c=wallPanel · `c=treeSkirt` · `c=rug` · `c=console&v=runner` · `c=wreath` |
+| Christmas camera/reveal demonstration | http://127.0.0.1:5173/christmas.html (see [the journey review](CHRISTMAS-JOURNEY.md)) |
 | Light-source glow | add `&glow=halo` (default), `&glow=bloom`, `&glow=none` |
 | Lighting comparison | add `&light=evening`, `&light=neutral`, `&light=night` |
-| Palettes | add `&palette=christmas-luminous` (refinement, default here), `christmas-evergreen` (pass 2), `marigold-dusk`, `ivory-walnut` |
+| Palettes | add `&palette=christmas-luminous` (refinement and reference pass, default here), `christmas-evergreen` (pass 2), `marigold-dusk`, `ivory-walnut` |
 | Preserved box journey | http://127.0.0.1:5173/?t=detailed (diagnostics: http://127.0.0.1:5173/dev.html?t=detailed) |
 | Preserved lantern journey | http://127.0.0.1:5173/?t=detailed&prop=lantern |
 
@@ -29,6 +31,111 @@ On a desktop the kit route keeps the 384 × 832 portrait stage centred and scale
 
 ![Desktop window: portrait stage with the review panel beside it](christmas-kit/desktop-kit-1440x900.png)
 
+
+## Reference pass: the owner's Christmas room image
+
+The owner directed this pass with an image of a decorated Christmas room. **The image was received and inspected.** Its qualities were translated into the existing stylised Detailed 3D kit as reusable components; the image itself is not used in the scene:
+
+- substantial cranberry wall panels framed in walnut with restrained gold
+- warm ivory architectural accents
+- deep evergreen, with ruby and gold ornaments
+- burgundy velvet with fine gold borders
+- polished walnut
+- greenery connecting the door, window and focal wall
+- a full tree with gift clusters
+- bright light centres with gentle amber halos
+- a cool night view through the window
+
+### Before and after (matched portrait captures)
+
+All shots use cameras defined in `e2e/kit-compare.mjs`, at the same 384 × 832 CSS px portrait, DPR 2, with the evening preset (one neutral-light pair). "Before" is a build of `8917114`; "after" is this pass. Both use *Cranberry & gold evening* with halo glow. Files are in [christmas-kit/reference-pass/](christmas-kit/reference-pass/); raw figures are in `before.json` and `after.json`.
+
+| | Before (`8917114`) | After |
+|---|---|---|
+| Vignette | ![](christmas-kit/reference-pass/before-vignette.jpg) | ![](christmas-kit/reference-pass/after-vignette.jpg) |
+| Entrance (from the hall) | ![](christmas-kit/reference-pass/before-entrance.jpg) | ![](christmas-kit/reference-pass/after-entrance.jpg) |
+| Console focal composition | ![](christmas-kit/reference-pass/before-focal.jpg) | ![](christmas-kit/reference-pass/after-focal.jpg) |
+| Tree | ![](christmas-kit/reference-pass/before-tree.jpg) | ![](christmas-kit/reference-pass/after-tree.jpg) |
+| Gifts and textiles | ![](christmas-kit/reference-pass/before-gifts.jpg) | ![](christmas-kit/reference-pass/after-gifts.jpg) |
+| Invitation area | ![](christmas-kit/reference-pass/before-invitation.jpg) | ![](christmas-kit/reference-pass/after-invitation.jpg) |
+| Doorway (room side) | ![](christmas-kit/reference-pass/before-doorway.jpg) | ![](christmas-kit/reference-pass/after-doorway.jpg) |
+| Vignette, neutral light | ![](christmas-kit/reference-pass/before-vignette-neutral.jpg) | ![](christmas-kit/reference-pass/after-vignette-neutral.jpg) |
+
+### Laptop-recording issues and what changed
+
+| Issue | Change |
+|---|---|
+| Blank cream walls dominated | Framed cranberry panels (new `wallPanel`: walnut moulding, gold bead) above and below the dado rail on every wall. An ivory cornice and the strips between the panels keep ivory as an accent. |
+| White glow patches round lights | Halos are now blended with a "screen" operation (overlaps can't sum past white). Each halo's size is capped at 3.2 % of the frame height, halos fade out inside 0.5 m of the camera, and centres are dimmer. Bulb emissive levels and the tree glow light are lowered, so foliage near the lights stays green. |
+| Loud geometric rug | A quiet cranberry field, a slightly deeper border band between fine gold lines, a gold vine scroll and corner rosettes, drawn to the rug's own proportions. |
+| Disconnected clusters | Ribbon and greenery repeat through the room: the same burgundy velvet bow on the garland corners, the wreaths and the tree (instanced). The velvet repeats on the runner and the tree skirt with matching gold borders. Gold and champagne baubles appear on both wreaths and the tree. |
+| Weak console focus | The floating mantel shelf is replaced by a framed focal panel over the console carrying a 0.5 m wreath and a lit garland with velvet-bowed corners. Tall candlesticks flank a velvet runner, and the box rests on the runner in the clear zone. The mantel shelf stays in the kit. |
+
+Other changes:
+
+- **Tree:** filled out with 17 whorls (was 14), four side-frond pairs per branch, wider fronds and a ruffled, needle-textured inner mass. Burgundy velvet bows; ornaments balanced toward gold (5 of 8). The ivory bauble finish, which read grey-beige under evening light, is replaced by ruby. The star is two crossed extrusions, so it reads from the side.
+- **Wreath:** now 108 fronds scaled by size, with five groups of berries, gold and champagne baubles and pine cones, and a velvet bow.
+- **Night view:** a procedural night beyond the window: a sky with a moon glow and stars, snowy hills, and fir silhouettes with snow, on two planes for parallax. Restrained and cool.
+- **Entrance hall:** a small hall outside the door for the opening shot. It has the door's hall-face wreath, framing greenery, two floor lanterns, a runner, narrow cranberry panels and a warm ceiling light (one added light, no shadows).
+- **Palette:** slots `panel` and `velvet` added to every palette. *Cranberry & gold evening* with evening light and halo glow is the default review state, and the panel shows the active settings. The other palettes remain.
+
+### Geometry and texture audit
+
+`e2e/kit-audit.mjs` lists triangles per mesh. Before this pass the vignette had 344k triangles:
+
+- **Ribbon bands:** each gift spent about 3,700 triangles on ribbon bands with 0.8 mm rounded corners, invisible at any viewing distance (51k in total). They are now plain boxes.
+- **Bauble spheres:** 20 × 12 → 16 × 10 segments.
+- **Bead garland:** beads 7 × 4 → 6 × 3.
+- **Bulbs:** 8 × 5 → 6 × 4, under their halos; caps now open 5-sided.
+- **Frond:** 48 → 40 triangles, a sub-pixel outline difference at portrait distances.
+
+These savings pay for the fuller tree, the wreaths, the bows and the panels.
+
+| Measure (same cameras) | Before (`8917114`) | After |
+|---|---|---|
+| Vignette draw calls / triangles | 133 / 343,968 | 154 / 325,558 |
+| Static shadow pass (rendered once) | 93 calls / 188,514 tris | 99 calls / 174,394 tris |
+| Tree view | 82 / 307,196 | 94 / 304,842 |
+| Invitation view | 65 / 285,036 | 75 / 298,682 |
+| Entrance view (from the hall) | 182 / 362,262 (no hall: the wall's back) | 257 / 356,264 |
+| Estimated texture memory | 68.9 MB, 36 images | 75.1 MB, 41 images |
+| Shader programs | 15 | 21 |
+| Navigation → first frame (software) | 10.9 s | 13.6 s |
+| Software ms per frame, vignette / tree / invitation | 1,401 / 1,632 / 725 | 1,683 / 2,167 / 809 |
+
+What the cost figures show:
+
+- **Triangles:** down 5 % in the vignette, although the room is now far fuller.
+- **Draw calls:** up 16 %, from the panels, the night view, the hall and the velvet materials.
+- **Textures:** up 6.2 MB. The new images are:
+  - the rug mask (1024 × 674)
+  - the runner mask (512 × 994)
+  - the skirt mask (512 × 512)
+  - the hall-runner mask (512 × 212)
+  - the night view (512 × 416 sky and 768 × 624 firs)
+- **Shader programs:** six more, from the velvet (physical sheen) variants, the night view and the tree's double-sided inner mass.
+- **Software frame time:** up 10–35 %. The tree view is costliest: its large double-sided inner cone draws many pixels twice. Making it single-sided is the first optimisation to try.
+
+These software timings compare the two builds on this machine only. No phone performance is claimed.
+
+### Checks for this pass
+
+- `e2e/kit.mjs`: 16 of 16, 0 page errors. All 24 components build, including the new `wallPanel` and `treeSkirt`, and every placed object rests on its anchor within 1 mm. Two checks were extended rather than relaxed:
+  - each component must stay inside its own area, the room or the entrance hall
+  - the door-swing check now covers the greenery on both faces of the doorway and every mesh the leaf carries, including the entrance wreath
+- The first full run (`christmas-kit/results.json`, 13 of 16) found three real faults, now fixed. The final check results are in `christmas-kit/results-checks.json` (16 of 16). The kit captures in `christmas-kit/` come from that first run, from before the fixes moved the bowl 1 cm and shrank the skirt 2 cm in radius; the matched comparison and the journey captures come from the final build. The faults: the bauble bowl overhung its support area by 7 mm, the tree skirt crossed the back wall by 6 mm, and the clear-zone check had measured the whole panel group's bounds instead of each panel's.
+- Unit tests: 44, including the panel parts' flicker rule and the arrival beat.
+- The approved box and lantern journeys: 32 of 32.
+
+### Remaining limitations
+
+- Physical phone testing is deferred by the owner and still pending.
+- Foliage remains stylised sprays up close.
+- The velvet is a sheen approximation, not true pile.
+- The drawn gold borders are flat colour, not embroidery relief.
+- The door's wood grain stretches on the tall leaf.
+- The panels are plain fields: the reference's gold corner ornaments are not drawn.
+- Bow loops still read slightly as rings at small sizes.
 
 ## Refinement pass: colour, lighting and decoration
 

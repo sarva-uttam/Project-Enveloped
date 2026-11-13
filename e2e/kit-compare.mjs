@@ -1,7 +1,7 @@
 // Matched before/after captures and measurements for the Christmas kit refinement.
 //
 //   node e2e/kit-compare.mjs <label> [outDir]
-// Env: BASE (default http://127.0.0.1:4173/), PALETTE (default christmas-evergreen), GLOW (after builds:
+// Env: BASE (default http://127.0.0.1:4173/), PALETTE (default christmas-evergreen), SHOTS (comma list), GLOW (after builds:
 // none|halo|bloom, passed as &glow=), N (renders per timing, default 4).
 //
 // The cameras are defined HERE, not taken from the build, so the before (30eb9f4) and after builds are
@@ -29,7 +29,11 @@ export const CAMERAS = {
   gifts: [[0.62, 0.72, 0.55], [0.95, 0.12, -0.35], 'evening'],
   invitation: [[-0.15, 1.28, -0.5], [-0.15, 0.84, -1.3], 'evening'],
   'vignette-neutral': [[0.55, 1.55, 2.55], [0.3, 0.88, -0.9], 'neutral'],
+  // reference pass: the decorated entrance (from the hall) and the console's focal composition
+  entrance: [[-4.15, 1.45, -0.25], [-1.84, 1.18, -0.25], 'evening'],
+  focal: [[-0.15, 1.45, 0.35], [-0.15, 1.35, -1.5], 'evening'],
 };
+const ONLY_SHOTS = process.env.SHOTS ? process.env.SHOTS.split(',') : null;
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(), args: ARGS });
@@ -58,7 +62,7 @@ const out = { label: LABEL, date: new Date().toISOString(), base: BASE, palette:
 }
 
 const { c, page } = await open();
-for (const [name, [pos, look, light]] of Object.entries(CAMERAS)) {
+for (const [name, [pos, look, light]] of Object.entries(CAMERAS).filter(([n]) => !ONLY_SHOTS || ONLY_SHOTS.includes(n))) {
   const r = await page.evaluate(async ({ pos, look, light, N }) => {
     const k = window.__kit;
     if (k.state.light !== light) k.set({ light });

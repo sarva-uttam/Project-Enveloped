@@ -1,0 +1,158 @@
+{
+  "label": "before",
+  "date": "2026-11-13T19:17:48.987Z",
+  "base": "http://127.0.0.1:4174/",
+  "palette": "christmas-luminous",
+  "glow": null,
+  "browser": "156.0.8078.4",
+  "viewport": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "shots": {
+    "vignette": {
+      "calls": 133,
+      "triangles": 343968,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 1401
+    },
+    "doorway": {
+      "calls": 79,
+      "triangles": 158088,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 670
+    },
+    "tree": {
+      "calls": 82,
+      "triangles": 307196,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 1632
+    },
+    "gifts": {
+      "calls": 60,
+      "triangles": 297268,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 1595
+    },
+    "invitation": {
+      "calls": 65,
+      "triangles": 285036,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 725
+    },
+    "vignette-neutral": {
+      "calls": 133,
+      "triangles": 343968,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 1498
+    },
+    "entrance": {
+      "calls": 182,
+      "triangles": 362262,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 1495
+    },
+    "focal": {
+      "calls": 91,
+      "triangles": 304094,
+      "shadowCalls": 93,
+      "shadowTris": 188514,
+      "glow": "halo",
+      "transparent": 5,
+      "softwareMsPerFrame": 852
+    }
+  },
+  "textures": {
+    "images": 36,
+    "materialMB": 64.4,
+    "environmentMB": 0.5,
+    "shadowMB": 4,
+    "totalMB": 68.9,
+    "renderTargetsMB": 0,
+    "renderTargets": [],
+    "bySize": [
+      [
+        "environment:256x256",
+        1
+      ],
+      [
+        "map:1024x1024",
+        3
+      ],
+      [
+        "map:1024x655",
+        1
+      ],
+      [
+        "map:256x256",
+        7
+      ],
+      [
+        "map:512x512",
+        5
+      ],
+      [
+        "normalMap:1024x1024",
+        2
+      ],
+      [
+        "normalMap:256x256",
+        2
+      ],
+      [
+        "normalMap:512x512",
+        5
+      ],
+      [
+        "roughnessMap:1024x1024",
+        2
+      ],
+      [
+        "roughnessMap:256x256",
+        2
+      ],
+      [
+        "roughnessMap:512x512",
+        5
+      ],
+      [
+        "shadowMap:1024x1024",
+        1
+      ]
+    ],
+    "rendererTextureCount": 38
+  },
+  "load": {
+    "navigationToFirstFrameSeconds": 10.9,
+    "buildMs": 2929,
+    "programs": 15,
+    "compileMs": 35.900000005960464
+  },
+  "pageErrors": []
+}

@@ -44,7 +44,7 @@ describe('wall openings', () => {
 describe('foliage', () => {
   it('frond geometry is small and seeded variation is repeatable', () => {
     const g = frondGeometry();
-    expect((g.index!.count / 3)).toBe(48);
+    expect((g.index!.count / 3)).toBe(40); // reference pass: 10 segments (was 12 = 48 triangles)
     const a = seeded(5), b = seeded(5);
     for (let i = 0; i < 10; i++) expect(a()).toBe(b());
   });
@@ -73,6 +73,29 @@ describe('wrapped gifts (merged into one mesh per material, so checked here as d
       const parts = giftParts(o);
       expect(Math.min(...parts.map((p) => p.y - p.h / 2))).toBeCloseTo(0, 9);
       expect(Math.max(...parts.filter((p) => p.name === 'giftLid').map((p) => p.y + p.h / 2))).toBeCloseTo(o.h, 9);
+    }
+  });
+});
+
+describe('framed wall panels (merged into three meshes, so checked here as data)', () => {
+  it('no two boxes of a panel share a visible face plane while overlapping (flicker risk), at several sizes', async () => {
+    const { panelParts } = await import('../src/christmas/architecture');
+    const E = 0.0005;
+    for (const [w, h] of [[1.1, 1.3], [0.44, 0.68], [1.37, 1.3], [0.3, 0.68]]) {
+      const B = panelParts(w, h).map((p) => ({ n: p.name, min: { x: p.x - p.w / 2, y: p.y - p.h / 2, z: p.z - p.d / 2 }, max: { x: p.x + p.w / 2, y: p.y + p.h / 2, z: p.z + p.d / 2 } }));
+      const ax = ['x', 'y', 'z'] as const;
+      for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) for (const a of ax) for (const side of ['min', 'max'] as const) {
+        const A = B[i], C = B[j];
+        if (Math.abs(A[side][a] - C[side][a]) > E) continue;
+        if (a === 'z' && side === 'min' && Math.abs(A.min.z) < E) continue; // both against the wall: hidden faces
+        const o2 = ax.filter((q) => q !== a).map((q) => Math.min(A.max[q], C.max[q]) - Math.max(A.min[q], C.min[q]));
+        const inside = (P: typeof A, Q: typeof A): boolean => ax.every((q) => P.min[q] >= Q.min[q] - E && P.max[q] <= Q.max[q] + E);
+        if (o2[0] > 0.002 && o2[1] > 0.002 && !inside(A, C) && !inside(C, A)) expect.fail(`${w}x${h}: ${A.n} and ${C.n} share ${side}.${a}`);
+      }
+      // the panel stays within its stated footprint and stands on its base
+      expect(Math.min(...B.map((b) => b.min.y))).toBeGreaterThanOrEqual(-1e-9);
+      expect(Math.max(...B.map((b) => b.max.x))).toBeLessThanOrEqual(w / 2 + 1e-9);
+      expect(Math.max(...B.map((b) => b.max.y))).toBeLessThanOrEqual(h + 1e-9);
     }
   });
 });

@@ -7,6 +7,7 @@
 //      FFMPEG=path (default: newest ~/.cache/ms-playwright/ffmpeg-*/ffmpeg-linux)
 // Output per prop: <prop>-journey.webm (normal speed, beats tapped after a 1.5 s pause),
 //                  <prop>-contact-release-slow.webm (0.25x around the grip and the release).
+// ROUTE=christmas: the Christmas camera/reveal demonstration (christmas.html): christmas-journey.webm only.
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -15,7 +16,8 @@ import { homedir } from 'node:os';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
 const OUT = process.argv[2] ?? 'docs/reviews/stage-2/media';
-const PROPS = (process.env.PROPS ?? 'box,lantern').split(',');
+const ROUTE = process.env.ROUTE ?? 'comparison';
+const PROPS = ROUTE === 'christmas' ? ['christmas'] : (process.env.PROPS ?? 'box,lantern').split(',');
 const T = process.env.T ?? 'detailed';
 const FPS = Number(process.env.FPS ?? 30);
 const SCALE = Number(process.env.SCALE ?? 1.25);
@@ -39,8 +41,8 @@ function encoder(file) {
 for (const prop of PROPS) {
   const ctx = await browser.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: SCALE, isMobile: true, hasTouch: true });
   const page = await ctx.newPage();
-  await page.goto(`${BASE}dev.html?t=${T}&prop=${prop}&chrome=0&hud=0`);
-  await page.waitForFunction(() => window.__app?.exp?.arms && window.__app.exp.pipeline.last.calls > 0, null, { timeout: 120000 });
+  await page.goto(ROUTE === 'christmas' ? `${BASE}christmas.html?chrome=0&panel=0` : `${BASE}dev.html?t=${T}&prop=${prop}&chrome=0&hud=0`, { timeout: 240000 });
+  await page.waitForFunction(() => window.__app?.exp?.arms && window.__app.exp.pipeline.last.calls > 0, null, { timeout: 240000 });
   await page.evaluate(() => { window.__app.pause.set('user', true); });
   const frame = async (enc) => enc.write(await page.screenshot({ type: 'jpeg', quality: 88 }));
 
@@ -66,7 +68,7 @@ for (const prop of PROPS) {
     console.log('wrote', file, statSync(file).size);
   }
   // 2) quarter speed around contact (reach end -> lift start) and release (place end -> withdraw start)
-  {
+  if (ROUTE !== 'christmas') {
     const file = join(OUT, `${prop}-contact-release-slow.webm`);
     const enc = encoder(file);
     for (const [from, until] of [['reach', 'lift'], ['place', 'withdraw']]) {

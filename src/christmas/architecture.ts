@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Kit } from '../scene/kit';
 import type { Anchor, Built, ComponentDef } from './types';
 import { kitMaterials } from './materials';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
@@ -319,3 +320,122 @@ export const ceiling: ComponentDef<{ w: number; d: number; h: number; beams: num
     return { group: g, size: V(w, 0.22, d), anchors: [{ name: 'underside', pos: V(0, h, 0), kind: 'hang', normal: V(0, -1, 0) }] };
   },
 };
+
+// ------------------------------------------------------------------ framed wall panels (reference pass)
+/** One box of a framed panel (local metres, back on z = 0): `mat` says which material it takes. */
+export interface PanelPart { name: string; mat: 'field' | 'frame' | 'bead'; w: number; h: number; d: number; x: number; y: number; z: number }
+
+export const PANEL = { frame: 0.065, frameD: 0.026, fieldD: 0.01, bead: 0.009, beadD: 0.007, gap: 0.001 } as const;
+
+/** Panel boxes as data: a recessed field, a walnut moulding frame (stiles full height, rails between
+ *  them), and a fine gold bead inside the frame on the field. Faces that could share a plane are kept
+ *  1 mm apart or face each other (unit-tested with the gifts' coplanar rule). Origin: bottom centre. */
+export function panelParts(w: number, h: number): PanelPart[] {
+  const P = PANEL, f = P.frame, iw = w - 2 * f, ih = h - 2 * f;
+  const parts: PanelPart[] = [
+    { name: 'panelField', mat: 'field', w: iw + 0.02, h: ih + 0.02, d: P.fieldD, x: 0, y: h / 2, z: P.fieldD / 2 }, // tucked 10 mm under the frame
+  ];
+  for (const s of [-1, 1]) parts.push({ name: 'panelStile', mat: 'frame', w: f, h, d: P.frameD, x: s * (w / 2 - f / 2), y: h / 2, z: P.frameD / 2 });
+  for (const y of [f / 2, h - f / 2]) parts.push({ name: 'panelRail', mat: 'frame', w: iw - 2 * P.gap, h: f, d: P.frameD - 0.002, x: 0, y, z: (P.frameD - 0.002) / 2 });
+  // bead: sits on the field against the frame's inner edges; uprights full inner height, cross pieces
+  // between them, each a little shallower so crossing faces never coincide
+  const b = P.bead, bz = P.fieldD;
+  for (const s of [-1, 1]) parts.push({ name: 'panelBead', mat: 'bead', w: b, h: ih - 2 * P.gap, d: P.beadD, x: s * (iw / 2 - b / 2 - P.gap), y: h / 2, z: bz + P.beadD / 2 });
+  for (const y of [f + b / 2 + P.gap, h - f - b / 2 - P.gap]) parts.push({ name: 'panelBead', mat: 'bead', w: iw - 2 * b - 4 * P.gap, h: b, d: P.beadD - 0.0012, x: 0, y, z: bz + (P.beadD - 0.0012) / 2 });
+  return parts;
+}
+
+/** Framed panel built from panelParts, merged to three meshes (field, frame, bead). */
+export function buildPanel(kit: Kit, w: number, h: number): THREE.Group {
+  const m = kitMaterials(kit);
+  const g = group('wallPanel');
+  const mats = { field: m.panel(w, h), frame: m.walnut(w, h), bead: m.brass(0.32) };
+  const geos: Record<PanelPart['mat'], THREE.BufferGeometry[]> = { field: [], frame: [], bead: [] };
+  for (const p of panelParts(w, h)) geos[p.mat].push(new THREE.BoxGeometry(p.w, p.h, p.d).translate(p.x, p.y, p.z));
+  for (const k of ['field', 'frame', 'bead'] as const) {
+    const merged = mergeGeometries(geos[k], false)!;
+    geos[k].forEach((x) => x.dispose());
+    const mesh = kit.mesh(kit.reg.geometry(merged), mats[k], 0, 0, 0, g, k === 'field' ? 'panelField' : k === 'frame' ? 'panelFrame' : 'panelBead');
+    if (k === 'bead') mesh.castShadow = false;
+  }
+  return g;
+}
+
+export const wallPanel: ComponentDef<{ w: number; h: number }> = {
+  id: 'wallPanel', label: 'Framed cranberry wall panel', category: 'architecture',
+  describe: 'Wall panel w × h (default 1.1 × 1.3 m): cranberry field (panel slot) recessed in a 65 mm walnut moulding frame 26 mm deep, with a 9 mm gold bead inside the frame. Back on z = 0 (fixes to a wall room face), origin at the bottom centre. Three draw calls (field, frame, bead), batched with the other panels once assembled.',
+  defaults: { w: 1.1, h: 1.3 }, slots: ['panel', 'tableWood', 'metal'],
+  variants: { wainscot: { w: 1.1, h: 0.68 }, narrow: { w: 0.5 } },
+  build(kit, o) {
+    const { w, h } = { ...this.defaults, ...o };
+    const g = buildPanel(kit, w, h);
+    return { group: g, size: V(w, h, PANEL.frameD), anchors: [{ name: 'field', pos: V(0, h / 2, PANEL.fieldD), kind: 'attach', normal: V(0, 0, 1), size: [w - 2 * PANEL.frame, h - 2 * PANEL.frame] }] };
+  },
+};
+
+/** Ivory crown moulding along the top of a wall: a stepped profile (three boxes) under the ceiling. Back on
+ *  z = 0, runs along x, top at y = h. */
+export function buildCornice(kit: Kit, len: number, h: number = ARCH.wallH): THREE.Group {
+  const m = kitMaterials(kit);
+  const g = group('cornice');
+  const mat = m.ivory(0.5);
+  const steps: [number, number, number][] = [[0.09, 0.03, h - 0.045], [0.05, 0.055, h - 0.115], [0.022, 0.075, h - 0.151]]; // [height, depth, centre y]
+  steps.forEach(([sh, sd, y], i) => { const c = kit.mesh(kit.box(len - i * 0.002, sh, sd, 0.004), mat, 0, y, sd / 2, g, 'cornice'); c.castShadow = false; });
+  return g;
+}
+
+// ------------------------------------------------------------------ night view through the window
+/** A painted night beyond the window (procedural canvas, no image file): deep blue sky with stars and a
+ *  soft moon glow, snowy ground and fir silhouettes with snow on their tiers. Restrained and cool, so the
+ *  warm interior reads against it. Two planes for a little parallax: sky/hills far, firs nearer. */
+export function buildNightView(kit: Kit, w = 3.2, h = 2.6): THREE.Group {
+  const g = group('nightView');
+  const paint = (W: number, H: number, draw: (c: CanvasRenderingContext2D) => void, alpha: boolean): THREE.CanvasTexture => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d')!;
+    if (!alpha) { x.fillStyle = '#000'; x.fillRect(0, 0, W, H); }
+    draw(x);
+    const t = kit.reg.texture(new THREE.CanvasTexture(c));
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    return t;
+  };
+  const rnd = seededNV(5);
+  const sky = paint(512, 416, (c) => { c.scale(0.5, 0.5);
+    const gr = c.createLinearGradient(0, 0, 0, 832);
+    gr.addColorStop(0, '#08122b'); gr.addColorStop(0.55, '#14254a'); gr.addColorStop(0.8, '#253b66'); gr.addColorStop(1, '#2c4570');
+    c.fillStyle = gr; c.fillRect(0, 0, 1024, 832);
+    const moon = c.createRadialGradient(250, 170, 0, 250, 170, 230);
+    moon.addColorStop(0, 'rgba(220,230,255,0.55)'); moon.addColorStop(0.08, 'rgba(200,215,250,0.25)'); moon.addColorStop(1, 'rgba(120,150,220,0)');
+    c.fillStyle = moon; c.fillRect(0, 0, 1024, 832);
+    c.fillStyle = '#eef3ff'; c.beginPath(); c.arc(250, 170, 16, 0, Math.PI * 2); c.fill();
+    for (let i = 0; i < 260; i++) { const y = rnd() ** 1.6 * 560; c.globalAlpha = 0.25 + rnd() * 0.6; c.fillRect(rnd() * 1024, y, 1 + (rnd() > 0.93 ? 1 : 0), 1 + (rnd() > 0.93 ? 1 : 0)); }
+    c.globalAlpha = 1;
+    // distant snowy hills
+    c.fillStyle = '#5d7299';
+    c.beginPath(); c.moveTo(0, 640); for (let x = 0; x <= 1024; x += 16) c.lineTo(x, 610 + 26 * Math.sin(x / 140) + 12 * Math.sin(x / 47)); c.lineTo(1024, 832); c.lineTo(0, 832); c.fill();
+    c.fillStyle = '#8fa3c6';
+    c.beginPath(); c.moveTo(0, 700); for (let x = 0; x <= 1024; x += 16) c.lineTo(x, 690 + 14 * Math.sin(x / 90 + 1)); c.lineTo(1024, 832); c.lineTo(0, 832); c.fill();
+    // a far row of small dark firs
+    c.fillStyle = '#1b2a45';
+    for (let i = 0; i < 40; i++) { const x = rnd() * 1024, s = 18 + rnd() * 26, y = 640 + rnd() * 30; c.beginPath(); c.moveTo(x, y - s * 2.2); c.lineTo(x + s * 0.55, y); c.lineTo(x - s * 0.55, y); c.fill(); }
+  }, false);
+  const firs = paint(768, 624, (c) => { c.scale(0.75, 0.75);
+    c.fillStyle = '#c9d6ee'; c.fillRect(0, 760, 1024, 72); // snow ground in front
+    for (const [x, s] of [[120, 1.0], [330, 0.75], [560, 1.15], [800, 0.85], [960, 1.05]] as const) {
+      const base = 790, H = 520 * s, W = 210 * s;
+      c.fillStyle = '#0f1d2c';
+      for (let k = 0; k < 5; k++) { const t0 = k / 5, y = base - H * t0, ww = W * (1 - t0 * 0.8); c.beginPath(); c.moveTo(x, y - H * 0.32); c.lineTo(x + ww / 2, y); c.lineTo(x - ww / 2, y); c.fill(); }
+      c.fillStyle = 'rgba(214,226,246,0.85)'; // snow on each tier
+      for (let k = 0; k < 5; k++) { const t0 = k / 5, y = base - H * t0, ww = W * (1 - t0 * 0.8); c.beginPath(); c.moveTo(x - ww * 0.42, y - 4); c.quadraticCurveTo(x, y - H * 0.12, x + ww * 0.42, y - 4); c.quadraticCurveTo(x, y - H * 0.05, x - ww * 0.42, y - 4); c.fill(); }
+    }
+    c.fillStyle = 'rgba(235,242,255,0.8)';
+    for (let i = 0; i < 160; i++) { c.beginPath(); c.arc(rnd() * 1024, rnd() * 760, 0.8 + rnd() * 1.6, 0, Math.PI * 2); c.fill(); } // falling snow
+  }, true);
+  const far = new THREE.Mesh(kit.plane(w * 1.5, h * 1.5), kit.reg.material(new THREE.MeshBasicMaterial({ map: sky, color: 0xb8c4dc, fog: false })));
+  far.position.set(0, 0, -1.6); far.name = 'nightSky';
+  const near = new THREE.Mesh(kit.plane(w, h), kit.reg.material(new THREE.MeshBasicMaterial({ map: firs, color: 0xb8c4dc, transparent: true, depthWrite: false, fog: false })));
+  near.position.set(0, -0.15, -0.6); near.name = 'nightFirs'; near.renderOrder = 1;
+  g.add(far, near);
+  return g;
+}
+function seededNV(seed: number): () => number { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return ((s >>> 0) % 1_000_000) / 1_000_000; }; }

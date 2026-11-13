@@ -19,7 +19,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const results = { date: new Date().toISOString(), base: BASE, browser: browser.version(), captureViewport: PHONE, captures: [], checks: [], measurements: {} };
 const errors = [];
 /** Every kit component (review order). */
-const IDS = ['floor', 'wall', 'corner', 'trim', 'doorway', 'window', 'ceiling', 'console', 'pedestal', 'mantel', 'tree', 'wreath', 'garland', 'garlandCorner', 'garlandEnd', 'baubles', 'lights', 'gifts', 'candle', 'lantern', 'rug', 'baubleBowl'];
+const IDS = ['floor', 'wall', 'corner', 'trim', 'doorway', 'window', 'ceiling', 'wallPanel', 'console', 'pedestal', 'mantel', 'tree', 'wreath', 'garland', 'garlandCorner', 'garlandEnd', 'baubles', 'lights', 'gifts', 'candle', 'lantern', 'rug', 'baubleBowl', 'treeSkirt'];
 const check = (name, pass, detail) => { results.checks.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}  ${JSON.stringify(detail).slice(0, 400)}`); };
 
 async function open(query, ctx = PHONE) {
@@ -118,14 +118,18 @@ if (!ONLY || ONLY === 'checks') {
       const stand = k.scene.getObjectByName('treeStand');
       const items = [...solids.map((p) => ({ id: p.id, b: boxOf(p.object) })), { id: 'treeStand', b: new k.__Box3().setFromObject(stand) }];
       for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) { const a = items[i].b, b = items[j].b; if (a.intersectsBox(b)) { const ix = Math.min(a.max.x, b.max.x) - Math.max(a.min.x, b.min.x), iz = Math.min(a.max.z, b.max.z) - Math.max(a.min.z, b.min.z); if (ix > 0.002 && iz > 0.002) out.overlaps.push([items[i].id, items[j].id, +ix.toFixed(3), +iz.toFixed(3)]); } }
-      for (const p of placed) { if (['floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'doorway', 'window', 'wreath', 'mantel'].includes(p.id)) continue; const b = boxOf(p.object); out.insideRoom.push({ id: p.id, ok: b.min.x >= -1.7 - 1e-3 && b.max.x <= 1.7 + 1e-3 && b.min.z >= -1.5 - 1e-3 && b.max.z <= 1.5 + 1e-3, min: b.min.toArray().map((x) => +x.toFixed(3)), max: b.max.toArray().map((x) => +x.toFixed(3)) }); }
+      // each component inside its own floor area: the room, or (entrance pieces) the hall outside the door
+      const AREA = { room: [-1.7, 1.7, -1.5, 1.5], hall: [-4.5, -1.84, -1.3, 0.8] };
+      for (const p of placed) { if (['floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'doorway', 'window', 'wreath', 'mantel', 'night-view', 'hall-floor', 'hall-ceiling', 'hall-wall-a', 'hall-wall-b'].includes(p.id)) continue; const b = boxOf(p.object), [x0, x1, z0, z1] = AREA[p.area ?? 'room']; out.insideRoom.push({ id: p.id, area: p.area ?? 'room', ok: b.min.x >= x0 - 1e-3 && b.max.x <= x1 + 1e-3 && b.min.z >= z0 - 1e-3 && b.max.z <= z1 + 1e-3, min: b.min.toArray().map((x) => +x.toFixed(3)), max: b.max.toArray().map((x) => +x.toFixed(3)) }); }
       // the console's interaction zone holds only the invitation box
       const cons = byId.console, zone = cons.anchors.find((a) => a.name === 'interactionZone'), zw = world(cons, zone);
-      out.zoneIntruders = placed.filter((p) => !['console', 'invitation', 'floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'mantel', 'window'].includes(p.id)).filter((p) => { const b = boxOf(p.object); return b.max.x > zw.x - zone.size[0] / 2 && b.min.x < zw.x + zone.size[0] / 2 && b.max.z > zw.z - zone.size[1] / 2 && b.min.z < zw.z + zone.size[1] / 2 && b.min.y < zw.y + 0.4 && b.max.y > zw.y; }).map((p) => p.id);
+      // groups of separate pieces (panels, cornices, greenery runs) are tested piece by piece (recorded parts)
+      const inZone = (b) => b.max.x > zw.x - zone.size[0] / 2 && b.min.x < zw.x + zone.size[0] / 2 && b.max.z > zw.z - zone.size[1] / 2 && b.min.z < zw.z + zone.size[1] / 2 && b.min.y < zw.y + 0.4 && b.max.y > zw.y;
+      out.zoneIntruders = placed.filter((p) => !['console', 'invitation', 'floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right', 'mantel', 'window'].includes(p.id)).filter((p) => (p.parts ?? [boxOf(p.object)]).some(inZone)).map((p) => p.id);
       return out;
     });
     check('placed objects rest on their anchors (base and lowest point within 1 mm of the surface) and inside the anchor area', r.supports.length >= 20 && r.supports.every((s) => Math.abs(s.baseGapMm) <= 1 && Math.abs(s.lowestGapMm) <= 1 && s.within), r.supports);
-    check('free-standing items do not intersect (gifts on the floor and rug, tree stand, pedestal, console) and every placed component stays inside the room', r.overlaps.length === 0 && r.insideRoom.every((x) => x.ok), { overlaps: r.overlaps, outside: r.insideRoom.filter((x) => !x.ok) });
+    check('free-standing items do not intersect (gifts on the floor and rug, tree stand, pedestal, console) and every placed component stays inside its area (room, or the entrance hall)', r.overlaps.length === 0 && r.insideRoom.every((x) => x.ok), { overlaps: r.overlaps, outside: r.insideRoom.filter((x) => !x.ok) });
     check('the console interaction zone is kept clear for the future hand interaction (only the invitation box)', r.zoneIntruders.length === 0, r.zoneIntruders);
     // coplanar visible faces (flicker): axis-aligned box meshes whose faces share a plane, face the same way and overlap
     const cp = await page.evaluate(() => {
@@ -188,17 +192,20 @@ if (!ONLY || ONLY === 'checks') {
     // the door leaf clears the greenery framing the doorway at every angle (leaf parts' boxes vs each
     // greenery part's box recorded before batching)
     const dg = await page.evaluate(async () => {
-      const k = window.__kit, parts = k.vignette.placed.find((p) => p.id === 'door-greenery').parts, hits = [];
+      // both faces of the doorway (room side and the hall side of the entrance); every mesh on the leaf,
+      // including the entrance wreath it carries
+      const k = window.__kit, parts = ['door-greenery', 'door-greenery-hall'].flatMap((id) => k.vignette.placed.find((p) => p.id === id).parts), hits = [];
       let minGap = Infinity;
       for (let a = 0; a <= 1.0001; a += 1 / 18) {
         k.set({ door: a }); k.scene.updateMatrixWorld(true);
         const leaf = k.scene.getObjectByName('doorLeaf');
-        leaf.children.filter((ch) => ch.isMesh).forEach((ch) => { const lb = new k.__Box3().setFromObject(ch); parts.forEach((pb, i) => { if (lb.intersectsBox(pb)) hits.push({ angle: +(a * 90).toFixed(0), part: i, mesh: ch.name }); else { const d = Math.max(pb.min.x - lb.max.x, lb.min.x - pb.max.x, pb.min.y - lb.max.y, lb.min.y - pb.max.y, pb.min.z - lb.max.z, lb.min.z - pb.max.z); minGap = Math.min(minGap, d); } }); });
+        const leafMeshes = []; leaf.traverse((ch) => { if (ch.isMesh) leafMeshes.push(ch); });
+        leafMeshes.forEach((ch) => { const lb = new k.__Box3().setFromObject(ch); parts.forEach((pb, i) => { if (lb.intersectsBox(pb)) hits.push({ angle: +(a * 90).toFixed(0), part: i, mesh: ch.name }); else { const d = Math.max(pb.min.x - lb.max.x, lb.min.x - pb.max.x, pb.min.y - lb.max.y, lb.min.y - pb.max.y, pb.min.z - lb.max.z, lb.min.z - pb.max.z); minGap = Math.min(minGap, d); } }); });
       }
       k.set({ door: 0 });
       return { parts: parts.length, hits, minGapMm: +(minGap * 1000).toFixed(1) };
     });
-    check('door leaf (every part, 0-90 degrees in 5 degree steps) never touches the greenery framing the doorway', dg.parts >= 5 && dg.hits.length === 0 && dg.minGapMm > 5, dg);
+    check('door leaf (every part and the wreath it carries, 0-90 degrees in 5 degree steps) never touches the greenery framing either face of the doorway', dg.parts >= 10 && dg.hits.length === 0 && dg.minGapMm > 5, dg);
     // glow modes switch in place (halo / bloom / none); bloom's render targets are released when it is switched off
     const gm = await page.evaluate(async () => {
       const k = window.__kit, id = k.vignette.group.uuid, f = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

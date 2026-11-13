@@ -3,7 +3,7 @@
 import { TIMING } from '../config/timing';
 
 export type Phase =
-  | 'intro' | 'approach' | 'handsIn' | 'awaitPickup' | 'reach' | 'grip' | 'lift' | 'reveal'
+  | 'intro' | 'arrive' | 'approach' | 'handsIn' | 'awaitPickup' | 'reach' | 'grip' | 'lift' | 'reveal'
   | 'awaitPlace' | 'carry' | 'place' | 'release' | 'withdraw' | 'done';
 
 export type Owner = 'table' | 'hands';
@@ -16,6 +16,8 @@ export type JourneyEvent =
 
 /** Timed phases and what follows them. Await phases and intro/done have no duration. */
 const NEXT: Partial<Record<Phase, { dur: number; next: Phase }>> = {
+  // the door-opening arrival beat (designs with an entrance only; the Stage 1 room starts at the approach)
+  arrive: { dur: TIMING.arrive, next: 'approach' },
   approach: { dur: TIMING.approach, next: 'handsIn' },
   handsIn: { dur: TIMING.handsIn, next: 'awaitPickup' },
   reach: { dur: TIMING.reach, next: 'grip' },
@@ -36,9 +38,14 @@ export type Durations = Partial<Record<Phase, number>>;
 export function phaseDuration(p: Phase, over?: Durations): number { return NEXT[p] ? (over?.[p] ?? NEXT[p]!.dur) : 0; }
 export function isTapBeat(p: Phase): boolean { return p in TAP; }
 
+export interface JourneyOptions {
+  /** The start tap opens the door first (an 'arrive' beat) instead of starting the approach. */
+  arrival?: boolean;
+}
+
 export class Journey {
-  /** Per-prop overrides of the phase durations (the box uses the shared defaults). */
-  constructor(readonly durations: Durations = {}) {}
+  /** Per-prop (or per-design) overrides of the phase durations (the box uses the shared defaults). */
+  constructor(readonly durations: Durations = {}, readonly options: JourneyOptions = {}) {}
 
   phase: Phase = 'intro';
   /** Seconds since the current phase began (unpaused time only). */
@@ -52,7 +59,7 @@ export class Journey {
   /** Guest tap. Returns the events it caused (empty when the tap is not at a beat). */
   tap(): JourneyEvent[] {
     this.counts.taps++;
-    const to = TAP[this.phase];
+    const to = this.phase === 'intro' && this.options.arrival ? 'arrive' : TAP[this.phase];
     if (!to) { this.counts.ignoredTaps++; return []; }
     const ev: JourneyEvent[] = [];
     if (this.phase === 'intro') { this.counts.starts++; ev.push({ type: 'start' }); }

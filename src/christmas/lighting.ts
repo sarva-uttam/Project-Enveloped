@@ -22,15 +22,15 @@ export const LIGHT_PRESETS: readonly LightPreset[] = ['evening', 'neutral', 'nig
 
 interface PresetValues {
   env: number; hemi: number; hemiSky: number; hemiGround: number; key: number; keyColor: number; moon: number; moonColor: number;
-  fill: number; tree: number; exposure: number; bulbs: number; halo: number;
+  fill: number; tree: number; exposure: number; bulbs: number; halo: number; hall: number;
 }
 const PRESET: Record<LightPreset, PresetValues> = {
   // luminous evening: pale-gold key on the invitation area, warm local pools, cool moonlight rims
-  evening: { env: 0.55, hemi: 0.3, hemiSky: 0xfff6ec, hemiGround: 0x2a1c18, key: 30, keyColor: 0xfff4e6, moon: 0.38, moonColor: 0x9fb6e8, fill: 1.7, tree: 2.4, exposure: 1.05, bulbs: 1.7, halo: 1 },
+  evening: { env: 0.55, hemi: 0.3, hemiSky: 0xfff6ec, hemiGround: 0x2a1c18, key: 30, keyColor: 0xfff4e6, moon: 0.38, moonColor: 0x9fb6e8, fill: 1.7, tree: 1.6, exposure: 1.05, bulbs: 1.35, halo: 1, hall: 2.4 },
   // neutral white light for judging materials and colour; warm sources dimmed
-  neutral: { env: 0.8, hemi: 1.0, hemiSky: 0xffffff, hemiGround: 0x4a4440, key: 22, keyColor: 0xffffff, moon: 1.2, moonColor: 0xffffff, fill: 0.15, tree: 0.25, exposure: 1.0, bulbs: 1.4, halo: 0.35 },
+  neutral: { env: 0.8, hemi: 1.0, hemiSky: 0xffffff, hemiGround: 0x4a4440, key: 22, keyColor: 0xffffff, moon: 1.2, moonColor: 0xffffff, fill: 0.15, tree: 0.25, exposure: 1.0, bulbs: 1.2, halo: 0.35, hall: 1.2 },
   // late night: bulbs, candle and tree carry the scene
-  night: { env: 0.22, hemi: 0.12, hemiSky: 0xc8d4ff, hemiGround: 0x140c0c, key: 7, keyColor: 0xffd8a8, moon: 0.3, moonColor: 0x7f98d0, fill: 1.8, tree: 3.4, exposure: 1.12, bulbs: 3.8, halo: 1.3 },
+  night: { env: 0.22, hemi: 0.12, hemiSky: 0xc8d4ff, hemiGround: 0x140c0c, key: 7, keyColor: 0xffd8a8, moon: 0.3, moonColor: 0x7f98d0, fill: 1.8, tree: 2.4, exposure: 1.12, bulbs: 2.6, halo: 1.15, hall: 1.6 },
 };
 
 /** Small generated evening room for reflections (PMREM'd once per scene). */
@@ -57,12 +57,15 @@ export class KitLighting {
   readonly key = new THREE.SpotLight(0xffffff, 10, 7, 0.75, 0.75, 2); // soft-edged pool, no hot spot
   readonly moon = new THREE.DirectionalLight(0xffffff, 0.5);
   readonly fill = new THREE.PointLight(0xffffff, 0.6, 2.8, 2);
+  /** Warm ceiling light in the entrance hall (opening shot); off in component views. */
+  readonly hall = new THREE.PointLight(0xffffff, 0, 3.2, 2);
   private env: THREE.Texture;
   readonly envTarget: THREE.WebGLRenderTarget;
   private envMats: THREE.MeshStandardMaterial[] = [];
   private treeLights: THREE.PointLight[] = [];
   private haloSetter: ((v: number) => void) | null = null;
   preset: LightPreset = 'evening';
+  private hallOn = false;
 
   constructor(readonly scene: THREE.Scene, reg: Registry, renderer: THREE.WebGLRenderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
@@ -81,7 +84,8 @@ export class KitLighting {
     this.key.shadow.autoUpdate = false; // static scene: update on demand (invalidate)
     this.key.shadow.needsUpdate = true;
     reg.bind(this.fill, 'lightWarm'); // pale warm light, not the saturated bulb amber (that tinted walls and ceiling ochre)
-    for (const l of [this.hemi, this.key, this.key.target, this.moon, this.moon.target, this.fill]) { l.name ||= 'kitLight'; scene.add(l); }
+    reg.bind(this.hall, 'lightWarm');
+    for (const l of [this.hemi, this.key, this.key.target, this.moon, this.moon.target, this.fill, this.hall]) { l.name ||= 'kitLight'; scene.add(l); }
     this.stage('vignette');
   }
 
@@ -96,9 +100,13 @@ export class KitLighting {
       // candle-and-lantern glow: between the mantel's left end, the console candle and the lantern, reaching
       // the pedestal and the doorway
       this.fill.position.set(-0.85, 1.35, -0.9);
+      this.hall.position.set(-2.75, 2.3, -0.25);
+      this.hallOn = true;
     } else {
       this.fill.position.set(0.6, 1.4, 0.9);
+      this.hallOn = false;
     }
+    this.hall.intensity = this.hallOn ? PRESET[this.preset].hall : 0;
     this.moon.position.set(2.2, 3.4, -3.2);
     this.moon.target.position.set(0.2, 0.4, 0.4);
     this.key.target.updateMatrixWorld();
@@ -125,6 +133,7 @@ export class KitLighting {
     this.key.intensity = v.key; this.key.color.set(v.keyColor);
     this.moon.intensity = v.moon; this.moon.color.set(v.moonColor);
     this.fill.intensity = v.fill;
+    this.hall.intensity = this.hallOn ? v.hall : 0;
     for (const l of this.treeLights) l.intensity = v.tree;
     renderer.toneMappingExposure = v.exposure;
     for (const m of bulbMaterials) m.emissiveIntensity = v.bulbs;

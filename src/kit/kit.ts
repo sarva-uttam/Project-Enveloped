@@ -25,23 +25,23 @@ import { webglAvailable } from '../app/assets';
 import { COMPONENTS, componentById } from '../christmas';
 import { KitLighting, LIGHT_PRESETS, type LightPreset } from '../christmas/lighting';
 import { Halos, Bloom, GLOW_MODES, type GlowMode } from '../christmas/glow';
-import type { KitOptions } from '../scene/kit';
+export { KIT_STYLE };
+import { KIT_STYLE } from '../christmas/style';
+import { dressScene } from '../christmas/dress';
 import { buildVignette, VIGNETTE_CAMERAS, type Vignette } from '../christmas/vignette';
 import { buildWall } from '../christmas/architecture';
 import { floorSection } from '../christmas/architecture';
 import type { Anchor, Built } from '../christmas/types';
+import { CHRISTMAS_JOURNEY } from '../christmas/journey';
+import { makeRoute } from '../scene/route';
 
 export type KitView = 'vignette' | 'component' | 'top' | 'door' | 'close';
-const CLOSE = ['foliage', 'gifts', 'wood', 'fabric', 'trim', 'invitation'] as const;
-/** Styling controls this route opts into (see KitOptions): rendered colours match palette values, one
- *  image size and one normal image per pattern (sizes = the largest each pattern was requested at). */
-export const KIT_STYLE: KitOptions = {
-  normalizeMaps: true, sharedNormals: true,
-  patternSize: { wood: 1024, planks: 1024, plaster: 256, brushed: 512, paper: 512, fabric: 512, needles: 512, paint: 256 },
-};
+/** Top-down plan framing (the plan is turned: world x runs up the portrait, z across it). */
+const PLAN = { cx: -1.35, cz: -0.05, halfX: 3.3, halfZ: 1.68 } as const;
+const CLOSE = ['entrance', 'focal', 'foliage', 'gifts', 'wood', 'fabric', 'trim', 'invitation'] as const;
 /** Wall-mounted components are shown on a wall; the rest stand on a floor. */
 const MOUNT: Record<string, { wall: boolean; y?: number; z?: number }> = {
-  wreath: { wall: true, y: 1.3, z: 0.004 }, garland: { wall: true, y: 1.2, z: 0.07 }, lights: { wall: true, y: 1.2, z: 0.05 },
+  wreath: { wall: true, y: 1.3, z: 0.004 }, garland: { wall: true, y: 1.2, z: 0.07 }, lights: { wall: true, y: 1.2, z: 0.05 }, wallPanel: { wall: true, y: 0.6, z: 0.001 },
   baubles: { wall: true, y: 0.85, z: 0.15 }, mantel: { wall: true, y: 0 },
   garlandCorner: { wall: true, y: 1.3, z: 0.004 }, garlandEnd: { wall: true, y: 1.5, z: 0.004 },
 };
@@ -130,18 +130,9 @@ export class KitReview {
       this.scene.add(this.vignette.group);
       this.vignette.setState?.(s.view === 'door' ? s.door : 0);
     }
-    this.bulbMats = [];
-    const std = new Set<THREE.MeshStandardMaterial>(), treeLights: THREE.PointLight[] = [];
-    this.scene.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial;
-      if (m?.emissive && m.emissiveIntensity > 1 && !this.bulbMats.includes(m)) this.bulbMats.push(m);
-      if (m?.isMeshStandardMaterial) std.add(m);
-      if (o.name === 'treeGlow') treeLights.push(o as THREE.PointLight);
-    });
-    this.halos = new Halos(this.scene, this.reg);
-    this.halos.points.visible = s.glow === 'halo';
-    this.lighting.attach([...std], treeLights, (v) => { if (this.halos) this.halos.intensity = v; if (this.bloom) this.bloom.strength = v; });
-    this.lighting.apply(s.light, this.pipeline.renderer, this.bulbMats);
+    const d = dressScene(this.scene, this.reg, this.pipeline.renderer, this.lighting, s.light, s.glow, (v) => { if (this.bloom) this.bloom.strength = v; });
+    this.halos = d.halos;
+    this.bulbMats = d.bulbMats;
     this.placeCamera();
     this.resize();
     this.syncBloom();
@@ -207,7 +198,8 @@ export class KitReview {
     else if (s.view === 'door') look(VIGNETTE_CAMERAS.door.pos, VIGNETTE_CAMERAS.door.look);
     else if (s.view === 'close') { const c = VIGNETTE_CAMERAS[s.c] ?? VIGNETTE_CAMERAS.foliage; look(c.pos, c.look); }
     else if (s.view === 'top') {
-      this.ortho.position.set(0, 6, 0); this.ortho.up.set(0, 0, -1); this.ortho.lookAt(0, 0, 0);
+      // plan turned so the long axis (entrance hall -> room) runs up the portrait: hall at the bottom
+      this.ortho.position.set(PLAN.cx, 6, PLAN.cz); this.ortho.up.set(1, 0, 0); this.ortho.lookAt(PLAN.cx, 0, PLAN.cz);
       this.lighting.stage('vignette');
     } else if (this.built) {
       // frame the component's bounds from the front, slightly above, in the portrait frustum
@@ -237,8 +229,8 @@ export class KitReview {
     const minH = (40 * Math.PI) / 180;
     this.camera.fov = Math.min(80, Math.max(60, (2 * Math.atan(Math.tan(minH / 2) / aspect) * 180) / Math.PI));
     this.camera.updateProjectionMatrix();
-    // top-down: fit the room (x -1.9..1.9, z -1.7..1.6) inside the portrait frame
-    const halfW = 2.0, halfH = 1.75, a = aspect;
+    // top-down: fit the room and the entrance hall (x -4.6..1.9 up the frame, z -1.7..1.6 across it)
+    const halfW = PLAN.halfZ, halfH = PLAN.halfX, a = aspect;
     const hw = Math.max(halfW, halfH * a), hh = hw / a;
     this.ortho.left = -hw; this.ortho.right = hw; this.ortho.top = hh; this.ortho.bottom = -hh;
     this.ortho.updateProjectionMatrix();
@@ -343,36 +335,57 @@ export class KitReview {
       for (const pl of this.vignette.placed) {
         if (['floor', 'ceiling', 'wall-left', 'wall-back', 'wall-right'].includes(pl.id)) continue;
         // one label per kind (gifts grouped; the mantel's small pieces read as one display)
-        const label = /^(mantel|candle-mantel|bowl-mantel|gift-mantel|garland|wreath-wall)/.test(pl.id) ? 'Mantel: garland, wreath, display'
-          : /^(console|candle$|bowl-console|gift-console)/.test(pl.id) ? 'Console: candle, bowl, shelf gifts'
-          : pl.id === 'wreath' ? 'Door wreath' : pl.id === 'door-greenery' ? 'Door greenery'
-          : pl.id.startsWith('gift-') ? 'Gifts' : pl.label.replace(/ \(.*\)$/, '');
+        if (['panels', 'cornices', 'hall-panels', 'hall-floor', 'hall-ceiling', 'hall-wall-a', 'hall-wall-b', 'night-view', 'window-greenery', 'door-greenery', 'door-greenery-hall', 'wreath'].includes(pl.id)) continue;
+        const label = /^(focal-garland|wreath-wall)/.test(pl.id) ? 'Focal panel: wreath, garland'
+          : /^(console|candle-|bowl-console|gift-console|invitation)/.test(pl.id) ? 'Console + runner + box'
+          : /^hall-/.test(pl.id) ? 'Entrance hall: lanterns, runner'
+          : pl.id === 'skirt' || pl.id === 'tree' ? 'Tree + skirt'
+          : /^gift-(flat|cube|tall|small|long|slim)$/.test(pl.id) ? 'Gifts round the tree'
+          : /^gift-(big|stack|rug2)$/.test(pl.id) ? 'Gifts on the rug'
+          : pl.id === 'gift-back' ? 'Gift' : pl.label.replace(/ \(.*\)$/, '');
         // bounds recorded before static batching (batched pieces no longer sit under their component)
         const c = (pl.bounds ?? new THREE.Box3().setFromObject(pl.object)).getCenter(new THREE.Vector3());
         (groups.get(label) ?? groups.set(label, []).get(label)!).push(c);
       }
       for (const [label, pts] of groups) {
         const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
-        const at = proj(c); if (at) items.push({ x: Math.min(w - 50, Math.max(50, at.x)), y: at.y, text: label, kind: 'label' });
-      }
-      // keep labels from overlapping: push a label down until it clears those already placed
-      const placedLabels: { x: number; y: number; hw: number }[] = [];
-      for (const it of items.filter((i) => i.kind === 'label').sort((a, b) => a.y - b.y)) {
-        const hw = (it.text?.length ?? 4) * 3.6 + 8;
-        const y0 = it.y;
-        for (let k = 1; placedLabels.some((q) => Math.abs(q.x - it.x) < q.hw + hw && Math.abs(q.y - it.y) < 17) && k < 12; k++) it.y = y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9;
-        placedLabels.push({ x: it.x, y: it.y, hw });
+        const at = proj(c), half = label.length * 3.1 + 8; if (at) items.push({ x: Math.min(w - half - 4, Math.max(half + 4, at.x)), y: at.y, text: label, kind: 'label' });
       }
     }
     if (s.markers && (s.view === 'top' || s.view === 'component')) {
       const sources = s.view === 'top' && this.vignette ? this.vignette.placed.map((p) => ({ o: p.object, a: p.anchors })) : this.built ? [{ o: this.built.group, a: this.built.anchors }] : [];
       for (const src of sources) for (const a of src.a) { const at = proj(a.pos.clone().applyMatrix4(src.o.matrixWorld)); if (at) items.push({ ...at, kind: a.kind, text: s.view === 'component' ? a.name : undefined }); }
     }
-    const key = JSON.stringify(items.map((i) => [Math.round(i.x), Math.round(i.y), i.text, i.kind]));
+    // top-down: the Christmas demonstration's camera passage, its stops and the interaction position
+    let svg = '';
+    if (s.view === 'top' && this.vignette) {
+      const C = CHRISTMAS_JOURNEY, route = makeRoute(C.route), P = new THREE.Vector3(), L = new THREE.Vector3();
+      const pts: string[] = [];
+      for (let i = 0; i <= 80; i++) { route(i / 80, P, L); const a = proj(P.clone().setY(0)); if (a) pts.push(`${a.x.toFixed(1)},${a.y.toFixed(1)}`); }
+      const lean = proj(new THREE.Vector3(...C.stops.lean.pos).setY(0)), fin = proj(new THREE.Vector3(...C.stops.final.pos).setY(0));
+      if (lean && fin) pts.push(`${fin.x.toFixed(1)},${fin.y.toFixed(1)}`);
+      // passage band: 0.4 m wide (the clearance checked along the route is >= 0.2 m either side)
+      const mPx = Math.abs((proj(new THREE.Vector3(0, 0, 0))!.x - proj(new THREE.Vector3(0, 0, 1))!.x));
+      svg = `<svg class="kitRoute" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts.slice(0, 81).join(' ')}" fill="none" stroke="rgba(255,230,160,.22)" stroke-width="${(0.4 * mPx).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
+      const stops: [string, readonly number[]][] = [['1 Opening', C.route[0].pos], ['2 Doorway', C.route[2].pos], ['3 Tree moment', C.route[3].pos], ['4 Console lean: interaction', C.stops.lean.pos], ['5 Closing', C.stops.final.pos]];
+      for (const [t, p] of stops) { const a = proj(new THREE.Vector3(p[0], 0, p[2])); if (a) items.push({ x: a.x, y: a.y, text: t, kind: 'stop' as Anchor['kind'] }); }
+    }
+    if (s.view === 'top') {
+      // keep labels clear of the route stops and of each other: push a label until it clears those placed
+      const placedLabels: { x: number; y: number; hw: number }[] = items.filter((i) => (i.kind as string) === 'stop').map((i) => ({ x: i.x + (i.text?.length ?? 4) * 3, y: i.y, hw: (i.text?.length ?? 4) * 3.1 + 10 }));
+      for (const it of items.filter((i) => i.kind === 'label').sort((a, b) => a.y - b.y)) {
+        const hw = (it.text?.length ?? 4) * 3.1 + 8;
+        const y0 = it.y;
+        for (let k = 1; placedLabels.some((q) => Math.abs(q.x - it.x) < q.hw + hw && Math.abs(q.y - it.y) < 17) && k < 14; k++) it.y = y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9;
+        placedLabels.push({ x: it.x, y: it.y, hw });
+      }
+    }
+    const key = JSON.stringify(items.map((i) => [Math.round(i.x), Math.round(i.y), i.text, i.kind])) + svg.length;
     if (key === this.labels.dataset.key) return;
     this.labels.dataset.key = key;
-    this.labels.replaceChildren(...items.map((i) => {
-      const d = el('div', i.kind === 'label' ? 'kitLabel' : `kitMarker kitMarker-${i.kind}`, i.text ?? '');
+    this.labels.innerHTML = svg;
+    this.labels.append(...items.map((i) => {
+      const d = el('div', i.kind === 'label' ? 'kitLabel' : (i.kind as string) === 'stop' ? 'kitStop' : `kitMarker kitMarker-${i.kind}`, i.text ?? '');
       d.style.left = `${i.x}px`; d.style.top = `${i.y}px`;
       return d;
     }));
@@ -405,6 +418,10 @@ export class KitReview {
     const light = row('Lighting', ...LIGHT_PRESETS.map((l) => btn(l, s.light === l, () => this.set({ light: l }), `light-${l}`)));
     const glow = row('Glow', ...GLOW_MODES.map((g) => btn(g, s.glow === g, () => this.set({ glow: g }), `glow-${g}`)));
     const pal = row('Palette', ...KIT_PALETTES.map((x) => btn(x.label, s.palette === x.id, () => this.set({ palette: x.id }), `pal-${x.id}`)));
+    const pl = KIT_PALETTES.find((x) => x.id === s.palette);
+    const isDefault = s.palette === KIT_PALETTES[0].id && s.light === 'evening' && s.glow === 'halo';
+    const active = row('Active settings', el('div', 'kitActive', `${pl?.label ?? s.palette} · ${s.light} light · ${s.glow} glow${isDefault ? ' (default review state)' : ''}`));
+    active.dataset.k = 'active';
     const misc = row('Inspect', btn('Orbit', s.orbit, () => this.set({ orbit: !s.orbit }), 'orbit'), btn('Markers', s.markers, () => { this.set({ markers: !s.markers }); this.labels.dataset.key = ''; }, 'markers'));
     const info = el('pre', 'kitStats');
     info.textContent = [
@@ -418,7 +435,8 @@ export class KitReview {
     ].filter(Boolean).join('\n');
     const links = el('div', 'kitRow');
     links.innerHTML = '<div class="kitTitle">Regression journeys</div><a href="dev.html?t=detailed">Box journey</a> · <a href="dev.html?t=detailed&prop=lantern">Lantern journey</a>';
-    p.replaceChildren(...[views, comps, variants, doorRow, light, glow, pal, misc, info, links].filter((x): x is HTMLElement => !!x));
+    links.innerHTML += ' · <a href="christmas.html">Christmas camera/reveal demonstration</a>';
+    p.replaceChildren(...[active, views, comps, variants, doorRow, light, glow, pal, misc, info, links].filter((x): x is HTMLElement => !!x));
   }
 
   stats() {

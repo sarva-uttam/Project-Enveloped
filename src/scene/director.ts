@@ -173,7 +173,7 @@ export function gripSettleTarget(prop: HeldProp, spec: GripSpec, side: Side, bod
  * runs; each settled grip was solved once against the prop and table.
  */
 export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldProp, idle: number, reduced: boolean, grips: SettledGrips | null): HandFrameOut {
-  if (phase === 'intro' || phase === 'approach' || phase === 'done') return { visible: false, targets: null };
+  if (phase === 'intro' || phase === 'arrive' || phase === 'approach' || phase === 'done') return { visible: false, targets: null };
   const body = bodyFrame(cam);
   const out = {} as Record<'1' | '-1', ArmTarget>;
   const e = easeInOut(k);
@@ -223,13 +223,18 @@ export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldPro
  *  gradient DOWN, so the solver pushed the hand through the board on some frames and up on others
  *  (Stage 1 hitch: wrist jumping up to 125 mm between consecutive frames during the reach). */
 const TABLE_SOLID_DEPTH = 0.4;
-export const tableField: ContactField = (p, r) => {
-  const top = TABLE.h + 0.004, bottom = top - TABLE_SOLID_DEPTH;
-  const cy = (top + bottom) / 2, hy = (top - bottom) / 2;
-  const qx = Math.abs(p.x - TABLE.x) - TABLE.w / 2, qy = Math.abs(p.y - cy) - hy, qz = Math.abs(p.z - TABLE.z) - TABLE.d / 2;
-  const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0));
-  return r - (outside + Math.min(Math.max(qx, qy, qz), 0));
-};
+/** Contact field of a rectangular support top (any design's table or console): top surface at `top`
+ *  (runner included), solid extended TABLE_SOLID_DEPTH below it. */
+export function supportField(s: { x: number; z: number; w: number; d: number; top: number }): ContactField {
+  return (p, r) => {
+    const top = s.top, bottom = top - TABLE_SOLID_DEPTH;
+    const cy = (top + bottom) / 2, hy = (top - bottom) / 2;
+    const qx = Math.abs(p.x - s.x) - s.w / 2, qy = Math.abs(p.y - cy) - hy, qz = Math.abs(p.z - s.z) - s.d / 2;
+    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0));
+    return r - (outside + Math.min(Math.max(qx, qy, qz), 0));
+  };
+}
+export const tableField: ContactField = supportField({ x: TABLE.x, z: TABLE.z, w: TABLE.w, d: TABLE.d, top: TABLE.h + 0.004 });
 
 export function journeyIdle(j: Journey): number { return j.t; }
 
