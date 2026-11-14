@@ -72,7 +72,7 @@ function sync(): void {
   const tr = row('Treatment (keeps the journey moment)', ...CHRISTMAS_STYLES.map((id) => btn(STYLE_LABELS[id], app.designOpts.style === id, () => { if (exp?.inspect) setInspect(false); void app.setStyle(id).then(sync); }, `style-${id}`)));
   const px = app.designOpts.crisp?.targetWidth ?? 270;
   const dens = row('Pixel density (Crisp Pixel)', ...CRISP_RESOLUTIONS.map((w) => btn(`${w} wide`, px === w, () => { app.setPixelTarget(w); sync(); }, `px-${w}`)));
-  const beats = row('Beats (paused)', ...CHRISTMAS_MENU.map((v) => btn(COPY.views[v] ?? v, false, () => { if (exp?.inspect) setInspect(false); void app.applyView(v); }, `view-${v}`)));
+  const beats = row('Beats (paused)', ...CHRISTMAS_MENU.map((v) => btn(COPY.christmasViews[v] ?? v, false, () => { if (exp?.inspect) setInspect(false); void app.applyView(v); }, `view-${v}`)));
   const pal = row('Palette', ...KIT_PALETTES.map((p) => btn(p.label, app.config.paletteId === p.id, () => { app.setPalette(p.id); sync(); }, `pal-${p.id}`)));
   const lt = row('Lighting', ...LIGHT_PRESETS.map((l) => btn(l, state.light === l, () => { state.light = l; app.exp?.set?.setPreset(l); app.resize(); sync(); }, `light-${l}`)));
   const gl = row('Glow', ...(['halo', 'none'] as GlowMode[]).map((g) => btn(g, state.glow === g, () => { state.glow = g; app.exp?.set?.setGlow(g); app.resize(); sync(); }, `glow-${g}`)));

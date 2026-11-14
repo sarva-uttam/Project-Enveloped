@@ -1,0 +1,204 @@
+{
+  "date": "2026-11-14T01:34:37.781Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [],
+  "sheets": [],
+  "measurements": {
+    "cost": {
+      "detailed": {
+        "load": {
+          "navigationToFirstFrameSeconds": 4.4,
+          "warmUpMs": 640,
+          "programs": 28
+        },
+        "beats": {
+          "opening": {
+            "mainCalls": 258,
+            "mainTris": 356266,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1818,
+            "render": "768x1664"
+          },
+          "arrival": {
+            "mainCalls": 171,
+            "mainTris": 338260,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 1319,
+            "render": "768x1664"
+          },
+          "approach": {
+            "mainCalls": 101,
+            "mainTris": 307366,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 887,
+            "render": "768x1664"
+          },
+          "contact": {
+            "mainCalls": 70,
+            "mainTris": 307732,
+            "shadowCalls": 108,
+            "shadowTris": 210004,
+            "softwareMsPerFrame": 932,
+            "render": "768x1664"
+          },
+          "lift": {
+            "mainCalls": 71,
+            "mainTris": 307588,
+            "shadowCalls": 108,
+            "shadowTris": 210004,
+            "softwareMsPerFrame": 904,
+            "render": "768x1664"
+          },
+          "reveal": {
+            "mainCalls": 74,
+            "mainTris": 308596,
+            "shadowCalls": 106,
+            "shadowTris": 210000,
+            "softwareMsPerFrame": 934,
+            "render": "768x1664"
+          },
+          "placement": {
+            "mainCalls": 70,
+            "mainTris": 307732,
+            "shadowCalls": 108,
+            "shadowTris": 210004,
+            "softwareMsPerFrame": 950,
+            "render": "768x1664"
+          },
+          "closing": {
+            "mainCalls": 117,
+            "mainTris": 312058,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 980,
+            "render": "768x1664"
+          }
+        },
+        "textures": {
+          "images": 42,
+          "totalMB": 75.3,
+          "materialMB": 70.8,
+          "environmentMB": 0.5,
+          "shadowMB": 4,
+          "renderTargetsMB": 0,
+          "canvas": [
+            768,
+            1664
+          ],
+          "antialias": true,
+          "rendererTextureCount": 46,
+          "geometries": 255
+        }
+      },
+      "crisp": {
+        "load": {
+          "navigationToFirstFrameSeconds": 2.5,
+          "warmUpMs": 521,
+          "programs": 30
+        },
+        "beats": {
+          "opening": {
+            "mainCalls": 259,
+            "mainTris": 322920,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 455,
+            "render": "270x585"
+          },
+          "arrival": {
+            "mainCalls": 173,
+            "mainTris": 314248,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 286,
+            "render": "270x585"
+          },
+          "approach": {
+            "mainCalls": 103,
+            "mainTris": 294216,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 166,
+            "render": "270x585"
+          },
+          "contact": {
+            "mainCalls": 72,
+            "mainTris": 299614,
+            "shadowCalls": 108,
+            "shadowTris": 198444,
+            "softwareMsPerFrame": 160,
+            "render": "270x585"
+          },
+          "lift": {
+            "mainCalls": 74,
+            "mainTris": 300670,
+            "shadowCalls": 108,
+            "shadowTris": 198444,
+            "softwareMsPerFrame": 185,
+            "render": "270x585"
+          },
+          "reveal": {
+            "mainCalls": 76,
+            "mainTris": 301052,
+            "shadowCalls": 106,
+            "shadowTris": 198440,
+            "softwareMsPerFrame": 187,
+            "render": "270x585"
+          },
+          "placement": {
+            "mainCalls": 72,
+            "mainTris": 299614,
+            "shadowCalls": 108,
+            "shadowTris": 198444,
+            "softwareMsPerFrame": 166,
+            "render": "270x585"
+          },
+          "closing": {
+            "mainCalls": 119,
+            "mainTris": 296796,
+            "shadowCalls": 0,
+            "shadowTris": 0,
+            "softwareMsPerFrame": 210,
+            "render": "270x585"
+          }
+        },
+        "textures": {
+          "images": 27,
+          "totalMB": 25.89,
+          "materialMB": 18.98,
+          "environmentMB": 0.5,
+          "shadowMB": 4,
+          "renderTargetsMB": 2.41,
+          "canvas": [
+            1080,
+            2340
+          ],
+          "antialias": false,
+          "rendererTextureCount": 33,
+          "geometries": 254
+        }
+      }
+    }
+  },
+  "checks": [],
+  "pageErrors": []
+}

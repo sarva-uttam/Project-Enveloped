@@ -22,6 +22,10 @@ import { adaptTree, crispMaterialUniforms, inkLayer, type CrispMaterialUniforms,
 import { CardFace } from '../render/card';
 import type { LightPreset } from '../christmas/lighting';
 import type { GlowMode } from '../christmas/glow';
+import { InvitationBox } from '../props/box';
+import { PROP } from '../scene/plan';
+import { revealState, cardFlightPose, readingPose, type RevealState } from '../props/reveal';
+import type { Pose } from '../props/types';
 
 /** Which set the shared journey runs in: the Stage 1 test room (comparison fixture) or the Christmas
  *  camera/reveal demonstration (review proposal). */
@@ -34,7 +38,13 @@ export interface Moment { phase: Phase; t: number; idle: number; sway: [number, 
  *  carry the Christmas kit in its bundle). */
 export type SetFactory = (kit: Kit, scene: THREE.Scene, reg: Registry, renderer: THREE.WebGLRenderer, text: InvitationConfig['text']) => ChristmasSet;
 
-export interface FrameInfo { phase: Phase; t: number; details: number; fade: number; tapBeat: boolean }
+/** Reading panel state for this frame (designs with a card reveal): opacity of the HTML panel over the
+ *  settled 3D card, how far it has unfolded from the card's size to the full reading size, and whether it
+ *  is the settled reading view (scrollable, Close enabled). */
+export interface ReaderFrame { panel: number; unfold: number; reading: boolean }
+export interface FrameInfo { phase: Phase; t: number; details: number; fade: number; tapBeat: boolean; reader: ReaderFrame | null }
+/** Where the reading panel's card-sized state sits on screen (normalised device coordinates). */
+export interface ReadingRect { cx: number; cy: number; w: number; h: number }
 
 export class Experience {
   readonly treatment: Treatment;
@@ -107,7 +117,7 @@ export class Experience {
       if (this.set) this.set.lighting.key.shadow.radius = 0;
       const card = this.prop.root.getObjectByName('card') as THREE.Mesh | undefined;
       if (card) {
-        const face = new CardFace(1024, 655, false, config.text, 'ink');
+        const face = new CardFace(1024, 655, false, config.text, 'ink', this.prop.staging.reveal ? 'christmas' : 'classic');
         face.texture.colorSpace = THREE.NoColorSpace; // drawn and output as sRGB values, like the upscaled image
         this.reg.texture(face.texture);
         this.ink = inkLayer(card, face.texture, this.pipeline.crisp);
@@ -185,7 +195,10 @@ export class Experience {
 
   /** Settled grip per holding hand: solved once against the prop on its support, held relative to it. */
   grips: SettledGrips | null = null;
-  readonly gripPenetration = { R: -1, L: -1 };
+  /** Palm-supported carry: the support grip (palms under the base), solved against the prop alone at its
+   *  presentation pose. */
+  supportGrips: SettledGrips | null = null;
+  readonly gripPenetration = { R: -1, L: -1, supportR: -1, supportL: -1 };
   settleGrips(): void {
     if (!this.arms) return;
     this.prop.root.updateMatrixWorld(true);
@@ -199,6 +212,69 @@ export class Experience {
       this.gripPenetration[side > 0 ? 'R' : 'L'] = r.penetration;
     }
     this.grips = grips;
+    const palm = this.prop.staging.palm;
+    if (palm) {
+      // solve the support grip with the prop at its presentation pose (where it is carried), against the
+      // prop alone (the console is far below by then); the result is kept relative to the prop
+      const root = this.prop.root, parent = root.parent!, pos = root.position.clone(), q = root.quaternion.clone();
+      this.scene.attach(root);
+      root.position.copy(this.prop.staging.hold.pos); root.quaternion.copy(this.prop.staging.hold.q); root.updateMatrixWorld(true);
+      const pbody = bodyFrame(cameraFor('reveal', 0, 0, false, 0, 0, this.prop.staging));
+      const support = {} as SettledGrips;
+      for (const side of [1, -1] as Side[]) {
+        const r = this.arms.arm(side).settleGrip(shoulderWorld(pbody, side), gripSettleTarget(this.prop, palm.support, side, pbody), this.prop.field, root.matrixWorld, palm.support.settle);
+        support[String(side) as '1' | '-1'] = { wristLocal: r.wristLocal, pose: r.pose };
+        this.gripPenetration[side > 0 ? 'supportR' : 'supportL'] = r.penetration;
+      }
+      this.supportGrips = support;
+      parent.attach(root); root.position.copy(pos); root.quaternion.copy(q); root.updateMatrixWorld(true);
+    }
+  }
+
+  /** Card reveal (designs whose staging has a reveal preset): the reading panel's card-sized rectangle on
+   *  screen, set by the page from the reader's layout. */
+  readingRect: ReadingRect = { cx: 0, cy: 0.02, w: 1.8, h: 0.5 };
+  lastReveal: RevealState | null = null;
+  private readonly cardFrom: Pose = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
+  private readonly cardTo: Pose = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
+  private readonly cardAt: Pose = { pos: new THREE.Vector3(), q: new THREE.Quaternion() };
+  private static readonly CARD_AXIS = new THREE.Vector3(0, 0, 1);
+
+  /** Pose the lid and the card for the reveal preset; returns the reading panel state. */
+  private applyReveal(): ReaderFrame | null {
+    const preset = this.prop.staging.reveal, box = this.prop;
+    if (!preset || !(box instanceof InvitationBox)) return null;
+    const j = this.journey, st = revealState(preset, j.phase, j.k, this.reduced);
+    this.lastReveal = st;
+    box.setLid(st.lid);
+    box.poseCard(st.lift, st.tilt);
+    box.root.updateMatrixWorld(true);
+    if (st.flight > 0) {
+      // from where the card stands risen in the box to the reading view, then back into the box's frame
+      box.card.matrixWorld.decompose(this.cardFrom.pos, this.cardFrom.q, new THREE.Vector3());
+      readingPose(this.camera, this.readingRect, PROP.card, this.cardTo);
+      cardFlightPose(preset, st, this.cardFrom, this.cardTo, Experience.CARD_AXIS, this.cardAt);
+      const inv = box.root.matrixWorld.clone().invert();
+      const m = new THREE.Matrix4().compose(this.cardAt.pos, this.cardAt.q, new THREE.Vector3(1, 1, 1)).premultiply(inv);
+      m.decompose(box.card.position, box.card.quaternion, new THREE.Vector3());
+      box.card.updateMatrixWorld(true);
+    }
+    box.card.visible = st.card3d;
+    // approaching the reading view the card is evenly lit (its own printed colours, no scene shading), so
+    // it matches the HTML panel it hands over to; in the box it is lit like everything else
+    const face = box.cardMesh.material as THREE.MeshStandardMaterial;
+    if (face.emissive) {
+      if (face.emissiveMap !== face.map) { face.emissiveMap = face.map; face.needsUpdate = true; }
+      const w = THREE.MathUtils.smoothstep(st.flight, 0.5, 1);
+      face.color.setScalar(1 - w); face.emissive.setScalar(w);
+    }
+    if (this.ink) {
+      // the full-resolution lettering draws without depth test: only while the face is toward the camera
+      const n = new THREE.Vector3(0, 1, 0).transformDirection(box.card.matrixWorld);
+      const toCam = this.camera.position.clone().sub(box.card.getWorldPosition(new THREE.Vector3()));
+      this.ink.visible = st.card3d && n.dot(toCam) > 0;
+    }
+    return { panel: st.panel, unfold: st.unfold, reading: j.phase === 'awaitPlace' };
   }
 
   /** Put the prop back on the table at its authored rest pose (replay). */
@@ -292,13 +368,14 @@ export class Experience {
     }
     this.carrier.updateMatrixWorld(true);
     this.tableAnchor.updateMatrixWorld(true);
-    this.prop.animate(j.phase, j.k, this.elapsedIdle);
+    this.camera.updateMatrixWorld();
+    const reader = this.prop.staging.reveal ? this.applyReveal() : (this.prop.animate(j.phase, j.k, this.elapsedIdle), null);
     this.prop.root.updateMatrixWorld(true);
     if (this.arms) {
       // Christmas: the hands finish withdrawing early in the (longer) withdraw beat while the camera keeps
       // settling into the closing view
       const hk = this.set && j.phase === 'withdraw' ? Math.min(1, j.t / this.set.handWithdraw) : j.k;
-      const h = handsFor(j.phase, hk, cam, this.prop, this.elapsedIdle, this.reduced, this.grips);
+      const h = handsFor(j.phase, hk, cam, this.prop, this.elapsedIdle, this.reduced, this.grips, this.supportGrips);
       this.arms.group.visible = h.visible;
       if (h.visible && h.targets) {
         const body = bodyFrame(cam);
@@ -311,7 +388,7 @@ export class Experience {
         }
       }
     }
-    return { phase: j.phase, t: j.t, details: detailsOpacity(j.phase, j.t, j.k), fade: cam.fade, tapBeat: j.phase === 'intro' || j.phase === 'awaitPickup' || j.phase === 'awaitPlace' };
+    return { phase: j.phase, t: j.t, details: reader ? 0 : detailsOpacity(j.phase, j.t, j.k), fade: cam.fade, tapBeat: j.phase === 'intro' || j.phase === 'awaitPickup' || j.phase === 'awaitPlace', reader };
   }
 
   resize(cssW: number, cssH: number, dpr: number): void {

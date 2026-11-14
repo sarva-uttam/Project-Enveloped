@@ -2,13 +2,11 @@
 // without rendering.
 import { describe, it, expect } from 'vitest';
 import { Journey, phaseDuration } from '../src/scene/journey';
-import { CHRISTMAS_JOURNEY, christmasCamera, doorFor, BOX_REST } from '../src/christmas/journey';
+import { CHRISTMAS_JOURNEY, CHRISTMAS_ARRIVAL, christmasCamera, doorFor, christmasStaging } from '../src/christmas/journey';
 import { cameraFor } from '../src/scene/director';
-import { boxStaging } from '../src/props/box';
-import * as THREE from 'three';
 
 const D = CHRISTMAS_JOURNEY.durations;
-const staging = boxStaging({ rest: { pos: new THREE.Vector3(...BOX_REST), q: new THREE.Quaternion() }, camera: { lean: CHRISTMAS_JOURNEY.stops.lean, present: CHRISTMAS_JOURNEY.stops.present, final: CHRISTMAS_JOURNEY.stops.final } });
+const staging = christmasStaging();
 const cam = (phase: Parameters<typeof christmasCamera>[0], t: number, reduced = false) => christmasCamera(phase, t, reduced, D) ?? cameraFor(phase, t, Math.min(1, t / (phaseDuration(phase, D) || 1)), reduced, 0, 0, staging);
 
 describe('arrival beat', () => {
@@ -34,7 +32,9 @@ describe('arrival beat', () => {
 describe('Christmas camera', () => {
   it('opens on the first route key and arrives exactly at the console lean (the shared hand beats start there)', () => {
     const o = cam('intro', 0)!;
-    expect(o.pos.toArray()).toEqual(CHRISTMAS_JOURNEY.route[0].pos);
+    const first = CHRISTMAS_ARRIVAL.segments[0];
+    expect(first.kind).toBe('hold');
+    if (first.kind === 'hold') expect(o.pos.toArray()).toEqual([...first.at.pos]);
     const end = cam('approach', phaseDuration('approach', D) - 1e-6)!, lean = cam('handsIn', 0)!;
     expect(end.pos.distanceTo(lean.pos)).toBeLessThan(1e-4);
     expect(end.look.distanceTo(lean.look)).toBeLessThan(1e-4);

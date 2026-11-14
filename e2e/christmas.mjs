@@ -2,7 +2,7 @@
 // playwright-core, software WebGL).
 //
 //   npm run build:review && npm run preview -- --outDir dist-review   (serves http://127.0.0.1:4173/)
-//   node e2e/christmas.mjs [outDir]          (default docs/reviews/christmas-kit/journey)
+//   node e2e/christmas.mjs [outDir]          (default docs/reviews/christmas-kit/invitation-reveal/journey-checks)
 // Env: BASE (default http://127.0.0.1:4173/), ONLY=captures|measure|checks, EXTRA=style=crisp (Crisp Pixel), DPR (default 2.8125: the S24
 // Ultra emulation of earlier stages; 2 for quicker iteration).
 // GPU = SwiftShader (software): timings compare runs on this machine only and say nothing about a phone.
@@ -11,13 +11,13 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4173/';
-const OUT = process.argv[2] ?? 'docs/reviews/christmas-kit/journey';
+const OUT = process.argv[2] ?? 'docs/reviews/christmas-kit/invitation-reveal/journey-checks';
 const ONLY = process.env.ONLY ?? '';
 // EXTRA: query added to every page (EXTRA=style=crisp runs every check on the Crisp Pixel treatment)
 const EXTRA = process.env.EXTRA ? `&${process.env.EXTRA}` : '';
 const DEVICE = { viewport: { width: 384, height: 832 }, deviceScaleFactor: Number(process.env.DPR ?? 2.8125), isMobile: true, hasTouch: true };
 const ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'];
-const BEATS = ['opening', 'arrival', 'approach', 'contact', 'lift', 'reveal', 'placement', 'closing'];
+const BEATS = ['opening', 'arrival', 'lookaround', 'approach', 'reach', 'contact', 'hold', 'emerging', 'midflip', 'reading', 'placement', 'closing'];
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || chromium.executablePath(), args: ARGS });
@@ -135,12 +135,17 @@ if (!ONLY || ONLY === 'checks') {
       step('intro');
       e.tap();
       for (let i = 0; i < 4000 && e.journey.phase !== 'handsIn'; i++) { e.advance(1 / 30); step(`${e.journey.phase} ${e.journey.t.toFixed(2)}`); }
+      // the held beat (lean -> present while lifting, present -> lean while closing and placing)
+      app.seek({ phase: 'lift', t: 0 }, true);
+      for (let i = 0; i < 400 && e.journey.phase !== 'awaitPlace'; i++) { e.advance(1 / 30); step(`${e.journey.phase} ${e.journey.t.toFixed(2)}`); }
+      app.seek({ phase: 'carry', t: 0 }, true);
+      for (let i = 0; i < 400 && e.journey.phase !== 'release'; i++) { e.advance(1 / 30); step(`${e.journey.phase} ${e.journey.t.toFixed(2)}`); }
       // closing move (placement lean -> closing view)
       app.seek({ phase: 'withdraw', t: 0 }, true);
       for (let i = 0; i < 400 && e.journey.phase !== 'done'; i++) { e.advance(1 / 30); step(`${e.journey.phase} ${e.journey.t.toFixed(2)}`); }
       return { minClearance: +min.toFixed(3), at, minDoorClearance: +minDoor.toFixed(3), atDoor, near: e.camera.near, boxes: boxes.length, samples };
     });
-    check('camera route (entrance -> console, and the closing move) keeps >= 0.2 m from every component, wall piece and the swinging door; near plane 0.02 m', r.minClearance >= 0.2 && r.minDoorClearance >= 0.2 && r.near <= 0.02 && r.boxes > 40, r);
+    check('camera route (entrance -> look-around -> console, the held beat, and the closing move) keeps >= 0.2 m from every component, wall piece and the swinging door; near plane 0.02 m', r.minClearance >= 0.2 && r.minDoorClearance >= 0.2 && r.near <= 0.02 && r.boxes > 40, r);
     // 2. box rest: the journey's box rests exactly on the room's runner anchor; the door is closed at the
     //    opening and open before the camera reaches the doorway
     const d = await page.evaluate(() => {
@@ -204,7 +209,8 @@ if (!ONLY || ONLY === 'checks') {
       app.seek({ phase: 'approach', t: e.journey.durations.approach - 1e-4 }, true); e.advance(2e-4); e.pose();
       const firstVisibleIn = e.arms.group.visible ? inFrame() : null;
       const rows = [], D = { handsIn: 0.9, reach: 1.1, lift: 1.5, carry: 0.6 };
-      const beats = [['awaitPickup', null, 0.5], ['reach', 0.5], ['contact'], ['lift', 0.5], ['reveal'], ['carry', 0.5], ['placement'], ['release', 0.5], ['handsIn', 0.5]];
+      // the held beat is now the supported hold (preset 'hold'); 'reading' has the reading panel over the scene
+      const beats = [['awaitPickup', null, 0.5], ['reach', 0.5], ['contact'], ['lift', 0.5], ['hold'], ['reading'], ['carry', 0.5], ['placement'], ['release', 0.5], ['handsIn', 0.5]];
       for (const [ph, k, t] of beats) {
         if (k === undefined) app.seekPreset(ph); else app.seek({ phase: ph, t: t ?? k * (e.journey.durations[ph] ?? D[ph] ?? 0.6) }, true);
         e.pose();
@@ -219,41 +225,90 @@ if (!ONLY || ONLY === 'checks') {
     check('console: hands enter and leave outside the frame (no pop-in)', m.firstVisibleIn === false && m.lastVisibleIn === false, { first: m.firstVisibleIn, last: m.lastVisibleIn });
     const upperMax = Math.max(...m.rows.map((x) => x.upper ?? 0)), foreMin = Math.min(...m.rows.filter((x) => x.foreMin != null && x.beat !== 'handsIn').map((x) => x.foreMin));
     check('console: arm framing at every beat: upper arm/shoulder <= 1% of its mesh in frame; forearm >= 25% while its hand is in view', upperMax <= 1 && foreMin >= 25, { upperMax, foreMin, rows: m.rows });
-    // 5. reveal readability: card inside the frame, large enough, unobstructed (rays from the camera to a
-    //    5 x 4 grid on the card hit the card first: no lid, finger, decoration or interface), camera still
-    const rv = await page.evaluate(() => {
-      const app = window.__app, e = app.exp;
-      app.seekPreset('reveal'); e.pose(); e.render();
-      const card = e.prop.root.getObjectByName('card'), cam = e.camera, V = cam.position.constructor;
-      card.geometry.computeBoundingBox();
-      const bb = card.geometry.boundingBox, pts = [];
-      for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) pts.push(new V(bb.min.x + (bb.max.x - bb.min.x) * (0.1 + 0.8 * i / 4), bb.min.y + (bb.max.y - bb.min.y) * (0.12 + 0.76 * j / 3), 0).applyMatrix4(card.matrixWorld));
-      const corners = [[bb.min.x, bb.min.y], [bb.max.x, bb.min.y], [bb.min.x, bb.max.y], [bb.max.x, bb.max.y]].map(([x, y]) => new V(x, y, 0).applyMatrix4(card.matrixWorld).project(cam));
-      const xs = corners.map((c) => c.x), ys = corners.map((c) => c.y);
-      const w = innerWidth, h = innerHeight;
-      const rect = { x0: (Math.min(...xs) * 0.5 + 0.5) * w, x1: (Math.max(...xs) * 0.5 + 0.5) * w, y0: (-Math.max(...ys) * 0.5 + 0.5) * h, y1: (-Math.min(...ys) * 0.5 + 0.5) * h };
-      return { rect, pts: pts.map((p) => p.toArray()), camA: cam.position.toArray() };
+    // 5. palm support: at the supported hold both palms are under the box's base, inside its footprint,
+    //    touching it (< 4 mm) without entering it; the fingertips curl up past the back edge; the box sits
+    //    clear of the console, drawn toward the viewer, gently tilted
+    const ps = await page.evaluate(() => {
+      const app = window.__app, e = app.exp, V = e.camera.position.constructor;
+      app.seekPreset('hold'); e.pose();
+      const inv = e.prop.root.matrixWorld.clone().invert(), out = {};
+      for (const [k, a] of [['R', e.arms.right], ['L', e.arms.left]]) {
+        const palm = a.handPoint([0, 0.034, -0.0135]).applyMatrix4(inv); // palm centre (palm side), box-local
+        const tips = ['index.03', 'middle.03', 'ring.03'].map((b) => a.b(b).localToWorld(new V(0, a.bones[b].len, 0)).applyMatrix4(inv));
+        out[k] = { palm: palm.toArray().map((x) => +x.toFixed(4)), palmGapMm: +(-a.palmPen(e.prop.field) * 1000).toFixed(2), tipsZ: tips.map((t) => +t.z.toFixed(4)), tipsY: tips.map((t) => +t.y.toFixed(4)), pen: +(a.penetration(e.prop.field) * 1000).toFixed(2) };
+      }
+      const box = e.prop.root.getWorldPosition(new V()), up = new V(0, 1, 0).applyQuaternion(e.prop.root.getWorldQuaternion(e.prop.root.quaternion.clone()));
+      return { ...out, boxAboveConsole: +(box.y - e.set.supportHeight(box.x, box.z)).toFixed(3), towardViewer: +(box.z - e.prop.staging.rest.pos.z).toFixed(3), tiltDeg: +(Math.acos(up.y) * 180 / Math.PI).toFixed(1), W: 0.15, D: 0.105 };
     });
-    // raycast in the page with three's Raycaster (exposed by the development route; skinned hands raycast
-    // with their current bone pose)
+    // palm under the base: the palm centre below it (a cupped palm: its centre sits a little lower than the
+    // heel and edges that carry the box) and the palm's contact spheres within 4 mm of the base
+    const under = (h, side) => h.palm[1] < 0 && h.palm[1] > -0.015 && h.palmGapMm >= -0.5 && h.palmGapMm < 4 && Math.abs(h.palm[0]) < 0.075 && side * h.palm[0] > 0.01 && Math.abs(h.palm[2]) < 0.0525 && h.pen < 0.5 && h.tipsZ.some((z) => z < -0.0525) && h.tipsY.some((y) => y > 0.0);
+    check('palm hold: both palms under the base inside the footprint, palm contact within 4 mm of it and no penetration, fingertips curled up past the back edge; box clear of the console, drawn toward the viewer, tilt <= 25 deg', under(ps.R, 1) && under(ps.L, -1) && ps.boxAboveConsole > 0.05 && ps.towardViewer > 0.12 && ps.tiltDeg > 5 && ps.tiltDeg <= 25, ps);
+    // 6. reveal: the card leaves the box unobstructed (rays from the camera to a 5 x 4 grid on the card hit
+    //    the card first where it settles: no lid, finger or decoration), it makes one turn, and the HTML panel
+    //    takes over exactly where the 3D card is (same rectangle, < 2 px), so there is no gap or jump
+    const rv = await page.evaluate(() => {
+      const app = window.__app, e = app.exp, P = e.prop.staging.reveal, cam = e.camera, V = cam.position.constructor;
+      const card = e.prop.root.getObjectByName('card');
+      card.geometry.computeBoundingBox();
+      const bb = card.geometry.boundingBox;
+      const rectOf = () => { e.scene.updateMatrixWorld(true); const cs = [[bb.min.x, bb.min.y], [bb.max.x, bb.min.y], [bb.min.x, bb.max.y], [bb.max.x, bb.max.y]].map(([x, y]) => new V(x, y, 0).applyMatrix4(card.matrixWorld).project(cam)); const xs = cs.map((c) => c.x), ys = cs.map((c) => c.y); return { x0: (Math.min(...xs) * 0.5 + 0.5) * innerWidth, x1: (Math.max(...xs) * 0.5 + 0.5) * innerWidth, y0: (-Math.max(...ys) * 0.5 + 0.5) * innerHeight, y1: (-Math.min(...ys) * 0.5 + 0.5) * innerHeight }; };
+      app.seek({ phase: 'reveal', t: P.open.handoff[0] * e.journey.durations.reveal }, true); e.pose();
+      const r3 = rectOf(), rd = app.reader.cardRect;
+      const pts = [];
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) pts.push(new V(bb.min.x + (bb.max.x - bb.min.x) * (0.1 + 0.8 * i / 4), bb.min.y + (bb.max.y - bb.min.y) * (0.12 + 0.76 * j / 3), 0).applyMatrix4(card.matrixWorld).toArray());
+      // the turn: maximum angle of the card's face away from the camera during the flight
+      let maxAway = 0, turnEnd = 0;
+      for (let k = P.open.flight[0]; k <= P.open.flight[1]; k += 0.01) { app.seek({ phase: 'reveal', t: k * e.journey.durations.reveal }, true); e.pose(); const n = new V(0, 1, 0).transformDirection(card.matrixWorld), to = cam.position.clone().sub(card.getWorldPosition(new V())).normalize(); maxAway = Math.max(maxAway, Math.acos(Math.max(-1, Math.min(1, n.dot(to))))); turnEnd = e.lastReveal.turn; }
+      return { r3, rd: { x0: rd.x, x1: rd.x + rd.w, y0: rd.y, y1: rd.y + rd.h }, pts, maxAwayDeg: +(maxAway * 180 / Math.PI).toFixed(0), turns: +(turnEnd / (2 * Math.PI)).toFixed(3) };
+    });
     const occl = await page.evaluate(async (pts) => {
       const app = window.__app, e = app.exp, cam = e.camera, V = cam.position.constructor;
       const rc = new window.__THREE.Raycaster(); rc.near = 0.02;
+      app.seek({ phase: 'reveal', t: e.prop.staging.reveal.open.handoff[0] * e.journey.durations.reveal }, true); e.pose();
       e.scene.updateMatrixWorld(true);
-      const blockers = {};
-      let ok = 0;
+      const blockers = {}; let ok = 0;
       for (const a of pts) {
         const p = new V(...a), dir = p.clone().sub(cam.position).normalize();
         rc.set(cam.position, dir); rc.far = cam.position.distanceTo(p) + 0.003;
-        const hits = rc.intersectObject(e.scene, true).filter((h) => h.object.visible && h.object.name !== 'halos');
-        const first = hits[0]?.object;
+        const first = rc.intersectObject(e.scene, true).filter((h) => h.object.visible && h.object.name !== 'halos')[0]?.object;
         if (first && first.name === 'card') ok++; else { const n = first?.name || first?.type || 'none'; blockers[n] = (blockers[n] ?? 0) + 1; }
       }
       return { ok, total: pts.length, blockers };
     }, rv.pts);
+    const gap = Math.max(...['x0', 'x1', 'y0', 'y1'].map((k) => Math.abs(rv.r3[k] - rv.rd[k])));
+    check('reveal: the card rises out of the open box unobstructed (every sampled point visible where it settles), makes exactly one turn (its back faces the camera mid-flight: face more than 90 deg away), and the HTML panel takes over on the same rectangle (< 2 px)', occl.ok === occl.total && rv.turns === 1 && rv.maxAwayDeg > 90 && gap < 2, { occl, turns: rv.turns, maxAwayDeg: rv.maxAwayDeg, gapPx: +gap.toFixed(2), r3: rv.r3, rd: rv.rd });
+    // 7. hand-over continuity: the panel's rectangle and opacity change smoothly from the card's size to the
+    //    full reading size (no step larger than the motion allows at 60 fps), and the 3D card disappears
+    //    only once the panel fully covers it (never two cards, never none)
+    const ho = await page.evaluate(() => {
+      const app = window.__app, e = app.exp, P = e.prop.staging.reveal, D = e.journey.durations.reveal, dt = 1 / 60;
+      let prev = null, maxStep = 0, both = 0, none = 0, frames = 0;
+      for (let t = P.open.handoff[0] * D - 0.05; t <= D; t += dt) {
+        app.seek({ phase: 'reveal', t }, true); const i = e.pose(); app.reader.apply(i.reader);
+        const c = app.reader.card, r = c.hidden || app.reader.el.hidden ? null : { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight };
+        const op = r ? +c.style.opacity : 0, card3d = e.prop.card.visible;
+        if (op >= 1 && card3d) both++;
+        if (op < 1 && !card3d) none++;
+        if (prev && r && prev.r) maxStep = Math.max(maxStep, ...['x', 'y', 'w', 'h'].map((k) => Math.abs(r[k] - prev.r[k])));
+        prev = { r }; frames++;
+      }
+      return { maxStepPx: maxStep, both, none, frames };
+    });
+    check('hand-over: panel rectangle changes smoothly (<= 40 px per 60 fps frame), never two opaque cards and never no card', ho.maxStepPx <= 40 && ho.both === 0 && ho.none === 0, ho);
+    // 8. reading view: live HTML text, ~80% of the usable portrait, margins showing the room, scrollable,
+    //    the 3D card hidden (one card), the stage inert underneath, focus inside; camera still while reading
+    const rd = await page.evaluate(async () => {
+      const app = window.__app, e = app.exp;
+      app.seekPreset('reading'); const i = e.pose(); app.reader.apply(i.reader); e.render();
+      await new Promise((r) => setTimeout(r, 50));
+      const c = app.reader.card.getBoundingClientRect(), A = document.getElementById('app').getBoundingClientRect(), sc = app.reader.scroll;
+      const before = sc.scrollTop; sc.scrollTop = 200; const scrolled = sc.scrollTop - before; sc.scrollTop = 0;
+      const text = app.reader.el.textContent;
+      return { area: +(c.width * c.height / (A.width * A.height)).toFixed(3), margins: [c.left - A.left, c.top - A.top, A.right - c.right, A.bottom - c.bottom].map((x) => +x.toFixed(1)), scrollable: sc.scrollHeight > sc.clientHeight, scrolled, hasHosts: text.includes('[Host names]'), hasRsvpNote: text.includes('not collected'), sample: text.includes('Sample invitation'), images: app.reader.el.querySelectorAll('img, canvas, svg image').length, card3d: e.prop.card.visible, stageInert: document.getElementById('stage').inert, focusInside: app.reader.el.contains(document.activeElement), bodyFont: getComputedStyle(app.reader.el.querySelector('.readerSec p')).fontSize, reading: app.reader.isReading };
+    });
     const still = await page.evaluate(() => { const app = window.__app, e = app.exp; const at = (t) => { app.seek({ phase: 'awaitPlace', t }, true); e.pose(); return e.camera.position.toArray().map((x) => +x.toFixed(6)); }; return [at(0.3), at(2.0), at(6.0)]; });
-    const cssH = rv.rect.y1 - rv.rect.y0, cssW = rv.rect.x1 - rv.rect.x0;
-    check('reveal: card fully in frame and at least 40% of the frame width; every sampled point of the card is unobstructed (no lid, finger, decoration or interface); camera still while reading', rv.rect.x0 > 0 && rv.rect.x1 < 384 && rv.rect.y0 > 0 && rv.rect.y1 < 832 && cssW >= 0.4 * 384 && occl.ok === occl.total && JSON.stringify(still[0]) === JSON.stringify(still[1]) && JSON.stringify(still[1]) === JSON.stringify(still[2]), { rect: rv.rect, cssW: +cssW.toFixed(0), cssH: +cssH.toFixed(0), occl, still });
+    check('reading view: live HTML text (sample label, RSVP placeholder), 72-88% of the portrait with the room visible around it (margins >= 12 px), scrolls, one card (3D card hidden), scene inert, focus inside, camera still', rd.area >= 0.72 && rd.area <= 0.88 && rd.margins.every((m) => m >= 12) && rd.scrollable && rd.scrolled > 0 && rd.hasHosts && rd.hasRsvpNote && rd.sample && rd.images === 0 && !rd.card3d && rd.stageInert && rd.focusInside && rd.reading && JSON.stringify(still[0]) === JSON.stringify(still[1]) && JSON.stringify(still[1]) === JSON.stringify(still[2]), { ...rd, still });
     await ctx.close();
   }
   // 6. tap gating: repeated taps never skip or duplicate an action; taps during the arrival are ignored
@@ -266,11 +321,15 @@ if (!ONLY || ONLY === 'checks') {
     const a = await page.evaluate(() => ({ phase: window.__app.exp.journey.phase, ...window.__app.exp.journey.counts }));
     await page.evaluate(() => window.__app.seek({ phase: 'awaitPickup', t: 0.2 }, false));
     await tap(8);
-    await page.waitForFunction(() => window.__app.exp.journey.phase === 'awaitPlace', null, { timeout: 240000 }).catch(() => undefined);
-    await tap(8);
+    await page.waitForFunction(() => window.__app.exp.journey.phase === 'awaitPlace' && window.__app.reader.isReading, null, { timeout: 240000 }).catch(() => undefined);
+    // reading view: taps on the scene around the panel do nothing; Close (clicked 8 times quickly) is the one action
+    await tap(4);
+    const rdPhase = await page.evaluate(() => window.__app.exp.journey.phase);
+    const cb = await page.locator('.readerClose').boundingBox();
+    for (let i = 0; i < 8; i++) await page.mouse.click(cb.x + cb.width / 2, cb.y + cb.height / 2, { delay: 10 });
     await page.waitForFunction(() => window.__app.exp.journey.phase === 'done', null, { timeout: 240000 }).catch(() => undefined);
     const b = await page.evaluate(() => ({ phase: window.__app.exp.journey.phase, ...window.__app.exp.journey.counts }));
-    check('6 rapid taps at the opening start the arrival exactly once; 8 at each beat give one pickup, one reveal, one placement', a.phase === 'arrive' && a.starts === 1 && a.ignoredTaps >= 5 && b.phase === 'done' && b.pickups === 1 && b.reveals === 1 && b.places === 1, { a, b });
+    check('6 rapid taps at the opening start the arrival exactly once; 8 at the pickup give one pickup and one reveal; taps on the scene while reading do nothing; 8 rapid Close clicks give one placement', a.phase === 'arrive' && a.starts === 1 && a.ignoredTaps >= 5 && rdPhase === 'awaitPlace' && b.phase === 'done' && b.pickups === 1 && b.reveals === 1 && b.places === 1, { a, rdPhase, b });
     // 7. replay: door closed, camera at the entrance, box on the runner, hands hidden, Replay offered at the end
     const prompt = await page.evaluate(() => document.querySelector('.prompt')?.textContent);
     await page.click('.prompt');
@@ -322,7 +381,8 @@ if (!ONLY || ONLY === 'checks') {
       const a = at('arrive', 0.5), b = at('arrive', 2.5); const doorB = hinge.rotation.y;
       // the cut points of the three held shots, by scanning for the fade peaks
       let peaks = 0, prev = 0, rising = false, moves = 0, last = null;
-      for (let t = 0; t < 9.6; t += 0.05) { const ph = t < 6.2 ? 'arrive' : 'approach', s = at(ph, ph === 'arrive' ? t : t - 6.2); if (s.fade > prev) rising = true; else if (rising && s.fade < prev) { if (prev > 0.9) peaks++; rising = false; } prev = s.fade; if (last && (s.x !== last.x || s.z !== last.z)) moves++; last = s; }
+      const A = e.journey.durations.arrive, T = A + e.journey.durations.approach;
+      for (let t = 0; t < T; t += 0.05) { const ph = t < A ? 'arrive' : 'approach', s = at(ph, ph === 'arrive' ? t : t - A); if (s.fade > prev) rising = true; else if (rising && s.fade < prev) { if (prev > 0.9) peaks++; rising = false; } prev = s.fade; if (last && (s.x !== last.x || s.z !== last.z)) moves++; last = s; }
       return { reduced: e.reduced, a, b, doorOpen: Math.abs(doorB) > 1.5, peaks, cameraChanges: moves };
     });
     check('reduced motion: the camera holds shots (two cuts, each through a fade) instead of travelling; the door still opens', r.reduced && r.a.x === r.b.x && r.a.z === r.b.z && r.doorOpen && r.peaks === 2 && r.cameraChanges === 2, r);
@@ -334,8 +394,10 @@ if (!ONLY || ONLY === 'checks') {
     await page.waitForSelector('.overlay[role=alert]:not([hidden])', { timeout: 60000 });
     const kind = await page.getAttribute('.overlay[role=alert]', 'data-kind');
     await page.click('.overlay[role=alert] .show');
-    const shown = await page.evaluate(() => { const d = document.querySelector('.details'); return { hidden: d.hidden, text: d.textContent.includes('Asha') }; });
-    check('no WebGL: error shown and the invitation details remain reachable', kind === 'webgl' && !shown.hidden && shown.text, { kind, shown });
+    const shown = await page.evaluate(() => { const d = document.querySelector('.reader'), t = d.innerText; return { hidden: d.hidden, sections: d.querySelectorAll('.readerSec').length, text: ['[Host names]', '[Invitee names]', '[Names of parents / family]', '[Weekday, date]', '[Venue address, town]', '[Dress code]', '[RSVP contact or link]'].every((x) => t.includes(x)), focus: d.contains(document.activeElement) }; });
+    await page.keyboard.press('Escape');
+    const back = await page.evaluate(() => ({ readerHidden: document.querySelector('.reader').hidden, errorShown: !document.querySelector('.overlay[role=alert]').hidden }));
+    check('no WebGL: error shown and the complete invitation is reachable in the reading view (all 7 sections), focus moves in; Escape returns to the error', kind === 'webgl' && !shown.hidden && shown.text && shown.sections === 7 && shown.focus && back.readerHidden && back.errorShown, { kind, shown, back });
     await ctx.close();
     const ctx2 = await browser.newContext(DEVICE);
     let block = true;
@@ -388,6 +450,103 @@ if (!ONLY || ONLY === 'checks') {
     const inside = (b) => b && b.x >= 4 && b.y >= 4 && b.x + b.w <= ph.win[0] - 4 && b.y + b.h <= ph.win[1] - 4;
     check('phone 412x915 (emulated): stage fills the viewport; review panel is a collapsed drawer; prompt and controls inside', !ph.framed && ph.app.w === ph.win[0] && ph.app.h === ph.win[1] && ph.drawer && !ph.open && ph.inStage && inside(ph.prompt) && inside(ph.controls), ph);
     await ctx2.close();
+  }
+  // 13. reading view lifecycle: keyboard and focus, Escape/Close, repeated open/close without duplication,
+  //     reading again at the end, pause mid-flip, treatment switch mid-flip
+  {
+    const { ctx, page } = await open('panel=0');
+    await ready(page);
+    const k = await page.evaluate(async () => {
+      const app = window.__app, e = app.exp, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const frame = async () => { const t = e.journey.t, ph = e.journey.phase; for (let i = 0; i < 200; i++) { await wait(20); if (e.journey.t !== t || e.journey.phase !== ph || app.pause.paused) break; } };
+      app.seek({ phase: 'awaitPlace', t: 0.3 }, false); await wait(60); await frame();
+      const r = { focus0: app.reader.el.contains(document.activeElement) && document.activeElement === app.reader.scroll };
+      return r;
+    });
+    await page.keyboard.press('Tab');
+    const tab1 = await page.evaluate(() => document.activeElement?.className);
+    await page.keyboard.press('Tab');
+    const tab2 = await page.evaluate(() => document.activeElement?.className);
+    await page.keyboard.press(' '); // space on the scroll region scrolls; never a scene tap
+    const afterSpace = await page.evaluate(() => window.__app.exp.journey.phase);
+    await page.keyboard.press('Escape');
+    const afterEsc = await page.evaluate(() => window.__app.exp.journey.phase);
+    await page.waitForFunction(() => window.__app.reader.el.hidden, null, { timeout: 120000 }).catch(() => undefined);
+    const focusBack = await page.evaluate(() => document.activeElement?.id);
+    check('reading view keyboard: focus moves in; Tab cycles scroll region <-> Close; Space never acts on the scene; Escape closes (card returns); focus returns to the stage', k.focus0 && tab1 === 'readerClose' && tab2 === 'readerScroll' && afterSpace === 'awaitPlace' && afterEsc === 'carry' && focusBack === 'stage', { ...k, tab1, tab2, afterSpace, afterEsc, focusBack });
+    const cyc = await page.evaluate(async () => {
+      const app = window.__app, e = app.exp, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      const dom = () => ({ readers: document.querySelectorAll('.reader').length, sections: document.querySelectorAll('.readerSec').length, buttons: document.querySelectorAll('.readerClose').length, nodes: app.reader.el.getElementsByTagName('*').length });
+      const before = { ...app.reader.counts }, d0 = dom();
+      for (let i = 0; i < 3; i++) {
+        app.seek({ phase: 'awaitPlace', t: 0.2 }, true); let f = e.pose(); app.reader.apply(f.reader);
+        app.reader.closeBtn.click(); // Close (the user pause is lifted, the journey continues)
+        app.pause.set('user', true);
+        app.seek({ phase: 'place', t: 0.1 }, true); f = e.pose(); app.reader.apply(f.reader);
+      }
+      const after = { ...app.reader.counts }, d1 = dom();
+      // reading again at the end of the journey (static), Close returns focus to the button
+      app.seek({ phase: 'done', t: 0.5 }, true); const f = e.pose(); app.reader.apply(f.reader); app.updateOverlay?.(f);
+      await wait(50);
+      const btn = document.querySelector('.readBtn'); const btnShown = !btn.hidden; btn.focus(); btn.click(); await wait(30);
+      const staticOpen = !app.reader.el.hidden && app.reader.isReading;
+      app.reader.closeBtn.click(); await wait(30);
+      return { before, after, d0, d1, btnShown, staticOpen, staticClosed: app.reader.el.hidden, focusBack: document.activeElement === btn };
+    });
+    check('open/close 3 times plus reading again at the end: one panel, same content and node count each time, opens = closes, focus returns to the button', cyc.d0.readers === 1 && JSON.stringify(cyc.d0) === JSON.stringify(cyc.d1) && cyc.after.opens - cyc.before.opens === 3 && cyc.after.closes - cyc.before.closes === 3 && cyc.btnShown && cyc.staticOpen && cyc.staticClosed && cyc.focusBack, cyc);
+    // pause mid-flip: nothing moves while paused; resuming continues from the same point
+    const pz = await page.evaluate(async () => {
+      const app = window.__app, e = app.exp, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+      app.seekPreset('midflip'); app.pause.set('user', false); await wait(30); app.pause.set('user', true);
+      // posed from the journey state each time (as every rendered frame is)
+      const m = () => { e.pose(); return { t: e.journey.t, phase: e.journey.phase, card: e.prop.card.matrixWorld.elements.slice() }; };
+      const a = m(); await wait(1500); const b = m();
+      app.pause.set('user', false);
+      for (let i = 0; i < 300 && e.journey.t === b.t; i++) await wait(20);
+      const c = m();
+      return { same: a.t === b.t && a.card.every((x, i) => x === b.card[i]), resumedFrom: b.t, after: c.t, phase: c.phase };
+    });
+    check('pause during the card turn freezes it exactly; resume continues from the same point', pz.same && pz.after > pz.resumedFrom && pz.phase === 'reveal', pz);
+    // treatment switch mid-flip keeps the card exactly where it was
+    const sw = await page.evaluate(async () => {
+      const app = window.__app; app.seekPreset('midflip');
+      const m = () => { const e = app.exp; e.pose(); return { style: e.style, t: e.journey.t, card: e.prop.card.matrixWorld.elements.slice() }; };
+      const a = m(); await app.setStyle(app.designOpts.style === 'crisp' ? 'detailed' : 'crisp'); const b = m();
+      return { a: a.style, b: b.style, dt: Math.abs(a.t - b.t), maxDelta: Math.max(...a.card.map((x, i) => Math.abs(x - b.card[i]))), canvases: document.querySelectorAll('#stage canvas').length };
+    });
+    check('switching treatment mid-turn keeps the card exactly (< 1e-6) and one canvas', sw.a !== sw.b && sw.dt < 1e-9 && sw.maxDelta < 1e-6 && sw.canvases === 1, sw);
+    await ctx.close();
+  }
+  // 14. long content: long names, address and translations wrap naturally; the type is not shrunk; it scrolls
+  {
+    const { ctx, page } = await open('chrome=0&panel=0&content=long&view=reading');
+    await ready(page);
+    await page.waitForFunction(() => window.__app.reader?.isReading, null, { timeout: 120000 }).catch(() => undefined);
+    const lc = await page.evaluate(() => {
+      const r = window.__app.reader, sc = r.scroll, h2 = r.el.querySelector('#readerTitle'), p = r.el.querySelector('.readerSec p');
+      const lh = parseFloat(getComputedStyle(h2).lineHeight);
+      const over = [...r.el.querySelectorAll('.readerScroll *')].filter((x) => x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).overflowX !== 'visible').length;
+      return { scrollW: sc.scrollWidth, clientW: sc.clientWidth, scrollH: sc.scrollHeight, clientH: sc.clientHeight, titleLines: +(h2.getBoundingClientRect().height / lh).toFixed(1), bodyFont: getComputedStyle(p).fontSize, over, address: r.el.innerText.includes('postal code') };
+    });
+    check('long content: wraps without horizontal overflow, body text stays 17 px, the long title wraps to several lines, the view scrolls, the full address is present', lc.scrollW <= lc.clientW + 1 && lc.bodyFont === '17px' && lc.titleLines >= 2 && lc.scrollH > lc.clientH * 1.5 && lc.over === 0 && lc.address, lc);
+    await page.screenshot({ path: join(OUT, 'reading-long-content.png') });
+    await ctx.close();
+  }
+  // 15. reduced motion: the same readable invitation without the flight or the turn
+  {
+    const ctx = await browser.newContext({ ...DEVICE, reducedMotion: 'reduce' });
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}christmas.html?chrome=0&panel=0${EXTRA}`, { timeout: 240000 });
+    await ready(page);
+    const r = await page.evaluate(() => {
+      const app = window.__app, e = app.exp, D = e.journey.durations.reveal;
+      let maxCardOffset = 0, maxTurn = 0;
+      for (let t = 0; t <= D; t += D / 40) { app.seek({ phase: 'reveal', t }, true); e.pose(); maxCardOffset = Math.max(maxCardOffset, e.prop.card.position.distanceTo(e.prop.card.position.clone().setY(e.prop.card.position.y)) , Math.abs(e.prop.card.position.z - 0.0435)); maxTurn = Math.max(maxTurn, Math.abs(e.lastReveal.turn)); }
+      app.seekPreset('reading'); const f = e.pose(); app.reader.apply(f.reader);
+      return { reduced: e.reduced, maxCardOffset: +maxCardOffset.toFixed(4), maxTurn, flight: e.lastReveal.flight, reading: app.reader.isReading, card3d: e.prop.card.visible };
+    });
+    check('reduced motion: the card stays in the box (no flight, no turn) and the same reading view opens', r.reduced && r.maxCardOffset < 1e-3 && r.maxTurn === 0 && r.reading && !r.card3d, r);
+    await ctx.close();
   }
 }
 

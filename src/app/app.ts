@@ -14,6 +14,9 @@ import type { Phase } from '../scene/journey';
 import { applyFrame, detectFrameMode, type FrameMode } from './frame';
 import { PROP_IDS, type PropId } from '../props';
 import { phaseDuration } from '../scene/journey';
+import { InvitationReader } from './reader';
+import { SAMPLE_CONTENT, LONG_SAMPLE_CONTENT, CHRISTMAS_READER_SECTIONS, cardText, contentText, type InvitationContent } from '../config/invitation-content';
+import { PROP } from '../scene/plan';
 
 export type ViewPreset = string;
 export interface PresetDef { phase: Phase; t?: number; k?: number }
@@ -36,15 +39,23 @@ export const MENU_PRESETS: readonly ViewPreset[] = ['opening', 'reach', 'contact
 /** Christmas demonstration review presets (paused at each beat; review proposal). */
 export const CHRISTMAS_PRESETS: Record<string, PresetDef> = {
   opening: { phase: 'intro', t: 0 },
-  arrival: { phase: 'arrive', k: 0.66 }, // door open, the camera stepping up to the doorway
-  approach: { phase: 'approach', k: 0.22 }, // inside: the tree's moment before the turn to the console
-  contact: { phase: 'grip', k: 0.985 },
+  arrival: { phase: 'arrive', t: 3.6 }, // door open, the camera stepping through the doorway
+  lookaround: { phase: 'approach', t: 1.7 }, // the measured look across the room, mid-sweep (the tree)
+  approach: { phase: 'approach', t: 4.6 }, // turning from the look-around to the console
+  reach: { phase: 'reach', k: 0.6 },
+  contact: { phase: 'grip', k: 0.985 }, // palms meet the lower sides of the box, still on the runner
+  hold: { phase: 'reveal', t: 0.02 }, // carried in both palms, drawn toward the viewer
+  emerging: { phase: 'reveal', k: 0.27 }, // the card rising out of the open box
+  midflip: { phase: 'reveal', k: 0.42 }, // the card mid-turn on its way to the viewer
+  settled: { phase: 'reveal', k: 0.775 }, // the 3D card settled face-on in the reading position, just before the hand-over
+  reading: { phase: 'awaitPlace', t: 0.6 }, // the invitation reading view
+  placement: { phase: 'place', k: 0.82 }, // returning: the box being set back on the console
+  closing: { phase: 'done', t: 1.0 },
+  // earlier review names kept so their links still open a sensible beat
   lift: { phase: 'lift', k: 0.5 },
   reveal: { phase: 'awaitPlace', t: 0.6 },
-  placement: { phase: 'place', k: 0.985 },
-  closing: { phase: 'done', t: 1.0 },
 };
-export const CHRISTMAS_MENU: readonly ViewPreset[] = ['opening', 'arrival', 'approach', 'contact', 'lift', 'reveal', 'placement', 'closing', 'journey'];
+export const CHRISTMAS_MENU: readonly ViewPreset[] = ['opening', 'arrival', 'lookaround', 'approach', 'reach', 'contact', 'hold', 'emerging', 'midflip', 'reading', 'placement', 'closing', 'journey'];
 
 export interface AppOptions { dev: boolean; design?: DesignId; designOpts?: DesignOptions }
 
@@ -87,6 +98,11 @@ export class App {
   /** Christmas route: styling treatment, light, glow and pixel settings of the next build (kept across
    *  rebuilds, so switching treatment keeps the other review choices). */
   readonly designOpts: DesignOptions;
+  /** Christmas route: the invitation's structured content and its reading view. */
+  readonly content: InvitationContent | null;
+  reader: InvitationReader | null = null;
+  /** Christmas route: look-around variant (?look=short|0; review only). */
+  readonly look: string | null;
 
   constructor(readonly opts: AppOptions) {
     const q = new URLSearchParams(location.search);
@@ -111,6 +127,11 @@ export class App {
     // route's test palette ids are validated against its own list above
     const parsed = xmas ? { ok: true as const, config: candidate } : parseConfig(candidate);
     this.config = parsed.ok ? parsed.config : DEFAULT_CONFIG;
+    // Christmas: the card prints the short fields of the structured invitation content (sample content,
+    // or the long-content check with ?content=long)
+    this.content = xmas ? (q.get('content') === 'long' ? LONG_SAMPLE_CONTENT : SAMPLE_CONTENT) : null;
+    if (this.content) this.config = { ...this.config, text: cardText(this.content) };
+    this.look = xmas ? q.get('look') : null;
     const pr = q.get('prop') as PropId | null;
     this.propId = !xmas && pr && PROP_IDS.includes(pr) ? pr : 'box';
     if (q.get('reduced') === '1') this.reducedForced = true;
@@ -193,7 +214,7 @@ export class App {
     const menu = el('div', 'menu');
     menu.setAttribute('role', 'menu');
     for (const v of this.menu) {
-      const b = el('button', '', COPY.views[v] ?? v);
+      const b = el('button', '', (this.design === 'christmas' ? COPY.christmasViews[v] : undefined) ?? COPY.views[v] ?? v);
       b.setAttribute('role', 'menuitem');
       b.dataset.view = v;
       b.addEventListener('click', () => { menu.classList.remove('open'); viewsBtn.setAttribute('aria-expanded', 'false'); void this.applyView(v); });
@@ -286,9 +307,24 @@ export class App {
     err.querySelector('.retry')!.textContent = COPY.retry;
     err.querySelector('.show')!.textContent = COPY.showDetails;
     err.querySelector('.retry')!.addEventListener('click', () => void this.build());
-    err.querySelector('.show')!.addEventListener('click', () => { err.hidden = true; this.setDetails(true); });
+    err.querySelector('.show')!.addEventListener('click', () => {
+      // Christmas: the complete invitation in the reading view; the comparison page: the details sheet
+      if (this.reader) this.reader.openStatic(() => { err.hidden = false; (err.querySelector('.show') as HTMLButtonElement).focus(); });
+      else this.setDetails(true);
+      err.hidden = true;
+    });
     r.append(err);
     this.ui.error = err;
+    if (this.content) {
+      const read = el('button', 'readBtn', 'Read the invitation');
+      read.hidden = true;
+      read.setAttribute('aria-haspopup', 'dialog');
+      read.addEventListener('click', (e) => { e.stopPropagation(); this.reader?.openStatic(); });
+      r.append(read);
+      this.ui.read = read;
+      // last child of the stage: everything before it is made inert while it is open
+      this.reader = new InvitationReader(r, { content: this.content, sections: CHRISTMAS_READER_SECTIONS, cardAspect: PROP.card.w / PROP.card.h, onClose: () => this.closeReading() });
+    }
     this.syncControls();
   }
 
@@ -301,6 +337,7 @@ export class App {
     this.root.querySelectorAll<HTMLButtonElement>('[data-style]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.style === this.designOpts.style)));
     if (this.design === 'christmas') this.root.dataset.activeStyle = this.designOpts.style;
     this.root.querySelectorAll<HTMLButtonElement>('[data-palette]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.palette === this.config.paletteId)));
+    if (this.reader) this.reader.setPalette(this.palettes.find((p) => p.id === this.config.paletteId) ?? this.palettes[0]);
     this.root.querySelectorAll<HTMLButtonElement>('[data-music]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.music === this.config.musicId)));
   }
 
@@ -338,8 +375,9 @@ export class App {
     let makeSet: SetFactory | undefined;
     if (this.design === 'christmas') {
       try {
-        const { ChristmasSet } = await import('../christmas/journey');
-        makeSet = (kit, scene, reg, renderer, text) => new ChristmasSet(kit, scene, reg, renderer, text);
+        const { ChristmasSet, arrivalVariant } = await import('../christmas/journey');
+        const arrival = arrivalVariant(this.look);
+        makeSet = (kit, scene, reg, renderer, text) => new ChristmasSet(kit, scene, reg, renderer, text, arrival);
       } catch (e) { this.showError('asset', String(e)); return; }
     }
     const canvas = document.createElement('canvas');
@@ -486,6 +524,14 @@ export class App {
   }
 
   // ------------------------------------------------------------------ interaction
+  /** Close from the reading view: the journey's tap at the reading beat (returns the card to the box). A
+   *  guest pause is lifted first, so Close always does what it says. */
+  closeReading(): void {
+    if (!this.exp) return;
+    if (this.pause.has('user')) this.pause.set('user', false);
+    this.tap();
+  }
+
   tap(): void {
     if (!this.exp || this.pause.paused) return;
     const ev = this.exp.tap();
@@ -502,6 +548,7 @@ export class App {
     if (!this.exp) return;
     // layout size (unaffected by the frame's CSS scale); render at the scaled device resolution
     this.exp.resize(Math.max(1, this.stage.clientWidth), Math.max(1, this.stage.clientHeight), (window.devicePixelRatio || 1) * this.frameScale);
+    if (this.reader) { this.reader.layout(); this.exp.readingRect = this.reader.ndcCardRect(); }
     this.dirty = true;
   }
 
@@ -526,6 +573,10 @@ export class App {
   };
 
   private updateOverlay(info: FrameInfo): void {
+    if (this.reader) {
+      this.reader.apply(info.reader);
+      (this.ui.read as HTMLButtonElement).hidden = !(info.phase === 'done' && !this.reader.open);
+    }
     const revealed = info.details > 0.5;
     (this.ui.detailsB as HTMLButtonElement).hidden = !revealed;
     if (!revealed && this.detailsOpen && this.exp) this.setDetails(false);
@@ -536,7 +587,7 @@ export class App {
     this.ui.fade.style.opacity = String(info.fade);
     const p = this.ui.prompt as HTMLButtonElement;
     const label = info.phase === 'intro' ? `${COPY.start}<small>${COPY.startHint}</small>` : info.phase === 'awaitPickup' ? COPY.pickUp : info.phase === 'awaitPlace' ? COPY.placeBack : info.phase === 'done' ? COPY.replay : '';
-    p.hidden = !label;
+    p.hidden = !label || !!this.reader?.open || (!!this.reader && info.phase === 'awaitPlace');
     if (p.dataset.phase !== info.phase) { p.innerHTML = label; p.dataset.phase = info.phase; }
     p.onclick = info.phase === 'done' ? (e) => { e.stopPropagation(); this.replay(); } : null;
   }
@@ -555,6 +606,7 @@ export class App {
   }
 
   private detailsText(): string {
+    if (this.content) return contentText(this.content, CHRISTMAS_READER_SECTIONS);
     const t = this.config.text;
     return [t.heading, t.hosts, t.occasion, `${t.date}, ${t.time}`, t.venue].join('. ');
   }

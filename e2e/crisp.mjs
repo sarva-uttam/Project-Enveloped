@@ -282,7 +282,8 @@ if (!ONLY || ONLY === 'checks') {
     const ink = await page.evaluate(() => {
       const app = window.__app, e = app.exp, r = e.pipeline.renderer, gl = r.getContext();
       const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
-      const frame = (on) => { e.ink.visible = on; e.pose(); e.render(); const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+      const frame = (on) => { e.pose(); e.ink.visible = on; e.render(); // after pose(): the pose sets the ink's visibility (face toward the camera)
+        const b = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
       const inkPixels = (v) => {
         app.seekPreset(v);
         const a = frame(false), b = frame(true);
@@ -295,11 +296,13 @@ if (!ONLY || ONLY === 'checks') {
         const xs = quad.map((q) => q[0]);
         return { changed, outside, cardWidthDevicePx: Math.round(Math.max(...xs) - Math.min(...xs)) };
       };
-      const res = { reveal: inkPixels('reveal'), contact: inkPixels('contact'), placement: inkPixels('placement') };
+      // the reveal now ends in the HTML reading view; the in-world lettering is measured where the 3D card
+      // settles face-on just before the hand-over (preset 'settled')
+      const res = { reveal: inkPixels('settled'), contact: inkPixels('contact'), placement: inkPixels('placement') };
       e.ink.visible = true;
       return { ...res, inkTextureWidth: e.ink.material.uniforms.map.value.image.width };
     });
-    check('invitation lettering at full device resolution: drawn only inside the card at the reveal (>= 4000 device px, none outside), texture texels >= device pixels across the card, hidden while the box is closed', ink.reveal.changed >= 4000 && ink.reveal.outside === 0 && ink.inkTextureWidth >= ink.reveal.cardWidthDevicePx && ink.contact.changed === 0 && ink.placement.changed === 0, ink);
+    check('invitation lettering at full device resolution: drawn only inside the card where it settles before the reading view (>= 4000 device px, none outside), texture texels >= device pixels across the card, hidden while the box is closed', ink.reveal.changed >= 4000 && ink.reveal.outside === 0 && ink.inkTextureWidth >= ink.reveal.cardWidthDevicePx && ink.contact.changed === 0 && ink.placement.changed === 0, ink);
     // 4. stepped halos: one draw, max blending (overlaps never add up), odd whole-pixel sizes, small
     const h = await page.evaluate(() => { const app = window.__app, e = app.exp, hp = e.set.halos; app.seekPreset('opening'); e.pose(); e.render(); return { style: hp.style, count: hp.count, equation: hp.points.material.blendEquation, maxPx: hp.points.material.uniforms.maxPx.value, internalH: e.pipeline.view.renderH }; });
     check('stepped halos: max blending (no additive build-up), size cap odd and <= 2% of the internal height', h.style === 'stepped' && h.equation === 104 && h.maxPx % 2 === 1 && h.maxPx <= Math.ceil(h.internalH * 0.02) + 1 && h.count > 100, h);

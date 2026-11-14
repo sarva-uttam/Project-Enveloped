@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-14T01:33:23.440Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [],
+  "sheets": [],
+  "measurements": {
+    "shimmer": {
+      "crisp": {
+        "walk through the doorway": {
+          "flickerPct": 0.466,
+          "changedPct": 14.73,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 1.168,
+          "changedPct": 27.35,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.647,
+          "changedPct": 23.79,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.082,
+          "changedPct": 7.75,
+          "frames": 14,
+          "pixels": 157950
+        }
+      },
+      "crispFullTextureNoOutline": {
+        "walk through the doorway": {
+          "flickerPct": 0.433,
+          "changedPct": 16.17,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 1.182,
+          "changedPct": 28.74,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.599,
+          "changedPct": 25.49,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.072,
+          "changedPct": 10.22,
+          "frames": 14,
+          "pixels": 157950
+        }
+      },
+      "detailedAt270": {
+        "walk through the doorway": {
+          "flickerPct": 0.203,
+          "changedPct": 15.54,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "tree moment": {
+          "flickerPct": 0.623,
+          "changedPct": 29.53,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "turn to the console": {
+          "flickerPct": 0.274,
+          "changedPct": 25.43,
+          "frames": 14,
+          "pixels": 157950
+        },
+        "lift (box and hands move)": {
+          "flickerPct": 0.012,
+          "changedPct": 6.96,
+          "frames": 14,
+          "pixels": 157950
+        }
+      }
+    }
+  },
+  "checks": [],
+  "pageErrors": []
+}

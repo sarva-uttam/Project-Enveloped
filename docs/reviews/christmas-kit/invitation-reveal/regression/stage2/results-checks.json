@@ -1,0 +1,1025 @@
+{
+  "date": "2026-11-14T01:41:09.674Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "env": {
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/156.0.0.0 Safari/537.36",
+    "dpr": 2.8125,
+    "css": [
+      384,
+      832
+    ],
+    "glRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "glVendor": "Google Inc. (Google)"
+  },
+  "captures": [],
+  "measurements": [],
+  "checks": [
+    {
+      "name": "palette change recolours in place (same scene, same objects, colours changed)",
+      "pass": true,
+      "detail": {
+        "before": {
+          "box": "ba231f39-1296-471d-baf0-07c48b5de574",
+          "bound": 29,
+          "wall": "e9d3b4",
+          "geos": 68
+        },
+        "after": {
+          "same": true,
+          "box": "ba231f39-1296-471d-baf0-07c48b5de574",
+          "bound": 29,
+          "wall": "eee3cf",
+          "geos": 68,
+          "canvases": 1,
+          "url": "?t=soft&hud=0&palette=ivory-walnut&music=bells-loop"
+        }
+      }
+    },
+    {
+      "name": "box: one prop instance; world transform preserved at table->hands transfer",
+      "pass": true,
+      "detail": {
+        "ownerBefore": "table",
+        "ownerAfter": "hands",
+        "maxDelta": 3.838976000000481e-7,
+        "parent": "carrier"
+      }
+    },
+    {
+      "name": "box: resting on its support (gap < 1 mm, over the table, upright) at the hands->table transfer, and unmoved while the fingers open",
+      "pass": true,
+      "detail": {
+        "attach": {
+          "ownerBefore": "table",
+          "ownerAfter": "hands",
+          "maxDelta": 3.838976000000481e-7,
+          "parent": "carrier"
+        },
+        "detach": {
+          "ownerAfter": "table",
+          "maxDelta": 0.0004851311763057872,
+          "parent": "tableAnchor",
+          "support": {
+            "gap": 0,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "afterRelease": {
+          "delta": 0,
+          "support": {
+            "gap": 0,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "sameInstance": true,
+        "maxPenetrationMm": 1.12,
+        "maxReach": 0.89
+      }
+    },
+    {
+      "name": "box: hand contact while holding < 2 mm; reach <= 1",
+      "pass": true,
+      "detail": {
+        "maxPenetrationMm": 1.12,
+        "maxReach": 0.89
+      }
+    },
+    {
+      "name": "lantern: one prop instance; world transform preserved at table->hands transfer",
+      "pass": true,
+      "detail": {
+        "ownerBefore": "table",
+        "ownerAfter": "hands",
+        "maxDelta": 1.4599999031972288e-7,
+        "parent": "carrier"
+      }
+    },
+    {
+      "name": "lantern: resting on its support (gap < 1 mm, over the table, upright) at the hands->table transfer, and unmoved while the fingers open",
+      "pass": true,
+      "detail": {
+        "attach": {
+          "ownerBefore": "table",
+          "ownerAfter": "hands",
+          "maxDelta": 1.4599999031972288e-7,
+          "parent": "carrier"
+        },
+        "detach": {
+          "ownerAfter": "table",
+          "maxDelta": 0.00012710287686024113,
+          "parent": "tableAnchor",
+          "support": {
+            "gap": -1.1102230246251565e-16,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "afterRelease": {
+          "delta": 0,
+          "support": {
+            "gap": -1.1102230246251565e-16,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "sameInstance": true,
+        "maxPenetrationMm": 0.23,
+        "maxReach": 0.947
+      }
+    },
+    {
+      "name": "lantern: hand contact while holding < 2 mm; reach <= 1",
+      "pass": true,
+      "detail": {
+        "maxPenetrationMm": 0.23,
+        "maxReach": 0.947
+      }
+    },
+    {
+      "name": "8 rapid taps at the pickup beat start exactly one pickup and one reveal",
+      "pass": true,
+      "detail": {
+        "phase": "awaitPlace",
+        "pickups": 1,
+        "reveals": 1,
+        "places": 0,
+        "taps": 9,
+        "ignoredTaps": 7,
+        "starts": 1
+      }
+    },
+    {
+      "name": "replay returns to the entrance with the prop on the table, lid closed, hands hidden",
+      "pass": true,
+      "detail": {
+        "phase": "intro",
+        "owner": "table",
+        "parent": "tableAnchor",
+        "lid": 0,
+        "handsVisible": false,
+        "boxY": 0.764,
+        "boxZ": -0.86,
+        "camZ": 3.7
+      }
+    },
+    {
+      "name": "pause freezes the journey; resume continues it",
+      "pass": true,
+      "detail": {
+        "t1": 2.2667,
+        "t2": 2.2667,
+        "t3": 3.466599999999998
+      }
+    },
+    {
+      "name": "hidden tab pauses (simulated visibilitychange) and visible resumes",
+      "pass": true,
+      "detail": {
+        "h1": {
+          "paused": true,
+          "reasons": [
+            "hidden"
+          ],
+          "t": 3.466599999999998
+        },
+        "h2": 3.466599999999998,
+        "h3": {
+          "paused": false,
+          "t": 4.2498999999999985
+        }
+      }
+    },
+    {
+      "name": "returning to a visible tab does not override an explicit pause",
+      "pass": true,
+      "detail": {
+        "paused": true,
+        "reasons": [
+          "user"
+        ]
+      }
+    },
+    {
+      "name": "resize updates drawing buffer, integer pixel scale and camera aspect",
+      "pass": true,
+      "detail": {
+        "a": {
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 2.8125,
+            "deviceW": 1080,
+            "deviceH": 2340,
+            "renderW": 270,
+            "renderH": 585,
+            "scale": 4
+          },
+          "aspect": 0.46153846153846156
+        },
+        "b": {
+          "view": {
+            "cssW": 832,
+            "cssH": 384,
+            "dpr": 2.8125,
+            "deviceW": 2340,
+            "deviceH": 1080,
+            "renderW": 293,
+            "renderH": 135,
+            "scale": 8
+          },
+          "aspect": 2.167,
+          "fov": 60
+        },
+        "c": {
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 2.8125,
+            "deviceW": 1080,
+            "deviceH": 2340,
+            "renderW": 270,
+            "renderH": 585,
+            "scale": 4
+          },
+          "aspect": 0.462
+        }
+      }
+    },
+    {
+      "name": "asset failure shows an actionable error; retry recovers",
+      "pass": true,
+      "detail": {
+        "msg": "A file needed for the room did not load. Check the connection and try again."
+      }
+    },
+    {
+      "name": "WebGL failure shows an error and the invitation details remain reachable",
+      "pass": true,
+      "detail": {
+        "kind": "webgl",
+        "shown": {
+          "hidden": false,
+          "display": "block",
+          "text": true
+        }
+      }
+    },
+    {
+      "name": "treatment switches leave one canvas, keep the journey moment, and do not accumulate resources",
+      "pass": true,
+      "detail": [
+        {
+          "t": "soft",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 68,
+          "tex": 5
+        },
+        {
+          "t": "detailed",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 94,
+          "tex": 41
+        },
+        {
+          "t": "pixel",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 69,
+          "tex": 13
+        },
+        {
+          "t": "detailed",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 94,
+          "tex": 41
+        },
+        {
+          "t": "soft",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 68,
+          "tex": 5
+        },
+        {
+          "t": "pixel",
+          "phase": "awaitPlace",
+          "canvases": 1,
+          "geos": 69,
+          "tex": 13
+        }
+      ]
+    },
+    {
+      "name": "reduced motion holds keyframe shots and joins them with fades",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "t05": {
+          "z": 3.7,
+          "y": 1.6,
+          "fade": 0
+        },
+        "t15": {
+          "z": 3.7,
+          "y": 1.6,
+          "fade": 0
+        },
+        "t30": {
+          "z": 0.55,
+          "y": 1.56,
+          "fade": 1
+        },
+        "t45": {
+          "z": 0.55,
+          "y": 1.56,
+          "fade": 0
+        }
+      }
+    },
+    {
+      "name": "box: hand motion is continuous from pickup to withdraw (no IK flips, no solver jumps)",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.48,
+        "at": "withdraw 0.667",
+        "maxWristMmPerStep": 9.88,
+        "maxTipMmPerStep": 10.03,
+        "maxBoxMmPerStep": 2.44,
+        "maxPenetrationHeldMm": 1.12,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "box: grip contact settles cleanly and the hands stay clear of table and prop outside it",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.48,
+        "at": "withdraw 0.667",
+        "maxWristMmPerStep": 9.88,
+        "maxTipMmPerStep": 10.03,
+        "maxBoxMmPerStep": 2.44,
+        "maxPenetrationHeldMm": 1.12,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "box: hands enter and leave outside the frame (no pop-in)",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.48,
+        "at": "withdraw 0.667",
+        "maxWristMmPerStep": 9.88,
+        "maxTipMmPerStep": 10.03,
+        "maxBoxMmPerStep": 2.44,
+        "maxPenetrationHeldMm": 1.12,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "lantern: hand motion is continuous from pickup to withdraw (no IK flips, no solver jumps)",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.44,
+        "at": "withdraw 0.600",
+        "maxWristMmPerStep": 6.65,
+        "maxTipMmPerStep": 6.76,
+        "maxBoxMmPerStep": 2.07,
+        "maxPenetrationHeldMm": 0.36,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "lantern: grip contact settles cleanly and the hands stay clear of table and prop outside it",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.44,
+        "at": "withdraw 0.600",
+        "maxWristMmPerStep": 6.65,
+        "maxTipMmPerStep": 6.76,
+        "maxBoxMmPerStep": 2.07,
+        "maxPenetrationHeldMm": 0.36,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "lantern: hands enter and leave outside the frame (no pop-in)",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.44,
+        "at": "withdraw 0.600",
+        "maxWristMmPerStep": 6.65,
+        "maxTipMmPerStep": 6.76,
+        "maxBoxMmPerStep": 2.07,
+        "maxPenetrationHeldMm": 0.36,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleInFrame": false,
+        "lastVisibleInFrame": false,
+        "phase": "handsIn"
+      }
+    },
+    {
+      "name": "reveal shows the card only; details are announced, open on request and close without advancing",
+      "pass": true,
+      "detail": {
+        "a": {
+          "sheetHidden": true,
+          "button": true,
+          "status": "You are invited. Asha & Ravi (sample). An evening of light and music. Saturday 14 November 2026, 7:00 pm. Sample Hall, Port Louis"
+        },
+        "b": {
+          "sheetHidden": false,
+          "phase": "awaitPlace"
+        },
+        "c": {
+          "sheetHidden": true,
+          "phase": "awaitPlace"
+        }
+      }
+    },
+    {
+      "name": "box: arm framing at every beat: upper arm/shoulder <= 1% of its mesh in frame; forearm >= 25% while its hand is in view",
+      "pass": true,
+      "detail": {
+        "upperMax": 0,
+        "foreMin": 37.3,
+        "beats": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 53.9,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 41.5,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 73.8,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 49.2,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "hold",
+            "upper": 0,
+            "foreMin": 37.5,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "carry",
+            "upper": 0,
+            "foreMin": 37.3,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "place",
+            "upper": 0,
+            "foreMin": 73.8,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 53.1,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null,
+            "handsInView": ""
+          },
+          {
+            "beat": "withdraw",
+            "upper": 0,
+            "foreMin": null,
+            "handsInView": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "lantern: arm framing at every beat: upper arm/shoulder <= 1% of its mesh in frame; forearm >= 25% while its hand is in view",
+      "pass": true,
+      "detail": {
+        "upperMax": 0,
+        "foreMin": 53.7,
+        "beats": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 54.1,
+            "handsInView": "RL"
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 53.7,
+            "handsInView": "R"
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 65.4,
+            "handsInView": "R"
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 66.6,
+            "handsInView": "R"
+          },
+          {
+            "beat": "hold",
+            "upper": 0,
+            "foreMin": 82.5,
+            "handsInView": "R"
+          },
+          {
+            "beat": "carry",
+            "upper": 0,
+            "foreMin": 83.5,
+            "handsInView": "R"
+          },
+          {
+            "beat": "place",
+            "upper": 0,
+            "foreMin": 62,
+            "handsInView": "R"
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 57.3,
+            "handsInView": "R"
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null,
+            "handsInView": ""
+          },
+          {
+            "beat": "withdraw",
+            "upper": 0,
+            "foreMin": null,
+            "handsInView": ""
+          }
+        ]
+      }
+    },
+    {
+      "name": "desktop: centred 384x832 portrait stage scaled to fit (1440x900, 1920x1080, 900x600); canvas, controls and prompt aligned inside it; same camera aspect as the phone",
+      "pass": true,
+      "detail": {
+        "a": {
+          "win": [
+            1440,
+            900
+          ],
+          "framed": true,
+          "app": {
+            "x": 523.3846435546875,
+            "y": 24,
+            "w": 393.23077392578125,
+            "h": 852
+          },
+          "canvas": {
+            "x": 523.3846435546875,
+            "y": 24,
+            "w": 393.23077392578125,
+            "h": 852
+          },
+          "controls": {
+            "x": 673.310302734375,
+            "y": 820.701904296875,
+            "w": 235.11279296875,
+            "h": 45.05767822265625
+          },
+          "prompt": {
+            "x": 621.6923217773438,
+            "y": 744.9230346679688,
+            "w": 196.61541748046875,
+            "h": 53.25
+          },
+          "topbar": {
+            "x": 531.5769653320312,
+            "y": 32.19230651855469,
+            "w": 376.84613037109375,
+            "h": 102.40385437011719
+          },
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.0240384615384615,
+            "deviceW": 393,
+            "deviceH": 852,
+            "renderW": 393,
+            "renderH": 851,
+            "scale": 1
+          },
+          "aspect": 0.46153846153846156
+        },
+        "b": {
+          "win": [
+            1920,
+            1080
+          ],
+          "framed": true,
+          "app": {
+            "x": 721.84619140625,
+            "y": 24,
+            "w": 476.3076171875,
+            "h": 1032
+          },
+          "canvas": {
+            "x": 721.84619140625,
+            "y": 24,
+            "w": 476.3076171875,
+            "h": 1032
+          },
+          "controls": {
+            "x": 903.4462280273438,
+            "y": 989.0192260742188,
+            "w": 284.78460693359375,
+            "h": 54.57696533203125
+          },
+          "prompt": {
+            "x": 840.923095703125,
+            "y": 897.230712890625,
+            "w": 238.15380859375,
+            "h": 64.5
+          },
+          "topbar": {
+            "x": 731.769287109375,
+            "y": 33.92307662963867,
+            "w": 456.4615478515625,
+            "h": 124.0384521484375
+          },
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.2403846153846154,
+            "deviceW": 476,
+            "deviceH": 1032,
+            "renderW": 476,
+            "renderH": 1032,
+            "scale": 1
+          },
+          "aspect": 0.46153846153846156
+        },
+        "c": {
+          "win": [
+            900,
+            600
+          ],
+          "framed": true,
+          "app": {
+            "x": 322.6153869628906,
+            "y": 24,
+            "w": 254.76925659179688,
+            "h": 552
+          },
+          "canvas": {
+            "x": 322.6153869628906,
+            "y": 24,
+            "w": 254.76925659179688,
+            "h": 552
+          },
+          "controls": {
+            "x": 419.75030517578125,
+            "y": 540.173095703125,
+            "w": 152.32659912109375,
+            "h": 29.19232177734375
+          },
+          "prompt": {
+            "x": 386.3077087402344,
+            "y": 491.0769348144531,
+            "w": 127.38461303710938,
+            "h": 34.499969482421875
+          },
+          "topbar": {
+            "x": 327.9230651855469,
+            "y": 29.307693481445312,
+            "w": 244.15383911132812,
+            "h": 66.34615325927734
+          },
+          "view": {
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 0.6634615384615384,
+            "deviceW": 255,
+            "deviceH": 552,
+            "renderW": 254,
+            "renderH": 552,
+            "scale": 1
+          },
+          "aspect": 0.46153846153846156
+        }
+      }
+    },
+    {
+      "name": "phone 360x780 (emulated): stage fills the viewport, canvas aligned, controls inside",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 780
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 360,
+          "h": 780
+        },
+        "controls": {
+          "x": 122.40625,
+          "y": 726,
+          "w": 229.59375,
+          "h": 44
+        },
+        "prompt": {
+          "x": 90,
+          "y": 652,
+          "w": 180,
+          "h": 52
+        },
+        "topbar": {
+          "x": 8,
+          "y": 8,
+          "w": 344,
+          "h": 106
+        },
+        "win": [
+          360,
+          780
+        ]
+      }
+    },
+    {
+      "name": "phone 412x915 (emulated): stage fills the viewport, canvas aligned, controls inside",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 412,
+          "h": 915
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 412,
+          "h": 915
+        },
+        "controls": {
+          "x": 174.40625,
+          "y": 861,
+          "w": 229.59375,
+          "h": 44
+        },
+        "prompt": {
+          "x": 104.3125,
+          "y": 787,
+          "w": 203.375,
+          "h": 52
+        },
+        "topbar": {
+          "x": 8,
+          "y": 8,
+          "w": 396,
+          "h": 100
+        },
+        "win": [
+          412,
+          915
+        ]
+      }
+    },
+    {
+      "name": "phone 384x832 (emulated): stage fills the viewport, canvas aligned, controls inside",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 832
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 384,
+          "h": 832
+        },
+        "controls": {
+          "x": 146.40625,
+          "y": 778,
+          "w": 229.59375,
+          "h": 44
+        },
+        "prompt": {
+          "x": 96,
+          "y": 704,
+          "w": 192,
+          "h": 52
+        },
+        "topbar": {
+          "x": 8,
+          "y": 8,
+          "w": 368,
+          "h": 100
+        },
+        "win": [
+          384,
+          832
+        ]
+      }
+    },
+    {
+      "name": "prop switches: one canvas, same beat kept, no growth in GPU geometries/textures for a repeated prop",
+      "pass": true,
+      "detail": [
+        {
+          "prop": "lantern",
+          "phase": "awaitPlace",
+          "owner": "hands",
+          "canvases": 1,
+          "geos": 99,
+          "tex": 42,
+          "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop&prop=lantern"
+        },
+        {
+          "prop": "box",
+          "phase": "awaitPlace",
+          "owner": "hands",
+          "canvases": 1,
+          "geos": 94,
+          "tex": 41,
+          "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop"
+        },
+        {
+          "prop": "lantern",
+          "phase": "awaitPlace",
+          "owner": "hands",
+          "canvases": 1,
+          "geos": 99,
+          "tex": 42,
+          "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop&prop=lantern"
+        },
+        {
+          "prop": "box",
+          "phase": "awaitPlace",
+          "owner": "hands",
+          "canvases": 1,
+          "geos": 94,
+          "tex": 41,
+          "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop"
+        }
+      ]
+    },
+    {
+      "name": "audio starts from the start tap; pause suspends it; mute toggles",
+      "pass": true,
+      "detail": {
+        "a": {
+          "state": "running",
+          "track": "bells-loop",
+          "failed": false
+        },
+        "pausedState": "suspended",
+        "muted": true
+      }
+    }
+  ],
+  "pageErrors": [],
+  "build_dist": [
+    {
+      "file": "assets/index-ILNX37GN.css",
+      "bytes": 15068
+    },
+    {
+      "file": "assets/index-bTOMunTL.js",
+      "bytes": 791418
+    },
+    {
+      "file": "assets/journey-8MxAewNX.js",
+      "bytes": 68519
+    },
+    {
+      "file": "index.html",
+      "bytes": 705
+    },
+    {
+      "file": "models/reference-hands/bloo-arms-v1.glb",
+      "bytes": 1289148
+    }
+  ],
+  "build_dist-review": [
+    {
+      "file": "assets/OrbitControls-Dt4gqJU9.js",
+      "bytes": 20068
+    },
+    {
+      "file": "assets/app-BGDy6T7k.js",
+      "bytes": 52715
+    },
+    {
+      "file": "assets/christmas-D5jfNR8Y.js",
+      "bytes": 4196
+    },
+    {
+      "file": "assets/dev-C3j-P9v8.js",
+      "bytes": 3787
+    },
+    {
+      "file": "assets/frame-9DPCLKCu.js",
+      "bytes": 743175
+    },
+    {
+      "file": "assets/frame-ILNX37GN.css",
+      "bytes": 15068
+    },
+    {
+      "file": "assets/index-Mwo8zxFZ.js",
+      "bytes": 82
+    },
+    {
+      "file": "assets/journey-B16B2A2c.js",
+      "bytes": 98901
+    },
+    {
+      "file": "assets/kit-CINgCiMn.js",
+      "bytes": 17080
+    },
+    {
+      "file": "christmas.html",
+      "bytes": 1005
+    },
+    {
+      "file": "dev.html",
+      "bytes": 900
+    },
+    {
+      "file": "index.html",
+      "bytes": 853
+    },
+    {
+      "file": "kit.html",
+      "bytes": 905
+    },
+    {
+      "file": "models/reference-hands/bloo-arms-v1.glb",
+      "bytes": 1289148
+    }
+  ]
+}

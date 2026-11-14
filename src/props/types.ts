@@ -6,6 +6,8 @@
 import type * as THREE from 'three';
 import type { Durations, Phase } from '../scene/journey';
 import type { ContactField, HandPose } from '../hands/rig';
+import type { PalmHold, CarrierFn } from './palm-hold';
+import type { RevealPreset } from './reveal';
 
 export type PropId = 'box' | 'lantern';
 export const PROP_IDS: readonly PropId[] = ['box', 'lantern'];
@@ -55,6 +57,13 @@ export interface PropStaging {
   arc: number;
   camera: { lean: CamKey; present: CamKey; carry: CamKey; placeLean: CamKey; final: CamKey };
   durations?: Durations;
+  /** Palm-supported carry (pickup + support grips, transfer windows, presentation): the Christmas
+   *  invitation reveal. Without it the prop uses its single grip and the shared level carry. */
+  palm?: PalmHold;
+  /** Carry path replacing the shared one (palm-held props). */
+  carrier?: CarrierFn;
+  /** Card reveal preset (props with a card): lid, rise, flight to the reading view, hand-over. */
+  reveal?: RevealPreset;
 }
 
 export interface HeldProp {

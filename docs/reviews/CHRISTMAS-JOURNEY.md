@@ -1,5 +1,7 @@
 # Stage 2 — Christmas camera and reveal demonstration
 
+> **Update, 14 November 2026:** the arrival, the held beat and the reveal of this journey were reworked in the invitation reveal pass (room-arrival look-around, palm-supported hold, card reveal into an HTML reading view): see [INVITATION-REVEAL.md](INVITATION-REVEAL.md). The beats and figures below describe the earlier demonstration (`feature/christmas-journey`).
+
 Status: **implemented and checked on desktop headless Chromium (emulated portrait viewports, software renderer). A proposal awaiting owner review: the room layout, camera route, stops and timings are not approved. Physical phone testing is deferred by the owner and remains pending; no phone performance is claimed.**
 
 Branch `feature/christmas-journey`, based on `feature/christmas-kit` @ `8917114`. Evidence generated against the production review build (`npm run build:review`) by `node e2e/christmas.mjs` (raw data: [christmas-kit/journey/results.json](christmas-kit/journey/results.json)), `node e2e/kit-plan.mjs` and `ROUTE=christmas node e2e/record.mjs`.

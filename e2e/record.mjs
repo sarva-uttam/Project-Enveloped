@@ -7,7 +7,10 @@
 //      FFMPEG=path (default: newest ~/.cache/ms-playwright/ffmpeg-*/ffmpeg-linux)
 // Output per prop: <prop>-journey.webm (normal speed, beats tapped after a 1.5 s pause),
 //                  <prop>-contact-release-slow.webm (0.25x around the grip and the release).
-// ROUTE=christmas: the Christmas camera/reveal demonstration (christmas.html): christmas-journey.webm only.
+// ROUTE=christmas: the Christmas journey (christmas.html): <NAME>-journey.webm (normal speed; the HTML overlay,
+//   including the reading view, is updated every frame; the reading view is held READ seconds (default 5)
+//   with a slow scroll through the invitation before Close) and <NAME>-contact-transition-slow.webm
+//   (0.25x: palm contact and the roll under the box, the card reveal and hand-over, the close).
 //   Q=style=crisp adds a query (Crisp Pixel); NAME=christmas-crisp names the file. For Crisp Pixel use
 //   SCALE=1.40625: 540 x 1170 device pixels = the 270 x 585 art pixels at exactly x2.
 import { chromium } from 'playwright-core';
@@ -57,14 +60,37 @@ for (const prop of PROPS) {
     await page.evaluate(() => window.__app.exp.tap());
     let n = 0;
     for (;;) {
-      const phase = await page.evaluate((dt) => {
-        const e = window.__app.exp, j = e.journey;
-        if ((j.phase === 'awaitPickup' || j.phase === 'awaitPlace') && j.t >= 1.5) e.tap();
-        e.advance(dt); e.pose(); e.render();
+      const phase = await page.evaluate(([dt, read]) => {
+        const app = window.__app, e = app.exp, j = e.journey;
+        const reading = !!app.reader && j.phase === 'awaitPlace';
+        if ((j.phase === 'awaitPickup' && j.t >= 1.5) || (j.phase === 'awaitPlace' && j.t >= (reading ? read : 1.5))) e.tap();
+        e.advance(dt); const info = e.pose(); e.render(); app.updateOverlay?.(info);
+        if (reading && app.reader.isReading) {
+          // a slow scroll down and back while reading (as a guest would), smooth in and out
+          const sc = app.reader.scroll, max = sc.scrollHeight - sc.clientHeight, u = Math.min(1, Math.max(0, (j.t - 1.0) / (read - 1.6)));
+          sc.scrollTop = max * Math.sin(Math.PI * u) ** 2 * 0.9;
+        }
         return j.phase;
-      }, 1 / FPS);
+      }, [1 / FPS, Number(process.env.READ ?? 5)]);
       await frame(enc);
       if (phase === 'done' && ++n > FPS) break;
+    }
+    await enc.end();
+    console.log('wrote', file, statSync(file).size);
+  }
+  // 2c) Christmas: quarter speed through the palm contact and roll, the reveal and hand-over, and the close
+  if (ROUTE === 'christmas') {
+    const file = join(OUT, `${process.env.NAME ?? prop}-contact-transition-slow.webm`);
+    const enc = encoder(file);
+    for (const [from, k0, until, k1] of [['reach', 0.6, 'lift', 0.8], ['reveal', 0.25, 'awaitPlace', 0], ['carry', 0, 'carry', 0.45]]) {
+      await page.evaluate(([from, k0]) => { const app = window.__app, e = app.exp; app.seek({ phase: from, t: e.journey.durations[from] * k0 }, true); const i = e.pose(); e.render(); app.updateOverlay?.(i); }, [from, k0]);
+      for (let i = 0; i < FPS / 2; i++) await frame(enc);
+      for (;;) {
+        const done = await page.evaluate(([dt, until, k1]) => { const app = window.__app, e = app.exp, j = e.journey; e.advance(dt); const i = e.pose(); e.render(); app.updateOverlay?.(i); return j.phase === until && (k1 === 0 || j.k >= k1); }, [1 / (FPS * 4), until, k1]);
+        await frame(enc);
+        if (done) break;
+      }
+      for (let i = 0; i < FPS / 2; i++) await frame(enc);
     }
     await enc.end();
     console.log('wrote', file, statSync(file).size);

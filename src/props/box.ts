@@ -11,6 +11,7 @@ import { SHADOW_LAYERS } from '../treatments/types';
 import { TABLE_POSES, easeInOut } from '../scene/route';
 import type { Phase } from '../scene/journey';
 import type { CamKey, GripSpec, HeldProp, Pose, PropStaging } from './types';
+import type { HandPose } from '../hands/rig';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
@@ -59,6 +60,42 @@ export const BOX_GRIP: GripSpec = {
   settle: 'bisect',
 };
 
+/** Palm-supported carry (Christmas invitation reveal, REVIEW PROPOSAL; see src/props/palm-hold.ts). Box-local
+ *  anchors for the RIGHT hand (the left mirrors x).
+ *  Pickup: the palm against the lower side wall, tilted 20 degrees upward (palm facing in and slightly up),
+ *  fingers along the wall toward the back: the settle solve pushes the hand out until the lower palm rests
+ *  on the wall's bottom edge, the cupped start of sliding under it. */
+const PICKUP_POSE: HandPose = { curl: [0.14, 0.16, 0.19, 0.23], spread: -0.06, thumbOpp: 0.2, thumbCurl: 0.15, thumbOpen: 0.35, cup: 0.55 };
+/** Support: palm up under the base near the side edge, fingers forward and a little inward so the finger
+ *  roots sit at the back edge and the fingers curl gently up around it; the thumb lies along the side wall.
+ *  The settle solve finds the largest clear curl (fingers resting against the back face). */
+const SUPPORT_POSE: HandPose = { curl: [0.42, 0.46, 0.5, 0.55], spread: -0.04, thumbOpp: 0.05, thumbCurl: 0.3, thumbOpen: 0.25, cup: 0.5 };
+export const BOX_PALM_PICKUP: GripSpec = {
+  point: V(PROP.w / 2, 0.037, 0.012),
+  fingers: V(0, -0.12, -1).normalize(),
+  back: V(1, -0.22, 0).normalize(),
+  handPoint: ARM.palmContact as unknown as readonly [number, number, number],
+  pose: PICKUP_POSE,
+  openPose: POSES.receive,
+  releasePose: POSES.release,
+  approach: { open: 0.045, pull: 0.02, lift: 0.014 },
+  settle: 'bisect',
+};
+export const BOX_PALM_SUPPORT: GripSpec = {
+  point: V(0.047, 0, -0.02),
+  fingers: V(-0.28, 0, -1).normalize(),
+  back: V(0, -1, 0),
+  handPoint: ARM.palmContact as unknown as readonly [number, number, number],
+  pose: SUPPORT_POSE,
+  openPose: POSES.receive,
+  releasePose: POSES.release,
+  approach: { open: 0.03, pull: 0.02, lift: 0 },
+  settle: 'bisect',
+  // elbows out and down below the box (body frame, right side): wide enough that the upper arms stay out of
+  // the portrait at the held beat (measured: 0% of the upper-arm mesh in frame; (1, -1.6, 0.25) showed 1.5%)
+  pole: V(1.4, -1.4, 0.3),
+};
+
 /** The box's staging. Default: the Stage 1 test room. A design may supply its own rest pose and camera
  *  stops (the Christmas console): the hold pose is derived from its present camera exactly as before, so
  *  the approved grip, lift and reveal presentation carry over unchanged. */
@@ -78,8 +115,11 @@ export function boxStaging(at?: { rest: Pose; camera: { lean: CamKey; present: C
 export class InvitationBox implements HeldProp {
   readonly id = 'box' as const;
   readonly label = 'Invitation box';
-  readonly grips = { '1': BOX_GRIP, '-1': BOX_GRIP };
+  readonly grips: Partial<Record<'1' | '-1', GripSpec>>;
   readonly staging: PropStaging;
+  /** Back of the card, seen during the reveal's turn (only when the staging has a reveal preset). */
+  readonly cardBack: THREE.Mesh | null = null;
+  private readonly back: CardBack | null = null;
   readonly hasCard = true;
   readonly root = new THREE.Group();
   readonly lid = new THREE.Group();
@@ -92,6 +132,8 @@ export class InvitationBox implements HeldProp {
 
   constructor(kit: Kit, text: InvitationText, staging?: PropStaging) {
     this.staging = staging ?? boxStaging();
+    const g = this.staging.palm?.pickup ?? BOX_GRIP;
+    this.grips = { '1': g, '-1': g };
     const { w, h, d, wall } = PROP;
     this.root.name = 'invitationBox';
     // card-stock box (matte, faint paper tooth) and a satin ribbon (soft sheen, fine weave, not glossy)
@@ -123,12 +165,22 @@ export class InvitationBox implements HeldProp {
     // card: pivot at the front of the interior, card extends toward the back; stands up toward the guest
     this.card.position.set(0, wall + 0.003, d / 2 - wall - 0.004);
     this.root.add(this.card);
-    this.face = new CardFace(kit.t.card.w, kit.t.card.h, kit.t.card.pixel, text, kit.t.card.layer ?? 'all');
+    this.face = new CardFace(kit.t.card.w, kit.t.card.h, kit.t.card.pixel, text, kit.t.card.layer ?? 'all', this.staging.reveal ? 'christmas' : 'classic');
     kit.reg.texture(this.face.texture);
     const cardM = kit.reg.material(kit.t.cardMaterial(this.face.texture));
     this.cardMesh = kit.mesh(kit.plane(PROP.card.w, PROP.card.h), cardM, 0, 0, -PROP.card.h / 2, this.card, 'card');
     this.cardMesh.rotation.x = -Math.PI / 2;
-    kit.reg.onPalette((p) => this.face.draw(p));
+    // the back of the card: its own plane just behind the face (seen while the card turns in a reveal)
+    if (this.staging.reveal) {
+      const back = new CardBack();
+      kit.reg.texture(back.texture);
+      const backM = kit.reg.material(kit.t.cardMaterial(back.texture));
+      (backM as THREE.MeshStandardMaterial).side = THREE.FrontSide;
+      const mesh = kit.mesh(kit.plane(PROP.card.w, PROP.card.h), backM, 0, -0.0004, -PROP.card.h / 2, this.card, 'cardBack');
+      mesh.rotation.x = Math.PI / 2;
+      this.back = back; this.cardBack = mesh;
+    }
+    kit.reg.onPalette((p) => { this.face.draw(p); this.back?.draw(p); });
     // the box moves: it casts into the lamp's per-frame shadow, not the static window shadow
     this.root.traverse((o) => { o.layers.disable(SHADOW_LAYERS.static); o.layers.enable(SHADOW_LAYERS.table); });
     this.setOpen(0, 0);
@@ -143,6 +195,14 @@ export class InvitationBox implements HeldProp {
     this.card.rotation.x = PROP.reveal.cardTilt * card;
   }
 
+  /** Card lifted `lift` m above its place in the box and tilted `tilt` rad toward the guest (reveal
+   *  presets drive this directly instead of the shared lid/card progress). */
+  poseCard(lift: number, tilt: number): void {
+    this.card.position.set(0, PROP.wall + 0.003 + lift, PROP.d / 2 - PROP.wall - 0.004);
+    this.card.rotation.set(tilt, 0, 0);
+  }
+  setLid(lid: number): void { this.lid.rotation.x = -PROP.reveal.lid * lid; }
+
   /** Penetration of a sphere into the closed box volume (> 0 inside), world space. */
   readonly field: ContactField = (p, r) => {
     this.inv.copy(this.root.matrixWorld).invert();
@@ -153,4 +213,25 @@ export class InvitationBox implements HeldProp {
     const inside = Math.min(Math.max(qx, qy, qz), 0);
     return r - (outside + inside);
   };
+}
+
+/** The card's back: warm paper with a cranberry field, a gold rule and a small diamond lattice. */
+class CardBack {
+  readonly canvas = document.createElement('canvas');
+  readonly texture: THREE.CanvasTexture;
+  constructor() {
+    this.canvas.width = 256; this.canvas.height = 164;
+    this.texture = new THREE.CanvasTexture(this.canvas);
+    this.texture.colorSpace = THREE.SRGBColorSpace;
+  }
+  draw(p: { card: number; propBase: number; propRibbon: number; accent: number }): void {
+    const g = this.canvas.getContext('2d')!, w = this.canvas.width, h = this.canvas.height;
+    const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
+    g.fillStyle = hex(p.card); g.fillRect(0, 0, w, h);
+    g.fillStyle = hex(p.propBase); g.fillRect(10, 10, w - 20, h - 20);
+    g.strokeStyle = hex(p.propRibbon); g.lineWidth = 3; g.strokeRect(16, 16, w - 32, h - 32);
+    g.fillStyle = hex(p.accent);
+    for (let y = 30; y < h - 24; y += 18) for (let x = 30 + ((y / 18) % 2) * 9; x < w - 24; x += 18) { g.beginPath(); g.moveTo(x, y - 3); g.lineTo(x + 3, y); g.lineTo(x, y + 3); g.lineTo(x - 3, y); g.fill(); }
+    this.texture.needsUpdate = true;
+  }
 }

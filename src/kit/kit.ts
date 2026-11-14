@@ -32,8 +32,8 @@ import { buildVignette, VIGNETTE_CAMERAS, type Vignette } from '../christmas/vig
 import { buildWall } from '../christmas/architecture';
 import { floorSection } from '../christmas/architecture';
 import type { Anchor, Built } from '../christmas/types';
-import { CHRISTMAS_JOURNEY } from '../christmas/journey';
-import { makeRoute } from '../scene/route';
+import { CHRISTMAS_JOURNEY, CHRISTMAS_ARRIVAL } from '../christmas/journey';
+import { ArrivalCamera } from '../scene/arrival';
 
 export type KitView = 'vignette' | 'component' | 'top' | 'door' | 'close';
 /** Top-down plan framing (the plan is turned: world x runs up the portrait, z across it). */
@@ -359,15 +359,16 @@ export class KitReview {
     // top-down: the Christmas demonstration's camera passage, its stops and the interaction position
     let svg = '';
     if (s.view === 'top' && this.vignette) {
-      const C = CHRISTMAS_JOURNEY, route = makeRoute(C.route), P = new THREE.Vector3(), L = new THREE.Vector3();
+      const C = CHRISTMAS_JOURNEY, arrival = new ArrivalCamera(CHRISTMAS_ARRIVAL);
       const pts: string[] = [];
-      for (let i = 0; i <= 80; i++) { route(i / 80, P, L); const a = proj(P.clone().setY(0)); if (a) pts.push(`${a.x.toFixed(1)},${a.y.toFixed(1)}`); }
+      for (let i = 0; i <= 80; i++) { const P = arrival.at((i / 80) * arrival.total, false).pos; const a = proj(P.clone().setY(0)); if (a) pts.push(`${a.x.toFixed(1)},${a.y.toFixed(1)}`); }
       const lean = proj(new THREE.Vector3(...C.stops.lean.pos).setY(0)), fin = proj(new THREE.Vector3(...C.stops.final.pos).setY(0));
       if (lean && fin) pts.push(`${fin.x.toFixed(1)},${fin.y.toFixed(1)}`);
       // passage band: 0.4 m wide (the clearance checked along the route is >= 0.2 m either side)
       const mPx = Math.abs((proj(new THREE.Vector3(0, 0, 0))!.x - proj(new THREE.Vector3(0, 0, 1))!.x));
       svg = `<svg class="kitRoute" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts.slice(0, 81).join(' ')}" fill="none" stroke="rgba(255,230,160,.22)" stroke-width="${(0.4 * mPx).toFixed(1)}" stroke-linecap="round" stroke-linejoin="round"/><polyline points="${pts.join(' ')}" fill="none" stroke="#ffd98a" stroke-width="2" stroke-dasharray="5 4"/></svg>`;
-      const stops: [string, readonly number[]][] = [['1 Opening', C.route[0].pos], ['2 Doorway', C.route[2].pos], ['3 Tree moment', C.route[3].pos], ['4 Console lean: interaction', C.stops.lean.pos], ['5 Closing', C.stops.final.pos]];
+      const seg = (label: string): number => { let t = 0; for (const x of CHRISTMAS_ARRIVAL.segments) { if (x.label === label) return t; t += x.dur; } return 0; };
+      const stops: [string, readonly number[]][] = [['1 Opening', arrival.at(0, false).pos.toArray()], ['2 Doorway', arrival.at(seg('through the doorway') + 2.6, false).pos.toArray()], ['3 Look-around', arrival.at(seg('look around'), false).pos.toArray()], ['4 Console lean: interaction', C.stops.lean.pos], ['5 Closing', C.stops.final.pos]];
       for (const [t, p] of stops) { const a = proj(new THREE.Vector3(p[0], 0, p[2])); if (a) items.push({ x: a.x, y: a.y, text: t, kind: 'stop' as Anchor['kind'] }); }
     }
     if (s.view === 'top') {

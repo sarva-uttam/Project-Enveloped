@@ -1,5 +1,7 @@
 # Stage 2 — Christmas Crisp Pixel treatment (styling comparison)
 
+> **Update, 14 November 2026:** the owner approved the Christmas environment and the Crisp Pixel visual direction as a selling-template design (design approval only: not deployed, not fully performance-validated, not approved on a physical phone). Detailed 3D stays available as another treatment. The invitation reveal pass that follows is in [INVITATION-REVEAL.md](INVITATION-REVEAL.md).
+
 Status: **implemented and checked on desktop headless Chromium (emulated portrait viewports, software renderer). A styling proposal awaiting owner comparison with Detailed 3D. Neither treatment is approved: both are gallery candidates. Physical phone testing is deferred by the owner and remains pending; no phone performance is claimed.**
 
 Branch `feature/christmas-crisp-pixel`, based on `feature/christmas-journey` @ `4f3200c`. Evidence was generated against the production review build (`npm run build:review`) by `node e2e/crisp.mjs` (raw data: [christmas-kit/crisp-pixel/results.json](christmas-kit/crisp-pixel/results.json)), `EXTRA=style=crisp node e2e/christmas.mjs` (the shared journey checks on this treatment) and `ROUTE=christmas Q=style=crisp node e2e/record.mjs`.

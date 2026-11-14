@@ -1,0 +1,555 @@
+{
+  "date": "2026-11-14T01:52:13.954Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [
+    {
+      "style": "detailed",
+      "view": "opening",
+      "file": "beat-detailed-1-opening.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 258,
+        "triangles": 356266,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "arrival",
+      "file": "beat-detailed-2-arrival.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 171,
+        "triangles": 338260,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "arrive",
+        "t": 3.6,
+        "cam": [
+          -2.3348,
+          1.5028,
+          -0.2574
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "approach",
+      "file": "beat-detailed-3-approach.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 101,
+        "triangles": 307366,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 4.6,
+        "cam": [
+          -0.6092,
+          1.4404,
+          -0.5706
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "contact",
+      "file": "beat-detailed-4-contact.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517736,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.28,
+        "penL": 0.28,
+        "reachR": 0.886,
+        "reachL": 0.886,
+        "phase": "grip",
+        "t": 0.69,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "lift",
+      "file": "beat-detailed-5-lift.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 179,
+        "triangles": 517592,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": -4.67,
+        "penL": -4.67,
+        "reachR": 0.918,
+        "reachL": 0.921,
+        "phase": "lift",
+        "t": 0.95,
+        "cam": [
+          -0.15,
+          1.227,
+          -0.896
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "reveal",
+      "file": "beat-detailed-6-reveal.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 180,
+        "triangles": 518596,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.661,
+        "reachL": 0.67,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "placement",
+      "file": "beat-detailed-7-placement.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517736,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "place",
+        "t": 1.312,
+        "cam": [
+          -0.15,
+          1.2212,
+          -0.9623
+        ]
+      }
+    },
+    {
+      "style": "detailed",
+      "view": "closing",
+      "file": "beat-detailed-8-closing.png",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 117,
+        "triangles": 312058,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5238,
+          0.62
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "opening",
+      "file": "beat-crisp-1-opening.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 259,
+        "triangles": 322920,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "arrival",
+      "file": "beat-crisp-2-arrival.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 173,
+        "triangles": 314248,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "arrive",
+        "t": 3.6,
+        "cam": [
+          -2.3348,
+          1.5028,
+          -0.2574
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "approach",
+      "file": "beat-crisp-3-approach.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 103,
+        "triangles": 294216,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 4.6,
+        "cam": [
+          -0.6092,
+          1.4404,
+          -0.5706
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "contact",
+      "file": "beat-crisp-4-contact.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 498058,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.28,
+        "penL": 0.28,
+        "reachR": 0.886,
+        "reachL": 0.886,
+        "phase": "grip",
+        "t": 0.69,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "lift",
+      "file": "beat-crisp-5-lift.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 182,
+        "triangles": 499114,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": -4.67,
+        "penL": -4.67,
+        "reachR": 0.918,
+        "reachL": 0.921,
+        "phase": "lift",
+        "t": 0.95,
+        "cam": [
+          -0.15,
+          1.227,
+          -0.896
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "reveal",
+      "file": "beat-crisp-6-reveal.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 182,
+        "triangles": 499492,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.661,
+        "reachL": 0.67,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "placement",
+      "file": "beat-crisp-7-placement.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 498058,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "place",
+        "t": 1.312,
+        "cam": [
+          -0.15,
+          1.2212,
+          -0.9623
+        ]
+      }
+    },
+    {
+      "style": "crisp",
+      "view": "closing",
+      "file": "beat-crisp-8-closing.png",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 119,
+        "triangles": 296796,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.5238,
+          0.62
+        ]
+      }
+    }
+  ],
+  "sheets": [
+    "sheet-compare-1-opening.jpg",
+    "sheet-compare-2-arrival.jpg",
+    "sheet-compare-3-approach.jpg",
+    "sheet-compare-4-contact.jpg",
+    "sheet-compare-5-lift.jpg",
+    "sheet-compare-6-reveal.jpg",
+    "sheet-compare-7-placement.jpg",
+    "sheet-compare-8-closing.jpg",
+    "sheet-journey-overview.png"
+  ],
+  "measurements": {},
+  "checks": [
+    {
+      "name": "matched captures: identical camera position at every beat in both treatments",
+      "pass": true,
+      "detail": [
+        [
+          "-4.15,1.45,-0.25",
+          "-4.15,1.45,-0.25"
+        ],
+        [
+          "-2.3348,1.5028,-0.2574",
+          "-2.3348,1.5028,-0.2574"
+        ],
+        [
+          "-0.6092,1.4404,-0.5706",
+          "-0.6092,1.4404,-0.5706"
+        ],
+        [
+          "-0.15,1.22,-0.976",
+          "-0.15,1.22,-0.976"
+        ],
+        [
+          "-0.15,1.227,-0.896",
+          "-0.15,1.227,-0.896"
+        ],
+        [
+          "-0.15,1.234,-0.816",
+          "-0.15,1.234,-0.816"
+        ],
+        [
+          "-0.15,1.2212,-0.9623",
+          "-0.15,1.2212,-0.9623"
+        ],
+        [
+          "0.05,1.5238,0.62",
+          "0.05,1.5238,0.62"
+        ]
+      ]
+    }
+  ],
+  "pageErrors": []
+}

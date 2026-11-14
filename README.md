@@ -2,7 +2,7 @@
 
 A mobile-first invitation service built around owner-designed interactive 3D experiences.
 
-**Current milestone — Stage 2: Christmas styling comparison. Two treatments of the same Christmas journey await owner comparison and approval: Detailed 3D (gallery candidate) and Crisp Pixel (new: vibrant, crisp pixel-art rendering of the same room, camera, timing, hands and invitation).** Switch between them with the **Detailed 3D | Crisp Pixel** buttons on `christmas.html` (or `?style=crisp`); the journey moment is kept. The component kit is reviewed on `kit.html`. The final template layout and camera await owner approval. Physical phone testing is deferred by the owner and still pending. Branch `feature/christmas-crisp-pixel` (from `feature/christmas-journey` @ `4f3200c`). See [the Crisp Pixel review](docs/reviews/CRISP-PIXEL.md), [the Christmas journey review](docs/reviews/CHRISTMAS-JOURNEY.md) and [the Christmas kit review](docs/reviews/CHRISTMAS-KIT.md).
+**Current milestone — Stage 2: Christmas invitation reveal components (review proposal).** The owner has approved the Christmas environment and the Crisp Pixel visual direction as a selling-template design (design approval only: not deployed, not fully performance-validated, not approved on a physical phone). Detailed 3D stays available as another treatment. New, awaiting owner visual review: a palm-supported gift hold, an animated card reveal that hands over to a readable, scrollable HTML invitation (about 80 % of the portrait), and a configurable room-arrival look-around. Physical phone testing is deferred by the owner and still pending. Branch `feature/christmas-invitation-reveal` (from `feature/christmas-crisp-pixel` @ `41e0437`). See [the invitation reveal review](docs/reviews/INVITATION-REVEAL.md), [the Crisp Pixel review](docs/reviews/CRISP-PIXEL.md) and [the Christmas journey review](docs/reviews/CHRISTMAS-JOURNEY.md).
 
 Previous milestone — Stage 2 pass 1 (hands and objects), approved. Art directions: detailed stylised 3D (accepted) and crisp Diva-style pixel art (to be built). Pass 1 makes the desktop review a phone portrait, re-frames the arms to show hands, wrists and forearms, replaces the blue test palette, and proves the shared hand mechanism on a second prop (a handled lantern) next to the invitation box. Branch `feature/stage2-hands-objects`. See [the Stage 2 review](docs/reviews/STAGE-2-HANDS-OBJECTS.md) and [the graphics review](docs/reviews/GRAPHICS-COMPARISON.md). Catalogue, accounts, payments, survey and RSVP are not built. Nothing is deployed.
 
@@ -55,8 +55,9 @@ node e2e/record.mjs  # deterministic WebM recordings per prop (normal speed + 0.
 | http://127.0.0.1:5173/kit.html?view=top | Top-down layout with component names and placement markers |
 | http://127.0.0.1:5173/kit.html?view=door&state=0.5 | Door states (`state=0`, `0.5`, `1`) |
 | http://127.0.0.1:5173/kit.html?view=close&c=foliage | Close views: `entrance`, `focal`, `foliage`, `gifts`, `wood`, `fabric`, `trim`, `invitation` |
-| http://127.0.0.1:5173/christmas.html | Christmas camera/reveal demonstration (review proposal); `?view=` opens paused at a beat: `opening`, `arrival`, `approach`, `contact`, `lift`, `reveal`, `placement`, `closing` |
-| http://127.0.0.1:5173/christmas.html?style=crisp | The same journey in the Crisp Pixel treatment (styling comparison); `&px=216|270|360` internal width; the top-bar switch changes treatment at the same moment |
+| http://127.0.0.1:5173/christmas.html?style=crisp | Christmas journey with the invitation reveal (Crisp Pixel, the approved direction); `?view=` opens paused at a beat: `opening`, `arrival`, `lookaround`, `approach`, `reach`, `contact`, `hold`, `emerging`, `midflip`, `settled`, `reading`, `placement`, `closing`; `&content=long` long-content check; `&look=short|0` look-around variants |
+| http://127.0.0.1:5173/christmas.html | The same journey in Detailed 3D |
+| `&px=216\|270\|360` | Crisp Pixel internal width; the top-bar switch changes treatment at the same moment |
 
 Add `&light=evening|neutral|night` (lighting comparison), `&glow=halo|bloom|none` (light-source glow), `&palette=christmas-luminous|christmas-evergreen|marigold-dusk|ivory-walnut`, `&orbit=1` (orbit inspection), `&frame=wide` (fill the desktop window). `e2e/kit.mjs` captures, checks and measures the kit; `e2e/kit-compare.mjs` makes matched before/after captures and measurements; `e2e/kit-audit.mjs` lists triangles per mesh; `e2e/kit-plan.mjs` captures the labelled top-down plan; `e2e/christmas.mjs` captures, measures and checks the demonstration journey; `ROUTE=christmas node e2e/record.mjs` records it at normal speed; `e2e/crisp.mjs` captures, compares, measures and checks the Crisp Pixel treatment (`EXTRA=style=crisp node e2e/christmas.mjs` runs the shared journey checks on it).
 
@@ -119,7 +120,8 @@ Alternatives: `adb reverse tcp:4173 tcp:4173` does the same from a terminal; on 
 | Development route | `src/dev/dev.ts`, `dev.html` |
 | Christmas kit: component contract, architecture, furniture, tree, greenery, decor, materials, lighting, glow, static batching, vignette | `src/christmas/` |
 | Christmas kit review route | `src/kit/kit.ts`, `kit.html` |
-| Christmas camera/reveal demonstration: set, camera route and timings (one configuration object) | `src/christmas/journey.ts`; review route `src/dev/christmas.ts`, `christmas.html` |
+| Christmas journey: set, arrival look-around, palm hold, reveal preset, stops and timings (data) | `src/christmas/journey.ts`; review route `src/dev/christmas.ts`, `christmas.html` |
+| Invitation reveal mechanisms (shared): room-arrival camera, palm-supported carry, card reveal, reading view, structured content | `src/scene/arrival.ts`, `src/props/palm-hold.ts`, `src/props/reveal.ts`, `src/app/reader.ts`, `src/config/invitation-content.ts` |
 | Crisp Pixel treatment: pixel passes, material ramp, full-resolution lettering, styling controls | `src/render/crisp.ts`, `src/treatments/crisp.ts`, `CRISP_KIT_STYLE` in `src/christmas/style.ts` |
 | Probes and checks | `e2e/kit.mjs` (Christmas kit), `e2e/christmas.mjs` (Christmas journey), `e2e/crisp.mjs` (Crisp Pixel), `e2e/review.mjs` (captures + lifecycle checks), `e2e/motion.mjs`, `e2e/perf.mjs`, `e2e/record.mjs`, `e2e/hitch-strip.mjs`, `tests/` |
 
@@ -136,6 +138,7 @@ Asset provenance is recorded in [docs/ASSETS.md](docs/ASSETS.md).
 | [Graphics comparison](docs/stages/01-GRAPHICS-COMPARISON.md) | Claude's first implementation task and review gate |
 | [Graphics comparison review](docs/reviews/GRAPHICS-COMPARISON.md) | Stage 1 evidence, measurements, limitations and the final Stage 1 adjustments |
 | [Christmas kit review](docs/reviews/CHRISTMAS-KIT.md) | Stage 2 pass 2: component inventory, conventions, anchors, evidence, measurements and limitations |
+| [Invitation reveal review](docs/reviews/INVITATION-REVEAL.md) | Palm hold, card reveal, reading view and room-arrival look-around: interfaces, settings, checks, cost and limitations |
 | [Crisp Pixel review](docs/reviews/CRISP-PIXEL.md) | Christmas styling comparison: Crisp Pixel against Detailed 3D, resolution choice, controls, checks, cost and limitations |
 | [Christmas journey review](docs/reviews/CHRISTMAS-JOURNEY.md) | Stage 2 camera/reveal demonstration: top-down plan, camera stops, beats, checks, measurements and limitations |
 | [Stage 2 hands-and-objects review](docs/reviews/STAGE-2-HANDS-OBJECTS.md) | Component boundaries, checks, evidence, measurements and limitations of Stage 2 pass 1 |

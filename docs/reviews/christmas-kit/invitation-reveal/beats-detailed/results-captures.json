@@ -1,0 +1,373 @@
+{
+  "date": "2026-11-14T01:31:09.320Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [
+    {
+      "view": "opening",
+      "file": "beat-1-opening.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 258,
+        "triangles": 356266,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "view": "arrival",
+      "file": "beat-2-arrival.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 171,
+        "triangles": 338260,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "arrive",
+        "t": 3.6,
+        "cam": [
+          -2.335,
+          1.503,
+          -0.257
+        ]
+      }
+    },
+    {
+      "view": "lookaround",
+      "file": "beat-3-lookaround.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 114,
+        "triangles": 309782,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 1.7,
+        "cam": [
+          -0.965,
+          1.55,
+          -0.3
+        ]
+      }
+    },
+    {
+      "view": "approach",
+      "file": "beat-4-approach.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 101,
+        "triangles": 307366,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 4.6,
+        "cam": [
+          -0.609,
+          1.44,
+          -0.571
+        ]
+      }
+    },
+    {
+      "view": "reach",
+      "file": "beat-5-reach.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517736,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": -15.51,
+        "penL": -15.51,
+        "reachR": 0.84,
+        "reachL": 0.841,
+        "phase": "reach",
+        "t": 0.72,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "contact",
+      "file": "beat-6-contact.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517736,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.28,
+        "penL": 0.28,
+        "reachR": 0.886,
+        "reachL": 0.886,
+        "phase": "grip",
+        "t": 0.69,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "hold",
+      "file": "beat-7-hold.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 184,
+        "triangles": 518604,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 0.02,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "emerging",
+      "file": "beat-8-emerging.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 184,
+        "triangles": 518604,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.937,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 0.918,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "midflip",
+      "file": "beat-9-midflip.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 184,
+        "triangles": 518604,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 1.428,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "reading",
+      "file": "beat-10-reading.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 180,
+        "triangles": 518596,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.661,
+        "reachL": 0.67,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "placement",
+      "file": "beat-11-placement.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 178,
+        "triangles": 517736,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "place",
+        "t": 1.312,
+        "cam": [
+          -0.15,
+          1.221,
+          -0.962
+        ]
+      }
+    },
+    {
+      "view": "closing",
+      "file": "beat-12-closing.jpg",
+      "stats": {
+        "treatment": "detailed",
+        "style": "detailed",
+        "calls": 117,
+        "triangles": 312058,
+        "geometries": 255,
+        "textures": 46,
+        "trackedMaterials": 138,
+        "programs": 28,
+        "handTriangles": 35608,
+        "renderW": 768,
+        "renderH": 1664,
+        "scale": 1,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.524,
+          0.62
+        ]
+      }
+    }
+  ],
+  "measurements": {},
+  "checks": [],
+  "pageErrors": []
+}

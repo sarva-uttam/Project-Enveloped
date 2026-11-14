@@ -1,0 +1,151 @@
+{
+  "date": "2026-11-14T01:31:36.204Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [],
+  "measurements": {
+    "load": {
+      "navigationToFirstFrameSeconds": 3.5,
+      "warmUpMs": 508,
+      "programs": 30,
+      "resources": [
+        {
+          "name": "frame-9DPCLKCu.js",
+          "kB": 190
+        },
+        {
+          "name": "journey-B16B2A2c.js",
+          "kB": 33
+        },
+        {
+          "name": "bloo-arms-v1.glb",
+          "kB": 1259
+        }
+      ]
+    },
+    "beats": {
+      "opening": {
+        "phase": "intro",
+        "mainCalls": 259,
+        "mainTris": 322920,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 277
+      },
+      "arrival": {
+        "phase": "arrive",
+        "mainCalls": 173,
+        "mainTris": 314248,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 219
+      },
+      "lookaround": {
+        "phase": "approach",
+        "mainCalls": 116,
+        "mainTris": 295056,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 307
+      },
+      "approach": {
+        "phase": "approach",
+        "mainCalls": 103,
+        "mainTris": 294216,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 171
+      },
+      "reach": {
+        "phase": "reach",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 211
+      },
+      "contact": {
+        "phase": "grip",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 216
+      },
+      "hold": {
+        "phase": "reveal",
+        "mainCalls": 79,
+        "mainTris": 301058,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 244
+      },
+      "emerging": {
+        "phase": "reveal",
+        "mainCalls": 79,
+        "mainTris": 301058,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 244
+      },
+      "midflip": {
+        "phase": "reveal",
+        "mainCalls": 78,
+        "mainTris": 301056,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 220
+      },
+      "reading": {
+        "phase": "awaitPlace",
+        "mainCalls": 76,
+        "mainTris": 301052,
+        "shadowCalls": 106,
+        "shadowTris": 198440,
+        "softwareMsPerFrame": 217
+      },
+      "placement": {
+        "phase": "place",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 238
+      },
+      "closing": {
+        "phase": "done",
+        "mainCalls": 119,
+        "mainTris": 296796,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 180
+      }
+    },
+    "textures": {
+      "images": 25,
+      "totalMB": 20.1,
+      "materialMB": 15.6,
+      "environmentMB": 0.5,
+      "shadowMB": 4,
+      "rendererTextureCount": 33,
+      "geometries": 254
+    }
+  },
+  "checks": [],
+  "pageErrors": []
+}

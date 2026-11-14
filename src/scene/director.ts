@@ -10,6 +10,7 @@ import { TIMING } from '../config/timing';
 import { POSES, lerpPose, handFrame, type ArmTarget, type ContactField, type HandPose, type Side } from '../hands/rig';
 import { SHOULDER } from '../hands/arms';
 import type { CamKey, GripSpec, HeldProp, PropStaging } from '../props/types';
+import { palmTransfer } from '../props/palm-hold';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
@@ -63,6 +64,7 @@ export function cameraFor(phase: Phase, t: number, k: number, reduced: boolean, 
 /** Carrier (hands' hold frame) for the prop while the hands own it: support -> hold (lift, with an arc),
  *  hold (held beat), hold -> carryEnd (carry), carryEnd -> place (placement, arc), then on the support. */
 export function carrierFor(phase: Phase, k: number, idle: number, sway: number, staging: PropStaging): { pos: THREE.Vector3; q: THREE.Quaternion } {
+  if (staging.carrier) return staging.carrier(phase, k, idle, sway);
   const { rest, hold, carryEnd, place, arc } = staging;
   const e = easeInOut(k);
   let a = rest, b = rest, w = 0, bump = 0;
@@ -172,7 +174,7 @@ export function gripSettleTarget(prop: HeldProp, spec: GripSpec, side: Side, bod
  * it is carried. A hand without a grip on this prop stays relaxed at rest. No per-frame contact search
  * runs; each settled grip was solved once against the prop and table.
  */
-export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldProp, idle: number, reduced: boolean, grips: SettledGrips | null): HandFrameOut {
+export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldProp, idle: number, reduced: boolean, grips: SettledGrips | null, support: SettledGrips | null = null): HandFrameOut {
   if (phase === 'intro' || phase === 'arrive' || phase === 'approach' || phase === 'done') return { visible: false, targets: null };
   const body = bodyFrame(cam);
   const out = {} as Record<'1' | '-1', ArmTarget>;
@@ -194,8 +196,23 @@ export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldPro
       const pre = gripTarget(prop, spec, side, spec.approach.open, spec.approach.pull);
       pre.wrist.y += spec.approach.lift;
       const g = grips?.[key];
-      const held = g ? { wrist: g.wristLocal.clone().applyMatrix4(prop.root.matrixWorld), q: pre.q.clone() } : gripTarget(prop, spec, side, 0, 0);
-      const holdPose = g?.pose ?? spec.pose;
+      let held = g ? { wrist: g.wristLocal.clone().applyMatrix4(prop.root.matrixWorld), q: pre.q.clone() } : gripTarget(prop, spec, side, 0, 0);
+      let holdPose = g?.pose ?? spec.pose;
+      // palm-supported carry: roll from the pickup grip to the support grip under the base (and back before
+      // setting down), both settled relative to the prop; mid-roll the wrist swings out and down so the
+      // hand passes around the lower edge
+      const palm = prop.staging.palm, sg = support?.[key];
+      const w = palm && sg ? palmTransfer(palm, phase, k) : 0;
+      if (palm && sg && w > 0) {
+        const sq = gripTarget(prop, palm.support, side, 0, 0).q;
+        const sw = sg.wristLocal.clone().applyMatrix4(prop.root.matrixWorld);
+        const e2 = w; // palmTransfer is already eased
+        const swing = new THREE.Vector3(side * 0.7, -0.7, 0).normalize().transformDirection(prop.root.matrixWorld).multiplyScalar(palm.transfer.arc * Math.sin(Math.PI * w));
+        // the wrist swings out and down first, then passes under (position and turn lag the swing slightly)
+        const pw = easeInOut((e2 - 0.15) / 0.85), qw = easeInOut((e2 - 0.08) / 0.84);
+        held = { wrist: held.wrist.lerp(sw, pw).add(swing), q: held.q.slerp(sq, qw) };
+        holdPose = lerpPose(lerpPose(holdPose, sg.pose, e2), palm.support.openPose, palm.transfer.open * Math.sin(Math.PI * e2));
+      }
       switch (phase) {
         case 'handsIn': h = blend(hidden, rest, e); break;
         case 'awaitPickup': h = rest; break;
@@ -207,6 +224,11 @@ export function handsFor(phase: Phase, k: number, cam: CameraPose, prop: HeldPro
       }
     }
     let pole = poleFor(body, side);
+    const palmPole = prop.staging.palm?.support.pole;
+    if (palmPole) {
+      const w = palmTransfer(prop.staging.palm!, phase, k);
+      if (w > 0) { const gp = V(palmPole.x * side, palmPole.y, palmPole.z).applyQuaternion(body.q).normalize(); pole = pole.lerp(gp, easeInOut(w)).normalize(); }
+    }
     if (spec?.pole) {
       const w = phase === 'reach' ? e : phase === 'withdraw' ? 1 - e : phase === 'handsIn' || phase === 'awaitPickup' ? 0 : 1;
       const gp = V(spec.pole.x * side, spec.pole.y, spec.pole.z).applyQuaternion(body.q).normalize();
