@@ -5,7 +5,7 @@
 //
 //   node e2e/merry-record.mjs [outDir]          (default docs/reviews/merry-christmas/media; dev server running)
 // Env: BASE (http://127.0.0.1:5173)  FPS (20)  SCALE (1.40625: 540 x 1170 device px = the 270 x 585 art px x2)
-//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  FFMPEG=path
+//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  CLIP=door|poker|ribbon|letter  FFMPEG=path
 // Output: merry-journey.webm (normal speed; taps 1.5 s after each prompt; Close after READ s of reading)
 //         merry-door-slow.webm, merry-poker-slow.webm, merry-ribbon-slow.webm, merry-letter-slow.webm (0.25x)
 import { chromium } from 'playwright-core';
@@ -20,6 +20,7 @@ const FPS = Number(process.env.FPS ?? 20);
 const SCALE = Number(process.env.SCALE ?? 1.40625);
 const READ = Number(process.env.READ ?? 6);
 const ONLY = process.env.ONLY ?? '';
+const CLIP = process.env.CLIP ?? ''; // e.g. CLIP=letter records only merry-letter-slow.webm
 const ffmpegPath = () => {
   if (process.env.FFMPEG) return process.env.FFMPEG;
   const root = join(homedir(), '.cache', 'ms-playwright');
@@ -79,6 +80,7 @@ if (ONLY !== 'journey') {
     ['merry-letter-slow.webm', [['extract', 0, 'reading', 0.5]]],
   ];
   for (const [name, segs] of clips) {
+    if (CLIP && !name.includes(CLIP)) continue;
     const file = join(OUT, name);
     const enc = encoder(file);
     for (const [from, t0, until, t1] of segs) {
