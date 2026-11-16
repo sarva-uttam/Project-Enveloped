@@ -70,7 +70,8 @@
 .mcLetter[hidden] { display: none; }
 .mcBackdrop { position: absolute; inset: 0; }
 .mcScroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
-  padding: calc(72px + var(--safe-top)) 6% calc(64px + var(--safe-bottom)); opacity: var(--mc-op); transform: translateY(calc(var(--mc-low) * 105%)); outline: none; scrollbar-width: none; }
+  /* starts below Sound and Share (top right), so they never cover the invitation or its X (Q114) */
+  padding: calc(128px + var(--safe-top)) 6% calc(64px + var(--safe-bottom)); opacity: var(--mc-op); transform: translateY(calc(var(--mc-low) * 105%)); outline: none; scrollbar-width: none; }
 .mcScroll::-webkit-scrollbar { display: none; }
 .mcPaper { position: relative; margin: 0 auto; max-width: 520px; padding: 34px 26px 40px; color: var(--mc-ink); text-align: center;
   background: #fbf3e0 repeating-linear-gradient(0deg, rgba(160,120,60,.035) 0 2px, transparent 2px 4px);

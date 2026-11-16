@@ -92,7 +92,7 @@ export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; se
   wr.group.position.set(lw / 2, 1.42 - wr.anchors[0].pos.y, 0.006);
   leaf.add(wr.group);
   // points the hands use: the porch-side push point on the latch half of the leaf, the handle
-  const pushPoint = new THREE.Object3D(); pushPoint.name = 'pushPoint'; pushPoint.position.set(lw - 0.24, 1.3, 0.006); leaf.add(pushPoint);
+  const pushPoint = new THREE.Object3D(); pushPoint.name = 'pushPoint'; pushPoint.position.set(lw - 0.17, 1.24, 0.006); leaf.add(pushPoint); // bare wood right of the wreath, above the handle, level with the shoulder
   const handlePorch = new THREE.Object3D(); handlePorch.name = 'handlePorch'; handlePorch.position.set(lw - 0.115, 1.04, 0.04); leaf.add(handlePorch);
   // the leaf's porch face is local +z of the leaf (toward the porch); the leaf geometry spans z -lt..0
   // so it sits in the opening with its room face at the hinge plane

@@ -29,8 +29,8 @@ export class Envelope {
       c.beginPath(); c.moveTo(4, h - 4); c.lineTo(w / 2, h * 0.48); c.lineTo(w - 4, h - 4); c.stroke();
       for (const [x, y] of [[14, 14], [w - 14, h - 14], [w - 14, 14], [14, h - 14]] as const) { c.fillStyle = '#c99a3c'; c.fillRect(x - 2, y - 2, 4, 4); }
     });
-    const paper = fixedMat(kit, paperTex, { rough: 0.7 });
-    const back = fixedMat(kit, null, { color: 0xeadcc0, rough: 0.75 });
+    const paper = fixedMat(kit, paperTex, { rough: 0.7, emissive: 0x8a7a5e, emissiveMap: paperTex });
+    const back = fixedMat(kit, null, { color: 0xeadcc0, rough: 0.75, emissive: 0x6e604a });
     const body = new THREE.Mesh(kit.box(ENV.w, ENV.h, ENV.t, 0.0015), [back, back, back, back, paper, back]);
     body.name = 'envelopeBody'; body.castShadow = true;
     this.root.add(body);
@@ -45,9 +45,9 @@ export class Envelope {
     const p = triGeo.attributes.position as THREE.BufferAttribute, uv = new Float32Array(p.count * 2);
     for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / ENV.w + 0.5; uv[i * 2 + 1] = 1 + p.getY(i) / ENV.h; }
     triGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    const outside = new THREE.Mesh(triGeo, fixedMat(kit, paperTex, { rough: 0.7 }));
+    const outside = new THREE.Mesh(triGeo, fixedMat(kit, paperTex, { rough: 0.7, emissive: 0x8a7a5e, emissiveMap: paperTex }));
     outside.position.z = 0.0012; outside.name = 'flapOutside';
-    const inside = new THREE.Mesh(triGeo, fixedMat(kit, liningTex, { rough: 0.8, side: THREE.BackSide }));
+    const inside = new THREE.Mesh(triGeo, fixedMat(kit, liningTex, { rough: 0.8, side: THREE.BackSide, emissive: 0x5a3a3a, emissiveMap: liningTex }));
     inside.name = 'flapLining';
     this.flapHinge.position.set(0, ENV.h / 2, ENV.t / 2 + 0.0008);
     this.flapHinge.add(outside, inside);
@@ -101,7 +101,7 @@ export class Trail {
   constructor(kit: Kit, private readonly n = 46) {
     const g = kit.reg.geometry(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    this.mat = kit.reg.material(new THREE.PointsMaterial({ color: 0xffd36a, size: 0.004, sizeAttenuation: true, transparent: true, depthWrite: false, toneMapped: false }));
+    this.mat = kit.reg.material(new THREE.PointsMaterial({ color: 0xffd36a, size: 0.0016, sizeAttenuation: true, transparent: true, depthWrite: false, toneMapped: false }));
     this.points = new THREE.Points(g, this.mat);
     this.points.name = 'magicTrail'; this.points.frustumCulled = false; this.points.visible = false;
   }
@@ -136,7 +136,7 @@ export class Confetti {
     for (let i = 0; i < n; i++) { const c = palette[i % palette.length]; col.set(c, i * 3); this.seed[i * 3] = r(); this.seed[i * 3 + 1] = r(); this.seed[i * 3 + 2] = r(); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    this.points = new THREE.Points(g, kit.reg.material(new THREE.PointsMaterial({ size: 0.0045, sizeAttenuation: true, vertexColors: true, toneMapped: false })));
+    this.points = new THREE.Points(g, kit.reg.material(new THREE.PointsMaterial({ size: 0.0008, sizeAttenuation: true, vertexColors: true, toneMapped: false })));
     this.points.name = 'confetti'; this.points.frustumCulled = false; this.points.visible = false;
   }
   /** `age` seconds since the pop (negative or > 1.6 s: hidden). Positions relative to the points' parent. */
@@ -145,7 +145,7 @@ export class Confetti {
     if (!this.points.visible) return;
     const p = this.points.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < this.n; i++) {
-      const a = this.seed[i * 3] * Math.PI * 2, up = 0.55 + this.seed[i * 3 + 1] * 0.6, out = 0.12 + this.seed[i * 3 + 2] * 0.22;
+      const a = this.seed[i * 3] * Math.PI * 2, up = 0.75 + this.seed[i * 3 + 1] * 0.6, out = 0.12 + this.seed[i * 3 + 2] * 0.22;
       const t = age;
       p.setXYZ(i, Math.cos(a) * out * t * (1 - t * 0.25), up * t - 0.9 * t * t + 0.02, Math.sin(a) * out * t * 0.6);
     }

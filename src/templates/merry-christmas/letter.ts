@@ -117,18 +117,24 @@ export class LetterReader {
     this.show('static');
     this.staticRaise = 0; this.staticTarget = 1;
     this.onStaticClosed = opts.onClosed ?? null;
-    requestAnimationFrame(() => {
+    // place the scroll now (the letter is laid out once shown) and again on the next frame, in case
+    // layout settles late; a section's position is measured within the scrolling letter
+    const place = (): void => {
       const sec = opts.section ? this.paper.querySelector<HTMLElement>(`[data-sec="${opts.section}"]`) : null;
-      this.scroll.scrollTop = sec ? Math.max(0, sec.offsetTop - 24) : this.savedScroll;
+      this.scroll.scrollTop = sec ? Math.max(0, sec.getBoundingClientRect().top - this.scroll.getBoundingClientRect().top + this.scroll.scrollTop - 24) : this.savedScroll;
       this.updateHint();
-    });
+    };
+    place();
+    requestAnimationFrame(place);
   }
 
   /** Static animation step (seconds). Returns true while animating. */
   step(dt: number): boolean {
+    if (this.mode !== 'hidden') this.updateHint();
     if (this.mode !== 'static') return false;
     const sp = dt / 0.75;
-    this.staticRaise = this.staticTarget > this.staticRaise ? Math.min(1, this.staticRaise + sp) : Math.max(0, this.staticRaise - sp * 0.85);
+    if (this.staticTarget > this.staticRaise) this.staticRaise = Math.min(1, this.staticRaise + sp);
+    else if (this.staticTarget < this.staticRaise) this.staticRaise = Math.max(0, this.staticRaise - sp * 0.85); // (equal: settled, no jitter)
     const e = this.staticRaise * this.staticRaise * (3 - 2 * this.staticRaise);
     this.apply(e > 0 ? 1 : 0, 1 - e);
     if (this.staticTarget === 0 && this.staticRaise === 0) { this.hide(); const f = this.onStaticClosed; this.onStaticClosed = null; f?.(); }

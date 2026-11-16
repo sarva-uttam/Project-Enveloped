@@ -68,7 +68,7 @@ export class SelectedGift {
     const N = 14, pos = new Float32Array(N * 3);
     for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2; pos.set([Math.cos(a) * 0.17, 0.05 + ((i * 7) % 5) * 0.045, Math.sin(a) * 0.15], i * 3); }
     const g = kit.reg.geometry(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.sparkleMat = kit.reg.material(new THREE.PointsMaterial({ color: 0xffe08a, size: 0.01, sizeAttenuation: true, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
+    this.sparkleMat = kit.reg.material(new THREE.PointsMaterial({ color: 0xffe08a, size: 0.004, sizeAttenuation: true, transparent: true, opacity: 0, toneMapped: false, depthWrite: false }));
     this.sparkle = new THREE.Points(g, this.sparkleMat); this.sparkle.name = 'giftTwinkle'; this.sparkle.visible = false;
     this.root.add(this.sparkle);
   }
@@ -80,7 +80,7 @@ export class SelectedGift {
     this.sparkle.visible = k > 0.001;
     this.sparkleMat.opacity = Math.min(1, k);
     this.sparkle.rotation.y = time * 0.8;
-    this.sparkleMat.size = 0.006 + 0.006 * (0.5 + 0.5 * Math.sin(time * 9));
+    this.sparkleMat.size = 0.0025 + 0.0025 * (0.5 + 0.5 * Math.sin(time * 9));
   }
 
   setRibbon(u: number): void {
@@ -99,9 +99,12 @@ export class SelectedGift {
     this.lidOpen = u;
     const k = Math.min(1, Math.max(0, u));
     const bodyH = this.h - this.lidH * 0.6;
+    // lifted straight up, then tipped back and drawn aside to the right (stays in view); beyond 1 the hand
+    // lowers it out of the frame to the right (u 1..2)
     const up = THREE.MathUtils.smoothstep(k, 0, 0.5), away = THREE.MathUtils.smoothstep(k, 0.3, 1);
-    this.lid.position.set(away * 0.28, bodyH - this.lidH * 0.4 + up * 0.09 + away * 0.04, -away * 0.04);
-    this.lid.rotation.set(-away * 0.25, 0, -away * 0.6);
+    const out = Math.min(1, Math.max(0, u - 1));
+    this.lid.position.set(away * 0.08 + out * 0.2, bodyH - this.lidH * 0.4 + up * 0.045 - out * 0.35, -away * 0.05 + out * 0.05);
+    this.lid.rotation.set(-away * 0.6, 0, -away * 0.2);
     this.inside.visible = k > 0.02;
   }
 

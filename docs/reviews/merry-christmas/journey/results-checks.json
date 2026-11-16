@@ -1,0 +1,264 @@
+{
+  "date": "2026-11-16T00:49:09.769Z",
+  "browser": "156.0.8078.4",
+  "base": "http://127.0.0.1:5173",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "checks": [
+    {
+      "name": "opening: greeting and \"Step inside\"; controls hidden before the start",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "opening: the start button sits low on the screen, at the doormat",
+      "pass": true,
+      "detail": "y=689"
+    },
+    {
+      "name": "opening: door closed, gift on its present, poker on its stand",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "start: rapid taps start the journey exactly once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "audio: starts from the start tap (context running, music fading up)",
+      "pass": true,
+      "detail": "running music 0.259"
+    },
+    {
+      "name": "controls: still hidden 1 s after the start tap",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "controls: appear 2 s after the start tap; Pause top left, Sound above Share top right",
+      "pass": true,
+      "detail": "pause 10,0 sound 326,0 share 326,56"
+    },
+    {
+      "name": "door: the right hand pushes the door, which swings inward",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "door: fully open before the camera reaches the doorway, and stays open",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "audio: door and footstep effects during the entrance and walk",
+      "pass": true,
+      "detail": "35 steps"
+    },
+    {
+      "name": "sit: seated eye height at the fireside cushion, facing the fire",
+      "pass": true,
+      "detail": "eye 0.920 m"
+    },
+    {
+      "name": "poker: the right hand holds it, the tip is in the firebox, the fire stirs",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "poker: lowered out of view, not returned to its stand (laid beside the cushion off screen)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "gift: twinkles only now, while the guest looks left at the presents",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pickup: waits at the gift with a \"Tap the gift\" prompt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pickup: a tap far from the gift is ignored",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pickup: eight taps on the gift give one pickup",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pickup: the gift is still closed when the hands grip it",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "lift: both hands hold the closed box at chest height in front of the viewer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "box: ribbon loosened and lid off automatically; envelope visible; \"Tap the envelope\" prompt",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "audio: ribbon, lid and confetti effects",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "envelope: taps launch the flight exactly once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "flight: the camera startles upward",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "flight: hands hidden and the box out of the frame once the envelope escapes",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "card: the 3D card lands on the reading view’s card head (within 6 %)",
+      "pass": true,
+      "detail": "{\"w\":1.76,\"rw\":1.76,\"cx\":0,\"rcx\":0,\"cy\":0.411,\"rcy\":0.411}"
+    },
+    {
+      "name": "reading: the letter is about 85-90 % of the screen width with space above",
+      "pass": true,
+      "detail": "88.0 % wide, top 128 px"
+    },
+    {
+      "name": "reading: the X sits at the top right of the invitation, not the screen",
+      "pass": true,
+      "detail": "X 315,132"
+    },
+    {
+      "name": "reading: the room is dimmed behind; the scene is inert; Pause hidden; \"V\" hint shown",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "reading: the whole letter scrolls (content continues below the screen)",
+      "pass": true,
+      "detail": "scrollTop 420"
+    },
+    {
+      "name": "reading: the \"V\" hint disappears at the end of the letter",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "close: X lowers the letter; rapid clicks close once",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ending: seated facing the flames; letter, box and hands below the frame",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ending: Replay, Eye and RSVP in the bottom third; Sound and Share top right; Pause absent",
+      "pass": true,
+      "detail": "end bar y 668"
+    },
+    {
+      "name": "ending: stays alive with occasional right-hand fire tending",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "Eye: raises the letter again at the previous scroll position",
+      "pass": true,
+      "detail": "scrollTop 520"
+    },
+    {
+      "name": "Eye: closing lowers it again; the ending continues",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "RSVP: shows the RSVP section of the invitation (display only; replies are not collected)",
+      "pass": true,
+      "detail": "section top 545 scrollTop 701 of 701 mode static"
+    },
+    {
+      "name": "keyboard: Escape closes the letter",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "pause: freezes the journey and dims with a central Play and \"Paused\"",
+      "pass": true,
+      "detail": "{\"before\":1.3999999999999988,\"t\":1.5119000000003715,\"overlay\":true}"
+    },
+    {
+      "name": "resume: Play continues the journey",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "hidden tab: the journey pauses while the tab is hidden",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "visible again: the journey continues",
+      "pass": true,
+      "detail": "t 2.01 -> 0.51 enter pause []"
+    },
+    {
+      "name": "sound: toggles mute and shows the state",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "resize: the scene follows the new viewport",
+      "pass": true,
+      "detail": "fill {\"cssW\":360,\"cssH\":740,\"dpr\":2,\"deviceW\":720,\"deviceH\":1480,\"renderW\":240,\"renderH\":494,\"scale\":3}"
+    },
+    {
+      "name": "replay: door closed, gift closed on its present, poker on its stand, envelope inside the box",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "replay: no growth in GPU geometry after a replay",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "phone 412x915 (emulated): the stage fills the screen; start button inside",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "reduced motion: held shots joined by a fade instead of travelling",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no WebGL: a clear message and the readable invitation remain available",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "errors": []
+}

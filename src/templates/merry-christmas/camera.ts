@@ -24,7 +24,7 @@ const STAND_FIRE: V3 = [CUSHION.x, EYE.stand, CUSHION.z + 0.28];
 /** Named stops (all proposals for owner review). */
 export const MERRY_CAMERA = {
   porch: { pos: [DX, EYE.stand, PORCH.z0 + 2.25], look: [DX, 1.28, PORCH.z0] } as CamKey,
-  reach: { pos: [DX + 0.06, EYE.stand, PORCH.z0 + 0.3], look: [DX + 0.12, 1.22, PORCH.z0 - 0.6] } as CamKey,
+  reach: { pos: [DX + 0.12, EYE.stand, PORCH.z0 + 0.36], look: [DX + 0.2, 1.24, PORCH.z0 - 0.6] } as CamKey,
   sofa: { pos: [DX + 0.05, EYE.stand, ROOM.z1 - 0.5], look: [SOFA.x - 0.2, 0.9, SOFA.z] } as CamKey,
   tree: { pos: [-1.45, EYE.stand, 0.95], look: [TREE.x, 1.3, TREE.z] } as CamKey,
   window: { pos: [-1.7, EYE.stand, 0.38], look: [ROOM.x0 - 1.2, 1.45, WINDOW.z - 0.15] } as CamKey,
@@ -36,7 +36,7 @@ export const MERRY_CAMERA = {
   standGift: { pos: [-0.12, EYE.stand, -0.62], look: GIFT_C } as CamKey,
   collect: { pos: [-0.55, EYE.stand, -0.72], look: GIFT_C } as CamKey,
   kneel: { pos: [-0.79, EYE.kneel, -0.96], look: [GIFT_C[0] + 0.03, GIFT_C[1] - 0.04, GIFT_C[2]] } as CamKey,
-  hold: { pos: [-0.66, EYE.stand, -0.76], look: [-0.83, 1.14, -1.1] } as CamKey,
+  hold: { pos: [-0.66, EYE.stand, -0.76], look: [-0.83, 1.25, -1.1] } as CamKey,
   reading: { pos: [-0.66, EYE.stand, -0.76], look: [-0.45, 1.56, -2.2] } as CamKey,
 };
 

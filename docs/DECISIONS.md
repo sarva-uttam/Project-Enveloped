@@ -181,3 +181,20 @@ Factual status, branch `feature/christmas-invitation-reveal` (from `feature/chri
 - Room-arrival look-around: segments (hold, walk, look) with positions, look targets, durations and easing as data (`src/scene/arrival.ts`; the Christmas preset in `src/christmas/journey.ts`); shorter or no look-around supported; reduced motion uses held shots and a fade-in of the reading view without the flight.
 - The held beat's camera stop moved 12 cm further back so the box is carried in front of the console's edge. The Stage 1 test room and the approved Stage 2 box and lantern journeys keep their side grip (regression checks rerun).
 - **The palm hold, reveal motion, reading panel and look-around camera are proposals awaiting owner visual review.** Physical phone testing deferred by the owner and still pending. Not merged, not deployed. See [the invitation reveal review](reviews/INVITATION-REVEAL.md).
+
+## 16 November 2026 — "Merry Christmas" template (owner design): first implementation, awaiting owner review
+
+Owner direction (recorded as given): implement the owner's Christmas design from the completed questionnaire (ADQ - Christmas Magic V1), the clarifications report of 16 November 2026 (which supersedes conflicting older answers and images) and the reference ZIP; preserve the continuous 3D space, crisp pixel style and agreed interactions; treat the report's tap sequence as the working interpretation; verify the full journey on mobile-sized screens; do not mark Stage 2 complete or move to Stage 3 until its checks are satisfied.
+
+Owner decisions during the pass (recorded as given):
+
+- **Seat at the fireplace (stop 6, not on the floor plan): a fireside floor cushion.**
+- **The Q10 extras (teddy bears, floating Santa Claus balloons, music box, wall painting) are included now.**
+
+Factual status, branch `feature/merry-christmas-template` (from `feature/christmas-invitation-reveal` @ `5d67ecb`). No other product rule is approved by this entry.
+
+- A separate template runtime (`src/templates/merry-christmas/`) on the shared Crisp Pixel pipeline, Christmas kit, lighting rig and arm rig; review route `merry-christmas.html` (review build only). The earlier Christmas route is unchanged.
+- One continuous porch-to-living-room space from the owner's floor plan; the clarified journey (start tap, gift pickup tap, automatic box opening, envelope tap; the poker lowered out of view, never returned on screen; the gift closed until in both hands; the fireside ending with Replay, Eye and RSVP); a scrollable letter; owner-supplied music and campfire audio (licences to be confirmed) and synthesised placeholder effects.
+- Local, reversible adjustments: room sized 4.6 × 4.4 m (the plan has no scale); the poker on a stand at the hearth's front-right corner within a seated reach; the arms' shoulder joint 9 cm further forward in this template (placeholder arms' short reach).
+- Checks: typecheck and both builds pass; unit tests 72/72 (7 new); journey checks 50/50 with 0 page errors on emulated phone screens (software WebGL). Physical S24 Ultra testing remains pending (deferred by the owner). See [the Merry Christmas review](reviews/MERRY-CHRISTMAS.md).
+- **Stage 2 is not complete.** Remaining: owner visual approval (including the working tap sequence), owner decisions on audio licences, placeholder effects, hands and lettering, any fixes with checks rerun, the physical phone check (or explicit acceptance without it), and the stage decision to merge. Not merged, not deployed.

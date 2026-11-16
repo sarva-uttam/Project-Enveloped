@@ -1,0 +1,204 @@
+{
+  "date": "2026-11-16T00:41:14.283Z",
+  "browser": "156.0.8078.4",
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "out": [
+    {
+      "stop": "porch",
+      "calls": 287,
+      "tris": 520196,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "reach",
+      "calls": 252,
+      "tris": 426604,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "sofa",
+      "calls": 118,
+      "tris": 287906,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "tree",
+      "calls": 110,
+      "tris": 324598,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "window",
+      "calls": 60,
+      "tris": 223054,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "approach",
+      "calls": 59,
+      "tris": 315560,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "seated",
+      "calls": 84,
+      "tris": 317128,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "poker",
+      "calls": 72,
+      "tris": 216304,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "gifts",
+      "calls": 103,
+      "tris": 322540,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "collect",
+      "calls": 105,
+      "tris": 322560,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "kneel",
+      "calls": 83,
+      "tris": 318384,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "overview",
+      "calls": 173,
+      "tris": 340550,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "top",
+      "calls": 342,
+      "tris": 525308,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    }
+  ]
+}

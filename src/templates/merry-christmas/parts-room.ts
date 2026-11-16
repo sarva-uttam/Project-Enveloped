@@ -134,7 +134,7 @@ export class Fire {
     for (let i = 0; i < N; i++) this.sparkSeed[i] = r();
     const sg = kit.reg.geometry(new THREE.BufferGeometry());
     sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.sparks = new THREE.Points(sg, kit.reg.material(new THREE.PointsMaterial({ color: 0xffb040, size: 0.008, sizeAttenuation: true, toneMapped: false })));
+    this.sparks = new THREE.Points(sg, kit.reg.material(new THREE.PointsMaterial({ color: 0xffb040, size: 0.004, sizeAttenuation: true, toneMapped: false })));
     this.sparks.name = 'sparks'; this.sparks.frustumCulled = false;
     this.group.add(this.sparks);
   }

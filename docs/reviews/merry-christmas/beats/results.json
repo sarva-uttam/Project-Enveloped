@@ -1,0 +1,568 @@
+{
+  "date": "2026-11-16T00:44:10.447Z",
+  "browser": "156.0.8078.4",
+  "errors": [],
+  "out": [
+    {
+      "name": "00-intro",
+      "beat": "intro",
+      "t": 0,
+      "calls": 288,
+      "triangles": 520220,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 320,
+      "textures": 40,
+      "programs": 28,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "01-approachDoor-2.2",
+      "beat": "approachDoor",
+      "t": 2.2,
+      "calls": 248,
+      "triangles": 425728,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 320,
+      "textures": 40,
+      "programs": 28,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "02-push-0.9",
+      "beat": "push",
+      "t": 0.9,
+      "calls": 519,
+      "triangles": 822436,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 328,
+      "textures": 43,
+      "programs": 32,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    },
+    {
+      "name": "03-push-1.5",
+      "beat": "push",
+      "t": 1.5,
+      "calls": 519,
+      "triangles": 822436,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 328,
+      "textures": 43,
+      "programs": 32,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    },
+    {
+      "name": "04-enter",
+      "beat": "enter",
+      "t": 1.9,
+      "calls": 178,
+      "triangles": 397460,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "05-lookTree",
+      "beat": "lookTree",
+      "t": 1.5,
+      "calls": 148,
+      "triangles": 335816,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "06-window",
+      "beat": "window",
+      "t": 1.9,
+      "calls": 61,
+      "triangles": 312854,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "07-toFire-2.5",
+      "beat": "toFire",
+      "t": 2.5,
+      "calls": 55,
+      "triangles": 315186,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "08-toFire-4",
+      "beat": "toFire",
+      "t": 4,
+      "calls": 67,
+      "triangles": 317356,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "09-sit-1.6",
+      "beat": "sit",
+      "t": 1.6,
+      "calls": 84,
+      "triangles": 317084,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "10-watch",
+      "beat": "watch",
+      "t": 0.9,
+      "calls": 83,
+      "triangles": 316872,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "11-pokerReach-1.6",
+      "beat": "pokerReach",
+      "t": 1.6,
+      "calls": 352,
+      "triangles": 625750,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    },
+    {
+      "name": "12-poke-1.4",
+      "beat": "poke",
+      "t": 1.4,
+      "calls": 360,
+      "triangles": 715938,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    },
+    {
+      "name": "13-pokerLower-0.6",
+      "beat": "pokerLower",
+      "t": 0.6,
+      "calls": 359,
+      "triangles": 716086,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 335,
+      "textures": 45,
+      "programs": 33,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    },
+    {
+      "name": "14-twinkle",
+      "beat": "twinkle",
+      "t": 1.1,
+      "calls": 107,
+      "triangles": 324232,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "15-toGift-2.4",
+      "beat": "toGift",
+      "t": 2.4,
+      "calls": 106,
+      "triangles": 322776,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "16-awaitPickup",
+      "beat": "awaitPickup",
+      "t": 0,
+      "calls": 106,
+      "triangles": 322776,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "17-kneel-1.4",
+      "beat": "kneel",
+      "t": 1.4,
+      "calls": 361,
+      "triangles": 717530,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "18-grip-0.8",
+      "beat": "grip",
+      "t": 0.8,
+      "calls": 360,
+      "triangles": 717518,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "19-lift-1.4",
+      "beat": "lift",
+      "t": 1.4,
+      "calls": 366,
+      "triangles": 718130,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "20-lift-2.4",
+      "beat": "lift",
+      "t": 2.4,
+      "calls": 371,
+      "triangles": 719386,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "21-untie-0.8",
+      "beat": "untie",
+      "t": 0.8,
+      "calls": 371,
+      "triangles": 719386,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 336,
+      "textures": 45,
+      "programs": 34,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "22-openLid-0.9",
+      "beat": "openLid",
+      "t": 0.9,
+      "calls": 375,
+      "triangles": 718068,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 340,
+      "textures": 48,
+      "programs": 37,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "23-awaitEnvelope",
+      "beat": "awaitEnvelope",
+      "t": 0,
+      "calls": 372,
+      "triangles": 717948,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 340,
+      "textures": 48,
+      "programs": 37,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "24-flight-0.4",
+      "beat": "flight",
+      "t": 0.4,
+      "calls": 363,
+      "triangles": 715622,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 342,
+      "textures": 49,
+      "programs": 38,
+      "hands": {
+        "R": true,
+        "L": true
+      }
+    },
+    {
+      "name": "25-flight-1.4",
+      "beat": "flight",
+      "t": 1.4,
+      "calls": 354,
+      "triangles": 651610,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 342,
+      "textures": 49,
+      "programs": 38,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "26-flight-3.6",
+      "beat": "flight",
+      "t": 3.6,
+      "calls": 91,
+      "triangles": 323608,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 342,
+      "textures": 49,
+      "programs": 38,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "27-card-0.9",
+      "beat": "card",
+      "t": 0.9,
+      "calls": 91,
+      "triangles": 323610,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "28-reading",
+      "beat": "reading",
+      "t": 0,
+      "calls": 78,
+      "triangles": 323440,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "29-lower-0.5",
+      "beat": "lower",
+      "t": 0.5,
+      "calls": 78,
+      "triangles": 323440,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "30-sitEnd-2.2",
+      "beat": "sitEnd",
+      "t": 2.2,
+      "calls": 83,
+      "triangles": 317060,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "31-ending-2",
+      "beat": "ending",
+      "t": 2,
+      "calls": 83,
+      "triangles": 317104,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": false,
+        "L": false
+      }
+    },
+    {
+      "name": "32-ending-8",
+      "beat": "ending",
+      "t": 8,
+      "calls": 363,
+      "triangles": 715738,
+      "renderW": 270,
+      "renderH": 585,
+      "scale": 4,
+      "geometries": 344,
+      "textures": 50,
+      "programs": 39,
+      "hands": {
+        "R": true,
+        "L": false
+      }
+    }
+  ]
+}

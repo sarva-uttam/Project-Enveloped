@@ -23,7 +23,16 @@ import { ginghamTexture, fixedMat } from './paint';
 import { CUSHION, GIFT, DOOR } from './plan';
 import { ReferenceArms } from '../../hands/arms';
 import { ARM, POSES, lerpPose, handFrame, type ArmTarget, type HandPose, type Side } from '../../hands/rig';
-import { bodyFrame, shoulderWorld, poleFor, ARM_FRAME } from '../../scene/director';
+import { bodyFrame, poleFor, ARM_FRAME } from '../../scene/director';
+import { SHOULDER } from '../../hands/arms';
+
+/** This template carries the arms' shoulder joint 9 cm further forward than the shared default (still a
+ *  plausible shoulder for a first-person body), so the placeholder arms' short reach can hold the gift at a
+ *  reference-like framing and push the door from a comfortable distance. */
+const SHOULDER_FWD = 0.09;
+function shoulderWorld(body: { pos: THREE.Vector3; q: THREE.Quaternion }, side: Side): THREE.Vector3 {
+  return new THREE.Vector3(SHOULDER.x * side, SHOULDER.y, SHOULDER.z - SHOULDER_FWD).applyQuaternion(body.q).add(body.pos);
+}
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const win = (k: number, a: number, b: number): number => ease((k - a) / (b - a));
@@ -75,6 +84,8 @@ export class MerryExperience {
   lastCam: CameraPose = { pos: V(), look: V(), fade: 0 };
   /** Hands visible this frame (checks). */
   handsVisible = { R: false, L: false };
+  /** Last wrist targets and shoulders (diagnostics and reach checks). */
+  readonly lastTargets: Record<'R' | 'L', { wrist: THREE.Vector3; shoulder: THREE.Vector3 } | null> = { R: null, L: null };
   private readonly pokerFloor = { pos: V(CUSHION.x + 0.36, 0.014, CUSHION.z - 0.06), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.2)) };
 
   constructor(readonly canvas: HTMLCanvasElement, opts: { paletteId?: string; targetWidth?: number } = {}) {
@@ -166,8 +177,9 @@ export class MerryExperience {
     // hands
     this.poseHands(beat, k, cam, poker);
     // shadows follow moving hands and objects
-    const moving: Beat[] = ['push', 'pokerReach', 'poke', 'pokerLower', 'kneel', 'grip', 'lift', 'untie', 'openLid', 'flight', 'ending'];
-    if (moving.includes(beat)) this.ms.invalidateShadow();
+    // (only while something that casts a shadow moves: the hands, the poker, the box, the door)
+    const moving: Beat[] = ['push', 'pokerReach', 'poke', 'pokerLower', 'kneel', 'grip', 'lift', 'untie', 'openLid'];
+    if (moving.includes(beat) || (beat === 'flight' && k < 0.32) || this.handsVisible.R || this.handsVisible.L) this.ms.invalidateShadow();
     let target: THREE.Vector2 | null = null;
     if (beat === 'awaitPickup' || beat === 'awaitEnvelope') {
       const p = (beat === 'awaitPickup' ? s.gift.root.localToWorld(V(0, GIFT.h * 0.6, 0)) : s.gift.root.localToWorld(V(0, GIFT.h * 0.7, 0))).project(this.camera);
@@ -294,8 +306,8 @@ export class MerryExperience {
   /** Box held in both palms in front of the chest, tilted gently toward the viewer (yaw follows the body). */
   private holdPose(cam: CameraPose): { pos: THREE.Vector3; q: THREE.Quaternion } {
     const body = bodyFrame(cam);
-    const pos = V(0, -0.42, -0.37).applyQuaternion(body.q).add(cam.pos);
-    const q = body.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.42));
+    const pos = V(0, -0.37, -0.36).applyQuaternion(body.q).add(cam.pos);
+    const q = body.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.26));
     return { pos, q };
   }
 
@@ -305,8 +317,9 @@ export class MerryExperience {
     if (!atOrAfter(beat, 'flight')) { this.envelopeHome(); this.trail.reset(); return { reader: 0, dim: 0 }; }
     if (beat === 'flight' || beat === 'card') {
       if (e.root.parent !== this.ms.scene) this.ms.scene.add(e.root);
-      const R = MERRY_CAMERA.reading;
-      const E = V(...R.pos), f = V(...R.look).sub(E).normalize(), r = new THREE.Vector3().crossVectors(f, V(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f);
+      // the flight is staged in the live camera's frame (the camera rises and turns during it); at the end
+      // the camera is at the reading stop, where the card hands over to the reading view
+      const E = this.camera.position.clone(), f = this.camera.getWorldDirection(V()), r = new THREE.Vector3().crossVectors(f, V(0, 1, 0)).normalize(), u = new THREE.Vector3().crossVectors(r, f);
       const at = (x: number, y: number, z: number): THREE.Vector3 => E.clone().addScaledVector(r, x).addScaledVector(u, y).addScaledVector(f, z);
       const readQ = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, u, f.clone().negate()));
       // reading distance: the envelope spans ~86 % of the screen width
@@ -458,7 +471,7 @@ export class MerryExperience {
       }
       case 'untie': case 'openLid': case 'awaitEnvelope': {
         // left palm moves to the centre under the box; the right hand pulls the ribbon, then lifts the lid
-        set(-1, beat === 'untie' ? blend(giftPlace(-1, 'under'), giftPlace(-1, 'centre'), win(k, 0, 0.3)) : giftPlace(-1, 'centre'), POSES.receive);
+        set(-1, giftPlace(-1, 'under'), POSES.receive);
         const under = giftPlace(1, 'under');
         if (beat === 'untie') {
           const bow = g.bow.getWorldPosition(V());
@@ -469,8 +482,9 @@ export class MerryExperience {
           set(1, h, k < 0.3 ? lerpPose(POSES.receive, PINCH, win(k, 0.05, 0.3)) : k < 0.78 ? PINCH : lerpPose(PINCH, POSES.receive, win(k, 0.78, 1)));
         } else if (beat === 'openLid') {
           const lq = g.lid.getWorldQuaternion(new THREE.Quaternion());
-          const corner = g.lid.localToWorld(V(GIFT.w / 2 + 0.004, GIFT.lidH * 0.5, GIFT.d / 2 * 0.2));
-          const lidHand = placeHand(corner, V(-0.6, -0.2, -0.6).applyQuaternion(lq).normalize(), V(1, 0.4, 0.2).applyQuaternion(lq).normalize());
+          // fingers over the lid's front edge (toward the guest), thumb beneath: lifts it in view
+          const edge = g.lid.localToWorld(V(GIFT.w * 0.12, GIFT.lidH * 0.7, GIFT.d / 2 + 0.006));
+          const lidHand = placeHand(edge, V(0, 0.15, -1).applyQuaternion(lq).normalize(), V(0, 1, 0.25).applyQuaternion(lq).normalize());
           let h: HandPlace, pose = POSES.hold, vis = true;
           if (k < 0.2) { h = blend(under, lidHand, win(k, 0, 0.2)); pose = lerpPose(POSES.receive, POSES.hold, win(k, 0, 0.2)); }
           else if (k < 0.92) { h = lidHand; vis = k < 0.88; }
@@ -480,7 +494,7 @@ export class MerryExperience {
         break;
       }
       case 'flight': {
-        for (const side of [1, -1] as Side[]) set(side, giftPlace(side, side > 0 ? 'under' : 'centre'), POSES.receive, k < 0.3);
+        for (const side of [1, -1] as Side[]) set(side, giftPlace(side, 'under'), POSES.receive, k < 0.3);
         break;
       }
       default:
@@ -491,7 +505,9 @@ export class MerryExperience {
       const o = out[String(side) as '1' | '-1'];
       if (!o) continue;
       const target: ArmTarget = { wrist: o.h.wrist, q: o.h.q, pose: o.pose, grip: 0, pole: poleFor(body, side) };
-      arms.solve(side, shoulderWorld(body, side), target, () => -1);
+      const sh = shoulderWorld(body, side);
+      this.lastTargets[side > 0 ? 'R' : 'L'] = { wrist: o.h.wrist.clone(), shoulder: sh.clone() };
+      arms.solve(side, sh, target, () => -1);
       this.handsVisible[side > 0 ? 'R' : 'L'] = o.vis;
       any ||= o.vis;
     }

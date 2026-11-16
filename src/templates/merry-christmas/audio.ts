@@ -27,6 +27,8 @@ export class TemplateAudio {
   started = false;
   /** Played SFX since load (checks). */
   readonly played: Sfx[] = [];
+  /** Every cue the journey asked for (played or not, e.g. while suspended), for checks. */
+  readonly requested: Sfx[] = [];
   readonly level = { music: 0.5, fireNear: 0.55, fireFar: 0.08, sfx: 0.7, quiet: 0.05 };
 
   constructor(private readonly musicData: ArrayBuffer | null, private readonly fireData: ArrayBuffer | null) {}
@@ -91,6 +93,7 @@ export class TemplateAudio {
   }
 
   play(id: Sfx): void {
+    this.requested.push(id);
     if (!this.ctx || !this.sfxGain || this.ctx.state !== 'running') return;
     const b = this.sfx.get(id);
     if (!b) return;
