@@ -11,7 +11,7 @@ These entries are intentionally unresolved. Discuss them at the relevant stage a
 - The first complete catalogue design after the component batch.
 - Real-device performance acceptance after measuring on Samsung S24 Ultra.
 - Additional Android and iPhone test access.
-- Merry Christmas template (owner design, 16 November 2026): confirmation of the clarifications' working tap sequence (start, gift pickup, automatic opening, envelope tap); approval of layout, camera route, timings and hand actions; licences of the supplied music ("Christmas magic", made with Suno) and campfire recording; the synthesised placeholder sound effects; production hands (adult male, checked sleeve) versus the placeholder rig; a handwritten lettering font (none bundled); room dimensions (the plan has no scale).
+- Merry Christmas template (owner design; refined 17 November 2026 to the owner's approved direction): visual approval of the refinement (layout and enlarged room, decoration, continuous walk, knob door, seated poker and gift, ribbon, letter extraction and unfold, ending composition, icon controls); the local deviations made for the seated reach (the poker leaning in a low stand beside the seat; the gift on a stool at the seat's left); licences of the supplied music ("Christmas magic", made with Suno) and campfire recording; the synthesised placeholder sound effects; production hands (adult male, checked sleeve) versus the short-reach placeholder rig; a handwritten lettering font (none bundled); the attendance demonstration is local only (production RSVP collection is a later, separately approved stage).
 
 ## Needed for survey and orders
 

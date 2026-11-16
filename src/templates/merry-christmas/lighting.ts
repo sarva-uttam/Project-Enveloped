@@ -15,7 +15,7 @@ export class TemplateLighting {
   /** Unshadowed fire light at the firebox mouth (flickers with Fire.glow). */
   readonly fire = new THREE.PointLight(0xff9a48, 3.2, 6.5, 1.6);
   readonly lamp = new THREE.PointLight(0xffc888, 0.7, 3.0, 2);
-  readonly window = new THREE.PointLight(0x8aa8ff, 1.1, 3.6, 2);
+  readonly window = new THREE.PointLight(0x8aa8ff, 1.2, 4.2, 2);
   readonly porch: THREE.PointLight[] = [];
   readonly mantel = new THREE.PointLight(0xffc070, 0.6, 2.2, 2);
   private treeLights: THREE.PointLight[] = [];

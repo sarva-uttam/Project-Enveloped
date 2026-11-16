@@ -1,76 +1,113 @@
-// "Merry Christmas" template (owner design, questionnaire ADQ - Christmas Magic V1 + clarifications report of
-// 16 November 2026): the plan in metres. Data only, no rendering.
+// "Merry Christmas" template (owner design, questionnaire ADQ - Christmas Magic V1, clarifications report of
+// 16 November 2026, refinement direction of 16 November 2026): the plan in metres. Data only, no rendering.
 //
-// Source: the owner's top-down floor plan ("Top-Down Christmas Living Room Floor Plan") and camera journey
-// drawing. The drawings have no scale; the room is sized "cosy, not spacious" (Q29) at 4.6 x 4.4 m with a
-// 2.7 m ceiling, and every object keeps its position on the plan. Local adjustments (reversible, reported in
-// the review): the poker stands on a brass stand at the hearth's right front corner, within a seated reach
-// of the fireside cushion (the plan's poker sits against the back wall, out of a seated person's reach); the
-// fireside floor cushion is the owner's choice of seat at stop 6 (16 November 2026).
+// World units: 1 unit = 1 metre. y up, the guest walks toward -z; looking into the room from the door, +x is
+// right and -x is left. Static construction follows a 5 cm module where it matters (wall panels, mantel,
+// hearth, furniture blocks); moving things (hands, door, poker, gift, ribbon, letter) move freely. The
+// construction module is independent of the screen: the Crisp Pixel pipeline renders 270 art pixels across.
 //
-// Frame: y up. The guest walks toward -z. Looking into the room from the door, +x is right, -x is left.
+// Sources: the owner's top-down floor plan (furniture relationships and orientation) and camera-journey
+// drawing (route and subject order). The drawings have no scale. Refinement (owner direction): the room is
+// enlarged from 4.6 x 4.4 m to 5.4 x 5.0 m (comfortable space before the fire and a continuous route, without
+// becoming sparse); the single-seat chair follows the plan and faces the table; the guest stays seated on the
+// fireside cushion from sitting down to the ending (poker, gift, reading, fireside), so the poker stand and the
+// selected gift are placed within that seated reach. Deviations from the drawing (reversible, documented in
+// docs/reviews/MERRY-CHRISTMAS.md): the poker leans in a low stand just right of the seat, not against the
+// back wall right of the fireplace (out of a seated reach there); the selected gift rests on a low walnut footstool at the cushion's left
+// (between the tree and the fireplace, apart from the decorative presents) instead of on the floor by the tree.
 //
-//                         back wall z = -2.20
-//          +----------------------------------------------+
-//          | (tree)  [gift]  [== fireplace ==]  poker      |
-//          |  gifts            hearth   cushion            |
-//  window  |                              (armchair)       |
-//  (left   |      route ~                                  |
-//   wall)  |     ~           [table]          [  sofa   ]  |
-//          |      ~                           [ (right  ]  |
-//          |        ~                         [  wall)  ]  |
-//          +------D---------------------------------------+   front wall z = +2.20
-//            door (x -1.18), opens inward, hinged on the left
-//          [  covered porch, z 2.34 .. 5.10  ]
+//                              back wall z = -2.50
+//      +------------------------------------------------------------+
+//      |  (TREE)  gifts      [===== fireplace =====]   poker  basket |
+//      |  gifts  gifts  bear      hearth   |    (stand)        balloons
+//      |                   [stool] (cushion)  [armchair]            |
+//      |  window                              (faces table)   lamp   |
+//      |  (left    route ~~                    [ table ]   [ sofa   ]|
+//      |   wall)     ~~                        [       ]   [ faces  ]|
+//      |               ~~                      [       ]   [  -x    ]|
+//      +------------D-----------------------------------------------+   front wall z = +2.50
+//       door (x -1.35): knob on the LEFT, hinges on the RIGHT (seen from the porch), opens INWARD to 135 deg,
+//       folding back toward the front wall's room face so it does not block the view into the room
+//      [  covered porch, z 2.64 .. 5.40  ]
+//
+// OBJECT MANIFEST (dimensions w x h x d; position = base centre; orientation = the way its front faces)
+// object            | dimensions               | position / orientation            | support          | purpose
+// room shell        | 5.40 x 2.75 x 5.00       | centred on the origin             | floor            | the living room
+// front door        | 0.92 x 2.10, leaf 45 mm  | x -1.35 in the front wall          | right-jamb hinges| knob opening, inward swing
+// window            | 1.90 x 1.55, sill 0.55   | left wall, z +0.25                 | wall opening     | night view while walking
+// fireplace breast  | 1.60 x 2.75 x 0.45       | back wall centre, faces +z         | floor            | fire, mantel decoration
+// hearth slab       | 1.76 x 0.09 x 0.36       | in front of the breast             | floor            | grounding, poker contact
+// mantel shelf      | 1.86 x 0.07 x 0.24, y1.34| on corbels                        | breast           | stockings, bells, figures
+// fireside cushion  | r 0.26 x 0.13            | x +0.10, z -1.15 (seated eye z -1.03) | floor         | the seat (stop 6 to the end)
+// poker stand       | r 0.09 x 0.60, poker 45d | x +0.36, z -1.33 (eye +0.26, -0.30) | floor           | seated poker reach
+// gift stool        | r 0.17 x 0.42            | x -0.24, z -1.19 (eye -0.34, -0.16) | floor           | seated gift reach
+// selected gift     | 0.24 x 0.17 x 0.20       | on the footstool, turned to the seat | stool top      | the invitation box
+// tree              | r 0.76 x 2.45            | x -1.90, z -1.78, back-left corner | floor + skirt    | focal decoration
+// tree gifts        | ~10 boxes, 3 stacks      | round the skirt                    | floor / stacked  | abundance (static)
+// armchair          | 0.90 x 0.86              | x +0.85, z -0.40, faces +z (table) | floor            | plan seating
+// coffee table      | 0.70 x 0.44 x 1.50       | x +0.85, z +1.10, long axis z      | floor            | centrepiece
+// sofa              | 2.40 x 0.95              | x +2.15, z +0.75, faces -x         | floor (right wall) | plan seating
+// rug               | 2.60 x 3.20              | x +1.20, z +0.60                   | floor            | seating group
+// chandelier        | r 0.42, drop 0.80        | x 0.00, z -0.20, from the ceiling  | ceiling chain    | overhead light
+// floor lamp        | r 0.16 x 1.62            | x +2.35, z -0.75                   | floor            | warm corner light
+// porch             | 3.00 x 2.76              | in front of the door               | deck             | opening view
 
 export type V3 = [number, number, number];
 
-export const ROOM = { x0: -2.3, x1: 2.3, z0: -2.2, z1: 2.2, h: 2.7 } as const;
+export const ROOM = { x0: -2.7, x1: 2.7, z0: -2.5, z1: 2.5, h: 2.75 } as const;
 export const WALL_T = 0.14;
 
-/** Front door (in the front wall; opens inward into the room, hinged on the guest's left). */
-export const DOOR = { x: -1.18, w: 0.92, h: 2.1, leafT: 0.045, gap: 0.004, maxAngle: (95 * Math.PI) / 180 } as const;
+/** Front door in the front wall. Seen from the porch the knob is on the LEFT and the hinges on the RIGHT;
+ *  the leaf opens INWARD into the room (it swings toward +x along the front wall's room face). */
+export const DOOR = { x: -1.35, w: 0.92, h: 2.1, leafT: 0.045, gap: 0.004, maxAngle: (135 * Math.PI) / 180, knobY: 1.0, knobInset: 0.075 } as const;
 
-/** Large left-hand window (left wall), seen first from the doorway and admired at stop 4. */
-export const WINDOW = { z: 0.3, w: 1.9, sill: 0.55, h: 1.55 } as const;
+/** Large left-hand window (left wall), admired from a distance while walking. */
+export const WINDOW = { z: 0.25, w: 1.9, sill: 0.55, h: 1.55 } as const;
 
-/** Fireplace on the centre of the back wall: chimney breast to the ceiling, stone surround, firebox, raised
- *  hearth slab, walnut mantel shelf. */
+/** Fireplace on the centre of the back wall. */
 export const FIREPLACE = {
   x: 0, breastW: 1.6, breastD: 0.45, // breast front at z0 + breastD
   hearth: { w: 1.76, d: 0.36, h: 0.09 },
   firebox: { w: 0.86, h: 0.7, d: 0.36 },
   mantel: { y: 1.34, w: 1.86, d: 0.24, t: 0.07 },
 } as const;
-export const BREAST_FRONT = ROOM.z0 + FIREPLACE.breastD; // -1.75
-export const HEARTH_FRONT = BREAST_FRONT + FIREPLACE.hearth.d; // -1.39
+export const BREAST_FRONT = ROOM.z0 + FIREPLACE.breastD; // -2.05
+export const HEARTH_FRONT = BREAST_FRONT + FIREPLACE.hearth.d; // -1.69
 
-/** Fire poker stand at the hearth's right front corner (see header). */
-export const POKER = { x: 0.66, z: -1.22, len: 0.9 } as const;
+/** Fireside floor cushion (owner choice of seat). */
+export const CUSHION = { x: 0.1, z: HEARTH_FRONT + 0.54, r: 0.24, h: 0.12 } as const;
+/** The seated eye sits over the cushion's back half (the guest sits on it, legs forward), so looking down at
+ *  the gift or the hearth shows little of the cushion itself. The seated cluster is placed from this point. */
+export const SEAT_EYE = { x: CUSHION.x, z: CUSHION.z + 0.12 } as const;
 
-/** Fireside floor cushion (owner choice for the seated stops). */
-export const CUSHION = { x: 0.1, z: -0.76, r: 0.27, h: 0.13 } as const;
+/** Fire poker on a low brass stand just right of the seat, leaning 45 degrees away from it (handle about
+ *  0.6 m high: within the seated reach of the placeholder arms; see header). */
+export const POKER = { x: SEAT_EYE.x + 0.26, z: SEAT_EYE.z - 0.3, len: 0.9, standH: 0.6, lean: Math.PI / 4 } as const;
 
-/** Christmas tree in the back-left corner with its gifts. */
-export const TREE = { x: -1.74, z: -1.6, h: 2.2, r: 0.58 } as const;
+/** The selected gift's walnut stool, front-left of the seat (seated reach; high enough that the box is
+ *  taken without bending double). */
+export const STOOL = { x: SEAT_EYE.x - 0.34, z: SEAT_EYE.z - 0.16, r: 0.17, h: 0.42 } as const;
 
-/** The selected gift: farther back among the presents, between the tree and the fireplace, resting on a
- *  wider flat present so it sits within a kneeling reach. Closed until it is in both hands. */
-export const GIFT = { x: -0.96, z: -1.2, w: 0.24, h: 0.17, d: 0.2, lidH: 0.05, base: { w: 0.42, h: 0.2, d: 0.34 }, rot: 0.18 } as const;
-export const GIFT_REST: V3 = [GIFT.x, GIFT.base.h, GIFT.z];
+/** The selected gift on the footstool, turned toward the seat. Closed until it is in both hands. */
+export const GIFT = { x: STOOL.x, z: STOOL.z, w: 0.24, h: 0.17, d: 0.2, lidH: 0.05, rot: 0.95 } as const;
+export const GIFT_REST: V3 = [GIFT.x, STOOL.h, GIFT.z];
+
+/** Christmas tree in the back-left corner with its gifts (fuller and taller than the first pass). */
+export const TREE = { x: -1.9, z: -1.78, h: 2.45, r: 0.76 } as const;
 
 /** Seating and table (right side of the plan). Rotations: radians about y, 0 = facing +z. */
-export const SOFA = { x: 1.82, z: 0.7, len: 2.2, d: 0.9, rot: -Math.PI / 2 } as const; // against the right wall, facing -x
-export const ARMCHAIR = { x: 1.02, z: -0.3, w: 0.86, d: 0.82, rot: -Math.PI / 2 - 0.55 } as const; // near the fireplace, angled toward it
-export const TABLE = { x: 0.62, z: 0.9, w: 0.62, d: 1.4, h: 0.44 } as const; // long axis along z, between armchair and sofa
-export const RUG = { x: 0.95, z: 0.62, w: 2.3, d: 3.0 } as const; // under the seating area
-export const FLOOR_LAMP = { x: 2.02, z: -0.72 } as const; // beside the sofa
-export const BASKET = { x: 1.3, z: -1.88 } as const; // firewood basket right of the fireplace
-export const POINSETTIA = { x: -1.95, z: 1.85 } as const; // beside the entrance, inside
-export const BALLOONS = { x: 1.9, z: -1.85 } as const; // Santa Claus balloons tied to a weighted gift, back-right corner
+export const SOFA = { x: 2.15, z: 0.75, len: 2.4, d: 0.95, rot: -Math.PI / 2 } as const; // against the right wall, facing -x
+export const ARMCHAIR = { x: 0.85, z: -0.4, w: 0.9, d: 0.86, rot: 0 } as const; // faces the table (+z), back to the fire
+export const TABLE = { x: 0.85, z: 1.1, w: 0.7, d: 1.5, h: 0.44 } as const; // long axis along z, in front of the armchair
+export const RUG = { x: 1.2, z: 0.6, w: 2.6, d: 3.2 } as const; // under the seating group
+export const FLOOR_LAMP = { x: 2.35, z: -0.75 } as const; // beside the sofa's back end
+export const BASKET = { x: 1.3, z: -2.2 } as const; // firewood basket right of the fireplace
+export const POINSETTIA = { x: -2.35, z: 2.15 } as const; // beside the entrance, inside
+export const BALLOONS = { x: 2.3, z: -2.15 } as const; // Santa Claus balloons, back-right corner
+export const CHANDELIER = { x: 0, z: -0.2, drop: 0.8, r: 0.42 } as const;
 
 /** Covered porch outside the front door (the opening approach; not a separate destination). */
-export const PORCH = { x0: DOOR.x - 1.5, x1: DOOR.x + 1.5, z0: ROOM.z1 + WALL_T, z1: 5.1, h: 2.75 } as const;
+export const PORCH = { x0: DOOR.x - 1.5, x1: DOOR.x + 1.5, z0: ROOM.z1 + WALL_T, z1: ROOM.z1 + WALL_T + 2.76, h: 2.75 } as const;
 
 /** Eye heights (m). */
-export const EYE = { stand: 1.6, seated: 0.92, kneel: 0.86 } as const;
+export const EYE = { stand: 1.6, seated: 0.92 } as const;

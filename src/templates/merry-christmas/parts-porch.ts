@@ -1,6 +1,6 @@
 // Merry Christmas template: the covered porch and the front door (Q43, reference "WhatsApp Image" porch and
-// "Cozy Pixel Art Christmas Front Door"): four-panel walnut door hinged on the left, opening inward, brass
-// lever handle and keyhole plate, wreath with pine cones and a cranberry bow; garland with golden lights and
+// "Cozy Pixel Art Christmas Front Door"): four-panel walnut door, knob on the LEFT and hinges on the RIGHT as
+// seen from the porch, opening inward; round brass knob on a rose, keyhole plate, wreath with pine cones and a cranberry bow; garland with golden lights and
 // a large red bow round the frame (both faces); wood siding, stone half walls, timber posts and beams, brass
 // wall lanterns and a hanging lantern, potted snowy tree, stacked presents, woven doormat, a line of warm
 // light under the door, snow on railings and deck edges, snowy pines and a starry sky beyond. Called by set.ts.
@@ -33,8 +33,9 @@ export function bigBow(kit: Kit, s = 1, slot: 'berry' | 'metal' = 'berry'): THRE
 
 /** The front door in the front wall. Built in the wall's frame: x along the wall (guest's left = -x as
  *  seen from the porch, which is world -x), z = 0 the wall centre plane, the ROOM on -z and the porch on +z.
- *  The leaf is hinged at the left jamb on the room-side face and opens into the room (setState 0..1). */
-export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; setState(s: number): void; handlePorch: THREE.Object3D; pushPoint: THREE.Object3D } {
+ *  The leaf is hinged at the right jamb (seen from the porch) on the room-side face and opens into the room
+ *  (setState 0..1); the knob turns with setTurn 0..1. */
+export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; hinge: THREE.Group; setState(s: number): void; setTurn(u: number): void; knobPoint: THREE.Object3D } {
   const g = group('frontDoor');
   const m = kitMaterials(kit);
   const t = WALL_T, w = DOOR.w, h = DOOR.h, lt = DOOR.leafT;
@@ -54,14 +55,19 @@ export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; se
     kit.mesh(kit.box(w + 0.3, 0.11, 0.03, 0.006), frameWood, 0, h + 0.1, z, g, 'architraveHead');
     kit.mesh(kit.box(w + 0.36, 0.03, 0.05, 0.004), frameWood, 0, h + 0.17, z, g, 'cornice');
   }
-  // leaf: hinged group at the room-side face of the left jamb
+  // leaf: hinged group at the room-side face of the RIGHT jamb (seen from the porch); the leaf runs toward
+  // -x from the hinge, so every leaf x below is mirrored by X(). Opening rotates the hinge by a NEGATIVE
+  // angle about y, which carries the free (knob) edge toward -z: into the room.
   const hinge = group('doorHinge');
-  hinge.position.set(-w / 2 + DOOR.gap, 0, -t / 2 + lt);
+  // the leaf hangs flush with the porch face of the wall; the pivot is on its room-side face, so the leaf
+  // swings inward clear of the jamb
+  hinge.position.set(w / 2 - DOOR.gap, 0, t / 2 - lt);
   g.add(hinge);
   const leaf = group('doorLeaf');
   hinge.add(leaf);
   const lw = w - 2 * DOOR.gap, lh = h - DOOR.gap;
-  const at = (x: number, y: number, z = -lt / 2): [number, number, number] => [x, y, z];
+  const X = (x: number): number => -x; // distance from the hinge edge -> leaf-local x
+  const at = (x: number, y: number, z = -lt / 2): [number, number, number] => [X(x), y, z];
   const st = 0.12;
   kit.mesh(kit.box(st, lh, lt, 0.003), wood, ...at(st / 2, lh / 2), leaf, 'stile');
   kit.mesh(kit.box(st, lh, lt, 0.003), wood, ...at(lw - st / 2, lh / 2), leaf, 'stile');
@@ -72,32 +78,38 @@ export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; se
   for (const [y0, y1] of [[0.24, lh * 0.47 - 0.09], [lh * 0.47 + 0.09, lh - 0.16]] as const) for (const sx of [-1, 1]) {
     const cx = lw / 2 + sx * (0.05 + pw / 2), cy = (y0 + y1) / 2, ph = y1 - y0;
     kit.mesh(kit.box(pw + 0.004, ph + 0.004, lt - 0.018, 0.004), wood, ...at(cx, cy), leaf, 'doorPanel');
-    for (const face of [1, -1]) kit.mesh(kit.box(pw - 0.07, ph - 0.07, 0.012, 0.006), wood, cx, cy, -lt / 2 + face * (lt / 2 - 0.006), leaf, 'raisedField');
+    for (const face of [1, -1]) kit.mesh(kit.box(pw - 0.07, ph - 0.07, 0.012, 0.006), wood, X(cx), cy, -lt / 2 + face * (lt / 2 - 0.006), leaf, 'raisedField');
   }
-  // brass hinges on the hinge edge
-  for (const y of [0.26, lh / 2, lh - 0.26]) kit.mesh(kit.box(0.02, 0.1, 0.012, 0.002), m.brass(0.3), 0.004, y, -lt - 0.004, leaf, 'hinge');
-  // brass lever handle and keyhole plate, both faces, latch side (right)
+  // brass butt hinges on the hinge edge (room face: the leaf swings into the room)
+  for (const y of [0.26, lh / 2, lh - 0.26]) kit.mesh(kit.box(0.02, 0.1, 0.012, 0.002), m.brass(0.3), X(0.004), y, -lt - 0.004, leaf, 'hinge');
+  // round brass knob on a rose, both faces, on the latch (left) edge; keyhole below. Each knob turns in its
+  // own group about the door normal (the wrist turn).
   const brass = m.brass(0.24);
   const dark = fixedMat(kit, null, { color: 0x140c08, rough: 0.6 });
+  const kx = X(lw - DOOR.knobInset), ky = DOOR.knobY; // the latch edge, far from the hinge
+  const knobs: THREE.Group[] = [];
   for (const face of [1, -1]) {
-    const z = face > 0 ? 0.004 : -lt - 0.004; // porch face is local +z (outside), the room face -lt
-    kit.mesh(kit.box(0.045, 0.2, 0.008, 0.003), brass, lw - 0.075, 1.0, z, leaf, 'handlePlate');
-    const lever = kit.mesh(kit.cyl(0.008, 0.008, 0.11, 0.4), brass, lw - 0.115, 1.04, z + face * 0.035, leaf, 'lever');
-    lever.rotation.z = Math.PI / 2;
-    kit.mesh(kit.cyl(0.01, 0.01, 0.035, 0.4), brass, lw - 0.075, 1.04, z + face * 0.018, leaf, 'leverNeck').rotation.x = Math.PI / 2;
-    kit.mesh(kit.box(0.008, 0.02, 0.004, 0), dark, lw - 0.075, 0.95, z + face * 0.004, leaf, 'keyhole');
+    const z = face > 0 ? 0 : -lt; // porch face is leaf z 0, the room face -lt
+    const rose = kit.mesh(kit.cyl(0.03, 0.032, 0.008, 0.6), brass, kx, ky, z + face * 0.004, leaf, 'knobRose');
+    rose.rotation.x = Math.PI / 2;
+    const kg = group(face > 0 ? 'knobPorch' : 'knobRoom'); kg.position.set(kx, ky, z); leaf.add(kg);
+    const neck = kit.mesh(kit.cyl(0.009, 0.012, 0.034, 0.5), brass, 0, 0, face * 0.025, kg, 'knobNeck'); neck.rotation.x = Math.PI / 2;
+    const ball = kit.mesh(kit.sphere(0.027, 0.7), brass, 0, 0, face * 0.052, kg, 'knob'); ball.scale.set(1, 1, 0.8);
+    kit.mesh(kit.box(0.006, 0.01, 0.004, 0), brass, 0, 0.02, face * 0.072, kg, 'knobMark'); // shows the turn
+    kit.mesh(kit.box(0.008, 0.02, 0.004, 0), dark, kx, ky - 0.075, z + face * 0.003, leaf, 'keyhole');
+    kit.mesh(kit.box(0.03, 0.05, 0.004, 0.002), brass, kx, ky - 0.075, z + face * 0.0015, leaf, 'keyPlate');
+    knobs.push(kg);
   }
   // wreath on the porch face (moves with the leaf)
   const wr = wreath.build(kit, { d: 0.5 });
-  wr.group.position.set(lw / 2, 1.42 - wr.anchors[0].pos.y, 0.006);
+  wr.group.position.set(X(lw / 2), 1.42 - wr.anchors[0].pos.y, 0.006);
   leaf.add(wr.group);
-  // points the hands use: the porch-side push point on the latch half of the leaf, the handle
-  const pushPoint = new THREE.Object3D(); pushPoint.name = 'pushPoint'; pushPoint.position.set(lw - 0.17, 1.24, 0.006); leaf.add(pushPoint); // bare wood right of the wreath, above the handle, level with the shoulder
-  const handlePorch = new THREE.Object3D(); handlePorch.name = 'handlePorch'; handlePorch.position.set(lw - 0.115, 1.04, 0.04); leaf.add(handlePorch);
-  // the leaf's porch face is local +z of the leaf (toward the porch); the leaf geometry spans z -lt..0
-  // so it sits in the opening with its room face at the hinge plane
-  leaf.position.z = 0;
-  const setState = (s: number): void => { hinge.rotation.y = Math.min(1, Math.max(0, s)) * DOOR.maxAngle; };
+  // the point the right hand closes on: the porch knob's ball centre
+  const knobPoint = new THREE.Object3D(); knobPoint.name = 'knobPoint'; knobPoint.position.set(0, 0, 0.052); knobs[0].add(knobPoint);
+  leaf.position.z = lt; // leaf geometry spans z -lt..0: shifted to 0..lt, the porch side of the pivot
+  const setState = (s: number): void => { hinge.rotation.y = -Math.min(1, Math.max(0, s)) * DOOR.maxAngle; };
+  /** Knob turn 0..1 (about 50 degrees, clockwise as the guest sees it). */
+  const setTurn = (u: number): void => { const a = -Math.min(1, Math.max(0, u)) * 0.87; knobs[0].rotation.z = a; knobs[1].rotation.z = -a; };
   setState(0);
   // warm line of light under the door, visible from the porch while closed (Q43)
   const glow = new THREE.Mesh(kit.plane(w - 0.04, 0.012), kit.reg.material(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false })));
@@ -112,7 +124,7 @@ export function frontDoor(kit: Kit): { group: THREE.Group; leaf: THREE.Group; se
     const bow = bigBow(kit, 1.5); bow.position.set(0, yh + 0.05, fz + face * 0.06); if (face < 0) bow.rotation.y = Math.PI; fr.add(bow);
     g.add(fr);
   }
-  return { group: g, leaf, setState, handlePorch, pushPoint };
+  return { group: g, leaf, hinge, setState, setTurn, knobPoint };
 }
 
 /** The porch (outside the front wall, world coordinates; the house's front wall face is z = PORCH.z0). */
@@ -245,3 +257,36 @@ export function windowView(kit: Kit, w: number, h: number): THREE.Mesh {
   m.rotation.y = Math.PI / 2; m.name = 'windowView';
   return m;
 }
+
+/** The garden outside the living-room window (refinement direction: a boundary fence with bushes screening
+ *  roughly the lower half of the window's view, snow on everything). Real geometry close to the window, in
+ *  front of the painted night view: a low picket fence about 1 m out and a row of rounded, snow-capped
+ *  bushes just behind it, tall enough (~1.15 m) to screen the lower half of the window from the walking
+ *  route. World coordinates; `x0` is the window wall's outer face, `zc` the window's centre. */
+export function gardenOutside(kit: Kit, x0: number, zc: number): THREE.Group {
+  const g = group('gardenOutside');
+  const wood = fixedMat(kit, null, { color: 0x5a463c, rough: 0.9 });
+  const snow = fixedMat(kit, null, { color: 0xe4ebf6, rough: 0.95 });
+  const leaf = fixedMat(kit, null, { color: 0x1b3a2a, rough: 0.95 });
+  const leaf2 = fixedMat(kit, null, { color: 0x22472f, rough: 0.95 });
+  const fx = x0 - 1.0, len = 5.2;
+  for (let z = zc - len / 2; z <= zc + len / 2 + 1e-6; z += 0.26) {
+    kit.mesh(kit.box(0.05, 0.85, 0.07, 0.006), wood, fx, 0.4, z, g, 'picket');
+    kit.mesh(kit.box(0.07, 0.035, 0.09, 0.006), snow, fx, 0.84, z, g, 'picketSnow');
+  }
+  for (const y of [0.3, 0.66]) kit.mesh(kit.box(0.035, 0.07, len, 0.006), wood, fx + 0.04, y, zc, g, 'fenceRail');
+  kit.mesh(kit.box(0.06, 0.03, len, 0.006), snow, fx + 0.04, 0.715, zc, g, 'railSnow');
+  const r = seededLocal(41);
+  for (let z = zc - len / 2 + 0.2, i = 0; z <= zc + len / 2; z += 0.55 + r() * 0.2, i++) {
+    const bx = fx - 0.45 - r() * 0.2, h = 0.95 + r() * 0.35, w = 0.45 + r() * 0.15;
+    for (let k = 0; k < 3; k++) {
+      const s = kit.mesh(kit.sphere(1, 0.6), k % 2 ? leaf2 : leaf, bx + (k - 1) * 0.12, h * (0.35 + k * 0.12), z + (k - 1) * w * 0.35, g, 'bush');
+      s.scale.set(w * 0.75, h * 0.45, w * 0.7);
+    }
+    const cap = kit.mesh(kit.sphere(1, 0.6), snow, bx, h * 0.72, z, g, 'bushSnow');
+    cap.scale.set(w * 0.62, h * 0.16, w * 0.58);
+  }
+  return g;
+}
+
+function seededLocal(seed: number): () => number { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; }

@@ -7,13 +7,16 @@
 //             "Paused"); Sound shows muted / on. Pause is hidden while reading and at the ending.
 //   Taps      the closed gift (pickup) and the envelope (reveal): a tap on or near the object; Enter/Space too
 //   Reading   the letter (letter.ts); X lowers it
-//   Ending    Replay, Eye (read again at the previous scroll position) and RSVP in the bottom third
+//   Ending    three icon-only controls in the bottom third: a smaller Replay (left), a larger Eye (centre,
+//             read again at the previous scroll position) and a smaller attendance button (right) that opens
+//             the attendance DEMONSTRATION (rsvp-demo.ts; nothing is sent)
 // Lifecycle: loading with progress and a retryable failure, no-WebGL fallback to the readable invitation,
 // pause/resume, hidden tab, resize, replay, reduced motion, repeated-tap protection (timeline.ts).
 import { MerryExperience, type FrameInfo } from './experience';
 import { TemplateAudio, MUSIC_URL, FIRE_URL } from './audio';
 import { LetterReader, MERRY_TEXT } from './letter';
-import { CARD } from './envelope';
+import { RsvpDemo } from './rsvp-demo';
+import { pixelIcon } from './icons';
 import { FIREPLACE, BREAST_FRONT, ROOM } from './plan';
 import { atOrAfter, type Beat } from './timeline';
 import { SAMPLE_CONTENT, LONG_SAMPLE_CONTENT, type InvitationContent } from '../../config/invitation-content';
@@ -34,20 +37,14 @@ export const PAGE_TEXT = {
   tapEnvelope: 'Tap the envelope',
   pause: 'Pause', play: 'Play', paused: 'Paused',
   soundOn: 'Sound on', soundOff: 'Sound off', share: 'Share',
-  replay: 'Replay', eye: 'Read again', rsvp: 'RSVP',
+  replay: 'Replay the invitation', eye: 'Read the invitation again', rsvp: 'Attendance (demonstration)',
   copied: 'Link copied', shareTitle: 'A Little Christmas Magic Awaits',
 } as const;
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 const ICON = {
-  pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10"/><rect x="9" y="3" width="3" height="10"/></svg>',
-  play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l8-5z"/></svg>',
-  sound: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 5c1 1 1 5 0 6M12.5 3.5c2 2 2 7 0 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-  muted: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path d="M11 6l4 4M15 6l-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
-  share: '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="4" cy="8" r="2"/><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><path d="M5.6 7l4.8-2.4M5.6 9l4.8 2.4" stroke="currentColor" stroke-width="1.3" fill="none"/></svg>',
-  replay: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a5 5 0 1 1-4.6 3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M1.5 3.5L4 7l3-2.6z"/></svg>',
-  eye: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8s2.6-4.5 7-4.5S15 8 15 8s-2.6 4.5-7 4.5S1 8 1 8z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2.2"/></svg>',
-  rsvp: '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="9" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2 4l6 5 6-5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>',
+  pause: pixelIcon('pause'), play: pixelIcon('play'), sound: pixelIcon('sound'), muted: pixelIcon('muted'), share: pixelIcon('share'),
+  replay: pixelIcon('replay'), eye: pixelIcon('eye'), rsvp: pixelIcon('attend'),
 };
 
 export interface PageOptions { dev?: boolean; content?: InvitationContent }
@@ -58,6 +55,7 @@ export class MerryPage {
   exp: MerryExperience | null = null;
   audio: TemplateAudio | null = null;
   reader: LetterReader | null = null;
+  rsvp: RsvpDemo | null = null;
   readonly pause = new PauseController();
   readonly frameMode: FrameMode;
   reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +63,7 @@ export class MerryPage {
     loading: el('div', 'mcLoading'), start: el('div', 'mcStart'), startBtn: el('button', 'mcBtn mcStartBtn'),
     top: el('div', 'mcTop'), pauseBtn: el('button', 'mcBtn mcIcon mcPauseBtn'), soundBtn: el('button', 'mcBtn mcIcon'), shareBtn: el('button', 'mcBtn mcIcon'),
     prompt: el('div', 'mcPrompt'), paused: el('div', 'mcPaused'), playBtn: el('button', 'mcBtn mcPlay'),
-    end: el('div', 'mcEnd'), replayBtn: el('button', 'mcBtn'), eyeBtn: el('button', 'mcBtn'), rsvpBtn: el('button', 'mcBtn'),
+    end: el('div', 'mcEnd'), replayBtn: el('button', 'mcBtn mcIcon mcEndSide'), eyeBtn: el('button', 'mcBtn mcIcon mcEndMain'), rsvpBtn: el('button', 'mcBtn mcIcon mcEndSide'),
     fade: el('div', 'mcFade'), toast: el('div', 'mcToast'), dim: el('div', 'mcDim'),
   };
   private controlsAt = -1;
@@ -103,7 +101,8 @@ export class MerryPage {
     u.prompt.hidden = true; u.prompt.setAttribute('role', 'status');
     u.playBtn.type = 'button'; u.playBtn.innerHTML = ICON.play; u.playBtn.setAttribute('aria-label', PAGE_TEXT.play);
     u.paused.innerHTML = `<p>${PAGE_TEXT.paused}</p>`; u.paused.append(u.playBtn); u.paused.hidden = true;
-    for (const [b, icon, label] of [[u.replayBtn, ICON.replay, PAGE_TEXT.replay], [u.eyeBtn, ICON.eye, PAGE_TEXT.eye], [u.rsvpBtn, ICON.rsvp, PAGE_TEXT.rsvp]] as const) { b.type = 'button'; b.innerHTML = `${icon}<span>${label}</span>`; }
+    for (const [b, icon, label] of [[u.replayBtn, ICON.replay, PAGE_TEXT.replay], [u.eyeBtn, ICON.eye, PAGE_TEXT.eye], [u.rsvpBtn, ICON.rsvp, PAGE_TEXT.rsvp]] as const) { b.type = 'button'; b.innerHTML = icon; b.setAttribute('aria-label', label); b.title = label; }
+    u.rsvpBtn.setAttribute('aria-haspopup', 'dialog');
     u.end.append(u.replayBtn, u.eyeBtn, u.rsvpBtn); u.end.hidden = true;
     u.toast.hidden = true; u.toast.setAttribute('role', 'status');
     this.root.append(u.dim, u.fade, u.start, u.top, u.prompt, u.end, u.paused, u.toast, u.loading);
@@ -114,7 +113,7 @@ export class MerryPage {
     u.shareBtn.addEventListener('click', (e) => { e.stopPropagation(); void this.share(); });
     u.replayBtn.addEventListener('click', (e) => { e.stopPropagation(); this.replay(); });
     u.eyeBtn.addEventListener('click', (e) => { e.stopPropagation(); this.reader?.openStatic(); });
-    u.rsvpBtn.addEventListener('click', (e) => { e.stopPropagation(); this.reader?.openStatic({ section: 'rsvp' }); });
+    u.rsvpBtn.addEventListener('click', (e) => { e.stopPropagation(); this.rsvp?.show(); this.syncUi(); });
     this.stage.addEventListener('pointerup', (e) => this.stageTap(e));
     this.root.addEventListener('keydown', (e) => {
       if ((e.key === 'Enter' || e.key === ' ') && e.target === this.stage) { e.preventDefault(); this.tapBeat(); }
@@ -126,6 +125,7 @@ export class MerryPage {
     u.loading.hidden = false;
     const content = this.opts.content ?? (new URLSearchParams(location.search).get('content') === 'long' ? LONG_SAMPLE_CONTENT : SAMPLE_CONTENT);
     if (!this.reader) this.reader = new LetterReader(this.root, content, () => this.exp?.close());
+    if (!this.rsvp) { this.rsvp = new RsvpDemo(this.root); this.rsvp.closeHook = () => this.syncUi(); }
     if (!webglAvailable()) { this.fallback(PAGE_TEXT.noWebgl); return; }
     try {
       const bar = u.loading.querySelector<HTMLElement>('.mcBar span')!;
@@ -212,6 +212,7 @@ export class MerryPage {
   replay(): void {
     if (!this.exp) return;
     if (this.reader?.mode !== 'hidden') return;
+    this.rsvp?.reset();
     this.exp.replay();
     this.ui.end.hidden = true;
     // Replay restarts the journey from the porch straight away (the start gesture was already given)
@@ -249,15 +250,14 @@ export class MerryPage {
   frame(): void {
     const exp = this.exp;
     if (!exp || !this.reader) return;
-    exp.readingRect = this.reader.headRect(CARD.w / CARD.h);
     const info = exp.pose();
     this.lastInfo = info;
     exp.render();
     // audio: fire level by distance and indoors
     const c = exp.camera.position;
     this.audio?.setFireDistance(Math.hypot(c.x - FIREPLACE.x, c.z - BREAST_FRONT), c.z < ROOM.z1);
-    // reading view: handover opacity from the 3D card, lowering on close
-    this.reader.journey(info.beat === 'card' || info.beat === 'reading' ? info.reader : info.beat === 'lower' ? 1 : 0, info.beat === 'lower' ? info.k : 0);
+    // reading view: the letter re-enters from the top after the 3D letter leaves (no handover overlap)
+    this.reader.journey(info.enter, info.lowering);
     const staticDim = this.reader.mode === 'static' ? 0.6 : 0;
     this.ui.dim.style.opacity = String(Math.max(info.dim, staticDim));
     this.ui.dim.classList.toggle('blur', info.dim > 0.3 || staticDim > 0);
@@ -282,7 +282,8 @@ export class MerryPage {
     u.soundBtn.setAttribute('aria-pressed', String(!muted));
     u.shareBtn.innerHTML = ICON.share; u.shareBtn.setAttribute('aria-label', PAGE_TEXT.share);
     u.paused.hidden = !paused;
-    u.end.hidden = !ending || reading;
+    const rsvpOpen = this.rsvp?.open ?? false;
+    u.end.hidden = !ending || reading || rsvpOpen;
     // tap prompts near the object
     const tapBeat = beat === 'awaitPickup' || beat === 'awaitEnvelope';
     u.prompt.hidden = !tapBeat || paused;

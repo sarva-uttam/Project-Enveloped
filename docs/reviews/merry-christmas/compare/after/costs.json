@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-16T20:11:04.211Z",
+  "tag": "after",
+  "browser": "156.0.8078.4",
+  "method": "SwiftShader software rendering, 384x832 CSS px, DPR 2.8125; frame ms = median of 12 synchronous paused-frame renders (comparative only); texture MB estimated from image sizes",
+  "readyMs": 4297,
+  "texMem": {
+    "textures": 108,
+    "mb": 22.81
+  },
+  "errors": [],
+  "out": [
+    {
+      "label": "porch",
+      "beat": "intro",
+      "t": 0,
+      "calls": 314,
+      "triangles": 552306,
+      "frameMsP50": 5.7,
+      "geometries": 351,
+      "textures": 42,
+      "programs": 29
+    },
+    {
+      "label": "door",
+      "beat": "openDoor",
+      "t": 0.6,
+      "calls": 501,
+      "triangles": 916092,
+      "frameMsP50": 4.4,
+      "geometries": 359,
+      "textures": 45,
+      "programs": 33
+    },
+    {
+      "label": "walk-window",
+      "beat": "walk",
+      "t": 9,
+      "calls": 76,
+      "triangles": 345720,
+      "frameMsP50": 4.3,
+      "geometries": 359,
+      "textures": 45,
+      "programs": 33
+    },
+    {
+      "label": "seated",
+      "beat": "watch",
+      "t": 0.8,
+      "calls": 89,
+      "triangles": 337752,
+      "frameMsP50": 4.6,
+      "geometries": 359,
+      "textures": 45,
+      "programs": 33
+    },
+    {
+      "label": "poker",
+      "beat": "poke",
+      "t": 1.9,
+      "calls": 384,
+      "triangles": 744636,
+      "frameMsP50": 7.9,
+      "geometries": 359,
+      "textures": 45,
+      "programs": 33
+    },
+    {
+      "label": "held",
+      "beat": "awaitEnvelope",
+      "t": 0,
+      "calls": 418,
+      "triangles": 755760,
+      "frameMsP50": 5.7,
+      "geometries": 368,
+      "textures": 49,
+      "programs": 36
+    },
+    {
+      "label": "flight",
+      "beat": "flight",
+      "t": 1.6,
+      "calls": 100,
+      "triangles": 334172,
+      "frameMsP50": 5.2,
+      "geometries": 370,
+      "textures": 50,
+      "programs": 37
+    },
+    {
+      "label": "reading",
+      "beat": "reading",
+      "t": 0,
+      "calls": 79,
+      "triangles": 333740,
+      "frameMsP50": 7.6,
+      "geometries": 370,
+      "textures": 50,
+      "programs": 37
+    },
+    {
+      "label": "ending",
+      "beat": "ending",
+      "t": 3,
+      "calls": 98,
+      "triangles": 344562,
+      "frameMsP50": 5.5,
+      "geometries": 370,
+      "textures": 50,
+      "programs": 37
+    }
+  ]
+}

@@ -28,7 +28,7 @@ export class LetterReader {
   readonly paper: HTMLElement;
   readonly closeBtn: HTMLButtonElement;
   private readonly hint: HTMLElement;
-  /** 'hidden' | 'journey' (driven by the journey's handover and lowering) | 'static' (opened again by Eye/RSVP). */
+  /** 'hidden' | 'journey' (driven by the journey's arrival and lowering) | 'static' (opened again by Eye). */
   mode: 'hidden' | 'journey' | 'static' = 'hidden';
   /** Scroll position kept between openings (Eye restores it). */
   savedScroll = 0;
@@ -96,21 +96,24 @@ export class LetterReader {
     this.onClose();
   }
 
-  get interactive(): boolean { return (this.mode === 'journey' && this.lastOpacity >= 0.999) || (this.mode === 'static' && this.staticTarget === 1 && this.staticRaise > 0.99); }
-  private lastOpacity = 0;
+  get interactive(): boolean { return (this.mode === 'journey' && this.lastEnter >= 0.999 && this.lastLowering === 0) || (this.mode === 'static' && this.staticTarget === 1 && this.staticRaise > 0.99); }
+  private lastEnter = 0;
+  private lastLowering = 0;
 
-  /** Journey-driven state each frame: `opacity` from the 3D card handover; `lowering` 0..1 while closing. */
-  journey(opacity: number, lowering: number): void {
+  /** Journey-driven state each frame: `enter` 0..1 as the letter comes down from above the top edge (the 3D
+   *  letter left through the top a moment earlier; reveal.ts), `lowering` 0..1 while closing. The paper is
+   *  always fully opaque: there is no dissolve and nothing of the room shows through it. */
+  journey(enter: number, lowering: number): void {
     if (this.mode === 'static') return;
-    const show = opacity > 0.001;
+    const show = enter > 0.001 && lowering < 1;
     if (show && this.mode === 'hidden') this.show('journey');
     if (!show && this.mode === 'journey') { this.hide(); return; }
     if (!show) return;
-    this.lastOpacity = opacity;
-    this.apply(lowering > 0 ? 1 : opacity, lowering);
+    this.lastEnter = enter; this.lastLowering = lowering;
+    this.apply(1, lowering, enter);
   }
 
-  /** Eye / RSVP: raise the paper directly (no reveal), at the saved scroll position or a section. */
+  /** Eye: raise the paper directly (no reveal), at the saved scroll position or a section. */
   openStatic(opts: { section?: string; onClosed?: () => void } = {}): void {
     if (this.mode !== 'hidden') return;
     this.returnFocus = document.activeElement as HTMLElement | null;
@@ -141,10 +144,11 @@ export class LetterReader {
     return true;
   }
 
-  private apply(opacity: number, lowering: number): void {
+  private apply(opacity: number, lowering: number, enter = 1): void {
     const s = this.el.style;
     s.setProperty('--mc-op', String(opacity));
     s.setProperty('--mc-low', String(lowering));
+    s.setProperty('--mc-enter', String(enter));
     this.el.classList.toggle('reading', this.interactive);
   }
 
@@ -164,7 +168,7 @@ export class LetterReader {
     this.mode = 'hidden';
     this.el.hidden = true;
     this.counts.closes++;
-    this.lastOpacity = 0;
+    this.lastEnter = 0; this.lastLowering = 0;
     for (const c of this.inerted) c.inert = false;
     this.inerted = [];
     (this.returnFocus ?? this.container).focus?.({ preventScroll: true });
@@ -174,18 +178,5 @@ export class LetterReader {
   private updateHint(): void {
     const s = this.scroll;
     this.hint.classList.toggle('gone', s.scrollTop + s.clientHeight >= s.scrollHeight - 24);
-  }
-
-  /** The paper's head (the card the 3D card hands over to), in NDC of the container, at scroll 0. */
-  headRect(cardAspect: number): { cx: number; cy: number; w: number; h: number } {
-    const box = this.container.getBoundingClientRect();
-    const wasHidden = this.el.hidden;
-    if (wasHidden) { this.el.style.visibility = 'hidden'; this.el.hidden = false; }
-    const p = this.paper.getBoundingClientRect(), sc = this.scroll.scrollTop;
-    if (wasHidden) { this.el.hidden = true; this.el.style.visibility = ''; }
-    const scale = box.width / (this.container.offsetWidth || box.width);
-    const w = p.width / scale, x = (p.left - box.left) / scale, y = (p.top - box.top) / scale + sc / 1;
-    const h = w / cardAspect, W = this.container.offsetWidth, H = this.container.offsetHeight;
-    return { cx: ((x + w / 2) / W) * 2 - 1, cy: 1 - ((y + h / 2) / H) * 2, w: (w / W) * 2, h: (h / H) * 2 };
   }
 }

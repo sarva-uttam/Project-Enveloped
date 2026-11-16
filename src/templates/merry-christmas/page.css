@@ -12,7 +12,8 @@
 .mcBtn::before { content: ''; position: absolute; inset: 2px; z-index: -1; background: linear-gradient(var(--mc-cran) 0 55%, var(--mc-cran-d) 55% 100%); clip-path: inherit; }
 .mcBtn:active::before { background: linear-gradient(var(--mc-gold-l) 0 8%, var(--mc-cran) 8% 60%, var(--mc-cran-d) 60%); }
 .mcBtn:focus-visible { outline: 3px solid var(--mc-gold-l); outline-offset: 3px; }
-.mcBtn svg { width: 20px; height: 20px; fill: currentColor; }
+.mcBtn svg { width: 22px; height: 22px; fill: currentColor; }
+.mcBtn[aria-pressed="true"]::before { background: linear-gradient(var(--mc-gold-l) 0 10%, #b8283a 10% 60%, var(--mc-cran) 60%); }
 .mcIcon { width: 48px; padding: 0; }
 .mcStar { color: var(--mc-gold-l); font-size: 14px; }
 
@@ -47,10 +48,14 @@
 .mcPlay { width: 84px; height: 84px; --step: 6px; }
 .mcPlay svg { width: 34px; height: 34px; }
 
-/* ending: Replay, Eye (read again) and RSVP across the bottom third */
-.mcEnd { position: absolute; left: 12px; right: 12px; bottom: calc(14% + var(--safe-bottom)); z-index: 6; display: flex; justify-content: center; gap: 10px; animation: mcIn .8s ease both; }
+/* ending: icon-only controls in the bottom third: smaller Replay (left), larger Eye (centre, primary), smaller
+   attendance (right). Side buttons 56 px, centre 76 px: comfortable touch targets, labels are aria-labels. */
+.mcEnd { position: absolute; left: 12px; right: 12px; bottom: calc(13% + var(--safe-bottom)); z-index: 6; display: flex; justify-content: center; align-items: center; gap: 22px; animation: mcIn .8s ease both; }
 .mcEnd[hidden] { display: none; }
-.mcEnd .mcBtn { flex: 1 1 0; max-width: 128px; padding: 0 8px; font-size: 15px; }
+.mcEndSide { width: 56px; height: 56px; --step: 5px; }
+.mcEndSide svg { width: 26px; height: 26px; }
+.mcEndMain { width: 76px; height: 76px; --step: 6px; background: var(--mc-gold-l); }
+.mcEndMain svg { width: 38px; height: 38px; }
 @keyframes mcIn { from { opacity: 0; transform: translateY(8px); } }
 
 .mcDim { position: absolute; inset: 0; z-index: 3; background: rgba(18,8,6,1); opacity: 0; pointer-events: none; }
@@ -66,12 +71,14 @@
 .mcBar span { display: block; height: 100%; width: 0; background: var(--mc-gold); transition: width .2s; }
 
 /* the reading view: a long Christmas letter (whole paper scrolls) */
-.mcLetter { position: absolute; inset: 0; z-index: 8; --mc-op: 0; --mc-low: 0; }
+.mcLetter { position: absolute; inset: 0; z-index: 8; --mc-op: 0; --mc-low: 0; --mc-enter: 1; }
 .mcLetter[hidden] { display: none; }
 .mcBackdrop { position: absolute; inset: 0; }
 .mcScroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
   /* starts below Sound and Share (top right), so they never cover the invitation or its X (Q114) */
-  padding: calc(128px + var(--safe-top)) 6% calc(64px + var(--safe-bottom)); opacity: var(--mc-op); transform: translateY(calc(var(--mc-low) * 105%)); outline: none; scrollbar-width: none; }
+  padding: calc(128px + var(--safe-top)) 6% calc(64px + var(--safe-bottom)); opacity: var(--mc-op); outline: none; scrollbar-width: none;
+  /* --mc-enter: the letter comes down from above the top edge (journey); --mc-low: it lowers out on close */
+  transform: translateY(calc(var(--mc-low) * 105% - (1 - var(--mc-enter)) * 110%)); }
 .mcScroll::-webkit-scrollbar { display: none; }
 .mcPaper { position: relative; margin: 0 auto; max-width: 520px; padding: 34px 26px 40px; color: var(--mc-ink); text-align: center;
   background: #fbf3e0 repeating-linear-gradient(0deg, rgba(160,120,60,.035) 0 2px, transparent 2px 4px);
@@ -106,6 +113,22 @@
 .mcV { position: absolute; left: 7px; top: 0; width: 18px; height: 18px; border-right: 4px solid var(--mc-gold); border-bottom: 4px solid var(--mc-gold); transform: rotate(45deg); filter: drop-shadow(0 1px 0 #6e1220); }
 .mcHolly { position: absolute; right: -2px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #c0182a; box-shadow: -7px 2px 0 -1px #2c6a44; }
 @keyframes mcBob { 50% { transform: translate(-50%, 4px); } }
+
+/* attendance DEMONSTRATION (rsvp-demo.ts): the letter's paper style, clearly marked as a demonstration */
+.mcRsvp { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(18,8,6,.62); }
+.mcRsvp[hidden] { display: none; }
+.mcRsvpCard { position: relative; width: min(100%, 340px); padding: 26px 20px 22px; text-align: center; color: var(--mc-ink); background: #fbf3e0;
+  box-shadow: 0 0 0 2px #d4a84a, 0 0 0 6px #fbf3e0, 0 0 0 7px #d4a84a; font: 16px/1.45 Georgia, 'Times New Roman', serif; }
+.mcRsvpCard h2 { margin: 0 0 6px; color: var(--mc-cran); font: 700 24px/1.2 Georgia, serif; }
+.mcRsvpCard .mcX { position: absolute; float: none; top: 4px; right: 4px; margin: 0; }
+.mcRsvpDemo { margin: 0 0 16px; font-size: 13px; color: #7a6a4a; font-style: italic; }
+.mcRsvpChoices { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.mcRsvpChoices .mcBtn { min-height: 52px; }
+.mcRsvpConfirm { min-height: 1.4em; margin-top: 14px; }
+.mcRsvpConfirm strong { display: block; color: var(--mc-green); font-size: 18px; }
+.mcRsvpConfirm span { display: block; font-size: 13px; color: #7a6a4a; }
+.mcRsvpChange { margin-top: 10px; min-height: 44px; padding: 0 14px; border: 2px solid #d4a84a; background: transparent; color: var(--mc-cran-d); font: 600 15px Georgia, serif; cursor: pointer; }
+.mcRsvpChange:focus-visible { outline: 3px solid var(--mc-gold); outline-offset: 2px; }
 
 /* development-only review panel */
 .mcReview { position: fixed; top: 12px; left: 12px; z-index: 20; display: flex; flex-wrap: wrap; gap: 4px; max-width: 250px; background: rgba(20,14,20,.88); padding: 8px; border-radius: 10px; font: 12px system-ui, sans-serif; color: #eee; }

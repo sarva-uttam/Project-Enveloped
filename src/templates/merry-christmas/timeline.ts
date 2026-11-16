@@ -4,58 +4,54 @@
 // questionnaire answers and artwork. Its tap sequence is the working interpretation (proposed, not yet a
 // confirmed extra interaction): 1 start tap "Step inside"; 2 pickup tap on the closed gift (the first tap
 // stop within the journey); 3 the box opens automatically in the hands; 4 envelope tap launches the magical
-// flight. Scenic pauses are automatic. Closing the invitation is the reading view's own Close (X).
+// flight. Scenic moments are automatic (the room is admired while walking, refinement direction 16 November
+// 2026). Closing the invitation is the reading view's own Close (X).
 //
 // Taps are accepted only at tap beats; repeated taps cannot start an action twice. Every duration is data
 // (MERRY_BEATS) so the owner can direct the timing.
 
 export type Beat =
   | 'intro'          // porch, gaze on the closed door; "Step inside" at the doormat
-  | 'approachDoor'   // walk within natural reach of the door
-  | 'push'           // right palm pushes the door inward; camera pauses during the push
-  | 'enter'          // pass through once there is clearance; look right at the sofa
-  | 'lookTree'       // slowly left to the tree
-  | 'window'         // brief pause at the window
-  | 'toFire'         // curved route to the fireplace, scanning the tree from star to base and gifts
-  | 'sit'            // small forward lean, uneven dip, subtle settling adjustment
+  | 'approachDoor'   // slow approach to the knob side of the door (time to appreciate the porch)
+  | 'reachKnob'      // right hand reaches the knob (left side), fingers close round it, the wrist turns it
+  | 'openDoor'       // the hand guides the door inward (hinges on the right), releases, withdraws
+  | 'walk'           // ONE continuous walk from the doorway to the fireside, admiring the room while moving
+  | 'sit'            // eases onto the cushion: small forward lean, uneven dip, settling adjustment
   | 'watch'          // look at the fire
-  | 'pokerReach'     // look right, reach, grip the brass handle, lift it free
-  | 'poke'           // tip toward the hearth, a few short controlled pushes
-  | 'pokerLower'     // withdraw, lower the poker out of view as attention shifts left
-  | 'twinkle'        // only now does the selected gift twinkle
-  | 'rise'           // stand up
-  | 'toGift'         // approach the gift among the other presents
+  | 'pokerReach'     // look right, reach, fingers close round the brass handle, lift it free
+  | 'poke'           // the tip meets one log: a few short pushes, the log shifts, a few embers
+  | 'pokerLower'     // withdraw, lower the poker out of view as attention shifts left to the gift
+  | 'twinkle'        // only now does the selected gift twinkle (on its footstool, within reach)
   | 'awaitPickup'    // TAP the closed box
-  | 'kneel'          // bend and extend both hands
+  | 'lean'           // still seated: lean toward the footstool, both hands come forward
   | 'grip'           // grip opposite sides near the base
-  | 'lift'           // lift clear, palms slide under, straighten, hold at chest height tilted
-  | 'untie'          // automatic: loosen the ribbon
-  | 'openLid'        // automatic: open the lid; small local confetti pop; envelope visible
+  | 'lift'           // lift clear (closed), palms slide under, bring it toward the viewer and settle
+  | 'untie'          // automatic: the bow loosens, the bands slide off the edges, the ribbon falls away
+  | 'openLid'        // automatic: the lid opens (the other hand keeps supporting); small confetti pop
   | 'awaitEnvelope'  // TAP the box or envelope
-  | 'flight'         // envelope jumps out, flap opens, flips, darts, exits, drops from above; camera startles up
-  | 'card'           // the cream card comes out of the envelope and settles for reading
+  | 'flight'         // the envelope escapes, curls through the scene, settles at a slight diagonal
+  | 'extract'        // it inches closer, the flap opens, the folded letter slides out and separates
+  | 'unfold'         // the letter unfolds with a magical rise and leaves through the top of the frame
+  | 'arrive'         // the reading letter re-enters from the top and settles
   | 'reading'        // scrollable invitation; Close (X) lowers it
-  | 'lower'          // the paper lowers; the room view returns
-  | 'toSeat'         // turn to the fireplace, short continuous move
-  | 'sitEnd'         // settle into the seated view again
+  | 'lower'          // the paper lowers; the gaze settles back on the fire
   | 'ending';        // facing the flames; occasional gaze shifts and fire-tending; Replay, Eye, RSVP
 
 export const BEAT_ORDER: readonly Beat[] = [
-  'intro', 'approachDoor', 'push', 'enter', 'lookTree', 'window', 'toFire', 'sit', 'watch', 'pokerReach', 'poke', 'pokerLower',
-  'twinkle', 'rise', 'toGift', 'awaitPickup', 'kneel', 'grip', 'lift', 'untie', 'openLid', 'awaitEnvelope', 'flight', 'card',
-  'reading', 'lower', 'toSeat', 'sitEnd', 'ending',
+  'intro', 'approachDoor', 'reachKnob', 'openDoor', 'walk', 'sit', 'watch', 'pokerReach', 'poke', 'pokerLower', 'twinkle',
+  'awaitPickup', 'lean', 'grip', 'lift', 'untie', 'openLid', 'awaitEnvelope', 'flight', 'extract', 'unfold', 'arrive', 'reading',
+  'lower', 'ending',
 ];
 
 /** Durations in seconds (0 = waits: a tap, the reader's Close, or forever for the ending). */
 export const MERRY_BEATS: Record<Beat, number> = {
-  intro: 0, approachDoor: 2.8, push: 2.6, enter: 3.8, lookTree: 3.0, window: 3.8, toFire: 8.0, sit: 2.2, watch: 1.8,
-  pokerReach: 2.1, poke: 2.8, pokerLower: 2.2, twinkle: 2.2, rise: 1.6, toGift: 2.6, awaitPickup: 0, kneel: 1.5, grip: 0.8,
-  lift: 2.4, untie: 1.7, openLid: 1.6, awaitEnvelope: 0, flight: 4.4, card: 1.6, reading: 0, lower: 0.9, toSeat: 2.6, sitEnd: 2.2,
-  ending: 0,
+  intro: 0, approachDoor: 4.6, reachKnob: 1.8, openDoor: 2.4, walk: 17, sit: 2.6, watch: 1.6, pokerReach: 2.1, poke: 3.0,
+  pokerLower: 2.2, twinkle: 2.2, awaitPickup: 0, lean: 1.3, grip: 0.9, lift: 2.8, untie: 2.8, openLid: 1.7, awaitEnvelope: 0,
+  flight: 3.6, extract: 2.4, unfold: 1.7, arrive: 0.8, reading: 0, lower: 1.8, ending: 0,
 };
 
 /** Beats that wait for a guest tap, and the beat each tap starts. */
-export const TAP_BEATS: Partial<Record<Beat, Beat>> = { intro: 'approachDoor', awaitPickup: 'kneel', awaitEnvelope: 'flight' };
+export const TAP_BEATS: Partial<Record<Beat, Beat>> = { intro: 'approachDoor', awaitPickup: 'lean', awaitEnvelope: 'flight' };
 
 export type TimelineEvent =
   | { type: 'beat'; beat: Beat }

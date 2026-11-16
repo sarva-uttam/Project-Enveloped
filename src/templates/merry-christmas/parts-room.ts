@@ -106,13 +106,17 @@ export class Fire {
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
         void main(){
-          vec2 p = vUv; float y = p.y;
-          float sway = (n(vec2(y*3.0 - time*1.6, time*0.4)) - 0.5) * 0.22 * y;
+          // Crisp Pixel fire (refinement): the flame is sampled on a coarse cell grid (stepped silhouettes)
+          // and its shape advances in small time steps (coherent pixel-art flicker, not noisy flashing)
+          vec2 p = (floor(vUv * vec2(22.0, 26.0)) + 0.5) / vec2(22.0, 26.0);
+          float tq = floor(time * 12.0) / 12.0;
+          float y = p.y;
+          float sway = (n(vec2(y*2.6 - tq*1.4, tq*0.35)) - 0.5) * 0.2 * y;
           float x = (p.x - 0.5 - sway) * 2.0;
-          float body = (1.0 - y) * (0.55 + 0.45 * n(vec2(p.x*5.0, y*4.0 - time*2.2))) * power;
-          float shape = body - abs(x) * (0.7 + y*0.6) + (n(vec2(p.x*9.0, y*7.0 - time*3.4)) - 0.5) * 0.25;
-          if (shape < 0.02) discard;
-          vec3 c = shape > 0.42 ? vec3(1.6,1.35,0.75) : shape > 0.26 ? vec3(1.5,0.95,0.25) : shape > 0.12 ? vec3(1.25,0.48,0.08) : vec3(0.75,0.16,0.04);
+          float body = (1.0 - y) * (0.6 + 0.4 * n(vec2(p.x*4.0, y*3.0 - tq*1.9))) * power;
+          float shape = body - abs(x) * (0.72 + y*0.65) + (n(vec2(p.x*6.0, y*5.0 - tq*2.8)) - 0.5) * 0.18;
+          if (shape < 0.03) discard;
+          vec3 c = shape > 0.5 ? vec3(1.3,1.12,0.66) : shape > 0.3 ? vec3(1.28,0.86,0.24) : shape > 0.15 ? vec3(1.12,0.46,0.08) : vec3(0.72,0.15,0.04);
           gl_FragColor = vec4(c, 1.0);
         }`,
     }));
@@ -141,15 +145,15 @@ export class Fire {
 
   tick(time: number): void {
     const flick = 0.92 + 0.05 * Math.sin(time * 7.3) * Math.sin(time * 2.9 + 1.3) + 0.03 * Math.sin(time * 17.1);
-    this.glow = flick * (1 + 0.35 * this.stir);
+    this.glow = flick * (1 + 0.2 * this.stir);
     this.flames.uniforms.time.value = time;
-    this.flames.uniforms.power.value = 1 + 0.3 * this.stir;
+    this.flames.uniforms.power.value = 1 + 0.18 * this.stir;
     this.embers.color.setRGB(1, 0.32 + 0.08 * Math.sin(time * 3.1) + 0.15 * this.stir, 0.08);
     const p = this.sparks.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < this.sparkSeed.length; i++) {
       const s = this.sparkSeed[i], period = 2.2 + s * 2.5;
       const k = ((time + s * 13) % period) / period;
-      const active = i < 5 || this.stir > 0.15; // occasional tiny sparks; a burst when stirred
+      const active = i < 4 || (this.stir > 0.15 && i < 4 + Math.round(this.stir * 10)); // a few sparks; a small, restrained burst when stirred
       p.setXYZ(i, (s - 0.5) * 0.3 + Math.sin(time * 2 + s * 20) * 0.03 * k, active ? 0.1 + k * (0.35 + s * 0.25) : -10, ((s * 7) % 1 - 0.5) * 0.1);
     }
     p.needsUpdate = true;
@@ -176,16 +180,17 @@ export function poker(kit: Kit): THREE.Group {
   return g;
 }
 
-/** Brass fireside stand: weighted base, post, a cradle arm the poker's collar rests in. Origin at the
- *  floor centre; `cradle` is where the poker's grip origin rests (local). */
-export function pokerStand(kit: Kit): { group: THREE.Group; cradle: THREE.Vector3 } {
+/** Low brass fireside stand: weighted base, post and a hook arm (pointing +x) that the poker's collar rests
+ *  in while the poker leans away. Origin at the floor centre; `cradle` is where the poker's grip origin
+ *  rests (local). */
+export function pokerStand(kit: Kit, h = POKER.standH): { group: THREE.Group; cradle: THREE.Vector3 } {
   const g = group('pokerStand');
   const m = kitMaterials(kit);
   kit.mesh(kit.cyl(0.085, 0.095, 0.025, 0.7), m.brass(0.3), 0, 0.0125, 0, g, 'standBase');
-  kit.mesh(kit.cyl(0.009, 0.011, 0.86, 0.4), m.brass(0.28), 0, 0.45, 0, g, 'standPost');
-  kit.mesh(kit.sphere(0.018, 0.5), m.brass(0.22), 0, 0.89, 0, g, 'standFinial');
-  kit.mesh(kit.box(0.07, 0.012, 0.012, 0.002), m.brass(0.3), -0.035, POKER.len - 0.1, 0, g, 'standArm');
-  return { group: g, cradle: V(-0.07, POKER.len - 0.08, 0) };
+  kit.mesh(kit.cyl(0.009, 0.011, h, 0.4), m.brass(0.28), 0, h / 2 + 0.02, 0, g, 'standPost');
+  kit.mesh(kit.sphere(0.018, 0.5), m.brass(0.22), 0, h + 0.03, 0, g, 'standFinial');
+  kit.mesh(kit.box(0.06, 0.012, 0.012, 0.002), m.brass(0.3), 0.03, h - 0.06, 0, g, 'standArm');
+  return { group: g, cradle: V(0.055, h - 0.03, 0) };
 }
 
 // ------------------------------------------------------------------ seating
@@ -241,7 +246,7 @@ export function blanket(kit: Kit, d: number): THREE.Group {
 export function floorCushion(kit: Kit, r: number, h: number): THREE.Group {
   const g = group('floorCushion');
   const m = kitMaterials(kit);
-  const tartan = m.wrap('giftB', 'giftA', 'metal', 'plaid', [2, 2], { relief: 'fabric', rough: 0.9 });
+  const tartan = kit.mat({ slot: 'giftA', pattern: 'fabric', repeat: [2, 2], tint: 0.85, roughness: 0.95, bump: 1 }); // plain evergreen (calm in the seated views)
   kit.mesh(kit.reg.geometry(new THREE.CylinderGeometry(r, r * 1.02, h, 24)), tartan, 0, h / 2, 0, g, 'cushionBody');
   const top = kit.mesh(kit.sphere(r * 0.98, 1), tartan, 0, h, 0, g, 'cushionDome');
   top.scale.y = 0.14;
@@ -387,12 +392,24 @@ export function bigWindow(kit: Kit, w: number, h: number, t: number): THREE.Grou
   for (const y of [f / 2, h - f / 2]) kit.mesh(kit.box(w - 2 * f, f, fd, 0.005), wood, 0, y, 0, g, 'frame');
   for (const x of [-w / 6, w / 6]) kit.mesh(kit.box(0.035, h - 2 * f, fd * 0.8, 0.004), wood, x, h / 2, 0, g, 'mullion');
   for (const y of [h * 0.36, h * 0.74]) kit.mesh(kit.box(w - 2 * f, 0.03, fd * 0.7, 0.004), wood, 0, y, 0, g, 'transom');
+  // cold glass (refinement): clear in the middle so the sky and bushes read, frosted toward the edges with
+  // stepped ice crystals in the corners and condensation along the bottom (one transparent layer)
   const frost = canvasTexture(kit, 128, 128, (c, W, H) => {
-    const gr = c.createRadialGradient(W / 2, H / 2, W * 0.25, W / 2, H / 2, W * 0.72);
-    gr.addColorStop(0, 'rgba(220,232,255,0.05)'); gr.addColorStop(1, 'rgba(235,242,255,0.5)');
+    const r = seeded(31);
+    const gr = c.createRadialGradient(W / 2, H * 0.42, W * 0.22, W / 2, H * 0.42, W * 0.75);
+    gr.addColorStop(0, 'rgba(220,232,255,0.03)'); gr.addColorStop(1, 'rgba(236,243,255,0.55)');
     c.fillStyle = gr; c.fillRect(0, 0, W, H);
+    const fern = (x: number, y: number, dx: number, dy: number, len: number): void => {
+      for (let i = 0; i < len; i++) {
+        const px = x + dx * i, py = y + dy * i, a = 0.7 * (1 - i / len);
+        c.fillStyle = `rgba(245,250,255,${a.toFixed(2)})`; c.fillRect(Math.round(px), Math.round(py), 2, 2);
+        if (i % 3 === 0) { c.fillRect(Math.round(px + dy * 3), Math.round(py - dx * 3), 2, 2); c.fillRect(Math.round(px - dy * 3), Math.round(py + dx * 3), 2, 2); }
+      }
+    };
+    for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [W, 0, -1, 1], [0, H, 1, -1], [W, H, -1, -1]] as const) for (let k = 0; k < 5; k++) { const a = (k / 4) * (Math.PI / 2); fern(cx, cy, sx * Math.cos(a) * 1.6, sy * Math.sin(a) * 1.6, 10 + Math.floor(r() * 10)); }
+    for (let x = 0; x < W; x += 3) { const h = 6 + Math.floor(r() * 10); c.fillStyle = 'rgba(232,240,255,0.42)'; c.fillRect(x, H - h, 3, h); } // condensation
   });
-  const glass = kit.reg.material(new THREE.MeshBasicMaterial({ map: frost, color: 0xcfe0ff, transparent: true, opacity: 0.6, depthWrite: false }));
+  const glass = kit.reg.material(new THREE.MeshBasicMaterial({ map: frost, color: 0xcfe0ff, transparent: true, opacity: 0.7, depthWrite: false }));
   const pane = new THREE.Mesh(kit.plane(w - 2 * f, h - 2 * f), glass);
   pane.position.set(0, h / 2, 0.012); pane.renderOrder = 2; pane.name = 'glass';
   g.add(pane);

@@ -1,247 +1,195 @@
-# Stage 2 — "Merry Christmas" template (owner design, first implementation)
+# Stage 2 — "Merry Christmas" template (owner design): refinement
 
-Status: **implemented and checked on desktop headless Chromium (emulated phone screens, software WebGL). A proposal awaiting owner visual review. Physical phone testing remains pending (deferred by the owner). Stage 2 is not complete: see [completion criteria](#remaining-stage-2-work-and-completion-criteria). Not merged, not deployed.**
+Status: **the owner-approved refinement is implemented, inspected and checked on desktop headless Chromium (emulated phone screens, software WebGL). It awaits the owner's visual approval. Physical phone testing remains pending. Stage 2 is not complete: see [completion criteria](#remaining-stage-2-work-and-completion-criteria). Not merged, not deployed.**
 
-Branch `feature/merry-christmas-template` (from `feature/christmas-invitation-reveal` @ `5d67ecb`).
+Branch `feature/merry-christmas-refinement`, from `feature/merry-christmas-template` @ `459bee9` (the first implementation, 16 November 2026; summary in [History](#history-the-first-implementation)).
 
-Sources, inspected in full for this pass:
+Sources:
 
-- `ADQ - Christmas Magic V1.pdf` (the completed design questionnaire, 120 questions)
-- `Christmas_Design_Clarifications_for_Claude.pdf` (16 November 2026). It takes precedence over conflicting older answers and images.
-- `Christmas Template V1.zip`: 13 files, identical to the loose files beside it. They are 10 reference images, the camera journey drawing, the top-down floor plan, the music track and a campfire recording.
+- the owner's refinement direction of 17 November 2026: the latest approved changes, which take precedence
+- `Christmas_Design_Clarifications_for_Claude.pdf` (16 November 2026)
+- `ADQ - Christmas Magic V1.pdf` (the completed questionnaire)
+- the floor plan, camera-journey drawing, reference images, music and campfire audio in `Christmas Template V1.zip` and beside it
+
+Order of authority used: the refinement direction, then the clarifications, then the questionnaire, then the floor plan (relationships and orientation, with the approved enlargement), then the art references (identity, through Crisp Pixel). The method is written up for reuse in [the template workflow](../templates/TEMPLATE-WORKFLOW.md).
 
 ## Review links
 
-Dev server (`npm run dev`); the same paths work on the review build (`npm run build:review`, then `npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review`). On a desktop the page shows the 384 × 832 phone portrait with a development panel beside it; on a phone it fills the screen.
+Run `npm run dev`. The same paths work on the review build (`npm run build:review`, then `npx vite preview --host 127.0.0.1 --port 4173 --outDir dist-review`).
 
 | View | Link |
 |---|---|
 | The guest journey (tap "Step inside") | http://127.0.0.1:5173/merry-christmas.html?panel=0 |
 | With the review panel (beats, slow motion, orbit) | http://127.0.0.1:5173/merry-christmas.html |
-| Paused at a beat | `?view=<beat>`, e.g. `?view=poke`, `?view=awaitPickup`, `?view=flight&t=3.6`, `?view=reading`, `?view=ending` |
-| Long-content letter | `?view=reading&content=long` |
-| Reduced motion | `&reduced=1` |
-| The set at the drawing's camera stops (no journey) | http://127.0.0.1:5173/merry-christmas.html?stops=1&view=overview (also `porch`, `sofa`, `tree`, `window`, `approach`, `seated`, `poker`, `gifts`, `collect`, `kneel`) |
+| Knob grasp and turn | `?view=reachKnob&t=1.6` |
+| Door guided inward | `?view=openDoor&t=0.7` |
+| The continuous walk (sofa · tree · window · tree · fire) | `?view=walk&t=4.8`, `&t=7.5`, `&t=9`, `&t=11.5`, `&t=14` |
+| Seated poker: grip · log contact | `?view=pokerReach&t=1.6`, `?view=poke&t=1.9` |
+| Seated closed-gift pickup · supported hold | `?view=lean&t=1.3`, `?view=lift&t=2.7` |
+| Ribbon loosening · sliding · cleared | `?view=untie&t=0.7`, `&t=1.4`, `&t=2.1` |
+| Lid opening | `?view=openLid&t=0.9` |
+| Envelope settles · letter slides out · unfolds | `?view=extract&t=0.1`, `?view=extract&t=1.6`, `?view=unfold&t=0.9` |
+| Reading letter arrives · reading | `?view=arrive&t=0.4`, `?view=reading` |
+| Ending (icon controls) | `?view=ending&t=3` |
+| Reduced motion | add `&reduced=1` |
+| The set without the journey | http://127.0.0.1:5173/merry-christmas.html?stops=1&view=overview (also `porch`, `knob`, `doorway`, `tree`, `window`, `approach`, `seated`, `poker`, `gift`, `ending`) |
 
-## 1. Existing Christmas template compared with this design
+To open the attendance demonstration, go to `?view=ending`, resume, and tap the right-hand button.
 
-The existing route (`christmas.html`, approved environment and Crisp Pixel direction) is an earlier demonstration. Its interior hall leads through a side door into a small panelled room with a console. The approved box sits on the console, and the card reveal ends by placing the box back. This design is a different template: porch, front door, a living room built from the owner's floor plan, fireplace, poker, a gift among the presents, an envelope flight and a fireside ending. I built it as its own template runtime (`src/templates/merry-christmas/`). The existing route is unchanged.
+## Requirement checklist
 
-**Already working and reused:**
+Abbreviations: **U** unit test (`tests/merry-christmas.test.ts`), **B** browser check (`node e2e/merry-journey.mjs`), **V** inspected visually in captures and recordings. All code is in `src/templates/merry-christmas/`.
 
-- the Crisp Pixel pipeline (270 art pixels across, ×4 on the S24 Ultra emulation)
-- the Christmas kit: walls, cranberry panels, cornice, beamed ceiling, floor, the full tree, skirt, gifts, wreath, lit garlands, corner bows, lanterns
-- the kit lighting rig, halos and environment reflections, repositioned so the fire is the main light
-- the first-person arm rig: the placeholder hands, now in a checked cranberry-and-cream sleeve (Q72)
-- pause reasons, asset loading with retry, the phone frame, no-WebGL detection
-- the structured sample invitation content
-
-**Changed for this design:**
-
-| Area | Existing | Merry Christmas (implemented) |
-|---|---|---|
-| Opening | Interior hall, "Tap to begin" | Covered porch at eye level facing the closed door, snow falling; greeting "A Little Christmas Magic Awaits"; "Step inside" at the doormat (Q43-Q48) |
-| Door | Swings open by itself | The right forearm enters and the palm pushes the door inward; the camera pauses, then passes once clear; the door stays open (Q57-Q64, Q73) |
-| Room | Panelled room with a console | The owner's plan: tree back-left, stone fireplace, poker beside it, armchair, coffee table, sofa on the right wall, large left window with the neighbour's house (Q28-Q38) |
-| Camera | Look-around, then the console | The owner's route: sofa right, tree left, window pause, curve to the fire scanning the tree from star to base, sit, poker, twinkle, rise, gift, kneel, lift, reveal, read, back to the seat |
-| Interaction | Palm hold of a box, card rising turn | Poker nudging the logs; closed-gift pickup (sides, then palms under); ribbon and lid opened in the hands with a small confetti pop; envelope tap, magical flight, card into the letter (Q77-Q85) |
-| Reading | About 80 % panel; Close folds the card back | About 88 % width long letter; the whole paper scrolls; X on the invitation; gold "V" hint; room dimmed and blurred; Close lowers the paper; Eye reopens it at the same scroll position (Q87-Q96) |
-| Ending | Closing view with Replay | Seated at the fire, small gaze shifts, occasional poker gestures; Replay, Eye and RSVP in the bottom third; Sound and Share top right; no Pause (Q113-Q119) |
-| Controls | Bottom-right buttons | Pause top left, Sound above Share top right, fading in 2 s after the start tap; stepped cranberry-and-gold pixel buttons; pause screen with a central Play (Q110-Q114) |
-| Audio | Synthesised bells | Owner's track fading up from the tap; owner's campfire loop, louder near the fire; door, step, poker, ribbon, lid, confetti, magic and paper effects (Q106-Q109) |
-
-**Conflicts found, and how they were resolved:**
-
-| Conflict | Resolution |
-|---|---|
-| The questionnaire returns the poker to its holder (Q51, Q73, Q77, Q78) | Clarifications: it is lowered out of view instead. Off screen it lies beside the cushion, and its stand stays empty until Replay |
-| Q77 describes picking up an open box | Clarifications and the closed-box hand guide: the box stays closed until it is in both hands |
-| Q82 says opening the box starts the reveal, while Q8/Q54 ask for a tap | The clarifications' sequence is the working interpretation: start tap, then pickup tap, automatic opening, envelope tap. It is not yet a confirmed extra interaction |
-| The journey drawing ends at stop 10 holding the gift | Clarifications Q116/Q117: the ending is seated at the fire |
-| Q26/Q27 say one space, but the opening is a porch | Clarifications: the porch is the approach to the same continuous space, with no cuts |
-| Q19 was left blank, and Q20 carries a colour answer | The clarifications' replacement answers apply |
-| The plan has no seat at stop 6 | **Owner decision (16 November 2026): a fireside floor cushion** |
-| Q10 lists teddy bears, Santa balloons, a music box and a painting, which Q36 omits | **Owner decision (16 November 2026): include them now** |
-| The plan's poker sits against the back wall, out of a seated reach | Local, reversible adjustment: a brass stand at the hearth's front-right corner |
-| Q90 asks for the room blurred, Q91 and the clarifications for it dimmed | Both: dimmed with a light blur |
-
-**Missing or limited materials:**
-
-- **Sound effects (Q108):** none were supplied, so the effects are synthesised placeholders.
-- **Music "Christmas magic" (made with Suno):** commercial use depends on the account plan, so the licence needs your confirmation. Until then it's used in the review route only.
-- **Campfire recording ("Soundspace"):** its source and licence need confirmation; review route only.
-- **Q75 attachment "Festive Door, Fire…":** it appears as the three separate door, poker and gift images, and I used those.
-- **Floor plan scale:** none was given. I sized the room at 4.6 × 4.4 m with a 2.7 m ceiling ("cosy, not spacious").
-- **Production hands (adult male, Q72):** the hands are placeholders, and the production hand model is still an open decision.
-- **Handwritten lettering (Q88):** no paid or web font is bundled. Host names use the device's script font, so their appearance varies by device.
-
-## 2. What was built
-
-| Module (`src/templates/merry-christmas/`) | Purpose |
-|---|---|
-| `plan.ts` | The plan in metres (data) |
-| `paint.ts` | Artwork drawn in code: stone, gingham sleeve, the night outside with the neighbour's house, rug, stockings, painting, door wood |
-| `parts-room.ts`, `parts-porch.ts`, `gift.ts`, `envelope.ts` | Fireplace with an animated stepped-pixel fire and sparks, poker and stand, seating, table, cushion, lamp, basket, stockings, mantel village, candles, curtains, window, poinsettia, teddy bears, Santa balloons, music box, painting; the porch, front door and exterior; the selected gift; the envelope, card, golden trail and confetti |
-| `set.ts`, `lighting.ts`, `scene.ts` | Assembly and static batching; the fire as the main amber light, with cool moonlight; snowfall; the light twinkle |
-| `timeline.ts` | The journey state machine: beats, durations, tap stops (unit-tested) |
-| `camera.ts` | The directed camera: walks, gaze sweeps, sitting, the startle (unit-tested) |
-| `experience.ts` | Posing for (beat, time): door, poker, gift, flight, card handover, hands, sound cues |
-| `letter.ts`, `page.ts`, `page.css`, `audio.ts` | The letter, the guest page and lifecycle, the audio |
-
-The journey's beats and durations, all proposals stored in `timeline.ts`:
-
-| Beat | What happens | Duration |
-|---|---|---|
-| intro | Porch, greeting; **tap "Step inside"** | waits |
-| approachDoor | Walk to the door | 2.8 s |
-| push | The right palm pushes the door inward | 2.6 s |
-| enter | Through the doorway, looking right at the sofa | 3.8 s |
-| lookTree | Slowly left to the tree | 3.0 s |
-| window | Turn to the window, brief pause | 3.8 s |
-| toFire | Curve to the fireplace, scanning the tree from star to base | 8.0 s |
-| sit | Lean, dip and settle onto the cushion | 2.2 s |
-| watch | Look at the fire | 1.8 s |
-| pokerReach | Look right, grip the poker, lift it | 2.1 s |
-| poke | Three short pushes into the fire, with sparks | 2.8 s |
-| pokerLower | Lower the poker out of view while looking left | 2.2 s |
-| twinkle | The selected gift twinkles | 2.2 s |
-| rise | Stand up | 1.6 s |
-| toGift | Approach the presents | 2.6 s |
-| awaitPickup | **Tap the gift** | waits |
-| kneel | Bend | 1.5 s |
-| grip | Grip opposite sides near the base | 0.8 s |
-| lift | Palms under; hold at the chest | 2.4 s |
-| untie | Loosen the ribbon | 1.7 s |
-| openLid | Lift the lid; confetti | 1.6 s |
-| awaitEnvelope | **Tap the envelope** | waits |
-| flight | Magical flight; the camera startles up; the box leaves the frame | 4.4 s |
-| card | The card settles on the letter | 1.6 s |
-| reading | The letter; **X** closes it | waits |
-| lower | The paper lowers | 0.9 s |
-| toSeat | Back toward the fire | 2.6 s |
-| sitEnd | Sit again | 2.2 s |
-| ending | Flames; Replay, Eye, RSVP | continues |
-
-## 3. Checks
-
-All run on 16 November 2026 in the playwright-core Chromium (156.0.8078.4) with SwiftShader software WebGL on this desktop (WSL2).
-
-- **Typecheck, `npm run build` and `npm run build:review`:** pass.
-- **Unit tests:** **72/72**. 7 are new in `tests/merry-christmas.test.ts`:
-  - the tap sequence
-  - no duplicated actions
-  - Close only while reading
-  - replay
-  - no cuts between beats
-  - gentle motion (gaze turns under 62°/s except the startle)
-  - passing the doorway and keeping clear of the walls
-  - a seated reach to the poker
-- **Journey checks:** `node e2e/merry-journey.mjs`, **50/50, 0 page errors** ([raw](merry-christmas/journey/results-checks.json)). Viewports are 384 × 832 at DPR 2, plus 412 × 915 at DPR 2.625 for phone fill. Time is stepped deterministically because a software frame takes about 1 s. The checks cover:
-  - start
-  - controls appearing at 2 s, in position
-  - audio from the tap
-  - the door push and the door staying open
-  - footstep and door sounds
-  - seated eye height
-  - the poker in the fire, lowered and not returned
-  - the twinkle
-  - the gift prompt
-  - a far tap ignored, and eight taps giving one pickup
-  - the box closed at the grip
-  - the chest-height hold
-  - automatic opening
-  - one reveal
-  - the startle
-  - hands and box out of the frame
-  - the card landing on the letter (width and centre match exactly)
-  - the letter 88 % wide
-  - the X on the invitation
-  - the room dimmed and the scene inert
-  - scrolling, and the V hint
-  - a single close
-  - ending controls in the bottom third, with no Pause
-  - fire tending
-  - Eye at the previous scroll position
-  - RSVP at its section
-  - Escape
-  - pause and resume
-  - a hidden tab
-  - Sound
-  - resize
-  - replay resetting every object
-  - no GPU growth
-  - phone fill
-  - reduced motion
-  - the no-WebGL fallback
-- **Real defects these checks found and fixed:**
-  - Share covered the letter's X.
-  - The raised letter jittered, which made Close intermittent.
-  - RSVP scrolled to the wrong offset, and the letter's scroll position was applied a frame late (an intermittent failure under software rendering).
-  - Turns were faster than "gentle"; gaze is now interpolated as a direction.
-  - The door-push target lost its parent.
-  - The box's bands cut through its open interior.
-  - The fire's shadow re-rendered continuously.
-- **Regressions:** no shared module changed. The only shared-file edit is `vite.config.ts`, which adds the route. The existing Christmas, kit and Stage 2 browser suites were not rerun in this pass.
-
-Captures at the S24 Ultra emulation (384 × 832, DPR 2.8125):
-
-- [33 beats](merry-christmas/beats/)
-- [13 stops](merry-christmas/stops/)
-- [the check run](merry-christmas/journey/)
-
-| Opening | Door push | Seated | Poker |
+| Requirement | Where | Validation | Result / limitation |
 |---|---|---|---|
-| ![](merry-christmas/journey/01-opening.jpg) | ![](merry-christmas/journey/02-push.jpg) | ![](merry-christmas/journey/04-seated.jpg) | ![](merry-christmas/journey/05-poke.jpg) |
+| Object manifest; world units stated | `plan.ts` header | V; [plan diagram](merry-christmas/plan-route.svg) drawn from the live data | Done |
+| Substantial construction, pixel style kept | `parts-*.ts`, `parts-decor.ts` | V | Done within the approved style (no voxel rule) |
+| Room enlarged, not sparse | `plan.ts` (5.4 × 5.0 m) | U (area bounds) · V | Done |
+| Armchair faces the table, as on the plan | `plan.ts` `ARMCHAIR.rot = 0` | U · V (overview) | Done |
+| Seated reach before props; shoulder offset audited | `plan.ts` (`SEAT_EYE`, `POKER`, `STOOL`), `experience.ts` `SHOULDER_FWD` | B: every contact ≤ 0.92 of the arm (max measured 0.31 m) | Done; the 9 cm shoulder offset is retained and documented (placeholder arms reach 0.35 m) |
+| Clear route, door swing, hand space; no floating props | `camera.ts`, `plan.ts` | U (walls, doorway, open leaf) · B · V | Done |
+| Fuller tree; about ten gifts in stacks; stockings, bells, trinkets; Santa figures; bears; cushions and throw; chandelier; connecting greenery | `set.ts`, `parts-decor.ts` | V | Done: tree 2.45 m, 3 stacks and 3 singles (11 boxes), 5 stockings, 2 bell clusters, 5 miniature Santas, 3 bears, a candy-cane jar, a brass chandelier with greenery |
+| Tree shimmer investigated | `e2e` measurement (below) | Measured | **Not reduced**: the texture-detail change made no measurable difference, so it was reverted. The remaining shimmer comes from fine frond and bulb geometry in the shared tree |
+| Slower door approach | `timeline.ts` (4.6 s) | V | Done |
+| Knob LEFT, hinges RIGHT, opens INWARD (real pivot) | `parts-porch.ts` `frontDoor` | B (world pivot and knob positions; inward travel) | Done |
+| Grasp, close, turn, guide, release, withdraw, pass through | `experience.ts` (`reachKnob`, `openDoor`, `DOOR_MOTION`) | B (holding only after closure; grip connected while guided, ≤ 3 cm; withdraws; door past 80° at the threshold) · V · slow clip | Done |
+| Admire while walking; no stops; smooth joins | `camera.ts` `MERRY_WALK`, `WalkRoute` | U (C1 speed, accel and angular-accel bounds, no stops, walk-to-sit velocity continuity) · B | Done |
+| Gentle walking motion; off when seated or reduced | `camera.ts` `walkOffset` | U · B (under 1.5 cm, mid-walk) | Done |
+| Window from a distance; no neighbouring house; fence, bushes, snow, sky; frost; cool light | `paint.ts`, `parts-porch.ts` `gardenOutside`, `parts-room.ts` `bigWindow`, `lighting.ts` | V | Done. A shooting star was **not added** (optional) |
+| Stepped Crisp Pixel fire; restrained embers | `parts-room.ts` `Fire` | V | Done (cell-quantised flame, stepped-time flicker, smaller core, fewer sparks) |
+| Seated poker: grip, tip meets a log, the log moves by contact, embers, lower out of view | `experience.ts` `posePoker`, `POKE` | B (no movement before contact; the log moves and stays; restrained embers; lowered off its stand) · slow clip | Done |
+| Seated closed-gift pickup and support transfer | `experience.ts` `poseGift`, `poseHands` | B (seated; closed throughout; both hands) · V | Done |
+| Flexible ribbon: loosen, collapse, slide round edges, drape, fall; clears before the lid | `ribbon.ts` | U (no lid or wall penetration; length conserved within 12 %; gone after release) · B (cleared before the lid; support during the lid) · slow clip | Done |
+| Envelope flight; separate folded letter extracted; unfold; out of frame; re-enters | `reveal.ts`, `envelope.ts` `FoldedLetter` | B (diagonal settle; separation; envelope out of frame; unfolded; leaves the top) · V · slow clip | Done |
+| Clean reading transition, one content source | `reveal.ts`, `letter.ts` (`--mc-enter`) | B (only one letter on screen; opaque paper) · V frame by frame in the slow clip | Done: the 3D letter leaves through the top before the HTML letter enters from the top |
+| Close and reopen; X clear of Sound and Share; no re-trigger or jitter | `letter.ts`, `page.css` | B | Done |
+| Ending: fire is the subject; Christmas framing; seated | `camera.ts` `ending`, `endingLean` | B · V | Done. The tree is not in the ending frame: a portrait frame at the seat is about 42° wide. Mantel garland, stockings and the opened gift frame the fire instead |
+| Icon-only controls: small Replay, large Eye, small attendance; names, focus, targets, pressed state | `icons.ts`, `page.ts`, `page.css` | B (labels, sizes, order, focus ring, no overlaps at 384 × 832 and 412 × 915) | Done |
+| Attendance demonstration; says nothing is sent; no network | `rsvp-demo.ts` | U · B (choose, confirm, change, close; no "sent" claim; zero requests) | Done. Production RSVP not built (later stage) |
+| Tap sequence and input rules kept | `timeline.ts` | U · B | Done |
+| Lifecycle: pause, hidden tab, audio, replay, reduced motion, resize, failure, no-WebGL | `page.ts`, `experience.ts` | B (pause freezes the ribbon; hidden tab during the unfold; replay resets the log, ribbon, letter and choice) | Done |
+| Costs controlled; before and after reported | `e2e/merry-compare.mjs` | Measured (below) | Done; software timings are not phone results |
 
-| Held, closed | Opening the box | Flight | Letter |
+## Conflicts and how they were resolved
+
+- **Poker position (plan: against the back wall, right of the fireplace).** A poker there is out of a seated reach. It now leans in a low brass stand just right of the seat, its handle about 0.6 m high. An upright handle at about 0.85 m is beyond the placeholder arm from a floor cushion, wherever it stands.
+- **Gift position (drawing: among the presents by the tree).** It now rests on a walnut stool at the seat's left, between the tree and the fireplace. That keeps it within the seated reach and apart from the decorative presents.
+- **Shoulder offset.** Audited: the placeholder arm is about 60 % of an adult arm. Props were moved first, and the 9 cm offset is kept so that the knob and the held box stay within 0.92 of the arm. Production hands would remove it.
+- **Door swing.** The door opens to 135° rather than 90°, so the open leaf folds back toward the front wall instead of filling the view inside the doorway. The leaf hangs flush with the porch face and pivots on its room-side edge.
+- **"Pause" in the drawing at the window and tree.** Superseded by the direction to admire while walking. The window keeps a gentle slowdown, but never a stop.
+- **Ending composition.** The drawing's "end holding the gift" was already replaced by the seated ending in the clarifications. The ending now sits back slightly for a wider frame, and leans in for each fire-tending gesture.
+
+## Layout and route
+
+![Plan and route](merry-christmas/plan-route.svg)
+
+The diagram is generated from `plan.ts` and `camera.ts` by `node e2e/merry-plan.mjs`. The object manifest is in the header of `plan.ts`.
+
+## Evidence
+
+Simulated renders of the review route (headless Chromium, SwiftShader), not device recordings. Every frame is stepped at exactly 1/20 s, so playback speed is exact.
+
+- **Normal-speed guest journey:** [merry-journey.webm](merry-christmas/media/merry-journey.webm). Taps come 1.5 s after each prompt. The invitation is read for 6 s with a slow scroll, then closed. The ending is held through the first fire-tending gesture.
+- **Quarter-speed clips:** [door](merry-christmas/media/merry-door-slow.webm) · [poker](merry-christmas/media/merry-poker-slow.webm) · [ribbon and lid](merry-christmas/media/merry-ribbon-slow.webm) · [letter extraction, unfold and reading handover](merry-christmas/media/merry-letter-slow.webm).
+- **Paused frames at every checkpoint:** [beats/](merry-christmas/beats/) (`node e2e/merry-beats.mjs`); set views in [stops/](merry-christmas/stops/).
+- **Matched before and after portraits:** [compare/before](merry-christmas/compare/before/) and [compare/after](merry-christmas/compare/after/), with the same labels (porch, door, walk-window, seated, poker, held, flight, reading, ending). Beat names differ between the revisions, so each label maps to the equivalent moment.
+- **Journey check captures and results:** [journey/](merry-christmas/journey/) (`results-checks.json`).
+
+### Internal visual review
+
+These defects were found in the rendered frames and fixed before delivery:
+
+- the knob mirrored onto the hinge side
+- the open door filling the view inside the doorway
+- the window plane never added: an edit had commented out the call on the same line
+- distant sight lines through the lower window hitting the snow ground (now real fence and bushes)
+- the 3D letter looking grey under an early dim
+- a loud tartan floor cushion in every seated view (now plain evergreen)
+- a tight ending crop
+- the hand losing the knob as the door swung away (the body now leans in and the release comes earlier)
+
+The browser checks caught several over-extended reaches that are now fixed: the knob, the poker handle, the held box, the ribbon release, the lowered poker and the ending gesture.
+
+## Checks
+
+- Typecheck; production build; review build.
+- Unit tests: **81/81** (the Merry Christmas file has 16).
+- Merry Christmas browser checks: **82/82, no page errors** (`node e2e/merry-journey.mjs`; 384 × 832 and 412 × 915 emulated).
+- Earlier suites, rerun against the review build into a scratch folder (committed evidence untouched), all with 0 page errors:
+  - Christmas journey (`e2e/christmas.mjs`): **28/28**, and **28/28** on Crisp Pixel (`EXTRA=style=crisp`).
+  - Crisp Pixel checks (`ONLY=checks e2e/crisp.mjs`): **10/10**.
+  - Kit checks (`ONLY=checks e2e/kit.mjs`): **16/16**.
+  - Stage 1 comparison with box and lantern (`e2e/review.mjs`): **32/32**.
+
+Changed expectations, explained in the test file:
+
+- **Beat names:** knob and door, one walk, a seated lean, the extract, unfold and arrive beats.
+- **Plan checks:** the armchair now faces the table; the seated reach covers the poker and the stool.
+- **The doorway band:** now limited to the wall's thickness, because the knob stance stands on the porch beside the opening.
+
+The continuity, speed and 62°/s turn limits are unchanged. These are functional checks. They do not prove artistic quality or phone performance.
+
+## Measurements (software renderer: comparative only)
+
+The same 384 × 832 portrait at DPR 2.8125 for both revisions, from `node e2e/merry-compare.mjs`, with matched moments. Texture memory is estimated from image sizes: width × height × 4 bytes, × 4/3 when mipmapped.
+
+| Moment | Draw calls | Triangles | Shader programs |
 |---|---|---|---|
-| ![](merry-christmas/journey/08-hold.jpg) | ![](merry-christmas/journey/09-open.jpg) | ![](merry-christmas/journey/11-flight.jpg) | ![](merry-christmas/journey/12-reading.jpg) |
+| Porch | 288 → 314 | 520k → 552k | 28 → 29 |
+| Door (hand on it) | 519 → 501 | 822k → 916k | 32 → 33 |
+| Walking past the window | 56 → 76 | 313k → 346k | 32 → 33 |
+| Seated at the fire | 83 → 89 | 317k → 338k | 32 → 33 |
+| Poker | 360 → 384 | 716k → 745k | 32 → 33 |
+| Box held open | 372 → 418 | 718k → 756k | 34 → 36 |
+| Flight | 93 → 100 | 324k → 334k | 35 → 37 |
+| Reading | 78 → 79 | 323k → 334k | 35 → 37 |
+| Ending | 83 → 98 | 317k → 345k | 35 → 37 |
 
-| Gift waiting | Envelope tap | Ending | Overview (inspection) |
-|---|---|---|---|
-| ![](merry-christmas/journey/07-await-pickup.jpg) | ![](merry-christmas/journey/10-await-envelope.jpg) | ![](merry-christmas/journey/15-ending.jpg) | ![](merry-christmas/stops/overview.jpg) |
+- **Textures:** 106 → 108, an estimated 22.6 → 22.8 MB.
+- **Ready (load and shader preparation, to the first rendered frame):** 4.1 → 4.3 s on this machine.
+- **Route chunk:** 104 → 127 kB (37 → 46 kB gzip).
+- **Software frame timings** were measured (median of 12 synchronous paused-frame renders), but they are noisy. They do not capture GPU completion, so they are omitted here. They are in `compare/*/costs.json`.
+- **Lights:** no light was added per bulb. The chandelier candles and the decoration lights use the existing stepped halo pass. The dynamic lights are the existing set, with the moonlight's range raised slightly for the larger room.
+- **Hands:** while visible they still trigger the per-frame shadow update.
+- **Tree shimmer:** the mean per-pixel luminance change in the tree's screen box, between renders 1/30 s apart while walking past it, was 17.3 (0–255 scale) at both foliage-detail settings (0.7 and 0.45). Hiding the halos lowered it only to 17.0. The metric is dominated by legitimate camera motion, so no shimmer reduction is claimed. The setting stays at its approved value.
 
-## 4. Measurements (software renderer: comparative only)
+## Limitations and open decisions
 
-At the S24 Ultra emulation (raw figures in [beats/results.json](merry-christmas/beats/results.json)):
-
-- **Porch:** about 250–290 draw calls and 0.43–0.52 M triangles. The room behind the wall is also drawn; there is no occlusion culling.
-- **Room walks and seated views:** 55–110 calls and 0.31–0.34 M triangles.
-- **While hands or objects move:** the fire's shadow re-renders, at about 350–520 calls and 0.6–0.8 M triangles. The door push is the heaviest moment.
-- **Quiet ending:** 83 calls.
-
-GPU memory: 344 geometries, 50 textures and 39 programs, stable across replay.
-
-Downloads:
-
-- The route's chunk is 104 kB (37 kB gzip), plus the shared chunk of 861 kB (227 kB gzip).
-- The hands model is 1.29 MB.
-- The music is 2.89 MB and the campfire 0.24 MB.
-
-**Physical S24 Ultra performance is pending.** If the phone needs it, the options are hiding the room while on the porch, a smaller fire shadow, or loading the music after the first frame.
-
-## 5. Limitations
-
-- **Placeholder hands:** the arms are the placeholder rig. Their reach is short, so this template sets the shoulder 9 cm further forward. Palms under the held box are hidden by the box; the sleeves show.
-- **Visual judgement still needed:** visual acceptance is yours. Fire, flight and lighting are tuned on captures only.
-- **No real-time recording:** a software renderer cannot play back in real time, so there is no normal-speed recording.
-- **Share:** uses the device's share sheet, or copies the link.
-- **RSVP:** shows the letter's RSVP section with "Replies are not collected in this demonstration". Submission belongs to Stage 6.
-- **Text:** the invitation text uses sample placeholders. The greeting and introduction are the questionnaire's sample wording (Q46).
-- **Pre-tap audio:** browsers usually block sound before the first tap, so "barely audible before the tap" only works where audio is already allowed.
+- **Placeholder hands:** short reach (0.35 m); the props were placed for it, and the shoulder sits 9 cm forward in this template. Production hands are still an open decision.
+- **Tree shimmer:** not reduced (see above). A real reduction needs changes to the shared tree's fronds and bulbs, which also affect the earlier templates.
+- **Tree in the ending frame:** not included; see the checklist.
+- **Shooting star:** optional; not added.
+- **Audio rights:** the music (made with Suno) and the campfire recording ("Soundspace") still need their commercial licences confirmed. The sound effects are synthesised placeholders.
+- **Lettering font:** none bundled. Host names use the device's script font.
+- **Attendance:** a local demonstration only. Production RSVP is a later stage.
+- **Verification:** physical S24 Ultra testing is pending. All checks here are emulated, with software WebGL.
+- **Invitation content:** placeholder sample text until real customer information is supplied.
 
 ## Remaining Stage 2 work and completion criteria
 
-Stage 2's remaining pass is "(4) combined sample: the first Christmas template". It is complete only when all of these hold:
+Stage 2's pass 4 (the combined sample: the first Christmas template) is complete only when all of these hold:
 
-1. **Owner visual approval** of this template: layout, camera route and timings, hand actions, fire, gift, flight, letter, ending and controls. This includes confirming the working tap sequence.
+1. **Owner visual approval** of this refinement, including the local reach deviations (poker stand and gift stool).
 2. **Owner decisions** on:
    - the music and campfire licences
    - the placeholder sound effects
-   - the hands for a selling template, or the production hand model
+   - production hands
    - the lettering font
-3. **Fixes** from your review, with the checks rerun: unit tests, `node e2e/merry-journey.mjs`, typecheck and both builds. The existing Christmas, kit and Stage 2 browser suites also need rerunning before a merge.
-4. **Physical S24 Ultra check:** performance, audio, touch and scrolling. It stays pending until it is done, or until you explicitly accept the template without it.
-5. **Your stage decision** to merge. Deployment is a separate decision.
+3. **Fixes** from the owner's review, with the checks rerun: unit tests, `node e2e/merry-journey.mjs`, typecheck, both builds, and the earlier suites.
+4. **Physical S24 Ultra check** (performance, audio, touch, scrolling), or the owner's explicit acceptance without it.
+5. **The owner's stage decision** to merge. Deployment is separate.
 
 Stage 3 is not started.
+
+## History: the first implementation
+
+Built on 16 November 2026 on `feature/merry-christmas-template`, ending at `459bee9`. Its review is in this file's Git history. It established:
+
+- the separate template runtime on the shared Crisp Pixel pipeline, kit, lighting and arm rig
+- the porch-to-living-room set
+- the clarified tap sequence: start, gift, automatic opening, envelope
+- the scrollable letter
+- the owner's music and campfire audio
+- the owner's two decisions: a fireside floor cushion, and the Q10 extras included
+
+The refinement above replaces its door push, scenic stops, standing gift pickup, rigid ribbon, card handover and text-labelled ending buttons.

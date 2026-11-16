@@ -1,21 +1,23 @@
 // Merry Christmas template: the envelope and card (Q81, Q83, Q85, Q87; references "Magical Christmas
 // Envelope Reveal" and "Cranberry gift box with sealed letter"): warm ivory envelope with gold edging and
 // visible paper thickness, a cranberry lining with tiny gold stars, a gold wax seal embossed with a
-// snowflake; a cream card inside. Its magical flight (curling golden trail, sparks, soft glow) is posed by
-// the journey; the card then rises out of the open envelope and settles over the reading view (handover to
-// the HTML invitation, src/app/letter-reader.ts). Also the small, local confetti pop of the box opening.
+// snowflake. Inside it, a SEPARATE tri-folded letter (FoldedLetter): after the magical flight (curling golden
+// trail, sparks, soft glow) the envelope's flap opens, the folded letter slides out of the top and clears it,
+// unfolds with a magical rise and leaves through the top of the frame; the HTML reading letter then re-enters
+// from the top (letter.ts). Also the small, local confetti pop of the box opening.
 import * as THREE from 'three';
 import type { Kit } from '../../scene/kit';
 import { canvasTexture, fixedMat } from './paint';
+import { MERRY_TEXT } from './letter';
 
 export const ENV = { w: 0.17, h: 0.115, t: 0.006 } as const;
-export const CARD = { w: 0.15, h: 0.104 } as const;
+/** The letter unfolded (three panels of h/3); folded it measures w x h/3 and fits inside the envelope. */
+export const LETTER = { w: 0.15, h: 0.27 } as const;
 
 /** Envelope: origin at its centre, face (seal side, flap) toward +z, flap hinged on the top edge. */
 export class Envelope {
   readonly root = new THREE.Group();
   readonly flapHinge = new THREE.Group();
-  readonly card = new THREE.Group();
   readonly glow: THREE.Mesh;
   private readonly glowMat: THREE.MeshBasicMaterial;
 
@@ -62,25 +64,6 @@ export class Envelope {
     const seal = new THREE.Mesh(kit.reg.geometry(new THREE.CylinderGeometry(0.014, 0.015, 0.004, 14)), [fixedMat(kit, null, { color: 0xb88228, rough: 0.35, metal: 0.6 }), fixedMat(kit, sealTex, { rough: 0.35, metal: 0.5 }), fixedMat(kit, null, { color: 0xb88228 })]);
     seal.rotation.x = Math.PI / 2; seal.position.set(0, -ENV.h * 0.6, 0.0035); seal.name = 'waxSeal';
     this.flapHinge.add(seal);
-    // the card inside (slides up out of the open envelope)
-    const cardTex = canvasTexture(kit, 192, 132, (c, w, h) => {
-      c.fillStyle = '#fbf3e0'; c.fillRect(0, 0, w, h);
-      c.strokeStyle = '#d2a446'; c.lineWidth = 2; c.strokeRect(6, 6, w - 12, h - 12);
-      c.fillStyle = '#9c1c2c'; c.font = 'bold 15px Georgia, serif'; c.textAlign = 'center';
-      c.fillText('A Little Christmas', w / 2, 44); c.fillText('Magic Awaits', w / 2, 63);
-      c.fillStyle = '#d2a446'; c.fillRect(w / 2 - 26, 74, 52, 2);
-      c.fillStyle = '#25543c'; c.font = '10px Georgia, serif'; c.fillText('You’re invited to celebrate', w / 2, 94); c.fillText('Christmas with us', w / 2, 108);
-      for (const [x, y] of [[14, 14], [w - 14, 14], [14, h - 14], [w - 14, h - 14]] as const) { c.fillStyle = '#2c6a44'; c.fillRect(x - 6, y - 1, 12, 3); c.fillStyle = '#c0182a'; c.fillRect(x - 1, y - 3, 3, 3); }
-    });
-    const cardMesh = new THREE.Mesh(kit.plane(CARD.w, CARD.h), kit.reg.material(new THREE.MeshBasicMaterial({ map: cardTex, toneMapped: false })));
-    cardMesh.name = 'cardFace';
-    const cardBack = new THREE.Mesh(kit.plane(CARD.w, CARD.h), fixedMat(kit, null, { color: 0xf6ecd4, rough: 0.8 }));
-    cardBack.rotation.y = Math.PI; cardBack.name = 'cardBack';
-    this.card.add(cardMesh, cardBack);
-    this.card.name = 'envelopeCard';
-    this.card.position.set(0, 0, 0.0005);
-    this.card.visible = false;
-    this.root.add(this.card);
     // soft golden glow behind the envelope while it flies (Q85)
     this.glowMat = kit.reg.material(new THREE.MeshBasicMaterial({ map: canvasTexture(kit, 64, 64, (c, w) => { const g = c.createRadialGradient(w / 2, w / 2, 4, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,214,120,0.9)'); g.addColorStop(1, 'rgba(255,190,80,0)'); c.fillStyle = g; c.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0 }));
     this.glow = new THREE.Mesh(kit.plane(ENV.w * 2.2, ENV.h * 2.6), this.glowMat);
@@ -88,9 +71,67 @@ export class Envelope {
     this.root.add(this.glow);
   }
 
-  /** Flap 0 closed .. 1 open (swung up and back over the top edge). */
-  setFlap(u: number): void { this.flapHinge.rotation.x = -Math.min(1, Math.max(0, u)) * Math.PI * 0.95; }
+  /** Flap 0 closed .. 1 open: swung up and over to lie BEHIND the opening (past vertical), so the letter can
+   *  slide out in front of it. */
+  setFlap(u: number): void { this.flapHinge.rotation.x = -Math.min(1, Math.max(0, u)) * Math.PI * 1.08; }
   setGlow(u: number): void { this.glowMat.opacity = u; this.glow.visible = u > 0.01; }
+}
+
+/** The invitation letter, tri-folded (refinement direction, 16 November 2026): three ivory panels hinged on
+ *  the middle one. Folded (fold 0): the bottom third folds up in front of the middle and the top third down
+ *  over both, so the outside face shows the top panel's plain back. Unfolding opens the top panel first, then
+ *  the bottom. Origin at the middle panel's centre; the printed face toward +z. The printed face is drawn
+ *  from the same text the reading view shows (MERRY_TEXT) and the reading view's paper colours. */
+export class FoldedLetter {
+  readonly root = new THREE.Group();
+  readonly topHinge = new THREE.Group();
+  readonly bottomHinge = new THREE.Group();
+  readonly panels: THREE.Group[] = [];
+  constructor(kit: Kit) {
+    this.root.name = 'foldedLetter';
+    const W = 180, H = 324;
+    const tex = canvasTexture(kit, W, H, (c, w, h) => {
+      c.fillStyle = '#fbf3e0'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#c9a046'; c.lineWidth = 3; c.strokeRect(5, 5, w - 10, h - 10);
+      c.strokeStyle = '#e2c27a'; c.lineWidth = 1; c.strokeRect(10, 10, w - 20, h - 20);
+      for (const [x, y] of [[16, 16], [w - 16, 16], [16, h - 16], [w - 16, h - 16]] as const) { c.fillStyle = '#2c6a44'; c.fillRect(x - 7, y - 2, 14, 4); c.fillRect(x - 2, y - 7, 4, 14); c.fillStyle = '#c0182a'; c.fillRect(x - 2, y - 2, 4, 4); }
+      c.fillStyle = '#9c1c2c'; c.textAlign = 'center'; c.font = 'bold 17px Georgia, serif';
+      const words = MERRY_TEXT.greeting.split(' '), half = Math.ceil(words.length / 2);
+      c.fillText(words.slice(0, half).join(' '), w / 2, 58); c.fillText(words.slice(half).join(' '), w / 2, 80);
+      c.fillStyle = '#c9a046'; c.fillRect(w / 2 - 34, 94, 26, 2); c.fillRect(w / 2 + 8, 94, 26, 2); c.fillRect(w / 2 - 3, 91, 6, 6);
+      c.fillStyle = '#25543c'; c.font = '11px Georgia, serif';
+      let line = '', y = 120;
+      for (const word of MERRY_TEXT.intro.split(' ')) { const t = line ? `${line} ${word}` : word; if (c.measureText(t).width > w - 40) { c.fillText(line, w / 2, y); line = word; y += 16; } else line = t; }
+      if (line) c.fillText(line, w / 2, y);
+      c.fillStyle = 'rgba(160,120,60,0.35)'; for (let i = 0; i < 5; i++) c.fillRect(30, 220 + i * 16, w - 60, 2);
+    });
+    const face = kit.reg.material(new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+    const back = kit.reg.material(new THREE.MeshBasicMaterial({ color: 0xeee2c4, toneMapped: false }));
+    const ph = LETTER.h / 3;
+    const panel = (i: number): THREE.Group => {
+      const g = new THREE.Group(); g.name = `letterPanel${i}`;
+      const geo = new THREE.PlaneGeometry(LETTER.w, ph);
+      const uv = geo.attributes.uv as THREE.BufferAttribute;
+      for (let j = 0; j < uv.count; j++) uv.setY(j, (2 - i + uv.getY(j)) / 3); // panel 0 = top third of the face
+      const f = new THREE.Mesh(kit.reg.geometry(geo), face); f.name = 'letterFace';
+      const bk = new THREE.Mesh(kit.plane(LETTER.w, ph), back); bk.rotation.y = Math.PI; bk.name = 'letterBack';
+      g.add(f, bk);
+      return g;
+    };
+    const top = panel(0), mid = panel(1), bottom = panel(2);
+    this.root.add(mid);
+    this.topHinge.position.set(0, ph / 2, 0.0022); this.topHinge.add(top); top.position.y = ph / 2;
+    this.bottomHinge.position.set(0, -ph / 2, 0.0011); this.bottomHinge.add(bottom); bottom.position.y = -ph / 2;
+    this.root.add(this.topHinge, this.bottomHinge);
+    this.panels.push(top, mid, bottom);
+    this.setFold(0);
+  }
+  /** 0 folded .. 1 fully open (the top panel opens over 0..0.6, the bottom over 0.35..1). */
+  setFold(u: number): void {
+    const a = THREE.MathUtils.smoothstep(u, 0, 0.6), b = THREE.MathUtils.smoothstep(u, 0.35, 1);
+    this.topHinge.rotation.x = Math.PI * 0.985 * (1 - a);
+    this.bottomHinge.rotation.x = -Math.PI * 0.985 * (1 - b);
+  }
 }
 
 /** Curling golden trail and sparks following the envelope (one points draw call, a short history). */

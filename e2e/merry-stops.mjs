@@ -12,7 +12,7 @@ const page = await browser.newPage({ viewport: { width: 384, height: 832 }, devi
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-const stops = (process.env.STOPS || 'porch,reach,sofa,tree,window,approach,seated,poker,gifts,collect,kneel,overview,top').split(',');
+const stops = (process.env.STOPS || 'porch,knob,doorway,tree,window,approach,seated,poker,gift,ending,overview').split(',');
 const out = [];
 for (const s of stops) {
   await page.goto(`${BASE}/merry-christmas.html?stops=1&view=${s}&panel=0&frame=fill`);

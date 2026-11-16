@@ -17,13 +17,14 @@ import { batchStatic, type BatchReport } from '../../christmas/batch';
 import { fixedMat, rugTexture } from './paint';
 import {
   ROOM, WALL_T, DOOR, WINDOW, FIREPLACE, BREAST_FRONT, HEARTH_FRONT, POKER, CUSHION, TREE, GIFT, SOFA, ARMCHAIR, TABLE, RUG,
-  FLOOR_LAMP, BASKET, POINSETTIA, BALLOONS,
+  FLOOR_LAMP, BASKET, POINSETTIA, BALLOONS, STOOL, CHANDELIER, GIFT_REST,
 } from './plan';
+import { footstool, chandelier, santaFigure, bellCluster, candyJar, giftStack } from './parts-decor';
 import {
   fireplace, poker as makePoker, pokerStand, sofa as makeSofa, cushion, blanket, floorCushion, coffeeTable, pillarCandle, musicBox,
   firewoodBasket, stocking, mantelVillage, floorLamp, curtain, bigWindow, poinsettia, teddyBear, santaBalloon, wallPainting, type Fire, type Piece,
 } from './parts-room';
-import { frontDoor, porch, exterior, windowView, bigBow } from './parts-porch';
+import { frontDoor, porch, exterior, windowView, bigBow, gardenOutside } from './parts-porch';
 import { SelectedGift } from './gift';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -84,11 +85,12 @@ export function buildMerrySet(kit: Kit): MerrySet {
   // wainscot: cranberry panels in walnut frames below the dado rail (the approved environment's panels)
   const panels = new THREE.Group(); panels.name = 'panels';
   const LOW = { y0: 0.16, y1: 0.86 };
+  const ex = ROOM.x1 - 0.08, ez = ROOM.z1 - 0.08, fpx = FIREPLACE.breastW / 2 + 0.08;
   const spans: [Wall, number, number][] = [
-    ['back', -2.22, -0.88], ['back', 0.88, 2.22],
-    ['front', -2.22, DOOR.x - DOOR.w / 2 - 0.16], ['front', DOOR.x + DOOR.w / 2 + 0.16, 2.22],
-    ['right', -2.12, 2.12],
-    ['left', -2.12, WINDOW.z - WINDOW.w / 2 - 0.14], ['left', WINDOW.z + WINDOW.w / 2 + 0.14, 2.12],
+    ['back', -ex, -fpx], ['back', fpx, ex],
+    ['front', -ex, DOOR.x - DOOR.w / 2 - 0.16], ['front', DOOR.x + DOOR.w / 2 + 0.16, ex],
+    ['right', -ez, ez],
+    ['left', -ez, WINDOW.z - WINDOW.w / 2 - 0.14], ['left', WINDOW.z + WINDOW.w / 2 + 0.14, ez],
   ];
   for (const [wall, a, b] of spans) {
     // left/front walls run the other way along their local x: mirror the span centre for placement
@@ -108,7 +110,8 @@ export function buildMerrySet(kit: Kit): MerrySet {
   const pr = porch(kit); add('porch', 'Covered porch', pr.group, 'porch'); ticking.push(pr);
   const porchLanterns = pr.group.userData.lanterns as THREE.Vector3[];
   add('exterior', 'Snowy night outside', exterior(kit), 'outside');
-  const view = windowView(kit, 12, 7.5); view.position.set(ROOM.x0 - 4.5, 1.9, WINDOW.z); add('window-view', 'View through the window', view, 'outside');
+  const view = windowView(kit, 12, 7.5); view.position.set(ROOM.x0 - 4.5, 1.2, WINDOW.z); add('window-view', 'View through the window', view, 'outside');
+  add('garden', 'Fence and bushes outside the window', gardenOutside(kit, ROOM.x0 - WALL_T, WINDOW.z), 'outside'); // low enough that the sill's sight line meets the bushes
   // the exterior shell of the house walls (seen from the porch sides) uses the walls themselves
 
   // ---------------------------------------------------------------- window, curtains, greenery
@@ -149,43 +152,54 @@ export function buildMerrySet(kit: Kit): MerrySet {
     }
     add('mantel-garland', 'Mantel garland with lights', mg);
     // stockings hang from the mantel's front edge
-    [-0.78, -0.56, 0.72].forEach((x, i) => { const s = stocking(kit, i % 2); s.position.set(x, mantelTop - FIREPLACE.mantel.t, mantelZ - 0.01); add(`stocking-${i}`, 'Knitted stocking', s); });
+    // five stockings along the mantel's front edge (the centre stays clear above the firebox opening)
+    [-0.8, -0.6, -0.4, 0.5, 0.74].forEach((x, i) => { const s = stocking(kit, i % 2); s.position.set(x, mantelTop - FIREPLACE.mantel.t, mantelZ - 0.01); add(`stocking-${i}`, 'Knitted stocking', s); });
+    // brass bell clusters at the garland's swag points, miniature Santas on the shelf ends
+    for (const x of [-0.47, 0.47]) { const b = bellCluster(kit, 1.1); b.position.set(x, mantelTop - 0.08, mantelZ + 0.06); add(`bells-${x}`, 'Brass bells', b); }
+    for (const [x, r] of [[-0.78, 0.4], [0.8, -0.4]] as const) { const f = santaFigure(kit, 1.15); f.position.set(x, mantelTop, BREAST_FRONT + 0.1); f.rotation.y = r; add(`santa-mantel-${x}`, 'Miniature Santa', f); }
     // miniature village in the middle of the shelf, candles and lanterns at the ends
     const v = mantelVillage(kit); v.position.set(0, mantelTop, BREAST_FRONT + 0.1); add('village', 'Miniature village', v);
-    for (const [x, h] of [[-0.62, 0.14], [-0.5, 0.1], [0.5, 0.1], [0.62, 0.14]] as const) { const c = pillarCandle(kit, h, 0.03, x * 7); c.group.position.set(x, mantelTop, BREAST_FRONT + 0.1); add(`mantel-candle-${x}`, 'Pillar candle', c.group); ticking.push(c); }
+    for (const [x, h] of [[-0.64, 0.14], [-0.52, 0.1], [0.54, 0.1], [0.66, 0.14]] as const) { const c = pillarCandle(kit, h, 0.03, x * 7); c.group.position.set(x, mantelTop, BREAST_FRONT + 0.1); add(`mantel-candle-${x}`, 'Pillar candle', c.group); ticking.push(c); }
     const lan = lanternDecor.build(kit); lan.group.scale.setScalar(1.7); lan.group.position.set(-0.6, FIREPLACE.hearth.h, HEARTH_FRONT - 0.12); add('hearth-lantern', 'Lantern on the hearth', lan.group); ticking.push({ group: lan.group, tick: lan.tick });
   }
-  // poker on its stand at the hearth's right front corner
+  // poker leaning in its low stand just right of the fireside seat (within the seated reach)
   const stand = pokerStand(kit);
   stand.group.position.set(POKER.x, 0, POKER.z);
   add('poker-stand', 'Poker stand', stand.group);
   const poker = makePoker(kit);
-  const pokerRest = { pos: stand.cradle.clone().add(stand.group.position), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.04, 0, 0.05)) };
+  const pokerRest = { pos: stand.cradle.clone().add(stand.group.position), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, POKER.lean)) }; // leaning away from the seat (+x)
   poker.position.copy(pokerRest.pos); poker.quaternion.copy(pokerRest.q);
   add('poker', 'Fire poker', poker); keep.add(poker);
   const basket = firewoodBasket(kit); basket.position.set(BASKET.x, 0, BASKET.z); add('basket', 'Firewood basket', basket);
   const fc = floorCushion(kit, CUSHION.r, CUSHION.h); fc.position.set(CUSHION.x, 0, CUSHION.z); add('floor-cushion', 'Fireside floor cushion', fc);
 
   // ---------------------------------------------------------------- tree, gifts, the selected gift
-  add('skirt', 'Velvet tree skirt', (() => { const s = treeSkirt.build(kit, { r: 0.74 }); s.group.position.set(TREE.x, 0, TREE.z); return s.group; })());
+  add('skirt', 'Velvet tree skirt', (() => { const s = treeSkirt.build(kit, { r: TREE.r + 0.2 }); s.group.position.set(TREE.x, 0, TREE.z); return s.group; })());
   const tree = christmasTree.build(kit, { h: TREE.h, r: TREE.r });
   tree.group.position.set(TREE.x, 0, TREE.z); tree.group.rotation.y = 0.6;
   add('tree', 'Christmas tree', tree.group);
-  const gifts: [string, GiftOpts, number, number, number][] = [
-    ['g1', GIFT_VARIANTS.big, -1.95, -0.95, 0.3], ['g2', GIFT_VARIANTS.tall, -1.58, -0.86, -0.2], ['g3', GIFT_VARIANTS.cube, -1.4, -1.12, 0.5],
-    ['g4', GIFT_VARIANTS.flat, -1.22, -0.86, -0.25], ['g5', GIFT_VARIANTS.small, -0.5, -1.18, 0.4], ['g6', GIFT_VARIANTS.slim, -2.12, -1.42, 0.1],
-    ['g7', GIFT_VARIANTS.long, -1.85, -2.02, 1.4], ['g8', GIFT_VARIANTS.tiny, -1.12, -0.82, 0.8], ['g9', { ...GIFT_VARIANTS.cube, w: 0.18, h: 0.16, d: 0.18, wrap: { mask: 'stars', base: 'card', second: 'giftB', third: 'metal', tile: 0.1 } }, -1.32, -1.92, -0.3],
+  // about ten distinct wrapped gifts in three deliberate stacks and a few singles round the skirt (varied
+  // heights and papers; the selected gift sits apart on its footstool, so it stays distinguishable)
+  const V2 = GIFT_VARIANTS;
+  const stacks: [string, { o: GiftOpts; dx?: number; dz?: number; rot?: number }[], number, number, number][] = [
+    ['stack-front', [{ o: V2.big }, { o: V2.cube, dx: 0.02, rot: 0.35 }, { o: V2.tiny, dx: -0.03, rot: -0.3 }], TREE.x + 0.62, TREE.z + 0.55, 0.3],
+    ['stack-wall', [{ o: V2.long }, { o: V2.flat, rot: 0.2 }, { o: V2.small, dx: 0.05, rot: 0.6 }], TREE.x - 0.45, TREE.z + 0.62, 1.2],
+    ['stack-back', [{ o: { ...V2.cube, w: 0.26, h: 0.24, d: 0.26 } }, { o: V2.slim, rot: 0.4 }], TREE.x + 0.75, TREE.z - 0.25, -0.4],
   ];
-  for (const [id, o, x, z, r] of gifts) { const b = buildGift(kit, o); b.group.position.set(x, 0, z); b.group.rotation.y = r; add(`gift-${id}`, 'Gift', b.group); }
-  const giftBase = buildGift(kit, { w: GIFT.base.w, h: GIFT.base.h, d: GIFT.base.d, paper: 0, ribbon: 1, bow: 0, wrap: { mask: 'plaid', base: 'giftA', second: 'giftB', third: 'metal', tile: 0.12 } });
-  giftBase.group.position.set(GIFT.x, 0, GIFT.z); giftBase.group.rotation.y = GIFT.rot;
-  add('gift-base', 'Present under the selected gift', giftBase.group);
+  for (const [id, items, x, z, r] of stacks) { const st = giftStack(kit, items); st.position.set(x, 0, z); st.rotation.y = r; add(`gifts-${id}`, 'Gift stack', st); }
+  const singles: [string, GiftOpts, number, number, number][] = [
+    ['g1', V2.tall, TREE.x + 0.15, TREE.z + 0.78, -0.2], ['g2', { ...V2.cube, w: 0.18, h: 0.16, d: 0.18, wrap: { mask: 'stars', base: 'card', second: 'giftB', third: 'metal', tile: 0.1 } }, TREE.x + 0.95, TREE.z + 0.2, 0.5],
+    ['g3', V2.flat, TREE.x - 0.1, TREE.z + 0.45, 0.9],
+  ];
+  for (const [id, o, x, z, r] of singles) { const b = buildGift(kit, o); b.group.position.set(x, 0, z); b.group.rotation.y = r; add(`gift-${id}`, 'Gift', b.group); }
+  // the selected gift on its footstool, within the seated reach at the cushion's left
+  const stool = footstool(kit, STOOL.r, STOOL.h); stool.position.set(STOOL.x, 0, STOOL.z); add('gift-stool', 'Walnut footstool (selected gift)', stool);
   const gift = new SelectedGift(kit);
-  const giftRest = { pos: V(GIFT.x, GIFT.base.h + 0.0005, GIFT.z), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), GIFT.rot + 0.15) };
+  const giftRest = { pos: V(GIFT_REST[0], GIFT_REST[1] + 0.0005, GIFT_REST[2]), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), GIFT.rot) };
   gift.root.position.copy(giftRest.pos); gift.root.quaternion.copy(giftRest.q);
   add('gift-selected', 'The selected gift (closed)', gift.root); keep.add(gift.root);
-  const bear1 = teddyBear(kit, 1.15); bear1.position.set(-1.38, 0, -0.68); bear1.rotation.y = 0.7; add('bear-tree', 'Teddy bear', bear1);
-  const bear2 = teddyBear(kit, 0.85, 'metal'); bear2.position.set(-2.0, 0.24, -0.95); bear2.rotation.y = 0.5; add('bear-gift', 'Teddy bear on a present', bear2);
+  const bear1 = teddyBear(kit, 1.2); bear1.position.set(TREE.x + 0.95, 0, TREE.z + 0.72); bear1.rotation.y = 0.5; add('bear-tree', 'Teddy bear', bear1);
+  const santaTree = santaFigure(kit, 1.4); santaTree.position.set(TREE.x + 0.38, 0, TREE.z + 0.86); santaTree.rotation.y = 0.3; add('santa-tree', 'Miniature Santa', santaTree);
 
   // ---------------------------------------------------------------- seating, table, rug
   const rug = new THREE.Mesh(kit.box(RUG.w, 0.008, RUG.d, 0), fixedMat(kit, rugTexture(kit, RUG.d / RUG.w), { rough: 0.98 }));
@@ -203,7 +217,9 @@ export function buildMerrySet(kit: Kit): MerrySet {
   add('sofa', 'Cranberry sofa', sf);
   const ac = makeSofa(kit, ARMCHAIR.w, ARMCHAIR.d, 1);
   ac.position.set(ARMCHAIR.x, 0, ARMCHAIR.z); ac.rotation.y = ARMCHAIR.rot;
-  { const c = cushion(kit, 0.36, tartan); c.position.set(0, 0.64, -ARMCHAIR.d / 2 + 0.3); c.rotation.x = -0.25; ac.add(c); }
+  { const c = cushion(kit, 0.36, snowCush); c.position.set(0.05, 0.64, -ARMCHAIR.d / 2 + 0.3); c.rotation.set(-0.25, 0, 0.12); ac.add(c); }
+  { const t2 = blanket(kit, ARMCHAIR.d * 0.7); t2.position.set(ARMCHAIR.w / 2 - 0.06, 0.62, 0.0); ac.add(t2); }
+  { const b = teddyBear(kit, 0.9, 'metal'); b.position.set(-0.12, 0.47, 0.06); b.rotation.y = 0.3; ac.add(b); }
   add('armchair', 'Matching armchair', ac);
   const table = coffeeTable(kit, TABLE.w, TABLE.d, TABLE.h);
   table.position.set(TABLE.x, 0, TABLE.z); add('table', 'Coffee table', table);
@@ -214,6 +230,8 @@ export function buildMerrySet(kit: Kit): MerrySet {
     for (let i = 0; i <= 12; i++) { const a = (i / 12) * Math.PI * 2; ring.push(V(TABLE.x + Math.cos(a) * 0.11, TABLE.h + 0.02, TABLE.z - 0.1 + Math.sin(a) * 0.11)); }
     const gr = buildGarlandPath(kit, ring, { lightSpacing: 0, thick: 0.8 }); add('table-greenery', 'Greenery ring', gr.group);
     const lan = lanternDecor.build(kit); lan.group.scale.setScalar(1.5); lan.group.position.set(TABLE.x + 0.1, TABLE.h, TABLE.z + 0.32); add('table-lantern', 'Lantern', lan.group); ticking.push({ group: lan.group, tick: lan.tick });
+    const jar = candyJar(kit); jar.position.set(TABLE.x + 0.12, TABLE.h, TABLE.z - 0.42); add('candy-jar', 'Candy-cane jar', jar);
+    const ts = santaFigure(kit, 1.0); ts.position.set(TABLE.x - 0.15, TABLE.h, TABLE.z - 0.45); ts.rotation.y = -0.6; add('santa-table', 'Miniature Santa', ts);
     const mb = musicBox(kit); mb.position.set(TABLE.x - 0.08, TABLE.h, TABLE.z + 0.45); mb.rotation.y = -Math.PI / 2 + 0.3; add('music-box', 'Music box', mb);
   }
   const lamp = floorLamp(kit); lamp.group.position.set(FLOOR_LAMP.x, 0, FLOOR_LAMP.z); add('floor-lamp', 'Floor lamp', lamp.group);
@@ -224,6 +242,12 @@ export function buildMerrySet(kit: Kit): MerrySet {
     const b = santaBalloon(kit, lift, 0.19, s); b.group.position.set(BALLOONS.x + dx, 0, BALLOONS.z + dz); b.group.rotation.y = -0.5;
     add(`balloon-${s}`, 'Santa Claus balloon', b.group); ticking.push(b); keep.add(b.group);
   }
+
+  // chandelier over the room's centre (halo emitters only; no real light per candle)
+  const ch = chandelier(kit, CHANDELIER.r, CHANDELIER.drop); ch.group.position.set(CHANDELIER.x, ROOM.h, CHANDELIER.z); add('chandelier', 'Brass chandelier', ch.group);
+  // window sill: two candles and a miniature Santa on the inner sill
+  for (const [z, h] of [[WINDOW.z - 0.6, 0.12], [WINDOW.z + 0.62, 0.09]] as const) { const c = pillarCandle(kit, h, 0.03, z * 5); c.group.position.set(ROOM.x0 + 0.05, WINDOW.sill, z); add(`sill-candle-${z}`, 'Sill candle', c.group); ticking.push(c); }
+  { const f = santaFigure(kit, 1.0); f.position.set(ROOM.x0 + 0.05, WINDOW.sill, WINDOW.z + 0.42); f.rotation.y = Math.PI / 2; add('santa-sill', 'Miniature Santa', f); }
 
   // ---------------------------------------------------------------- bounds, then batch static decoration
   root.updateMatrixWorld(true);

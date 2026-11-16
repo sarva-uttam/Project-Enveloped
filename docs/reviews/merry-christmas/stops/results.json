@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-16T00:41:14.283Z",
+  "date": "2026-11-16T21:08:40.962Z",
   "browser": "156.0.8078.4",
   "errors": [
     "Failed to load resource: the server responded with a status of 404 (Not Found)"
@@ -7,8 +7,8 @@
   "out": [
     {
       "stop": "porch",
-      "calls": 287,
-      "tris": 520196,
+      "calls": 312,
+      "tris": 552134,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -21,9 +21,9 @@
       }
     },
     {
-      "stop": "reach",
-      "calls": 252,
-      "tris": 426604,
+      "stop": "knob",
+      "calls": 245,
+      "tris": 520754,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -36,9 +36,9 @@
       }
     },
     {
-      "stop": "sofa",
-      "calls": 118,
-      "tris": 287906,
+      "stop": "doorway",
+      "calls": 189,
+      "tris": 341080,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -52,8 +52,8 @@
     },
     {
       "stop": "tree",
-      "calls": 110,
-      "tris": 324598,
+      "calls": 125,
+      "tris": 376662,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -67,8 +67,8 @@
     },
     {
       "stop": "window",
-      "calls": 60,
-      "tris": 223054,
+      "calls": 77,
+      "tris": 346396,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -82,8 +82,8 @@
     },
     {
       "stop": "approach",
-      "calls": 59,
-      "tris": 315560,
+      "calls": 71,
+      "tris": 345694,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -97,8 +97,8 @@
     },
     {
       "stop": "seated",
-      "calls": 84,
-      "tris": 317128,
+      "calls": 89,
+      "tris": 337752,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -112,8 +112,8 @@
     },
     {
       "stop": "poker",
-      "calls": 72,
-      "tris": 216304,
+      "calls": 87,
+      "tris": 249186,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -126,9 +126,9 @@
       }
     },
     {
-      "stop": "gifts",
-      "calls": 103,
-      "tris": 322540,
+      "stop": "gift",
+      "calls": 104,
+      "tris": 350174,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -141,24 +141,9 @@
       }
     },
     {
-      "stop": "collect",
-      "calls": 105,
-      "tris": 322560,
-      "view": {
-        "cssW": 384,
-        "cssH": 832,
-        "dpr": 2.8125,
-        "deviceW": 1080,
-        "deviceH": 2340,
-        "renderW": 270,
-        "renderH": 585,
-        "scale": 4
-      }
-    },
-    {
-      "stop": "kneel",
-      "calls": 83,
-      "tris": 318384,
+      "stop": "ending",
+      "calls": 99,
+      "tris": 344542,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -172,23 +157,8 @@
     },
     {
       "stop": "overview",
-      "calls": 173,
-      "tris": 340550,
-      "view": {
-        "cssW": 384,
-        "cssH": 832,
-        "dpr": 2.8125,
-        "deviceW": 1080,
-        "deviceH": 2340,
-        "renderW": 270,
-        "renderH": 585,
-        "scale": 4
-      }
-    },
-    {
-      "stop": "top",
-      "calls": 342,
-      "tris": 525308,
+      "calls": 200,
+      "tris": 373012,
       "view": {
         "cssW": 384,
         "cssH": 832,

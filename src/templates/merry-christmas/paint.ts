@@ -133,8 +133,8 @@ export function nightTexture(kit: Kit, house: boolean): THREE.CanvasTexture {
     c.beginPath(); c.moveTo(0, H * 0.62); for (let x = 0; x <= W; x += 8) c.lineTo(x, H * 0.6 + 14 * Math.sin(x / 70) + 6 * Math.sin(x / 23)); c.lineTo(W, H); c.lineTo(0, H); c.fill();
     c.fillStyle = '#93a9cf';
     c.beginPath(); c.moveTo(0, H * 0.72); for (let x = 0; x <= W; x += 8) c.lineTo(x, H * 0.7 + 8 * Math.sin(x / 45 + 1)); c.lineTo(W, H); c.lineTo(0, H); c.fill();
-    // distant cottages with glowing windows
-    for (let i = 0; i < 5; i++) {
+    // distant cottages with glowing windows (the porch sky only; the window view has no houses)
+    for (let i = 0; i < (house ? 0 : 5); i++) {
       const x = 30 + i * 105 + r() * 30, y = H * 0.66 + r() * 6, s = 0.5 + r() * 0.3;
       c.fillStyle = '#26324e'; c.fillRect(x, y - 16 * s, 30 * s, 16 * s);
       c.fillStyle = '#dfe8f8'; c.beginPath(); c.moveTo(x - 3, y - 15 * s); c.lineTo(x + 15 * s, y - 28 * s); c.lineTo(x + 30 * s + 3, y - 15 * s); c.fill();
@@ -148,27 +148,26 @@ export function nightTexture(kit: Kit, house: boolean): THREE.CanvasTexture {
       c.fillRect(x - 2, base - hgt * 1.08, 4, 4);
     };
     if (house) {
-      // the neighbour's house: warm windows, a lit porch with a wreath, snow on the roof
-      const hx = W * 0.55, hy = H * 0.8, hw = 96, hh = 44;
-      c.fillStyle = '#3b2a2a'; c.fillRect(hx - hw / 2, hy - hh, hw, hh);
-      c.fillStyle = '#2a1c1e'; for (let y = hy - hh; y < hy; y += 6) c.fillRect(hx - hw / 2, y, hw, 1);
-      c.fillStyle = '#e8eefa'; c.beginPath(); c.moveTo(hx - hw / 2 - 12, hy - hh + 2); c.lineTo(hx, hy - hh - 48); c.lineTo(hx + hw / 2 + 12, hy - hh + 2); c.fill();
-      c.fillStyle = '#4a3334'; c.beginPath(); c.moveTo(hx - hw / 2 - 4, hy - hh + 2); c.lineTo(hx, hy - hh - 40); c.lineTo(hx + hw / 2 + 4, hy - hh + 2); c.fill();
-      c.fillStyle = '#e8eefa'; c.fillRect(hx - hw / 2 - 12, hy - hh - 2, hw + 24, 5);
-      c.fillStyle = '#e8eefa'; c.fillRect(hx + 30, hy - hh - 52, 14, 30); c.fillStyle = '#5a4040'; c.fillRect(hx + 32, hy - hh - 46, 10, 24); // chimney
-      for (const [wx, wy] of [[-55, -48], [-25, -48], [25, -48], [55, -48], [-55, -22], [55, -22]] as const) {
-        c.fillStyle = '#ffd27a'; c.fillRect(hx + wx - 8, hy + wy, 16, 14);
-        c.fillStyle = '#ff9f3a'; c.fillRect(hx + wx - 8, hy + wy + 9, 16, 5);
-        c.fillStyle = '#3b2a2a'; c.fillRect(hx + wx - 1, hy + wy, 2, 14); c.fillRect(hx + wx - 8, hy + wy + 6, 16, 2);
-      }
-      c.fillStyle = '#7a2a20'; c.fillRect(hx - 9, hy - 30, 18, 30); // door
-      c.fillStyle = '#2f6a3a'; c.beginPath(); c.arc(hx, hy - 20, 5, 0, Math.PI * 2); c.fill(); // wreath
-      c.fillStyle = 'rgba(255,200,110,0.35)'; c.beginPath(); c.arc(hx, hy - 8, 30, Math.PI, 0); c.fill(); // porch glow
-      // string lights along the eaves
-      for (let x = hx - hw / 2; x <= hx + hw / 2; x += 9) { c.fillStyle = ['#ff6060', '#ffd060', '#60d070', '#ffd060'][Math.floor(x / 9) % 4]; c.fillRect(x, hy - hh + 4, 2, 2); }
-      pine(hx - hw / 2 - 40, hy + 4, 110); pine(hx + hw / 2 + 36, hy + 6, 96); pine(40, H - 14, 150); pine(W - 40, H - 10, 160);
+      // the view through the living-room window (refinement direction: no neighbouring house): a snowy garden
+      // behind a low picket fence; snow-capped bushes screen roughly the lower half of what the window shows;
+      // beyond, moonlit hills with a few faint, distant lights under a starry sky
+      for (let i = 0; i < 4; i++) { const x = 40 + i * 130 + r() * 40, y = H * 0.62 + r() * 6; c.fillStyle = 'rgba(255,200,120,0.85)'; c.fillRect(x, y, 2, 2); c.fillStyle = 'rgba(255,190,110,0.18)'; c.fillRect(x - 3, y - 3, 8, 8); }
+      for (const [x, s2] of [[30, 0.9], [120, 0.7], [430, 0.8], [495, 1.0]] as const) pine(x, H * 0.66, 90 * s2);
+      // snow field and the fence (posts, two rails, snow on the top rail), at about 60 % down the view
+      c.fillStyle = '#c6d3ea'; c.fillRect(0, H * 0.66, W, H * 0.34);
+      const fy = H * 0.6;
+      c.fillStyle = '#4a3a34';
+      for (let x = 4; x < W; x += 22) { c.fillRect(x, fy, 6, 40); c.fillStyle = '#e8eefa'; c.fillRect(x - 1, fy - 3, 8, 4); c.fillStyle = '#4a3a34'; }
+      c.fillRect(0, fy + 8, W, 4); c.fillRect(0, fy + 28, W, 4);
+      c.fillStyle = '#e8eefa'; c.fillRect(0, fy + 6, W, 2);
+      // a row of rounded bushes in front of the fence, each with a snow cap (stepped, pixel-friendly)
+      const bush = (x: number, base: number, rw: number, rh: number): void => {
+        for (let k = 0; k < 4; k++) { const t = k / 4, w2 = rw * (1 - t * 0.55), y = base - rh * t; c.fillStyle = k % 2 ? '#1d3b2c' : '#173225'; c.fillRect(x - w2, y - rh / 4, w2 * 2, rh / 4 + 2); }
+        c.fillStyle = '#e4ebf8'; c.fillRect(x - rw * 0.55, base - rh, rw * 1.1, 5); c.fillRect(x - rw * 0.8, base - rh * 0.72, rw * 0.35, 4); c.fillRect(x + rw * 0.45, base - rh * 0.68, rw * 0.35, 4);
+      };
+      for (let x = 10, i = 0; x < W + 40; x += 56 + (i % 3) * 10, i++) bush(x, H, 40 + (i % 2) * 10, H * 0.44 + (i % 3) * 6);
     } else {
-      for (const [x, s] of [[60, 1], [150, 0.8], [250, 1.1], [360, 0.9], [460, 1.05]] as const) pine(x, H - 12, 130 * s);
+      for (const [x, s2] of [[60, 1], [150, 0.8], [250, 1.1], [360, 0.9], [460, 1.05]] as const) pine(x, H - 12, 130 * s2);
     }
     c.fillStyle = '#d6e0f2'; c.fillRect(0, H - 14, W, 14); // snow ground
     c.fillStyle = '#b8c6e2'; for (let x = 0; x < W; x += 14) c.fillRect(x, H - 14, 7, 2);
