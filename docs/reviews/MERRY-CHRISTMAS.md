@@ -176,7 +176,7 @@ All run on 16 November 2026 in the playwright-core Chromium (156.0.8078.4) with 
 - **Real defects these checks found and fixed:**
   - Share covered the letter's X.
   - The raised letter jittered, which made Close intermittent.
-  - RSVP scrolled to the wrong offset.
+  - RSVP scrolled to the wrong offset, and the letter's scroll position was applied a frame late (an intermittent failure under software rendering).
   - Turns were faster than "gentle"; gaze is now interpolated as a direction.
   - The door-push target lost its parent.
   - The box's bands cut through its open interior.
