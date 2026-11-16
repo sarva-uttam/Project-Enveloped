@@ -1,0 +1,114 @@
+/* Merry Christmas template page (Q110-Q114, Q87-Q93). Buttons: softly stepped rectangular edges in the crisp
+   pixel style, cranberry fill, thin warm-gold border, cream lettering, subtle pixel shading, a small gold
+   highlight on press, a tiny star on the main action; generous padding for tapping. */
+:root { --mc-cran: #9a1c2c; --mc-cran-d: #6e1220; --mc-gold: #e0b456; --mc-gold-l: #f6d98a; --mc-cream: #fbf0dc; --mc-green: #1f4d36; --mc-ink: #24402f; }
+.mcBtn {
+  --step: 4px;
+  position: relative; min-height: 48px; min-width: 48px; padding: 0 18px; border: 0; color: var(--mc-cream);
+  font: 600 16px/1 Georgia, 'Times New Roman', serif; letter-spacing: .02em; background: var(--mc-gold);
+  clip-path: polygon(var(--step) 0, calc(100% - var(--step)) 0, calc(100% - var(--step)) var(--step), 100% var(--step), 100% calc(100% - var(--step)), calc(100% - var(--step)) calc(100% - var(--step)), calc(100% - var(--step)) 100%, var(--step) 100%, var(--step) calc(100% - var(--step)), 0 calc(100% - var(--step)), 0 var(--step), var(--step) var(--step));
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; isolation: isolate; text-shadow: 0 2px 0 rgba(60,8,16,.6);
+}
+.mcBtn::before { content: ''; position: absolute; inset: 2px; z-index: -1; background: linear-gradient(var(--mc-cran) 0 55%, var(--mc-cran-d) 55% 100%); clip-path: inherit; }
+.mcBtn:active::before { background: linear-gradient(var(--mc-gold-l) 0 8%, var(--mc-cran) 8% 60%, var(--mc-cran-d) 60%); }
+.mcBtn:focus-visible { outline: 3px solid var(--mc-gold-l); outline-offset: 3px; }
+.mcBtn svg { width: 20px; height: 20px; fill: currentColor; }
+.mcIcon { width: 48px; padding: 0; }
+.mcStar { color: var(--mc-gold-l); font-size: 14px; }
+
+/* opening greeting and the start button at the doormat */
+.mcStart { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.mcStart > * { pointer-events: auto; }
+.mcStart[hidden] { display: none; }
+.mcGreeting { position: absolute; left: 16px; right: 16px; top: calc(18px + var(--safe-top)); margin: 0; text-align: center; color: var(--mc-cream);
+  font: 700 26px/1.15 Georgia, 'Times New Roman', serif; text-shadow: 0 2px 0 var(--mc-cran-d), 0 0 14px rgba(255,190,90,.35); pointer-events: none; }
+.mcStartBtn { position: absolute; left: 50%; bottom: calc(10.5% + var(--safe-bottom)); transform: translateX(-50%); min-height: 56px; padding: 0 28px; font-size: 19px; }
+
+/* journey controls: Pause top left; Sound above Share top right; fade in with a slight downward slide */
+.mcTop { position: absolute; inset: calc(10px + var(--safe-top)) 10px auto 10px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 9; pointer-events: none; transition: opacity .6s ease, transform .6s ease; }
+.mcTop > * { pointer-events: auto; }
+.mcTop.pre { opacity: 0; transform: translateY(-10px); }
+.mcTop.pre > * { pointer-events: none; }
+.mcTopRight { display: flex; flex-direction: column; gap: 8px; }
+.mcPauseBtn[hidden] { display: inline-flex; visibility: hidden; }
+
+.mcPrompt { position: absolute; z-index: 6; transform: translate(-50%, -50%); padding: 10px 16px; color: var(--mc-cream); background: rgba(110,18,32,.9);
+  border: 2px solid var(--mc-gold); font: 600 15px Georgia, serif; pointer-events: none; animation: mcPulse 1.6s ease-in-out infinite; white-space: nowrap; }
+.mcPrompt[hidden] { display: none; }
+.mcPrompt::after { content: ''; position: absolute; left: 50%; bottom: -18px; border: 8px solid transparent; border-top-color: var(--mc-gold); transform: translateX(-50%); }
+.mcPrompt.nudge { animation: mcNudge .4s ease; }
+@keyframes mcPulse { 50% { box-shadow: 0 0 0 4px rgba(224,180,86,.3); } }
+@keyframes mcNudge { 25% { transform: translate(-54%, -50%); } 75% { transform: translate(-46%, -50%); } }
+
+/* pause screen: the scene dims beneath a warm, dark translucent overlay; central Play with "Paused" above */
+.mcPaused { position: absolute; inset: 0; z-index: 8; background: rgba(30,12,8,.62); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.mcPaused[hidden] { display: none; }
+.mcPaused p { margin: 0; color: var(--mc-cream); font: 700 22px Georgia, serif; letter-spacing: .06em; }
+.mcPlay { width: 84px; height: 84px; --step: 6px; }
+.mcPlay svg { width: 34px; height: 34px; }
+
+/* ending: Replay, Eye (read again) and RSVP across the bottom third */
+.mcEnd { position: absolute; left: 12px; right: 12px; bottom: calc(14% + var(--safe-bottom)); z-index: 6; display: flex; justify-content: center; gap: 10px; animation: mcIn .8s ease both; }
+.mcEnd[hidden] { display: none; }
+.mcEnd .mcBtn { flex: 1 1 0; max-width: 128px; padding: 0 8px; font-size: 15px; }
+@keyframes mcIn { from { opacity: 0; transform: translateY(8px); } }
+
+.mcDim { position: absolute; inset: 0; z-index: 3; background: rgba(18,8,6,1); opacity: 0; pointer-events: none; }
+.mcDim.blur { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); background: rgba(18,8,6,.9); }
+.mcFade { position: absolute; inset: 0; z-index: 4; background: #000; opacity: 0; pointer-events: none; }
+.mcToast { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); z-index: 11; padding: 10px 16px; background: rgba(20,10,10,.9); color: var(--mc-cream); border: 1px solid var(--mc-gold); font: 15px Georgia, serif; }
+.mcToast[hidden] { display: none; }
+.mcLoading { position: absolute; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: radial-gradient(#3a1a18, #140a0c); }
+.mcLoading[hidden] { display: none; }
+.mcLoadCard { text-align: center; color: var(--mc-cream); font: 16px Georgia, serif; padding: 20px; }
+.mcLoadCard .mcBtn { margin: 8px 4px 0; }
+.mcBar { width: 180px; height: 8px; margin: 12px auto 0; background: rgba(255,255,255,.12); }
+.mcBar span { display: block; height: 100%; width: 0; background: var(--mc-gold); transition: width .2s; }
+
+/* the reading view: a long Christmas letter (whole paper scrolls) */
+.mcLetter { position: absolute; inset: 0; z-index: 8; --mc-op: 0; --mc-low: 0; }
+.mcLetter[hidden] { display: none; }
+.mcBackdrop { position: absolute; inset: 0; }
+.mcScroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+  padding: calc(72px + var(--safe-top)) 6% calc(64px + var(--safe-bottom)); opacity: var(--mc-op); transform: translateY(calc(var(--mc-low) * 105%)); outline: none; scrollbar-width: none; }
+.mcScroll::-webkit-scrollbar { display: none; }
+.mcPaper { position: relative; margin: 0 auto; max-width: 520px; padding: 34px 26px 40px; color: var(--mc-ink); text-align: center;
+  background: #fbf3e0 repeating-linear-gradient(0deg, rgba(160,120,60,.035) 0 2px, transparent 2px 4px);
+  box-shadow: 0 0 0 2px #d4a84a, 0 0 0 6px #fbf3e0, 0 0 0 7px #d4a84a, 0 0 26px 8px rgba(255,200,110,.45);
+  font: 17px/1.55 Georgia, 'Times New Roman', serif; }
+.mcCorner { position: absolute; width: 34px; height: 34px; pointer-events: none;
+  background: radial-gradient(circle at 60% 40%, #c0182a 0 3px, transparent 3.5px), radial-gradient(circle at 44% 56%, #c0182a 0 3px, transparent 3.5px),
+    linear-gradient(35deg, transparent 40%, #2c6a44 40% 58%, transparent 58%), linear-gradient(-35deg, transparent 40%, #2c6a44 40% 58%, transparent 58%); }
+.mcCorner.tl { left: 6px; top: 6px; } .mcCorner.tr { right: 40px; top: 6px; transform: scaleX(-1); }
+.mcCorner.bl { left: 6px; bottom: 6px; transform: scaleY(-1); } .mcCorner.br { right: 6px; bottom: 6px; transform: scale(-1); }
+.mcX { position: sticky; float: right; top: 0; margin: -30px -24px 0 0; width: 44px; height: 44px; border: 0; background: transparent; color: var(--mc-cran); font: 700 30px/1 Georgia, serif; z-index: 2; cursor: pointer; }
+.mcX:focus-visible { outline: 3px solid var(--mc-gold); }
+.mcHead h2 { margin: 6px 0 8px; color: var(--mc-cran); font: 700 28px/1.15 Georgia, 'Times New Roman', serif; }
+.mcSample { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a7a5a; }
+.mcRule { position: relative; height: 18px; margin: 4px auto 10px; width: 70%; }
+.mcRule::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: #d4a84a; }
+.mcRule span { position: relative; padding: 0 8px; background: #fbf3e0; color: #c99a3c; font-size: 16px; }
+.mcIntro { margin: 0 0 12px; color: var(--mc-green); }
+.mcHosts { margin: 14px 0 6px; color: var(--mc-cran-d); font: italic 700 30px/1.2 'Segoe Script', 'Brush Script MT', 'Apple Chancery', cursive; }
+.mcSec { margin: 22px 0 0; }
+.mcSec h3 { margin: 6px 0 4px; color: #a37a26; font: 700 13px Georgia, serif; letter-spacing: .14em; text-transform: uppercase; }
+.mcSec p { margin: 2px 0; }
+.mcSec .strong { font-weight: 700; color: var(--mc-ink); font-size: 18px; }
+.mcMsg { font-style: italic; }
+.mcNote { font-size: 13px; color: #7a6a4a; font-style: italic; }
+.mcSprig { display: inline-flex; gap: 3px; align-items: center; }
+.mcSprig i { width: 18px; height: 6px; background: #2c6a44; border-radius: 0 6px 0 6px; }
+.mcSprig b { width: 6px; height: 6px; background: #c0182a; border-radius: 50%; }
+.mcFoot { margin-top: 26px; color: #c99a3c; letter-spacing: .4em; }
+.mcMore { position: absolute; left: 50%; bottom: calc(14px + var(--safe-bottom)); transform: translateX(-50%); width: 34px; height: 30px; opacity: var(--mc-op); transition: opacity .4s; pointer-events: none; animation: mcBob 1.8s ease-in-out infinite; }
+.mcMore.gone { opacity: 0 !important; }
+.mcV { position: absolute; left: 7px; top: 0; width: 18px; height: 18px; border-right: 4px solid var(--mc-gold); border-bottom: 4px solid var(--mc-gold); transform: rotate(45deg); filter: drop-shadow(0 1px 0 #6e1220); }
+.mcHolly { position: absolute; right: -2px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #c0182a; box-shadow: -7px 2px 0 -1px #2c6a44; }
+@keyframes mcBob { 50% { transform: translate(-50%, 4px); } }
+
+/* development-only review panel */
+.mcReview { position: fixed; top: 12px; left: 12px; z-index: 20; display: flex; flex-wrap: wrap; gap: 4px; max-width: 250px; background: rgba(20,14,20,.88); padding: 8px; border-radius: 10px; font: 12px system-ui, sans-serif; color: #eee; }
+.mcReview .t { width: 100%; font-weight: 700; margin: 4px 0 2px; }
+.mcReview button { min-height: 28px; border: 0; border-radius: 6px; background: rgba(255,255,255,.12); padding: 0 7px; color: #fff; font: 12px system-ui, sans-serif; }
+.mcReview pre { width: 100%; white-space: pre-wrap; font-size: 10px; margin: 4px 0 0; color: #cbbfb2; }
+body:not(.framed) .mcReview { top: auto; bottom: 8px; left: 8px; max-height: 40vh; overflow: auto; opacity: .92; }
