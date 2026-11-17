@@ -2,7 +2,7 @@
   "base": "http://127.0.0.1:5183/",
   "viewport": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
   "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
-  "readyMs": 7082,
+  "readyMs": 8844,
   "checks": {
     "toggle": {
       "label": "Hide walking joystick",
@@ -26,11 +26,11 @@
     },
     "keyW": {
       "movedForward": true,
-      "dz": -0.347
+      "dz": -0.282
     },
     "arrowLeft": {
       "strafedLeft": true,
-      "dx": -0.26,
+      "dx": -0.325,
       "scrollY": 0
     },
     "mouseDragLook": {
@@ -39,7 +39,7 @@
     },
     "touchJoystick": {
       "movedForward": true,
-      "dz": -0.237
+      "dz": -0.19
     },
     "touchDragLook": {
       "yawChanged": true
@@ -79,6 +79,14 @@
         ]
       }
     },
+    "explore-g-closest-porch-lantern": [
+      -1.95,
+      0.680001
+    ],
+    "explore-h-closest-sconce": [
+      1.3799990000000002,
+      -3.242942528391767
+    ],
     "hiddenTab": {
       "stopped": true,
       "clockFrozen": true,
@@ -103,70 +111,70 @@
   },
   "frames": {
     "1-fireplace-wall": {
-      "n": 14,
+      "n": 13,
       "p50": 366.7,
-      "p95": 466.6,
+      "p95": 416.7,
       "calls": 244,
       "triangles": 417328
     },
     "2-window-and-tree-wall": {
-      "n": 13,
+      "n": 14,
       "p50": 350,
-      "p95": 783.3,
+      "p95": 650,
       "calls": 184,
       "triangles": 407534
     },
     "3-seating-and-shelving-wall": {
       "n": 16,
       "p50": 316.7,
-      "p95": 616.6,
+      "p95": 566.6,
       "calls": 187,
       "triangles": 412480
     },
     "4-entrance-wall-inside": {
       "n": 13,
-      "p50": 366.6,
-      "p95": 716.7,
+      "p50": 383.2,
+      "p95": 783.3,
       "calls": 234,
       "triangles": 436632
     },
     "5-ceiling": {
-      "n": 14,
-      "p50": 383.2,
+      "n": 16,
+      "p50": 300,
       "p95": 550,
       "calls": 213,
       "triangles": 413135
     },
     "6-floor-and-layout": {
-      "n": 11,
-      "p50": 400,
-      "p95": 1016.7,
+      "n": 14,
+      "p50": 366.7,
+      "p95": 716.7,
       "calls": 250,
       "triangles": 418754
     },
     "7-porch-facing-door": {
       "n": 9,
-      "p50": 466.7,
-      "p95": 966.7,
+      "p50": 450.1,
+      "p95": 933.4,
       "calls": 286,
       "triangles": 445778
     },
     "8-porch-looking-outward": {
-      "n": 22,
-      "p50": 216.7,
-      "p95": 283.4,
+      "n": 21,
+      "p50": 233.3,
+      "p95": 450,
       "calls": 152,
       "triangles": 389335
     }
   },
   "build": {
-    "buildMs": 1693,
+    "buildMs": 741,
     "merge": {
       "meshesBefore": 1187,
       "mergedMeshes": 1076,
       "groups": 98
     },
-    "colliders": 26,
+    "colliders": 33,
     "stats": {
       "renderW": 360,
       "renderH": 780,

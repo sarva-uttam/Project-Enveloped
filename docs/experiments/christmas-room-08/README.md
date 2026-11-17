@@ -142,6 +142,9 @@ The owner decision that allows them here is recorded in `docs/DECISIONS.md`, sco
 
   Shimmer between frames was not examined frame by frame.
 - **Fixed before delivery:**
+  - Camera clipping at eye-height props. The walker could press the camera into a porch wall lantern, the east-wall sconce or the
+    door-frame garland, and the open leaf's collider ignored its wreath. All now have colliders, and a unit test keeps every
+    reachable spot at least 0.2 m from them (`captures/explore-g-closest-porch-lantern`, `-h-closest-sconce`).
   - The vault's faces pointed outward, so the snowy roof showed from inside.
   - The rug still used experiment 01's texture.
   - The snow read grey-lavender; it is brighter and bluer now.
@@ -172,6 +175,7 @@ All checks in [captures/results.json](captures/results.json) passed, with no run
 - **Resize:** 412 × 915 adapts.
 - **Unit tests (`tests/christmas-room-08.test.ts`):**
   - every reference view stands in free space;
+  - no reachable spot is within 0.2 m of an eye-height prop, so the camera cannot clip into one;
   - walls, table and porch edges stop the walker, which slides along walls;
   - the doorway works both ways;
   - one enormous step cannot tunnel through a wall;
@@ -203,11 +207,11 @@ pixels (×3). Each sample ran 5 s at a fixed view; only 9–22 frames were colle
 | 1 Fireplace wall | 367 ms | 244 | 417 k |
 | 2 Window and tree wall | 350 ms | 184 | 408 k |
 | 3 Seating and shelving wall | 317 ms | 187 | 412 k |
-| 4 Entrance wall inside | 367 ms | 234 | 437 k |
-| 5 Ceiling | 383 ms | 213 | 413 k |
-| 6 Floor and layout | 400 ms | 250 | 419 k |
-| 7 Porch facing the door (porch, interior and exterior together) | 467 ms | 286 | 446 k |
-| 8 Porch looking outward (exterior) | 217 ms | 152 | 389 k |
+| 4 Entrance wall inside | 383 ms | 234 | 437 k |
+| 5 Ceiling | 300 ms | 213 | 413 k |
+| 6 Floor and layout | 367 ms | 250 | 419 k |
+| 7 Porch facing the door (porch, interior and exterior together) | 450 ms | 286 | 446 k |
+| 8 Porch looking outward (exterior) | 233 ms | 152 | 389 k |
 
 - **Against experiment 01:** measured back to back in the same browser, experiment 01's fireplace-wall review view ran at
   367 / 383 ms and this demo's at 400 / 400 ms. The views are comparable, not identical. The cost rose about 5–9 %, with about
@@ -225,9 +229,11 @@ Experiment 01 is no longer a one-image build: pass 3 added the owner's floor pla
 **Improvements due to the additional references:**
 - The barrel vault and its decoration, in place of a gable.
 - The tapered chimney.
-- The larger swagged window.
+- The window keeps experiment 01's curtains, swag and rod. It is centred on the wall, slightly narrower (1.9 m against 2.3 m), and
+  adds fringe beads and two bows (references 1 and 2).
 - The warmer walls.
-- The rug's gold-snowflake pattern.
+- The rug: an all-over grid of gold snowflakes with a zig-zag border, in place of experiment 01's medallions. Experiment 01's
+  pass-3/4 rug was already red with gold snowflakes, so this is a change of pattern, not of palette.
 - The stone-pillar porch with steps, braces and two pairs of lanterns.
 - A coherent 3D snowy exterior with a village and church. Experiment 01 shows painted backdrop planes through its windows.
 - The exterior of the house itself.
@@ -260,6 +266,14 @@ Experiment 01 is no longer a one-image build: pass 3 added the owner's floor pla
   support. The joystick's default depends on the browser's pointer type.
 - **No halos on door lights:** the lights on the door's wreaths have no halo (the shared halo collector reads positions once).
 - **Performance:** the software-rendered figures above; phone testing is deferred.
+
+## Repository notes
+
+- **Branch base:** the branch starts from `299ccc4`, so it also carries experiment 01 pass 4 (unchanged).
+- **Local Git setting:** this worktree's `node_modules` is a symlink to experiment 01's worktree, ignored by one line in the
+  repository's shared local exclude file (`.git/info/exclude`). It affects no committed file, and the production checkout's
+  status is unchanged.
+- **Pull request:** none was opened.
 
 ## How to open it for review
 

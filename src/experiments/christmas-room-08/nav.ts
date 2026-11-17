@@ -74,6 +74,20 @@ export function move(p: XZ, dx: number, dz: number, r: number = WALK.radius, col
   return cur;
 }
 
+/** Props at eye height on or beside walls (camera clipping guards): the porch wall lanterns, the east-wall
+ *  sconce, and the door-frame garland's side runs on both faces (fronds stand out from the wall). */
+export const EYE_PROPS: readonly Collider[] = (() => {
+  const xl = DOOR.x - DOOR.halfW - 0.1, xr = DOOR.x + DOOR.halfW + 0.1, xlIn = DOOR.x - DOOR.halfW - 0.26;
+  const sconceZ = (ARMCHAIR.z + SOFA.z0) / 2;
+  return [
+    { kind: 'circle', name: 'porchLanternW', c: [DOOR.x - 0.95, 0.3], r: 0.14 },
+    { kind: 'circle', name: 'porchLanternE', c: [DOOR.x + 0.95, 0.3], r: 0.14 },
+    { kind: 'circle', name: 'sconce', c: [ROOM.halfW - 0.14, sconceZ], r: 0.14 },
+    { kind: 'box', name: 'garlandOutW', c: [xl, 0.3], h: [0.12, 0.16] }, { kind: 'box', name: 'garlandOutE', c: [xr, 0.3], h: [0.12, 0.16] },
+    { kind: 'box', name: 'garlandInW', c: [xlIn, -0.22], h: [0.12, 0.16] }, { kind: 'box', name: 'garlandInE', c: [xr, -0.22], h: [0.12, 0.16] },
+  ];
+})();
+
 /** Every collider in the demo (walls with the doorway gap, door parts, porch edges and pillars, furniture). */
 export const COLLIDERS: readonly Collider[] = (() => {
   const W = ROOM.halfW, B = ROOM.backZ, dl = DOOR.x - DOOR.halfW, dr = DOOR.x + DOOR.halfW, jd = DOOR.jambDepth / 2;
@@ -89,8 +103,9 @@ export const COLLIDERS: readonly Collider[] = (() => {
     // the entrance wall seen from the porch (the house front either side of the porch)
     seg('frontW', [P.x0, 0], [dl, 0]), seg('frontE', [dr, 0], [P.x1, 0]),
     box('jambW', dl - 0.06, 0, 0.06, jd), box('jambE', dr + 0.06, 0, 0.06, jd),
-    // the open door leaf (held open; from the hinge into the room)
-    seg('doorLeaf', [DOOR_HINGE[0], DOOR_HINGE[1]], [DOOR_HINGE[0] + DOOR_HINGE_CONFIG.width * Math.cos(leafA), DOOR_HINGE[1] - DOOR_HINGE_CONFIG.width * Math.sin(leafA)]),
+    // the open door leaf (held open), with the wreath standing about 0.2 m off its outer face towards the doorway
+    box('doorLeaf', DOOR_HINGE[0] + (DOOR_HINGE_CONFIG.width / 2) * Math.cos(leafA) + 0.09 * Math.sin(leafA), DOOR_HINGE[1] - (DOOR_HINGE_CONFIG.width / 2) * Math.sin(leafA) + 0.09 * Math.cos(leafA), DOOR_HINGE_CONFIG.width / 2, 0.13, leafA),
+    ...EYE_PROPS,
     // porch: open sides and the front edge (the top step) are edges, not drops; pillars at the front corners
     seg('porchWest', [P.x0, 0], [P.x0, P.z1]), seg('porchEast', [P.x1, 0], [P.x1, P.z1]), seg('porchFront', [P.x0, P.z1], [P.x1, P.z1]),
     box('pillarW', P.x0 + pr, P.z1 - pr, pr, pr), box('pillarE', P.x1 - pr, P.z1 - pr, pr, pr),

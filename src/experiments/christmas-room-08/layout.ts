@@ -92,7 +92,7 @@ export const REFERENCE_VIEWS: readonly Pose[] = [
   { label: 'seating and shelving wall', ref: '3 east view', pos: [-1.6, 1.6, -2.2], look: [2.6, 1.0, -2.6] },
   { label: 'entrance wall from inside', ref: '4 south view', pos: [-0.25, 1.6, -4.6], look: [-0.7, 1.15, 0] },
   { label: 'ceiling', ref: '5 vaulted ceiling', pos: [-0.5, 1.5, -1.0], look: [-0.2, 3.4, -3.6] },
-  { label: 'floor and layout from above', ref: '6 overhead', pos: [-0.2, 3.3, -0.55], look: [-0.05, 0.0, -3.45] },
+  { label: 'floor and layout from above', ref: '6 overhead', pos: [-0.1, 3.3, -0.65], look: [0.0, 0.0, -3.5] },
   { label: 'porch facing the door', ref: '7 porch, closed door', pos: [DOOR.x, 1.6, 2.42], look: [DOOR.x, 1.25, -0.2] },
   { label: 'porch looking outward', ref: '8 porch outward', pos: [DOOR.x, 1.6, 0.35], look: [DOOR.x, 1.0, 10] },
 ];

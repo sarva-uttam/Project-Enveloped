@@ -3,7 +3,7 @@
 //  - The doorway lets it through in both directions; a huge step cannot tunnel through a wall.
 //  - Every reference view stands in free space and is reachable from the porch start: the room connects.
 import { describe, expect, it } from 'vitest';
-import { COLLIDERS, isFree, move, type XZ } from '../src/experiments/christmas-room-08/nav';
+import { COLLIDERS, EYE_PROPS, distanceTo, isFree, move, type XZ } from '../src/experiments/christmas-room-08/nav';
 import { DOOR, PORCH, REFERENCE_VIEWS, ROOM, START, TABLE, WALK } from '../src/experiments/christmas-room-08/layout';
 
 const xz = (p: readonly number[]): XZ => [p[0], p[2]];
@@ -64,6 +64,10 @@ describe('christmas room 08 walking', () => {
         seen.add(k); queue.push(n);
       }
     }
+    // nowhere reachable puts the camera inside (or within 0.2 m of) an eye-height prop: no clipping
+    let nearest = Infinity, which = '';
+    for (const k of seen) { const [i, j] = k.split(',').map(Number); for (const p of EYE_PROPS) { const d = distanceTo([i * step, j * step], p); if (d < nearest) { nearest = d; which = p.name; } } }
+    expect(nearest, `closest eye-height prop: ${which}`).toBeGreaterThanOrEqual(0.2);
     for (const v of REFERENCE_VIEWS) {
       const [x, z] = xz(v.pos);
       const near = [...seen].some((k) => { const [i, j] = k.split(',').map(Number); return Math.hypot(i * step - x, j * step - z) < 0.12; });

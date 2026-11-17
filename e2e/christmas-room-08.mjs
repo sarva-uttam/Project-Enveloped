@@ -92,6 +92,13 @@ if (await page.evaluate(() => window.__demo.joystickVisible())) await page.click
 const names = ['1-fireplace-wall', '2-window-and-tree-wall', '3-seating-and-shelving-wall', '4-entrance-wall-inside', '5-ceiling', '6-floor-and-layout', '7-porch-facing-door', '8-porch-looking-outward'];
 for (let i = 0; i < 8; i++) { await page.evaluate((i) => { window.__demo.freeze(2); window.__demo.view(i); }, i); await shot(`ref-${names[i]}`); }
 const between = { 'explore-a-doorway-threshold': P(-1.0, 0.25, -1.4, -4), 'explore-b-tree-corner': P(-0.4, -2.9, -2.4, -4.9), 'explore-c-shelving-armchair': P(0.6, -3.4, 2.2, -5.4), 'explore-d-sofa-to-door': P(1.25, -3.6, -1.0, 0.2), 'explore-e-house-corner-west': P(-2.05, 2.2, -5, -2.5), 'explore-f-house-corner-east': P(0.05, 2.2, 4, -3) };
+// walk straight into the porch wall lantern and the east-wall sconce, then look at them from the closest reachable point
+for (const [name, from, to] of [['explore-g-closest-porch-lantern', [-1.95, 1.4], [-1.95, -1]], ['explore-h-closest-sconce', [1.4, -3.6], [4, -3.6]]]) {
+  const end = await run(P(from[0], from[1], to[0], to[1]), { forward: 1 }, 3);
+  result.checks[name] = end.pos;
+  await page.evaluate(() => { window.__demo.freeze(2); window.__demo.room.render(); });
+  await shot(name);
+}
 for (const [name, p] of Object.entries(between)) { await page.evaluate((p) => { window.__demo.freeze(2); window.__demo.walker.lookAt(p); window.__demo.room.render(); }, p); await shot(name); }
 
 // performance at the eight views and one exterior-heavy view (5 s each)
