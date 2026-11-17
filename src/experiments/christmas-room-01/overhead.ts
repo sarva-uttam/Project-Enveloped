@@ -40,12 +40,14 @@ export function buildOverhead(b: Build): Overhead {
     const f = b.mesh(plane, b.std(`pennant-${red}`, { map: pennantTex(b, red), alphaTest: 0.5, side: THREE.DoubleSide, rough: 0.8, kind: 'cloth' }), [p.x, p.y - 0.11, p.z], [0, 0, 0], [0.18, 0.22, 1]);
     root.add(f);
   }
-  // the hanging lantern on a chain from the ridge
-  const lan = hangingLantern(b, 0.62); lan.position.set(LANTERN.x, LANTERN.y - 0.62, LANTERN.z); root.add(lan);
-  const link = b.geo('link', () => new THREE.TorusGeometry(0.025, 0.006, 4, 8));
-  for (let yy = LANTERN.y + 0.02, i = 0; yy < ROOM.ridgeY - 0.2; yy += 0.045, i++) root.add(b.mesh(link, mats(b).brass, [LANTERN.x, yy, LANTERN.z], [0, i % 2 ? Math.PI / 2 : 0, Math.PI / 2]));
-  // candles inside the lantern glass are its own flame; a bow on top
-  const top = bow(b, 0.24); top.position.set(LANTERN.x, LANTERN.y + 0.06, LANTERN.z + 0.08); root.add(top);
+  // the hanging lantern (refinement pass 2: smaller, clear glass, brass frame) on a chain from a ceiling canopy
+  const lan = hangingLantern(b, LANTERN_H); lan.position.set(LANTERN.x, LANTERN.y - LANTERN_H, LANTERN.z); root.add(lan);
+  const brass = mats(b).brass;
+  const link = b.geo('link', () => new THREE.TorusGeometry(0.022, 0.0055, 4, 8));
+  const chainTop = ROOM.ridgeY - 0.25;
+  for (let yy = LANTERN.y + 0.06, i = 0; yy < chainTop; yy += 0.04, i++) root.add(b.mesh(link, brass, [LANTERN.x, yy, LANTERN.z], [0, i % 2 ? Math.PI / 2 : 0, Math.PI / 2]));
+  root.add(b.mesh(b.geo('canopy', () => new THREE.CylinderGeometry(0.05, 0.065, 0.04, 12)), b.std('agedBrass', { color: 0x4a3012, rough: 0.6, metal: 0.55 }), [LANTERN.x, chainTop + 0.02, LANTERN.z]));
+  root.add(b.mesh(b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7)), brass, [LANTERN.x, chainTop - 0.01, LANTERN.z], [0, 0, 0], 0.018));
   return { root, lantern: lan, swingers };
 }
 
@@ -100,21 +102,58 @@ function hangings(b: Build, root: THREE.Group): THREE.Object3D[] {
   return out;
 }
 
-/** The big hanging lantern: hexagonal brass frame, amber glass, three candles inside, crown and finial. */
+/** Hanging lantern height (m); the fixture spans LANTERN.y - LANTERN_H .. LANTERN.y. */
+export const LANTERN_H = 0.5;
+
+/** The hanging lantern, refinement pass 2: a hexagonal brass frame (posts, rings, arched pane heads, a crown
+ *  with a gallery of balls and a finial, three scroll arms up to the chain ring, a drop finial below), clear
+ *  glass, and three candles inside. The glass is unlit (MeshBasicMaterial), so the room lights cannot burn it
+ *  white. Its light is the candles inside and the downward spot under it (scene.ts). */
 function hangingLantern(b: Build, h: number): THREE.Group {
-  const g = group('hangingLantern'), m = mats(b);
-  const hex = b.geo('cyl6', () => new THREE.CylinderGeometry(1, 1, 1, 6)), box = b.geo('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const glass = b.std('lanternGlass', { color: 0xb87030, emissive: 0xff8a20, emissiveIntensity: 0.25, rough: 0.2, transparent: true, opacity: 0.3, side: THREE.DoubleSide });
-  const r = h * 0.34, y0 = h * 0.14, body = h * 0.56;
-  g.add(b.mesh(b.geo('lanternBowl', () => new THREE.ConeGeometry(1, 1, 6).rotateX(Math.PI)), m.brass, [0, y0 * 0.5, 0], [0, 0, 0], [r * 1.05, y0, r * 1.05]));
-  g.add(b.mesh(hex, m.brass, [0, y0, 0], [0, 0, 0], [r * 1.12, h * 0.03, r * 1.12]));
-  const gl = b.mesh(hex, glass, [0, y0 + body / 2, 0], [0, 0, 0], [r, body, r]); gl.castShadow = false; gl.renderOrder = 4; g.add(gl);
-  for (const yy of [y0 + body * 0.5, y0 + body]) g.add(b.mesh(hex, m.brass, [0, yy, 0], [0, 0, 0], [r * 1.06, h * 0.025, r * 1.06]));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(b.mesh(box, m.brass, [Math.cos(a) * r, y0 + body / 2, Math.sin(a) * r], [0, -a, 0], [h * 0.035, body, h * 0.035])); }
-  for (const [x, z, hh] of [[0, 0.02, 0.2], [-0.06, -0.04, 0.15], [0.06, -0.03, 0.12]] as const) { const c = candle(b, hh * h * 1.6, h * 0.035); c.position.set(x * h * 1.6, y0 + 0.01, z * h * 1.6); g.add(c); }
-  g.add(b.mesh(b.geo('crown', () => new THREE.ConeGeometry(1, 1, 6)), m.brass, [0, y0 + body + h * 0.1, 0], [0, 0, 0], [r * 1.25, h * 0.2, r * 1.25]));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; g.add(b.mesh(b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7)), m.gold, [Math.cos(a) * r * 1.15, y0 + body + h * 0.02, Math.sin(a) * r * 1.15], [0, 0, 0], h * 0.025)); }
-  g.add(b.mesh(b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7)), m.brass, [0, y0 + body + h * 0.23, 0], [0, 0, 0], h * 0.045));
-  g.add(b.mesh(b.geo('ring', () => new THREE.TorusGeometry(1, 0.22, 5, 12)), m.brass, [0, h * 1.0, 0], [0, 0, 0], h * 0.06));
+  const g = group('hangingLantern'), m = mats(b), brass = m.brass;
+  const aged = b.std('agedBrass', { color: 0x4a3012, rough: 0.6, metal: 0.55 }); // base and crown: dark inside, seen from below
+  const hex = b.geo('cyl6', () => new THREE.CylinderGeometry(1, 1, 1, 6)), box = b.geo('box', () => new THREE.BoxGeometry(1, 1, 1)), ball = b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7));
+  const glass = b.reg.material(new THREE.MeshBasicMaterial({ color: 0x6a4420, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+  const r = h * 0.3, y0 = h * 0.18, body = h * 0.5, top = y0 + body;
+  // drop finial and base
+  g.add(b.mesh(b.geo('dropFinial', () => new THREE.ConeGeometry(1, 1, 6).rotateX(Math.PI)), brass, [0, y0 * 0.45, 0], [0, 0, 0], [r * 0.55, y0 * 0.9, r * 0.55]));
+  g.add(b.mesh(ball, brass, [0, 0.01, 0], [0, 0, 0], h * 0.025));
+  g.add(b.mesh(hex, aged, [0, y0, 0], [0, 0, 0], [r * 1.18, h * 0.035, r * 1.18]));
+  // glass prism (unlit, faint)
+  const gl = new THREE.Mesh(hex, glass); gl.position.y = y0 + body / 2; gl.scale.set(r, body, r); gl.renderOrder = 4; gl.name = 'lanternGlass';
+  g.add(gl);
+  // glints: thin pale streaks on three panes so the clear glass reads as glass
+  const glint = b.reg.material(new THREE.MeshBasicMaterial({ color: 0xfff0d8, transparent: true, opacity: 0.4, depthWrite: false }));
+  for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) {
+    const rr = r * Math.cos(Math.PI / 6) + 0.002, gm = new THREE.Mesh(box, glint);
+    gm.position.set(Math.cos(a) * rr + Math.sin(a) * r * 0.2, y0 + body * 0.62, Math.sin(a) * rr - Math.cos(a) * r * 0.2); gm.rotation.y = -a + Math.PI / 2; gm.scale.set(0.006, body * 0.42, 0.002); gm.renderOrder = 5;
+    g.add(gm);
+  }
+  // frame: six posts, a middle ring, a top ring, arched heads between the posts
+  // CylinderGeometry(6) puts the prism's corners at 30 + 60k degrees (from +x towards +z) and its face centres
+  // at 60k degrees: posts on the corners, arched heads and glints on the faces
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    g.add(b.mesh(box, brass, [Math.cos(a) * r, y0 + body / 2, Math.sin(a) * r], [0, -a, 0], [h * 0.03, body, h * 0.03]));
+    const am = a - Math.PI / 6, rr = r * Math.cos(Math.PI / 6);
+    g.add(b.mesh(b.geo('paneArch', () => new THREE.TorusGeometry(1, 0.12, 4, 10, Math.PI)), brass, [Math.cos(am) * rr, top - h * 0.07, Math.sin(am) * rr], [0, -am + Math.PI / 2, 0], r * 0.42));
+  }
+  // hollow hexagonal rings (a solid disc here read as an orange plate across the lantern, lit from below)
+  const hexRing = b.geo('hexRing', () => new THREE.TorusGeometry(1, 0.06, 3, 6).rotateX(Math.PI / 2).rotateY(Math.PI / 2));
+  for (const [yy, k] of [[y0 + body * 0.32, 1.0], [top, 1.06]] as const) g.add(b.mesh(hexRing, brass, [0, yy, 0], [0, 0, 0], [r * k, r * k * 0.8, r * k]));
+  // crown, gallery, finial and the ring for the chain
+  g.add(b.mesh(b.geo('crown', () => new THREE.ConeGeometry(1, 1, 6)), aged, [0, top + h * 0.09, 0], [0, 0, 0], [r * 1.1, h * 0.18, r * 1.1]));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(b.mesh(ball, m.gold, [Math.cos(a) * r * 1.12, top + h * 0.02, Math.sin(a) * r * 1.12], [0, 0, 0], h * 0.022)); }
+  g.add(b.mesh(ball, brass, [0, top + h * 0.2, 0], [0, 0, 0], h * 0.04));
+  const ringY = h * 1.12;
+  g.add(b.mesh(b.geo('ring', () => new THREE.TorusGeometry(1, 0.22, 5, 12)), brass, [0, ringY, 0], [0, 0, 0], h * 0.05));
+  // three scroll arms from the crown's edge up to the ring
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
+    const pts = [[r * 0.95, top + h * 0.03], [r * 1.05, top + h * 0.14], [r * 0.6, top + h * 0.26], [r * 0.15, ringY - h * 0.03]].map(([q, y]) => new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q));
+    g.add(b.mesh(b.reg.geometry(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, h * 0.008, 4)), brass, [0, 0, 0]));
+  }
+  // three candles inside (flames: flicker and halos)
+  for (const [x, z, hh] of [[0, 0.03, 0.2], [-0.045, -0.025, 0.15], [0.045, -0.02, 0.12]] as const) { const c = candle(b, hh * h * 1.4, h * 0.03); c.position.set(x * h * 2, y0 + 0.015, z * h * 2); g.add(c); }
   return g;
 }

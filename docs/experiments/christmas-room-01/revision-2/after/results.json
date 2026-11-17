@@ -1,0 +1,90 @@
+{
+  "base": "http://127.0.0.1:5181/",
+  "viewport": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "artWidth": 360,
+  "readyMs": 7199,
+  "checks": {
+    "enterVisible": true,
+    "tapStartsMove": true,
+    "repeatTapIgnored": true,
+    "buttonHiddenDuringMove": true,
+    "hiddenTab": {
+      "stopped": true,
+      "clockFrozen": true,
+      "moveFrozen": true,
+      "resumed": true
+    },
+    "moveCompletes": true,
+    "resetToStart": true,
+    "resize": {
+      "renderW": 387,
+      "renderH": 858,
+      "scale": 3,
+      "calls": 254,
+      "triangles": 336269,
+      "geometries": 97,
+      "textures": 52,
+      "programs": 31,
+      "halos": 756,
+      "instances": 4614,
+      "canvasCss": [
+        412,
+        915
+      ]
+    },
+    "reducedMotionCut": true
+  },
+  "frames": {
+    "start": {
+      "frames": 21,
+      "p50": 299.9,
+      "p95": 400.1,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 254,
+        "triangles": 336269,
+        "geometries": 97,
+        "textures": 52,
+        "programs": 31,
+        "halos": 756,
+        "instances": 4614
+      }
+    },
+    "end": {
+      "frames": 23,
+      "p50": 283.3,
+      "p95": 333.4,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 226,
+        "triangles": 330103,
+        "geometries": 97,
+        "textures": 52,
+        "programs": 31,
+        "halos": 756,
+        "instances": 4614
+      }
+    }
+  },
+  "clearance": {
+    "min": 0.45732816195981263,
+    "nearest": "sleigh"
+  },
+  "buildMs": 1945,
+  "merge": {
+    "meshesBefore": 1105,
+    "mergedMeshes": 1025,
+    "groups": 86
+  },
+  "texture": {
+    "textures": 46,
+    "mbEstimate": 0.85,
+    "note": "width x height x 4 bytes (x4/3 when mipmapped) from image sizes; not a driver measurement"
+  },
+  "errors": []
+}

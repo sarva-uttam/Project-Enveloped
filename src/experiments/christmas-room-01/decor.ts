@@ -16,7 +16,7 @@ export const mats = (b: Build) => ({
   needles: b.std('needles', { map: b.tex('needles', () => pixTexture(16, 8, (p) => { p.fill('#2f7a3c'); for (let x = 0; x < 16; x += 2) { p.vline(x, 0, 7, '#1f5a2c'); p.px(x + 1, (x * 3) % 8, '#58a050'); } p.hline(0, 15, 4, '#174a24'); })), rough: 0.9, kind: 'foliage', side: THREE.DoubleSide }),
   velvet: b.std('bow', { map: velvetTex(b), rough: 0.7, kind: 'cloth' }),
   gold: b.std('gold', { color: 0xe0a640, rough: 0.32, metal: 0.75 }),
-  brass: b.std('brass', { color: 0xc8902e, rough: 0.4, metal: 0.7 }),
+  brass: b.std('brass', { color: 0xb07a26, rough: 0.36, metal: 0.75 }),
   bauble: b.std('bauble', { color: 0xffffff, rough: 0.28, metal: 0.45 }),
   berry: b.std('berry', { color: 0xd01c2c, rough: 0.35 }),
   cone: b.std('cone', { color: 0x6a3e1c, rough: 0.9, flat: true }),
@@ -86,7 +86,7 @@ export function garland(b: Build, curve: THREE.Curve<THREE.Vector3>, o: GarlandO
 /** A shiny Christmas ball (instanced; colour per instance). */
 export function bauble(b: Build, p: THREE.Vector3 | readonly number[], r: number, color: number): void {
   const g = geos(b), m = mats(b);
-  b.instance('baubles', g.ball, m.bauble, trs(p, [0, 0, 0], r), color, 'baubles', true);
+  b.instance('baubles', g.ball, m.bauble, trs(p, [0, 0, 0], r), color, 'baubles', false);
 }
 
 // ---------------------------------------------------------------- bows, ribbons, bells, stars

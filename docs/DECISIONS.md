@@ -232,3 +232,12 @@ Factual status, branch `experiment/christmas-room-pixel-01` (separate worktree, 
 - Code is isolated in `src/experiments/christmas-room-01/`; shared rendering code is reused unchanged; the Merry Christmas template and its running refinement were not touched.
 - Checks: typecheck, review build and the existing unit tests pass; the scripted route check passed (control, repeated taps, hidden tab, reset, resize, reduced motion, no runtime errors in the delivered run). One intermittent runtime error, seen in an earlier internal run, was traced after delivery to floating-point overshoot in the move's easing. It is fixed, and a regression test guards it. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
 - **Awaiting owner visual review. Not approved, not merged, not deployed.**
+
+## 17 November 2026 — Experiment 01: refinement pass 2 (lighting, rug, seating, hanging lantern), awaiting owner review
+
+Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revision of the Workstream B experiment. No product rule is approved by this entry.
+
+- The first result is preserved at tag `christmas-room-01-first-result` (`1992fab`).
+- Implemented as described in [the revision record](experiments/christmas-room-01/revision-2/README.md): local lighting with contact shadows and one shadow map; a cranberry-and-gold rug texture; rounded upholstered seating with layered pillows and draped throws; a smaller brass-and-glass hanging lantern. Layout, camera path and interaction are unchanged.
+- Checks: typecheck, review build and unit tests pass; the scripted route check passed with no runtime errors. Matched before/after stills are retained. Desktop software-renderer frame time rose by about 12–13 %; physical phone testing remains pending.
+- **Awaiting owner visual review. Not approved, not merged, not deployed.**

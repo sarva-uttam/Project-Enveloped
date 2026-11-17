@@ -19,7 +19,9 @@ import { buildSeating } from './seating';
 import { buildCentre } from './table';
 import { buildOverhead } from './overhead';
 import { buildForeground } from './foreground';
-import { CHIMNEY, HORSE, LANTERN, SOFA, TREE, WINDOW } from './layout';
+import { CHIMNEY, FORE, LANTERN, TABLE, TREE, WINDOW } from './layout';
+import { LANTERN_H } from './overhead';
+import { addContactShadows } from './contact';
 import { CameraRig } from './camera';
 import { mergeStatic, type MergeReport } from './merge';
 
@@ -45,6 +47,8 @@ export class RoomScene {
   private readonly fireLight: THREE.PointLight;
   private readonly haloBase: Float32Array;
   private instances = 0;
+  private env: THREE.Texture | null = null;
+  private fireSpot: THREE.SpotLight | null = null;
   /** Static batching result (merge.ts). */
   readonly merge: MergeReport;
 
@@ -60,6 +64,7 @@ export class RoomScene {
     const fire = buildFireplace(b);
     const over = buildOverhead(b);
     this.scene.add(buildShell(b), fire.root, buildTreeCorner(b), buildSeating(b), buildCentre(b), over.root, buildForeground(b));
+    addContactShadows(b);
     this.instances = b.flush(this.scene).instances;
     this.merge = mergeStatic(this.scene, this.reg);
     this.fireFlames = fire.flames;
@@ -73,32 +78,53 @@ export class RoomScene {
     this.camera.layers.enableAll();
     this.scene.add(this.camera);
     this.halos = new Halos(this.scene, this.reg, 'stepped');
-    this.halos.intensity = 1.05;
+    this.halos.intensity = 0.9;
     this.haloBase = Float32Array.from((this.halos.points.geometry.getAttribute('bright') as THREE.BufferAttribute).array as Float32Array);
     this.adaptCrisp();
+    this.metals();
     this.rig = new CameraRig(this.camera);
     this.buildMs = performance.now() - t0;
   }
 
-  /** Warm evening light. One shadow map (the lantern's downward spot) keeps the cost down. */
+  /** Refinement pass 2 lighting: local sources instead of broad fills. A cool, dim sky term keeps the
+   *  recesses dark (and not uniformly orange); the fire, the hanging lantern, the mantel and table candles, the
+   *  floor lanterns, the sconce and the tree each light their own neighbourhood. One shadow map: the fire's
+   *  spot (furniture shadows stretching towards the viewer). Contact decals
+   *  (contact.ts) ground what neither reaches. */
   private light(): THREE.PointLight {
     const s = this.scene, pmrem = new THREE.PMREMGenerator(this.pipeline.renderer);
     const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.reg.texture(env); pmrem.dispose();
-    s.environment = env; s.environmentIntensity = 0.22;
-    s.add(new THREE.HemisphereLight(0xffd2a0, 0x3a1a0c, 0.38));
-    const spot = new THREE.SpotLight(0xffc27a, 28, 0, 1.0, 0.7, 2);
-    spot.position.set(LANTERN.x, LANTERN.y - 0.72, LANTERN.z); spot.target.position.set(LANTERN.x + 0.3, 0, LANTERN.z - 1.0);
-    spot.castShadow = true; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008; spot.shadow.radius = 0; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = 5;
-    s.add(spot, spot.target);
+    this.env = env;
+    s.environment = env; s.environmentIntensity = 0.1;
+    s.add(new THREE.HemisphereLight(0x8a94c8, 0x2a1208, 0.16));
+    const shadowSpot = (c: number, i: number, angle: number, p: readonly number[], t: readonly number[], name: string): THREE.SpotLight => {
+      const l = new THREE.SpotLight(c, i, 0, angle, 0.8, 2);
+      l.position.set(p[0], p[1], p[2]); l.target.position.set(t[0], t[1], t[2]); l.name = name;
+      l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0008; l.shadow.radius = 0; l.shadow.camera.near = 0.15; l.shadow.camera.far = 9;
+      s.add(l, l.target);
+      return l;
+    };
     const point = (c: number, i: number, p: readonly number[], name: string): THREE.PointLight => { const l = new THREE.PointLight(c, i, 0, 2); l.position.set(p[0], p[1], p[2]); l.name = name; s.add(l); return l; };
-    // no point light at the lantern itself: at a few centimetres it would burn its own glass and bowl white
-    const fire = point(0xff7a2a, 9, [0, 0.55, CHIMNEY.front + 0.45], 'fireLight');
-    point(0xffc070, 5, [TREE.x + 0.35, 1.3, TREE.z + 0.75], 'treeGlow');
-    point(0xffc890, 4.5, [0.1, 2.4, 1.6], 'frontFill');
-    point(0xffb070, 4, [SOFA.x - 0.6, 2.0, (SOFA.z0 + SOFA.z1) / 2], 'sofaFill');
-    point(0xffb070, 3, [HORSE.x + 0.4, 2.1, HORSE.z + 0.3], 'leftFill');
-    point(0x7088ff, 2.2, [-2.1, 1.7, (WINDOW.z0 + WINDOW.z1) / 2], 'windowCool');
+    const F = CHIMNEY.front;
+    // fire: a warm point at the hearth and a shadow-casting spot facing out into the room
+    const fire = point(0xff8a3a, 10, [0, 0.5, F + 0.45], 'fireLight');
+    // cone kept low (46 degrees) so it lights the floor and furniture, not the ceiling and the lantern's underside
+    this.fireSpot = shadowSpot(0xff9a48, 24, 0.8, [0, 0.42, F + 0.32], [0, 0.0, -0.5], 'fireSpot');
+    // hanging lantern: its light leaves through the open base as a downward shadow spot. No point light inside
+    // the fixture: at a few centimetres it burns the frame, base plate and candles white; the candles themselves
+    // (emissive, with halos, seen through clear glass) are the visible source.
+    // (measured: a second shadow map cost ~37 % frame time in the software renderer; the table is grounded by
+    // contact decals instead, so this spot casts no shadow)
+    const lanternSpot = shadowSpot(0xffc27a, 12, 0.95, [LANTERN.x, LANTERN.y - LANTERN_H - 0.08, LANTERN.z], [LANTERN.x + 0.3, 0, LANTERN.z - 0.8], 'lanternSpot');
+    lanternSpot.castShadow = false;
+    // small local sources (the mantel is lit by the fire and the sconce by its own flame and halo: two further
+    // point lights cost frame time for little visible change)
+    point(0xffa850, 1.5, [TABLE.x, TABLE.h + 0.42, TABLE.z - 0.3], 'tableCandles');
+    point(0xffb060, 1.4, [FORE.lanternsR.x - 0.3, 0.7, FORE.lanternsR.z - 0.25], 'floorLanterns'); // beside, not inside, the glass
+    point(0xffc070, 2.6, [TREE.x + 0.4, 1.2, TREE.z + 0.8], 'treeGlow');
+    point(0x6a80ff, 3.2, [-2.1, 1.7, (WINDOW.z0 + WINDOW.z1) / 2], 'windowCool');
+    point(0xffc890, 1.3, [0.1, 2.4, 1.6], 'frontFill'); // just enough to keep the foreground readable
     return fire;
   }
 
@@ -115,11 +141,24 @@ export class RoomScene {
     });
   }
 
+  /** Brass and gold get the reflection map at their own strength (the scene-wide reflection term is kept low so
+   *  cloth, wood and stone stay matte): metal reads as metal. */
+  private metals(): void {
+    const seen = new Set<THREE.Material>();
+    this.scene.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (!m || Array.isArray(m) || seen.has(m) || !m.isMeshStandardMaterial || m.metalness < 0.3) return;
+      seen.add(m); m.envMap = this.env; m.envMapIntensity = 0.32; m.needsUpdate = true;
+    });
+  }
+
   /** Ambient life at time t (seconds): fire and candle flicker, halo twinkle, swaying hangings, snow. */
   tick(t: number): void {
     for (const f of this.fireFlames) { const ph = f.userData.phase as number; f.scale.y = (f.userData.baseY as number) * (0.78 + 0.22 * Math.sin(t * 7.3 + ph) + 0.08 * Math.sin(t * 13.1 + ph * 2)); }
     for (let i = 0; i < this.flames.length; i++) { const f = this.flames[i]; f.scale.y = (f.userData.baseY as number) * (0.9 + 0.1 * Math.sin(t * 9 + i * 1.7)); }
-    this.fireLight.intensity = 9 * (0.86 + 0.1 * Math.sin(t * 6.1) + 0.06 * Math.sin(t * 15.3));
+    const flicker = 0.86 + 0.1 * Math.sin(t * 6.1) + 0.06 * Math.sin(t * 15.3);
+    this.fireLight.intensity = 10 * flicker;
+    if (this.fireSpot) this.fireSpot.intensity = 24 * (0.92 + 0.08 * Math.sin(t * 6.1 + 0.7));
     const bright = this.halos.points.geometry.getAttribute('bright') as THREE.BufferAttribute, arr = bright.array as Float32Array;
     for (let i = 0; i < arr.length; i++) { const s = Math.sin(t * (0.35 + ((i * 7) % 11) * 0.03) + ((i * 2.399) % 6.283)); arr[i] = this.haloBase[i] * (s > 0.88 ? 0.45 : 1); }
     bright.needsUpdate = true;

@@ -68,37 +68,59 @@ export const stoneTex = (b: Build): THREE.Texture => b.tex('stone', () => pixTex
   }
 }, { wrap: true, seed: 11 }));
 
-/** The long rug (canvas top = the far end at the hearth): knitted red field with gold snowflakes, a dark
- *  red border carrying a gold vine and holly, cream and gold edge bands, fringe at both ends. */
-export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture(128, 512, (p) => {
-  const W = 128, H = 512;
-  p.fill(C.red);
-  for (let y = 0; y < H; y += 2) for (let x = (y / 2) % 2; x < W; x += 2) p.px(x, y, '#a40f25'); // knit
-  const fringe = 6, edge = fringe;
-  // borders
-  p.rect(0, edge, W, H - edge * 2, C.gold); p.rect(2, edge + 2, W - 4, H - edge * 2 - 4, C.redDark);
-  p.rect(13, edge + 13, W - 26, H - edge * 2 - 26, C.cream); p.rect(15, edge + 15, W - 30, H - edge * 2 - 30, C.red);
-  for (let y = edge + 15; y < H - edge - 15; y += 2) for (let x = 15 + ((y / 2) % 2); x < W - 15; x += 2) p.px(x, y, '#a40f25');
-  // vine along the border band (gold wave with leaves and berries)
-  const vine = (x: number, y: number): void => p.px(x, y, C.gold);
-  for (let y = edge + 4; y < H - edge - 4; y++) { const o = Math.round(Math.sin(y * 0.35) * 2.5); vine(7 + o, y); vine(W - 8 - o, y); if (y % 9 === 0) { p.px(8 + o + (o > 0 ? 1 : -1), y, C.greenLight); p.px(W - 9 - o, y + 1, C.red); } }
-  for (let x = 6; x < W - 6; x++) { const o = Math.round(Math.sin(x * 0.35) * 2.5); vine(x, edge + 7 + o); vine(x, H - edge - 8 - o); }
-  const hm = { g: C.green, d: C.greenDark, r: C.redLight };
-  for (const [x, y] of [[4, edge + 4], [W - 11, edge + 4], [4, H - edge - 11], [W - 11, H - edge - 11]] as const) p.sprite(x, y, HOLLY, hm);
-  // field: small snowflakes on a staggered grid, large ornate snowflakes down the centre
-  const small = { a: C.gold };
-  for (let r = 0, y = edge + 24; y < H - edge - 34; y += 22, r++) for (let x = 22 + (r % 2) * 20; x < W - 30; x += 40) p.sprite(x, y, SNOWFLAKE_9, small);
-  const big = (cy: number, s: number): void => {
-    p.rect(W / 2 - 8 * s, cy - 8 * s, 16 * s, 16 * s, C.red);
-    SNOWFLAKE_15.forEach((row, j) => { for (let i = 0; i < 15; i++) if (row[i] === 'a') p.rect(W / 2 - 7.5 * s + i * s, cy - 7.5 * s + j * s, s, s, C.gold); });
-    p.disc(W / 2, cy, s * 1.2, C.goldLight);
+/** The long rug (canvas top = the far end at the hearth). Refinement pass 2: a deep cranberry field with a
+ *  low-contrast 2 x 2 weave (no single-texel noise, so it does not shimmer as the camera moves), a wide dark
+ *  border carrying a gold scroll vine and holly sprigs between gold and cream rules, three ornate two-tone gold
+ *  snowflake medallions down the centre with gold sprigs beside them, and sparse doubled-up snowflakes.
+ *  Motif strokes are at least two texels wide. One texture, no tiling. */
+export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture(192, 640, (p) => {
+  const W = 192, H = 640, F = 8; // fringe
+  const R = { base: '#7a1426', weave: '#701224', lift: '#86192c', border: '#4c0a16', borderWeave: '#440914' };
+  const G = { gold: '#c99a3e', hi: '#e8c66c', shade: '#8a5a1e', cream: '#e6d2a6' };
+  // scaled sprite stamp (each source texel becomes an s x s block)
+  const stamp = (rows: readonly string[], x: number, y: number, s: number, map: Record<string, string>): void =>
+    rows.forEach((row, j) => { for (let i = 0; i < row.length; i++) { const c = map[row[i]]; if (c) p.rect(x + i * s, y + j * s, s, s, c); } });
+  // field with a 2 x 2 block weave
+  for (let y = F; y < H - F; y += 2) for (let x = 0; x < W; x += 2) p.rect(x, y, 2, 2, ((x + y) / 2) % 2 ? R.base : R.weave);
+  // border band: dark cranberry, its own weave
+  const B0 = 4, B1 = 30; // band from B0 to B1 texels in from the edge
+  const band = (x: number, y: number, w: number, h: number): void => { for (let yy = y; yy < y + h; yy += 2) for (let xx = x; xx < x + w; xx += 2) p.rect(xx, yy, 2, 2, ((xx + yy) / 2) % 2 ? R.border : R.borderWeave); };
+  band(0, F, W, B1); band(0, H - F - B1, W, B1); band(0, F, B1, H - 2 * F); band(W - B1, F, B1, H - 2 * F);
+  // rules: outer gold, inner gold + cream + gold
+  const frame = (inset: number, w: number, col: string): void => { p.rect(inset, F + inset, W - 2 * inset, w, col); p.rect(inset, H - F - inset - w, W - 2 * inset, w, col); p.rect(inset, F + inset, w, H - 2 * F - 2 * inset, col); p.rect(W - inset - w, F + inset, w, H - 2 * F - 2 * inset, col); };
+  frame(1, 3, G.gold); frame(B1, 2, G.gold); frame(B1 + 2, 1, G.cream); frame(B1 + 3, 2, G.shade);
+  // scroll vine along the band: a 2-texel gold wave with leaf pairs
+  const mid = (B0 + B1) / 2 + 1;
+  const vineAlong = (len: number, put: (t: number, o: number) => void): void => { for (let t = 0; t < len; t++) put(t, Math.round(Math.sin(t * 0.21) * 6)); };
+  vineAlong(H - 2 * F - 2 * B1, (t, o) => { const y = F + B1 + t; p.rect(mid + o - 1, y, 2, 1, G.gold); p.rect(W - mid - o - 1, y, 2, 1, G.gold); if (t % 15 === 7) { p.rect(mid + o + 1, y - 1, 3, 2, G.hi); p.rect(W - mid - o - 4, y - 1, 3, 2, G.hi); } });
+  vineAlong(W - 2 * B1, (t, o) => { const x = B1 + t; p.rect(x, F + mid + o - 1, 1, 2, G.gold); p.rect(x, H - F - mid - o - 1, 1, 2, G.gold); if (t % 15 === 7) { p.rect(x - 1, F + mid + o + 1, 2, 3, G.hi); p.rect(x - 1, H - F - mid - o - 4, 2, 3, G.hi); } });
+  // holly sprigs (doubled) at the corners and along the long sides
+  const holly = { g: '#2e6e36', d: '#1c4a26', r: '#d0303a' };
+  const hollyAt = (x: number, y: number): void => stamp(HOLLY, x, y, 2, holly);
+  for (const [x, y] of [[3, F + 3], [W - 17, F + 3], [3, H - F - 17], [W - 17, H - F - 17]] as const) hollyAt(x, y);
+  for (let y = F + 110; y < H - F - 100; y += 140) { hollyAt(3, y); hollyAt(W - 17, y); }
+  // field motifs
+  const X0 = B1 + 6, X1 = W - B1 - 6;
+  const medallion = (cy: number, s: number): void => {
+    const c = W / 2, half = 7.5 * s;
+    for (let a = 0; a < 16; a++) { const ang = (a / 16) * Math.PI * 2; p.rect(Math.round(c + Math.cos(ang) * (half + 6)) - 1, Math.round(cy + Math.sin(ang) * (half + 6)) - 1, 2, 2, G.shade); }
+    stamp(SNOWFLAKE_15, c - half + 1, cy - half + 1, s, { a: G.shade });
+    stamp(SNOWFLAKE_15, c - half, cy - half, s, { a: G.gold });
+    p.disc(c, cy, s * 1.6, G.hi); p.disc(c, cy, s * 0.8, G.gold);
   };
-  big(150, 2); big(300, 2); big(420, 3);
-  for (let i = 0; i < 260; i++) p.px(15 + Math.floor(p.rnd() * (W - 30)), edge + 15 + Math.floor(p.rnd() * (H - 2 * edge - 30)), C.redLight);
-  // fringe (cream threads with gaps)
-  p.rect(0, 0, W, fringe, 'rgba(0,0,0,0)');
-  p.ctx.clearRect(0, 0, W, fringe); p.ctx.clearRect(0, H - fringe, W, fringe);
-  for (let x = 1; x < W; x += 2) { p.rect(x, 0, 1, fringe, C.cream); p.rect(x, H - fringe, 1, fringe, C.cream); }
+  const SPRIG = ['....a....', '...aaa...', '.a..a..a.', 'aaa.a.aaa', '.a..a..a.', '....a....', '...a.a...', '..a...a..'] as const;
+  const scrollPair = (cy: number): void => { stamp(SPRIG, X0 + 2, cy - 8, 2, { a: G.gold }); stamp(SPRIG, X1 - 20, cy - 8, 2, { a: G.gold }); };
+  medallion(150, 3); medallion(330, 3); medallion(515, 4);
+  for (const cy of [150, 330, 515]) scrollPair(cy);
+  // sparse doubled snowflakes on a staggered grid, kept clear of the medallions
+  for (let r = 0, y = F + B1 + 18; y < H - F - B1 - 18; y += 46, r++) for (let x = X0 + 8 + (r % 2) * 34; x < X1 - 18; x += 68) {
+    if ([150, 330, 515].some((m) => Math.abs(y + 9 - m) < 40) && Math.abs(x + 9 - W / 2) < 40) continue;
+    stamp(SNOWFLAKE_9, x, y, 2, { a: G.gold });
+  }
+  for (let i = 0; i < 90; i++) { const x = X0 + Math.floor(p.rnd() * (X1 - X0) / 2) * 2, y = F + B1 + Math.floor(p.rnd() * (H - 2 * F - 2 * B1) / 2) * 2; p.rect(x, y, 2, 2, R.lift); }
+  // fringe: cream threads in pairs
+  p.ctx.clearRect(0, 0, W, F); p.ctx.clearRect(0, H - F, W, F);
+  for (let x = 2; x < W - 2; x += 4) { p.rect(x, 0, 2, F, G.cream); p.rect(x, H - F, 2, F, G.cream); }
 }, { seed: 13 }));
 
 /** Red velvet with a fine pile and rare light specks. */

@@ -1,44 +1,16 @@
-// Christmas room experiment 01: the right side of the room. A button-tufted red velvet sofa along the wall
-// with tartan, snowflake and holly cushions and two knitted throws spilling over its front, a red wingback
-// armchair with a teddy and a Santa hat near the back corner, and the decorated shelving beside the chimney
+// Christmas room experiment 01: the right side of the room. The sofa and wingback armchair (upholstery.ts,
+// refinement pass 2), the wall sconce, and the decorated shelving beside the chimney
 // (books, carousel, snow globe, nutcrackers, little trees, advent house, village) under a garland arch.
 import * as THREE from 'three';
-import { Build, group, seeded, trs } from './core';
+import { Build, group, seeded } from './core';
 import { ARMCHAIR, CHIMNEY, ROOM, SHELF, SOFA } from './layout';
-import { bow, garland, lantern, littleHouse, mats, nutcracker, snowGlobe, teddy } from './decor';
+import { bow, garland, lantern, littleHouse, mats, nutcracker, snowGlobe } from './decor';
 import { pixTexture, C } from './pixel';
-import { adventTex, booksTex, cushionTex, knitTex, plaidTex, tuftTex, velvetTex } from './textures';
+import { adventTex, booksTex } from './textures';
+import { buildArmchair, buildSofa } from './upholstery';
 
 const box = (b: Build): THREE.BufferGeometry => b.geo('box', () => new THREE.BoxGeometry(1, 1, 1));
 const cyl = (b: Build): THREE.BufferGeometry => b.geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 12));
-
-/** Plump cushion: a subdivided box whose faces bulge and whose edges pinch (unit size, faces +z). */
-function pillowGeo(b: Build): THREE.BufferGeometry {
-  return b.geo('pillow', () => {
-    const g = new THREE.BoxGeometry(1, 1, 1, 6, 6, 2), p = g.getAttribute('position');
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const k = Math.cos(x * Math.PI * 0.95) * Math.cos(y * Math.PI * 0.95);
-      p.setZ(i, z * (0.25 + 0.75 * k));
-    }
-    g.computeVertexNormals();
-    return g;
-  });
-}
-
-/** Cloth strip draped along a profile (local y/z points), across a width in x, with gentle folds. */
-function drape(profile: [number, number][], width: number, folds: number): THREE.BufferGeometry {
-  const pos: number[] = [], uv: number[] = [], idx: number[] = [], nx = 10;
-  let len = 0;
-  profile.forEach(([y, z], j) => {
-    if (j) len += Math.hypot(y - profile[j - 1][0], z - profile[j - 1][1]);
-    for (let i = 0; i <= nx; i++) { const u = i / nx, x = (u - 0.5) * width; pos.push(x, y, z + Math.sin(u * Math.PI * folds) * 0.02 * (j / profile.length)); uv.push(u * width / 0.18, len / 0.18); }
-  });
-  for (let j = 0; j < profile.length - 1; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, c = a + nx + 1; idx.push(a, c, a + 1, a + 1, c, c + 1); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  return g;
-}
 
 export function buildSeating(b: Build): THREE.Group {
   const root = group('seating');
@@ -49,67 +21,6 @@ export function buildSeating(b: Build): THREE.Group {
   const sconce = lantern(b, 0.3); sconce.position.set(ROOM.halfW - 0.14, 1.55, sz); root.add(sconce);
   root.add(b.mesh(box(b), mats(b).brass, [ROOM.halfW - 0.05, 1.9, sz], [0, 0, 0], [0.1, 0.03, 0.03]));
   return root;
-}
-
-function buildSofa(b: Build): THREE.Group {
-  const L = SOFA.z1 - SOFA.z0, d = SOFA.d;
-  const g = group('sofa', [SOFA.x, 0, (SOFA.z0 + SOFA.z1) / 2], -Math.PI / 2); // local +z = seat front (towards the room)
-  const velvet = b.std('sofaVelvet', { map: velvetTex(b), rough: 0.65, kind: 'cloth' });
-  const deep = b.std('sofaDeep', { map: velvetTex(b, 'deep'), rough: 0.7, kind: 'cloth' });
-  const tuft = b.std('sofaTuft', { map: tuftTex(b), rough: 0.65, kind: 'cloth' });
-  const m = mats(b), bx = box(b), cy = cyl(b);
-  g.add(b.mesh(bx, deep, [0, 0.2, 0], [0, 0, 0], [L - 0.1, 0.2, d - 0.05]));
-  for (let i = 0; i < 3; i++) g.add(b.mesh(pillowGeo(b), velvet, [-L / 2 + 0.3 + (i + 0.5) * ((L - 0.6) / 3), 0.37, 0.08], [-Math.PI / 2, 0, 0], [(L - 0.6) / 3 - 0.02, d - 0.24, 0.17]));
-  g.add(b.mesh(bx, tuft, [0, 0.62, -d / 2 + 0.13], [-0.08, 0, 0], [L - 0.3, 0.6, 0.24]));
-  g.add(b.mesh(cy, velvet, [0, 0.93, -d / 2 + 0.11], [0, 0, Math.PI / 2], [0.13, L - 0.3, 0.13]));
-  for (const s of [-1, 1]) {
-    g.add(b.mesh(bx, velvet, [s * (L / 2 - 0.13), 0.42, 0.02], [0, 0, 0], [0.24, 0.42, d - 0.06]));
-    g.add(b.mesh(cy, velvet, [s * (L / 2 - 0.12), 0.64, 0.02], [Math.PI / 2, 0, 0], [0.15, d - 0.04, 0.15]));
-    g.add(b.mesh(cy, m.gold, [s * (L / 2 - 0.12), 0.64, d / 2 - 0.01], [Math.PI / 2, 0, 0], [0.09, 0.02, 0.09]));
-    for (const z of [-d / 2 + 0.08, d / 2 - 0.08]) g.add(b.mesh(cy, m.darkWood, [s * (L / 2 - 0.12), 0.05, z], [0, 0, 0], [0.04, 0.1, 0.04]));
-  }
-  // cushions leaning on the back (far to near: tartan, tartan, snowflake, holly, tartan)
-  const fronts: [number, THREE.Material][] = [
-    [-0.85, b.std('cushPlaid', { map: plaidTex(b), rough: 0.8, kind: 'cloth' })], [-0.35, b.std('cushPlaidG', { map: plaidTex(b, 'green'), rough: 0.8, kind: 'cloth' })],
-    [0.15, b.std('cushSnow', { map: cushionTex(b, 'snow'), rough: 0.8, kind: 'cloth' })], [0.62, b.std('cushHolly', { map: cushionTex(b, 'holly'), rough: 0.8, kind: 'cloth' })],
-  ];
-  for (const [x, mat] of fronts) g.add(b.mesh(pillowGeo(b), mat, [x, 0.68, -d / 2 + 0.33], [-0.3, (x % 0.3) * 0.4, (x * 7 % 1 - 0.5) * 0.25], [0.42, 0.42, 0.16]));
-  // throws over the near end: cream cable knit across the seat, red knit over the arm, both to the floor
-  const cream = b.std('throwCream', { map: knitTex(b, 'cream'), rough: 0.95, kind: 'cloth', side: THREE.DoubleSide });
-  const red = b.std('throwRed', { map: knitTex(b, 'red'), rough: 0.95, kind: 'cloth', side: THREE.DoubleSide });
-  const t1 = b.mesh(b.reg.geometry(drape([[0.62, -0.25], [0.5, 0.05], [0.47, 0.3], [0.44, 0.44], [0.3, 0.5], [0.1, 0.52], [0.0, 0.56]], 0.6, 3)), cream, [L / 2 - 0.62, 0, 0]);
-  const t2 = b.mesh(b.reg.geometry(drape([[0.68, -0.3], [0.74, 0.0], [0.72, 0.3], [0.62, 0.48], [0.35, 0.53], [0.08, 0.56], [0.0, 0.62]], 0.5, 4)), red, [L / 2 - 0.2, 0, 0.01]);
-  g.add(t1, t2);
-  const fr = b.geo('fringe', () => new THREE.BoxGeometry(0.012, 0.07, 0.012));
-  g.updateMatrixWorld(true);
-  for (const [cx, w, z, mat] of [[L / 2 - 0.62, 0.6, 0.56, cream], [L / 2 - 0.2, 0.5, 0.62, red]] as const) {
-    for (let i = 0; i < 14; i++) { const p = new THREE.Vector3(cx - w / 2 + (i + 0.5) * (w / 14), 0.03, z).applyMatrix4(g.matrixWorld); b.instance(`fringe-${mat.name}`, fr, mat, trs(p, [0, -Math.PI / 2, 0])); }
-  }
-  return g;
-}
-
-function buildArmchair(b: Build): THREE.Group {
-  const g = group('armchair', [ARMCHAIR.x, 0, ARMCHAIR.z], ARMCHAIR.rot);
-  const velvet = b.std('sofaVelvet', { map: velvetTex(b), rough: 0.65, kind: 'cloth' });
-  const tuft = b.std('sofaTuft', { map: tuftTex(b), rough: 0.65, kind: 'cloth' });
-  const m = mats(b), bx = box(b), cy = cyl(b), W = 0.92, D = 0.86;
-  g.add(b.mesh(bx, velvet, [0, 0.24, 0], [0, 0, 0], [W - 0.1, 0.28, D - 0.06]));
-  g.add(b.mesh(pillowGeo(b), velvet, [0, 0.42, 0.06], [-Math.PI / 2, 0, 0], [W - 0.36, D - 0.25, 0.14]));
-  g.add(b.mesh(bx, tuft, [0, 0.78, -D / 2 + 0.1], [-0.08, 0, 0], [W - 0.12, 0.85, 0.18]));
-  g.add(b.mesh(cy, velvet, [0, 1.2, -D / 2 + 0.08], [0, 0, Math.PI / 2], [0.1, W - 0.12, 0.1]));
-  for (const s of [-1, 1]) {
-    g.add(b.mesh(bx, velvet, [s * (W / 2 - 0.08), 0.44, 0], [0, 0, 0], [0.16, 0.38, D - 0.08]));
-    g.add(b.mesh(cy, velvet, [s * (W / 2 - 0.08), 0.64, 0.02], [Math.PI / 2, 0, 0], [0.11, D - 0.08, 0.11]));
-    g.add(b.mesh(bx, velvet, [s * (W / 2 - 0.06), 0.95, -D / 2 + 0.2], [0, s * 0.3, 0], [0.12, 0.5, 0.3])); // wings
-    for (const z of [-D / 2 + 0.08, D / 2 - 0.08]) g.add(b.mesh(cy, m.darkWood, [s * (W / 2 - 0.08), 0.05, z], [0, 0, 0], [0.035, 0.1, 0.035]));
-  }
-  g.add(b.mesh(pillowGeo(b), b.std('cushPlaid', { map: plaidTex(b), rough: 0.8, kind: 'cloth' }), [0.18, 0.66, -D / 2 + 0.3], [-0.25, -0.3, 0.1], [0.36, 0.36, 0.14]));
-  const bear = teddy(b, 0.36, false); bear.position.set(-0.16, 0.47, 0.0); bear.rotation.y = 0.2; g.add(bear);
-  // Santa hat resting on the top of the back
-  g.add(b.mesh(b.geo('hatCone', () => new THREE.ConeGeometry(1, 1, 10)), m.red, [0.22, 1.36, -D / 2 + 0.1], [0, 0, -1.0], [0.12, 0.26, 0.12]));
-  g.add(b.mesh(b.geo('hatBrim', () => new THREE.TorusGeometry(1, 0.35, 6, 14)), m.white, [0.16, 1.3, -D / 2 + 0.1], [Math.PI / 2, 0.3, 0], 0.11));
-  g.add(b.mesh(b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7)), m.white, [0.42, 1.3, -D / 2 + 0.12], [0, 0, 0], 0.045));
-  return g;
 }
 
 function buildShelf(b: Build): THREE.Group {
