@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { frondGeometry } from '../../christmas/greenery';
 import { Build, group, seeded, trs } from './core';
-import { HORSE, TRAIN, TREE, WINDOW } from './layout';
+import { HORSE, TRAIN, TREE } from './layout';
 import { bauble, bow, mats, starGeo, teddy } from './decor';
 import { candyTex, flakeTex, gingerManTex, ribbonTex, velvetTex, wrapTex, type Wrap } from './textures';
 
@@ -117,8 +117,8 @@ function buildPresents(b: Build, root: THREE.Group): void {
     p.position.set(TREE.x + dx, i === 8 ? 0.26 : 0, TREE.z + dz); p.rotation.y = rot;
     root.add(p);
   });
-  // a stack under the window, behind the tree's left side
-  const sz = WINDOW.z1 - 0.15;
+  // a stack in the corner behind the tree's left side
+  const sz = TREE.z - 0.95; // the back-left corner of the display area, behind the tree
   const stack: [number, number, number, number, Wrap][] = [[-2.2, sz, 0.4, 0.3, 'plaid'], [-2.15, sz + 0.35, 0.32, 0.26, 'red'], [-2.2, sz, 0.26, 0.2, 'cream']];
   stack.forEach(([x, z, w, h, paper], i) => { const p = present(b, w, h, w, paper, i % 2 ? 'gold' : 'red'); p.position.set(x, i === 2 ? 0.3 : 0, z); p.rotation.y = i * 0.5; root.add(p); });
 }

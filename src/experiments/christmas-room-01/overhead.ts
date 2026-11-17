@@ -1,10 +1,10 @@
-// Christmas room experiment 01: everything above head height and the doorway dressing. The heavy garland
-// framing the doorway (up both posts and swagged across the top with a large red bow), gold bells low on the
-// right post, garland swags along the trusses and wall plates, hanging gold stars and lace snowflakes, the
-// bunting in front of the chimney, and the big brass lantern hanging from the ridge.
+// Christmas room experiment 01: everything above head height and the doorway dressing: garland framing the
+// entrance door on both faces with bows, bells and a porch-beam swag; garland swags along the trusses and wall
+// plates; hanging gold stars and lace snowflakes (kept above 1.95 m over the walk); the bunting in front of the
+// chimney; and the brass-and-glass lantern hanging over the coffee table.
 import * as THREE from 'three';
 import { Build, group, seeded } from './core';
-import { BUNTING, DOOR, LANTERN, ROOM, TRUSS_Z } from './layout';
+import { BUNTING, DOOR, LANTERN, PORCH, ROOM, TRUSS_Z } from './layout';
 import { bell, bow, candle, garland, mats, starGeo } from './decor';
 import { flakeTex, pennantTex } from './textures';
 
@@ -51,29 +51,27 @@ export function buildOverhead(b: Build): Overhead {
   return { root, lantern: lan, swingers };
 }
 
-/** Doorway: garland spiralling up both posts and a heavy swag across the top, big bow, bells. */
+/** Doorway (pass 3): garland framing the open door on both faces of the entrance wall; outside, a big bow,
+ *  gold bells on the right jamb and a lit swag along the porch beam; inside, a smaller bow over the door. */
 function dressDoorway(b: Build, root: THREE.Group): void {
-  const x = DOOR.halfW + DOOR.postW / 2, zf = 0.2, top = DOOR.h + DOOR.lintelH;
-  for (const s of [-1, 1]) {
+  const xl = DOOR.x - DOOR.halfW - 0.08, xr = DOOR.x + DOOR.halfW + 0.08, top = DOOR.h + 0.18;
+  for (const [zf, seed, side] of [[0.2, 220, 1], [-0.2, 224, -1]] as const) {
     const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 16; i++) { const t = i / 16, a = t * Math.PI * 7; pts.push(V(s * x + Math.cos(a) * 0.13, 0.05 + t * (top + 0.1), zf * 0.6 + Math.sin(a) * 0.08)); }
-    garland(b, new THREE.CatmullRomCurve3(pts), { density: 42, len: 0.17, thick: 0.09, bulbs: 0.09, berries: 4, baubles: 1.5, seed: 220 + s });
-    for (const yy of [0.9, 1.75]) { const bw = bow(b, 0.22); bw.position.set(s * (x - 0.02), yy, zf + 0.06); root.add(bw); }
+    for (let i = 0; i <= 6; i++) pts.push(V(xl + Math.sin(i * 1.7) * 0.03, 0.15 + (i / 6) * (top - 0.15), zf));
+    for (let i = 1; i <= 6; i++) pts.push(V(xl + (i / 7) * (xr - xl), top + 0.04 - Math.sin((i / 7) * Math.PI) * 0.06, zf));
+    for (let i = 6; i >= 0; i--) pts.push(V(xr - Math.sin(i * 1.3) * 0.03, 0.15 + (i / 6) * (top - 0.15), zf));
+    garland(b, new THREE.CatmullRomCurve3(pts), { density: side > 0 ? 48 : 36, len: 0.16, thick: 0.09, bulbs: 0.09, berries: 4, baubles: 1.5, seed, away: V(0, 0, side) });
+    const bw = bow(b, side > 0 ? 0.4 : 0.28); bw.position.set(DOOR.x, top + 0.08, zf + side * 0.1); if (side < 0) bw.rotation.y = Math.PI; root.add(bw);
   }
-  // the top: a heavy swag along the lintel face (the band across the top of the portrait), bows
-  const swag: THREE.Vector3[] = [];
-  for (let i = 0; i <= 14; i++) { const t = i / 14, xx = -x - 0.4 + t * (2 * x + 0.8); swag.push(V(xx, top - 0.12 - Math.sin(t * Math.PI * 4) ** 2 * 0.1, zf + 0.06)); }
-  garland(b, new THREE.CatmullRomCurve3(swag), { density: 70, len: 0.2, thick: 0.13, bulbs: 0.06, berries: 6, cones: 2, baubles: 3, seed: 230, away: V(0, 0, 1) });
-  const big = bow(b, 0.46); big.position.set(0, top - 0.08, zf + 0.22); root.add(big);
-  for (const s of [-1, 1]) { const bw = bow(b, 0.32); bw.position.set(s * x, top - 0.14, zf + 0.18); root.add(bw); }
-  // gold bells with a bow, low on the right post
-  const bells = group('bells', [x + 0.05, 0.72, zf + 0.12]);
-  for (const [bx, by, h] of [[-0.08, 0, 0.17], [0.06, -0.04, 0.2]] as const) { const bl = bell(b, h); bl.position.set(bx, by - h, 0); bl.rotation.z = bx * 2; bells.add(bl); }
-  const bb = bow(b, 0.2); bb.position.set(0, 0.04, 0.03); bells.add(bb);
+  // porch beam swag with lights
+  const beam: THREE.Vector3[] = [];
+  for (let i = 0; i <= 10; i++) { const t = i / 10; beam.push(V(PORCH.x0 + t * (PORCH.x1 - PORCH.x0), PORCH.roofY - 0.12 - Math.sin(t * Math.PI * 3) ** 2 * 0.12, PORCH.z1 - 0.05)); }
+  garland(b, new THREE.CatmullRomCurve3(beam), { density: 40, bulbs: 0.08, berries: 3, seed: 232, away: V(0, -0.2, 1).normalize() });
+  // gold bells with a bow on the right jamb, outside
+  const bells = group('bells', [xr + 0.04, 1.25, 0.26]);
+  for (const [bx, by, h] of [[-0.06, 0, 0.15], [0.05, -0.04, 0.18]] as const) { const bl = bell(b, h); bl.position.set(bx, by - h, 0); bl.rotation.z = bx * 2; bells.add(bl); }
+  const bb = bow(b, 0.18); bb.position.set(0, 0.04, 0.03); bells.add(bb);
   root.add(bells);
-  const bells2 = group('bellsL', [-x - 0.04, 1.32, zf + 0.12]);
-  const bl = bell(b, 0.13); bl.position.y = -0.13; bells2.add(bl);
-  root.add(bells2);
 }
 
 /** Gold stars and lace snowflakes hanging on threads from the trusses (gently swaying). */
@@ -89,7 +87,9 @@ function hangings(b: Build, root: THREE.Group): THREE.Object3D[] {
     [-1.1, 0.5, 1, 'flake', 0.2], [-0.35, 0.3, 1, 'star', 0.13], [0.85, 0.5, 1, 'flake', 0.18], [1.55, 0.45, 1, 'star', 0.17],
     [-1.3, 0.45, 2, 'star', 0.15], [-0.4, 0.62, 2, 'flake', 0.16], [0.55, 0.4, 2, 'flake', 0.16], [1.3, 0.55, 2, 'star', 0.15],
   ];
-  for (const [x, drop, ti, kind, size] of items) {
+  for (const [x, drawnDrop, ti, kind, size] of items) {
+    // nothing hangs below 1.95 m (the walk passes under the trusses at eye height 1.52 m)
+    const drop = Math.max(0.08, Math.min(drawnDrop, ROOM.wallH - 0.08 - 1.95 - 2 * size));
     const z = TRUSS_Z[ti] + 0.05 + (rnd() - 0.5) * 0.3;
     const pivot = group('hang', [x, ROOM.wallH - 0.08, z]);
     pivot.add(b.mesh(thread, mats(b).cream, [0, 0, 0], [0, 0, 0], [1, drop, 1]));

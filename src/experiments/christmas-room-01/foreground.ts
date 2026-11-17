@@ -1,7 +1,8 @@
-// Christmas room experiment 01: the foreground that frames the portrait like the reference. Left: a round
-// side table with a gingerbread house, a snow globe and pine cones, a standing Santa figure holding a
-// lantern, a large poinsettia in a brass pot, and a little red sleigh of presents drawn by two reindeer on the
-// floor. Right: a pair of brass floor lanterns and a poinsettia.
+// Christmas room experiment 01: the pieces near the entrance (pass 3 placements from the floor plan). The round
+// display table near the entrance on the left carries the gingerbread house, a snow globe and pine cones;
+// beside it are the standing Santa with a lantern and a large poinsettia. A poinsettia stands inside the door
+// on the right, lantern pairs flank the door on the porch, and the little sleigh drawn by two reindeer sits
+// under the right entrance window.
 import * as THREE from 'three';
 import { Build, group, trs } from './core';
 import { FORE } from './layout';
@@ -15,18 +16,20 @@ export function buildForeground(b: Build): THREE.Group {
   root.add(santa(b));
   const potL = poinsettia(b, 0.78, 5); potL.position.set(FORE.potL.x, 0, FORE.potL.z); root.add(potL); commitLeaves(b, potL);
   root.add(sleigh(b));
-  for (const [dx, dz, h] of [[0, 0, 0.44], [0.16, 0.18, 0.3]] as const) { const l = lantern(b, h); l.position.set(FORE.lanternsR.x + dx, 0, FORE.lanternsR.z + dz); l.rotation.y = 0.4; root.add(l); }
+  // porch lantern pairs either side of the door
+  for (const [base, s] of [[FORE.lanternsR, 1], [FORE.lanternsL, -1]] as const) for (const [dx, dz, h] of [[0, 0, 0.44], [s * 0.15, 0.2, 0.3]] as const) { const l = lantern(b, h); l.position.set(base.x + dx, 0, base.z + dz); l.rotation.y = s * 0.4; root.add(l); }
   const potR = poinsettia(b, 0.62, 9); potR.position.set(FORE.potR.x, 0, FORE.potR.z); root.add(potR); commitLeaves(b, potR);
   return root;
 }
 
 function sideTable(b: Build): THREE.Group {
   const g = group('sideTable', [FORE.sideTable.x, 0, FORE.sideTable.z]);
-  const m = mats(b), wood = b.std('sideWood', { color: 0x7a4422, rough: 0.6 }), h = 0.62;
-  g.add(b.mesh(b.geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 12)), wood, [0, h - 0.02, 0], [0, 0, 0], [0.34, 0.04, 0.34]));
-  g.add(b.mesh(b.geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 12)), b.std('darkWood', { color: 0x4a2a14, rough: 0.7 }), [0, h - 0.06, 0], [0, 0, 0], [0.3, 0.04, 0.3]));
+  // the plan's round display table (larger than pass 1's side table): top, apron, four turned legs
+  const m = mats(b), wood = b.std('sideWood', { color: 0x7a4422, rough: 0.6 }), h = 0.72, R = FORE.sideTable.r;
+  g.add(b.mesh(b.geo('cyl24', () => new THREE.CylinderGeometry(1, 1, 1, 24)), wood, [0, h - 0.02, 0], [0, 0, 0], [R, 0.04, R]));
+  g.add(b.mesh(b.geo('cyl24', () => new THREE.CylinderGeometry(1, 1, 1, 24)), b.std('darkWood', { color: 0x4a2a14, rough: 0.7 }), [0, h - 0.07, 0], [0, 0, 0], [R - 0.05, 0.06, R - 0.05]));
   const leg = b.geo('turnedLeg', () => new THREE.LatheGeometry([[0, 0], [0.03, 0], [0.034, 0.03], [0.022, 0.08], [0.036, 0.14], [0.03, 0.2], [0.022, 0.26], [0.03, 0.31], [0.034, 0.36], [0.026, 0.4], [0, 0.4]].map(([x, y]) => new THREE.Vector2(x, y)), 10));
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.add(b.mesh(leg, wood, [Math.cos(a) * 0.22, 0, Math.sin(a) * 0.22], [0, 0, 0], [1, (h - 0.08) / 0.4, 1])); }
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4; g.add(b.mesh(leg, wood, [Math.cos(a) * (R - 0.12), 0, Math.sin(a) * (R - 0.12)], [0, 0, 0], [1.2, (h - 0.1) / 0.4, 1.2])); }
   // gingerbread house with icing roof
   const gm = b.std('ginger', { map: gingerTex(b), emissive: 0xffffff, emissiveMap: gingerTex(b), emissiveIntensity: 0.15, rough: 0.8 });
   g.add(b.mesh(b.geo('box', () => new THREE.BoxGeometry(1, 1, 1)), gm, [-0.06, h + 0.09, 0.02], [0, 0.5, 0], [0.24, 0.18, 0.18]));
@@ -42,7 +45,7 @@ function sideTable(b: Build): THREE.Group {
 
 /** Standing Santa figure (about 0.82 m) holding a lantern, facing the viewer. */
 function santa(b: Build): THREE.Group {
-  const g = group('santa', [FORE.santa.x, 0, FORE.santa.z], 0.35);
+  const g = group('santa', [FORE.santa.x, 0, FORE.santa.z], 1.2); // faces the walk
   const m = mats(b), ball = b.geo('ball', () => new THREE.SphereGeometry(1, 10, 7)), cyl = b.geo('cyl', () => new THREE.CylinderGeometry(1, 1, 1, 12));
   const coat = b.geo('santaCoat', () => new THREE.LatheGeometry([[0, 0], [0.17, 0], [0.18, 0.04], [0.16, 0.2], [0.17, 0.32], [0.15, 0.42], [0.1, 0.48], [0, 0.5]].map(([x, y]) => new THREE.Vector2(x, y)), 14));
   for (const x of [-0.06, 0.06]) g.add(b.mesh(b.geo('boot', () => new THREE.BoxGeometry(1, 1, 1)), m.black, [x, 0.04, 0.03], [0, 0, 0], [0.08, 0.08, 0.13]));
@@ -70,7 +73,7 @@ function santa(b: Build): THREE.Group {
 
 /** Little red sleigh of presents with gold runners, drawn by two reindeer figurines. */
 function sleigh(b: Build): THREE.Group {
-  const g = group('sleigh', [FORE.sleigh.x, 0, FORE.sleigh.z], 0.25);
+  const g = group('sleigh', [FORE.sleigh.x, 0, FORE.sleigh.z], Math.PI); // reindeer leading towards the door
   const m = mats(b);
   const side = b.geo('sleighSide', () => {
     const s = new THREE.Shape();

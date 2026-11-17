@@ -1,6 +1,6 @@
 # Experiment 01: reference-led Christmas room (Crisp Pixel)
 
-**Status: first delivery, then one owner-directed revision ([refinement pass 2](revision-2/README.md): lighting, rug, seating, hanging lantern), awaiting owner review. Not approved, and not part of any production template.** The first result is recoverable at tag `christmas-room-01-first-result`; this README describes the first delivery.
+**Status: first delivery, then owner-directed revisions: [refinement pass 2](revision-2/README.md) (lighting, rug, seating, hanging lantern) and [pass 3](pass-3/README.md) (complete room from the annotated floor plan, directed journey from the porch to the fireplace), awaiting owner review. Not approved, and not part of any production template.** The first result is recoverable at tag `christmas-room-01-first-result`; this README describes the first delivery.
 
 Workstream B (one-prompt, reference-led 3D environment experiment). Branch `experiment/christmas-room-pixel-01`, in a separate
 worktree, based on `7a23214` (the last committed Merry Christmas art-pass checkpoint, which is not on `main`). No code in

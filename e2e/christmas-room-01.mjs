@@ -62,6 +62,14 @@ await page.evaluate(() => window.__exp.enter()); // repeated tap: ignored by the
 result.checks.repeatTapIgnored = await page.evaluate((p) => window.__exp.room.rig.state === 'moving' && window.__exp.room.rig.progress >= p, afterTap.progress);
 result.checks.buttonHiddenDuringMove = !(await btn.isVisible()) || (await btn.evaluate((el) => getComputedStyle(el).pointerEvents === 'none'));
 
+// frame times while the journey is moving (real-time playback; software frames are slow, so the move is still
+// under way after this sample)
+if (!QUICK) result.frames.moving = await page.evaluate(async () => {
+  const e = window.__exp; e.frameTimes.length = 0;
+  await new Promise((r) => setTimeout(r, 5000));
+  const f = [...e.frameTimes].sort((a, b) => a - b), at = (x) => f[Math.min(f.length - 1, Math.floor(f.length * x))];
+  return { frames: f.length, p50: +at(0.5).toFixed(1), p95: +at(0.95).toFixed(1), state: e.room.rig.state, progress: +e.room.rig.progress.toFixed(2), stats: e.room.stats() };
+});
 // hidden tab: the loop stops and the clock does not advance; it resumes on return
 const hidden = await page.evaluate(async () => {
   const e = window.__exp, set = (v) => { Object.defineProperty(document, 'hidden', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
@@ -74,7 +82,7 @@ const hidden = await page.evaluate(async () => {
 result.checks.hiddenTab = hidden;
 
 // let the move finish in real time (slow software frames: up to two minutes), then the end view
-await page.waitForFunction(() => window.__exp.room.rig.state === 'end', null, { timeout: 120000 });
+await page.waitForFunction(() => window.__exp.room.rig.state === 'end', null, { timeout: 240000 });
 result.checks.moveCompletes = true;
 await page.evaluate(() => window.__exp.freeze(2.0));
 await shot('05-end');
@@ -82,9 +90,17 @@ if (!QUICK) result.frames.end = await sampleFrames(6000);
 
 if (!QUICK) {
   // the move at three points (deterministic stills)
-  for (const [k, name] of [[0.25, '02-move-25'], [0.5, '03-move-50'], [0.75, '04-move-75']]) { await page.evaluate((k) => { window.__exp.freeze(2.0); window.__exp.seek(k); }, k); await shot(name); }
-  // replay from the start (development reset) and resize to another portrait
+  for (const [k, name] of [[0.15, '02-journey-15'], [0.3, '03-journey-30'], [0.45, '04-journey-45'], [0.6, '04b-journey-60'], [0.75, '04c-journey-75'], [0.9, '04d-journey-90']]) { await page.evaluate((k) => { window.__exp.freeze(2.0); window.__exp.seek(k); }, k); await shot(name); }
+  // development review views: every side of the room (REVIEWS=0 skips)
+  if (process.env.REVIEWS !== '0') {
+    const views = await page.evaluate(() => window.__exp.views);
+    for (const [i, v] of views.entries()) { await page.evaluate((v) => { window.__exp.freeze(2.0); window.__exp.view(v); }, v); await shot(`review-${i + 1}-${v.replace(/[^a-z]+/g, '-').replace(/-+$/, '')}`); }
+  }
+  // replay from the start (development reset), then a second full replay begins on a tap; resize
   await page.evaluate(() => { window.__exp.reset(); window.__exp.unfreeze(); });
+  await page.locator('.crEnter').tap(); await page.waitForTimeout(400);
+  result.checks.replayStarts = await page.evaluate(() => window.__exp.room.rig.state === 'moving');
+  await page.evaluate(() => window.__exp.reset());
   result.checks.resetToStart = await page.evaluate(() => window.__exp.room.rig.state === 'start');
   await page.setViewportSize({ width: 412, height: 915 }); await page.waitForTimeout(500);
   result.checks.resize = await page.evaluate(() => ({ ...window.__exp.room.stats(), canvasCss: [document.querySelector('canvas').clientWidth, document.querySelector('canvas').clientHeight] }));

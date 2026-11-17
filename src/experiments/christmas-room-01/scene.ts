@@ -19,7 +19,7 @@ import { buildSeating } from './seating';
 import { buildCentre } from './table';
 import { buildOverhead } from './overhead';
 import { buildForeground } from './foreground';
-import { CHIMNEY, FORE, LANTERN, TABLE, TREE, WINDOW } from './layout';
+import { CHIMNEY, DOOR, FORE, LANTERN, TABLE, TREE, WINDOW } from './layout';
 import { LANTERN_H } from './overhead';
 import { addContactShadows } from './contact';
 import { CameraRig } from './camera';
@@ -54,10 +54,10 @@ export class RoomScene {
 
   constructor(readonly canvas: HTMLCanvasElement, artWidth = DEFAULT_ART_WIDTH) {
     const t0 = performance.now();
-    const treatment = crispPixelTreatment({ targetWidth: artWidth, saturation: 1.18, exposure: 1.0 });
+    const treatment = crispPixelTreatment({ targetWidth: artWidth, saturation: 1.18, exposure: 1.06 });
     this.pipeline = new Pipeline(canvas, treatment.renderer);
     this.pipeline.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.background = new THREE.Color(0x140a08);
+    this.scene.background = new THREE.Color(0x0c1226); // night sky (seen only above the porch roof)
     this.build = new Build(this.reg);
     const b = this.build;
 
@@ -97,7 +97,9 @@ export class RoomScene {
     this.reg.texture(env); pmrem.dispose();
     this.env = env;
     s.environment = env; s.environmentIntensity = 0.1;
-    s.add(new THREE.HemisphereLight(0x8a94c8, 0x2a1208, 0.16));
+    // pass 3: gentle fill so architecture and decoration stay readable (pass 2 was too dark): a soft neutral sky
+    // term and two broad, slightly desaturated cream fills high in the room; local sources keep the warmth
+    s.add(new THREE.HemisphereLight(0xc4bcd6, 0x40281a, 0.34));
     const shadowSpot = (c: number, i: number, angle: number, p: readonly number[], t: readonly number[], name: string): THREE.SpotLight => {
       const l = new THREE.SpotLight(c, i, 0, angle, 0.8, 2);
       l.position.set(p[0], p[1], p[2]); l.target.position.set(t[0], t[1], t[2]); l.name = name;
@@ -108,20 +110,22 @@ export class RoomScene {
     const point = (c: number, i: number, p: readonly number[], name: string): THREE.PointLight => { const l = new THREE.PointLight(c, i, 0, 2); l.position.set(p[0], p[1], p[2]); l.name = name; s.add(l); return l; };
     const F = CHIMNEY.front;
     // fire: a warm point at the hearth and a shadow-casting spot facing out into the room
-    const fire = point(0xff8a3a, 10, [0, 0.5, F + 0.45], 'fireLight');
+    const fire = point(0xff8a3a, 8, [0, 0.5, F + 0.45], 'fireLight');
     // cone kept low (46 degrees) so it lights the floor and furniture, not the ceiling and the lantern's underside
-    this.fireSpot = shadowSpot(0xff9a48, 24, 0.8, [0, 0.42, F + 0.32], [0, 0.0, -0.5], 'fireSpot');
+    this.fireSpot = shadowSpot(0xffa458, 15, 0.8, [0, 0.42, F + 0.32], [0, 0.0, -0.5], 'fireSpot');
     // hanging lantern: its light leaves through the open base as a downward shadow spot. No point light inside
     // the fixture: at a few centimetres it burns the frame, base plate and candles white; the candles themselves
     // (emissive, with halos, seen through clear glass) are the visible source.
     // (measured: a second shadow map cost ~37 % frame time in the software renderer; the table is grounded by
     // contact decals instead, so this spot casts no shadow)
-    const lanternSpot = shadowSpot(0xffc27a, 12, 0.95, [LANTERN.x, LANTERN.y - LANTERN_H - 0.08, LANTERN.z], [LANTERN.x + 0.3, 0, LANTERN.z - 0.8], 'lanternSpot');
+    const lanternSpot = shadowSpot(0xffc27a, 12, 0.95, [LANTERN.x, LANTERN.y - LANTERN_H - 0.08, LANTERN.z], [LANTERN.x + 0.05, 0, LANTERN.z - 0.15], 'lanternSpot');
     lanternSpot.castShadow = false;
     // small local sources (the mantel is lit by the fire and the sconce by its own flame and halo: two further
     // point lights cost frame time for little visible change)
     point(0xffa850, 1.5, [TABLE.x, TABLE.h + 0.42, TABLE.z - 0.3], 'tableCandles');
-    point(0xffb060, 1.4, [FORE.lanternsR.x - 0.3, 0.7, FORE.lanternsR.z - 0.25], 'floorLanterns'); // beside, not inside, the glass
+    point(0xffb060, 1.6, [DOOR.x, 0.95, FORE.lanternsR.z + 0.35], 'porchLanterns'); // between the porch lantern pairs, clear of their glass
+    point(0xfff0e2, 3.2, [0.1, 2.35, -1.7], 'roomFillFront');
+    point(0xfff0e2, 3.0, [0.1, 2.35, -4.4], 'roomFillBack');
     point(0xffc070, 2.6, [TREE.x + 0.4, 1.2, TREE.z + 0.8], 'treeGlow');
     point(0x6a80ff, 3.2, [-2.1, 1.7, (WINDOW.z0 + WINDOW.z1) / 2], 'windowCool');
     point(0xffc890, 1.3, [0.1, 2.4, 1.6], 'frontFill'); // just enough to keep the foreground readable
@@ -157,8 +161,8 @@ export class RoomScene {
     for (const f of this.fireFlames) { const ph = f.userData.phase as number; f.scale.y = (f.userData.baseY as number) * (0.78 + 0.22 * Math.sin(t * 7.3 + ph) + 0.08 * Math.sin(t * 13.1 + ph * 2)); }
     for (let i = 0; i < this.flames.length; i++) { const f = this.flames[i]; f.scale.y = (f.userData.baseY as number) * (0.9 + 0.1 * Math.sin(t * 9 + i * 1.7)); }
     const flicker = 0.86 + 0.1 * Math.sin(t * 6.1) + 0.06 * Math.sin(t * 15.3);
-    this.fireLight.intensity = 10 * flicker;
-    if (this.fireSpot) this.fireSpot.intensity = 24 * (0.92 + 0.08 * Math.sin(t * 6.1 + 0.7));
+    this.fireLight.intensity = 8 * flicker;
+    if (this.fireSpot) this.fireSpot.intensity = 15 * (0.92 + 0.08 * Math.sin(t * 6.1 + 0.7));
     const bright = this.halos.points.geometry.getAttribute('bright') as THREE.BufferAttribute, arr = bright.array as Float32Array;
     for (let i = 0; i < arr.length; i++) { const s = Math.sin(t * (0.35 + ((i * 7) % 11) * 0.03) + ((i * 2.399) % 6.283)); arr[i] = this.haloBase[i] * (s > 0.88 ? 0.45 : 1); }
     bright.needsUpdate = true;

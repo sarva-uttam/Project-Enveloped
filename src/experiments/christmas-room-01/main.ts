@@ -7,8 +7,19 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import * as THREE from 'three';
 import { applyFrame, detectFrameMode } from '../../app/frame';
 import { ART_WIDTHS, DEFAULT_ART_WIDTH, RoomScene } from './scene';
-import { pathClearance, PATH_CLEARANCE } from './camera';
+import { pathClearance } from './camera';
 import './page.css';
+
+/** Development-only review views (fixed poses covering every side of the room; never offered to guests). */
+const REVIEW_VIEWS: Record<string, { pos: number[]; look: number[]; hfov: number }> = {
+  'entrance wall': { pos: [0.3, 1.6, -5.0], look: [0.0, 1.35, 0.5], hfov: 84 },
+  'window wall (left)': { pos: [1.7, 1.6, -3.1], look: [-2.5, 1.3, -3.1], hfov: 96 },
+  'seating wall (right)': { pos: [-1.6, 1.6, -3.0], look: [2.5, 1.0, -3.0], hfov: 96 },
+  'fireplace wall': { pos: [0.0, 1.6, -0.7], look: [0.0, 1.45, -6.2], hfov: 80 },
+  ceiling: { pos: [0.0, 1.3, -3.1], look: [0.0, 3.8, -3.1], hfov: 104 },
+  floor: { pos: [0.9, 3.55, -2.6], look: [0.9, 0.0, -2.6], hfov: 104 },
+  'porch (outside)': { pos: [-0.73, 1.6, 3.6], look: [-0.73, 1.35, 0.0], hfov: 70 },
+};
 
 const q = new URLSearchParams(location.search);
 const app = document.getElementById('app')!;
@@ -92,7 +103,10 @@ const exp = {
   /** Stop the clock at time t (deterministic stills); seek(k) poses the move at progress k. */
   freeze(t: number): void { frozen = true; time = t; room.tick(t); frame(); },
   unfreeze(): void { frozen = false; },
-  seek(k: number): void { room.rig.seek(k); room.tick(time); frame(); },
+  seek(k: number): void { room.rig.seek(k); enterBtn.classList.toggle('crGone', k > 0); room.tick(time); frame(); },
+  /** Development review view by name (see REVIEW_VIEWS). */
+  view(name: string): void { const v = REVIEW_VIEWS[name]; if (!v) throw new Error(`unknown view ${name}`); enterBtn.classList.add('crGone'); room.rig.inspect(v.pos, v.look, v.hfov); room.tick(time); frame(); },
+  views: Object.keys(REVIEW_VIEWS),
   ready: true,
 };
 (window as unknown as { __exp: typeof exp; __THREE: typeof THREE }).__exp = exp;
@@ -107,9 +121,12 @@ if (q.get('panel') !== '0') {
   btn('start shot', reset);
   btn('enter (guest)', enter);
   btn('end shot', () => { room.rig.jump('end'); enterBtn.classList.add('crGone'); frame(); });
+  btn('replay journey', () => { reset(); enter(); });
   h('Move');
   for (const s of [1, 0.5, 0.25]) btn(`${s}x`, () => { room.rig.speed = s; });
-  for (const k of [0.25, 0.5, 0.75]) btn(`at ${k}`, () => exp.seek(k));
+  for (const k of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) btn(`at ${k}`, () => exp.seek(k));
+  h('Room review views (development only)');
+  for (const name of Object.keys(REVIEW_VIEWS)) btn(name, () => exp.view(name));
   h('Inspect');
   let orbit: OrbitControls | null = null;
   btn('orbit', () => {
@@ -126,6 +143,6 @@ if (q.get('panel') !== '0') {
   setInterval(() => {
     const s = room.stats(), f = [...frameTimes].sort((a, b) => a - b);
     const pct = (x: number): number => f[Math.min(f.length - 1, Math.floor(f.length * x))] ?? 0;
-    out.textContent = `state ${room.rig.state} ${(room.rig.progress * 100).toFixed(0)}%\nrender ${s.renderW}x${s.renderH} x${s.scale}\ncalls ${s.calls} tris ${s.triangles}\ngeo ${s.geometries} tex ${s.textures} prog ${s.programs}\nhalos ${s.halos} instances ${s.instances}\nmerged ${room.merge.mergedMeshes}/${room.merge.meshesBefore} meshes\nbuild ${room.buildMs.toFixed(0)} ms\nframe p50 ${pct(0.5).toFixed(1)} p95 ${pct(0.95).toFixed(1)} ms\n(software timings are comparative only)\npath clearance ${clearance.min.toFixed(2)} m (${clearance.nearest}; need ${PATH_CLEARANCE})\nreduced motion ${reducedMotion}`;
+    out.textContent = `state ${room.rig.state} ${(room.rig.progress * 100).toFixed(0)}%\nrender ${s.renderW}x${s.renderH} x${s.scale}\ncalls ${s.calls} tris ${s.triangles}\ngeo ${s.geometries} tex ${s.textures} prog ${s.programs}\nhalos ${s.halos} instances ${s.instances}\nmerged ${room.merge.mergedMeshes}/${room.merge.meshesBefore} meshes\nbuild ${room.buildMs.toFixed(0)} ms\nframe p50 ${pct(0.5).toFixed(1)} p95 ${pct(0.95).toFixed(1)} ms\n(software timings are comparative only)\npath clearance ${clearance.min.toFixed(2)} m (${clearance.nearest}; margin ${clearance.margin.toFixed(2)})\nreduced motion ${reducedMotion}`;
   }, 500);
 }

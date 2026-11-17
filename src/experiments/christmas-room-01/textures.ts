@@ -73,8 +73,8 @@ export const stoneTex = (b: Build): THREE.Texture => b.tex('stone', () => pixTex
  *  border carrying a gold scroll vine and holly sprigs between gold and cream rules, three ornate two-tone gold
  *  snowflake medallions down the centre with gold sprigs beside them, and sparse doubled-up snowflakes.
  *  Motif strokes are at least two texels wide. One texture, no tiling. */
-export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture(192, 640, (p) => {
-  const W = 192, H = 640, F = 8; // fringe
+export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture(256, 320, (p) => {
+  const W = 256, H = 320, F = 8; // fringe (pass 3: the plan's room rug, 2.1 x 2.7 m)
   const R = { base: '#7a1426', weave: '#701224', lift: '#86192c', border: '#4c0a16', borderWeave: '#440914' };
   const G = { gold: '#c99a3e', hi: '#e8c66c', shade: '#8a5a1e', cream: '#e6d2a6' };
   // scaled sprite stamp (each source texel becomes an s x s block)
@@ -98,7 +98,8 @@ export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture
   const holly = { g: '#2e6e36', d: '#1c4a26', r: '#d0303a' };
   const hollyAt = (x: number, y: number): void => stamp(HOLLY, x, y, 2, holly);
   for (const [x, y] of [[3, F + 3], [W - 17, F + 3], [3, H - F - 17], [W - 17, H - F - 17]] as const) hollyAt(x, y);
-  for (let y = F + 110; y < H - F - 100; y += 140) { hollyAt(3, y); hollyAt(W - 17, y); }
+  for (let y = F + 90; y < H - F - 80; y += 70) { hollyAt(3, y); hollyAt(W - 17, y); }
+  for (let x = 70; x < W - 70; x += 60) { hollyAt(x, F + 3); hollyAt(x, H - F - 17); }
   // field motifs
   const X0 = B1 + 6, X1 = W - B1 - 6;
   const medallion = (cy: number, s: number): void => {
@@ -110,11 +111,11 @@ export const rugTex = (b: Build): THREE.Texture => b.tex('rug', () => pixTexture
   };
   const SPRIG = ['....a....', '...aaa...', '.a..a..a.', 'aaa.a.aaa', '.a..a..a.', '....a....', '...a.a...', '..a...a..'] as const;
   const scrollPair = (cy: number): void => { stamp(SPRIG, X0 + 2, cy - 8, 2, { a: G.gold }); stamp(SPRIG, X1 - 20, cy - 8, 2, { a: G.gold }); };
-  medallion(150, 3); medallion(330, 3); medallion(515, 4);
-  for (const cy of [150, 330, 515]) scrollPair(cy);
+  const MED: [number, number][] = [[H * 0.5, 5], [H * 0.2, 2], [H * 0.8, 2]];
+  for (const [cy, sc] of MED) { medallion(cy, sc); scrollPair(cy); }
   // sparse doubled snowflakes on a staggered grid, kept clear of the medallions
   for (let r = 0, y = F + B1 + 18; y < H - F - B1 - 18; y += 46, r++) for (let x = X0 + 8 + (r % 2) * 34; x < X1 - 18; x += 68) {
-    if ([150, 330, 515].some((m) => Math.abs(y + 9 - m) < 40) && Math.abs(x + 9 - W / 2) < 40) continue;
+    if (MED.some(([m, sc]) => Math.abs(y + 9 - m) < 10 * sc + 12 && Math.abs(x + 9 - W / 2) < 10 * sc + 12)) continue;
     stamp(SNOWFLAKE_9, x, y, 2, { a: G.gold });
   }
   for (let i = 0; i < 90; i++) { const x = X0 + Math.floor(p.rnd() * (X1 - X0) / 2) * 2, y = F + B1 + Math.floor(p.rnd() * (H - 2 * F - 2 * B1) / 2) * 2; p.rect(x, y, 2, 2, R.lift); }

@@ -241,3 +241,12 @@ Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revi
 - Implemented as described in [the revision record](experiments/christmas-room-01/revision-2/README.md): local lighting with contact shadows and one shadow map; a cranberry-and-gold rug texture; rounded upholstered seating with layered pillows and draped throws; a smaller brass-and-glass hanging lantern. Layout, camera path and interaction are unchanged.
 - Checks: typecheck, review build and unit tests pass; the scripted route check passed with no runtime errors. Matched before/after stills are retained. Desktop software-renderer frame time rose by about 12–13 %; physical phone testing remains pending.
 - **Awaiting owner visual review. Not approved, not merged, not deployed.**
+
+## 17 November 2026 — Experiment 01: pass 3 (complete room, directed journey), awaiting owner review
+
+Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revision of the Workstream B experiment. No product rule is approved by this entry.
+
+- The pass-2 result is preserved at tag `christmas-room-01-pass2` (`c90ecb5`).
+- Implemented as described in [the pass-3 record](experiments/christmas-room-01/pass-3/README.md): the room is re-laid from the owner's annotated floor plan and completed on all sides, with inferred areas identified. One tap starts a continuous journey from the porch, through the open door and round the left of the coffee table, to the fireplace, with position and viewing direction controlled separately. Gentle fill was added.
+- Checks: typecheck, review build and unit tests pass; the scripted route check passed with no runtime errors. A recording of the journey is kept outside Git. Frame time is unchanged from pass 2 at the start view and lower at the end view (desktop software renderer); physical phone testing remains pending.
+- **Awaiting owner visual review. Not approved, not merged, not deployed.**
