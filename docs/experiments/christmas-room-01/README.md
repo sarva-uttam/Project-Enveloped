@@ -10,7 +10,8 @@ uncommitted work in the main checkout, dev server on 5173) was not touched eithe
 - Input: [PROMPT.md](PROMPT.md), the owner's prompt verbatim, plus the reference's filename and hash. The reference image is
   kept out of Git (see below).
 - First delivered result: [first-delivery/](first-delivery/), stills and `results.json` from the scripted check run.
-- [internal-runs/](internal-runs/): one earlier check run, kept because it recorded an intermittent error (see Limitations).
+- [internal-runs/](internal-runs/): one earlier check run, kept because it recorded an intermittent error. The cause was found and
+  fixed after delivery (see Limitations).
 
 ## Standing brief (summary)
 
@@ -32,6 +33,14 @@ npx vite --host 127.0.0.1 --port 5181 --strictPort                   # never 517
 ```
 
 - Guest view (centred phone portrait on desktop): <http://127.0.0.1:5181/christmas-room-01.html?panel=0>
+- **The pixel scale depends on the screen.** On a desktop, the portrait is scaled to fit the window, and the shared pipeline always
+  enlarges art pixels at least ×2. Measured at a 1440 × 900 window:
+  - **DPR 1 monitor:** 197 × 426 art pixels (coarser than the evidence).
+  - **DPR 2 display:** 393 × 852 (slightly finer).
+
+  To see the delivered 360-px look, use Chrome DevTools device emulation at 384 × 832, DPR 2.8125, with `?frame=fill`. That is
+  exactly the setup the stills were captured with. The development panel sits beside the portrait and does not overlap it at
+  either DPR.
 - With the development panel (shots, slow motion, the move at 25/50/75 %, orbit inspection, internal width, live costs):
   <http://127.0.0.1:5181/christmas-room-01.html>
 - Options: `?w=270` coarser art pixels (default 360) · `?reduced=1` reduced motion · `?frame=fill` fill the window.
@@ -61,6 +70,7 @@ npx vite --host 127.0.0.1 --port 5181 --strictPort                   # never 517
 | `scene.ts` | Renderer (shared Crisp Pixel pipeline), lighting, shared halos, ambient motion |
 | `main.ts`, `page.css` | Page, the "Enter room" control, pause on hidden tab, reduced motion, development panel, capture hooks |
 | `e2e/christmas-room-01.mjs` | Scripted captures and checks |
+| `tests/christmas-room-01.test.ts` | Regression test: eased progress stays in range, finite poses along the move, path clearance |
 
 Shared code reused unchanged: `src/render/pipeline.ts` and `crisp.ts` (Crisp Pixel passes and material ramp),
 `src/treatments/crisp.ts`, `src/render/registry.ts`, `src/christmas/glow.ts` (stepped light halos), `frondGeometry` and `seeded`
@@ -123,8 +133,9 @@ from `src/christmas/greenery.ts`, and `src/app/frame.ts` (portrait frame). No sh
 
 ## Evaluation of the first delivery (my assessment; visual acceptance is the owner's)
 
-Inspected visually: the start, 25 %, 50 %, 75 % and end stills; the start and end at every iteration; and a side-by-side of the
-reference with this delivery. I did not watch a real-time recording of the move. Its smoothness is shown by the eased path, the
+Inspected visually on the delivered build: all five stills in `first-delivery/` (start, 25 %, 50 %, 75 %, end), a side-by-side of
+the reference with the delivered start and end, and the desktop portrait view at DPR 1 (screenshot). During development I also
+inspected the start and end of every iteration. I did not watch a real-time recording of the move. Its smoothness is shown by the eased path, the
 three intermediate stills and a real-time scripted run, not by video.
 
 **Reference fidelity.**
@@ -153,7 +164,8 @@ three intermediate stills and a real-time scripted run, not by video.
 - The hanging lantern's glass is a flat amber at close range in the end view.
 
 **Consistency of the art style.**
-- Pixel scale is consistent: one art pixel is 3 × 3 device pixels everywhere.
+- Pixel scale is consistent within a frame. On the S24 Ultra target (and in the stills), one art pixel is 3 × 3 device pixels
+  everywhere. On desktop monitors the art-pixel count changes with DPR (see "How to open it").
 - The textures are drawn at about that scale, and nothing is smoothed.
 - Near the camera, texels get large: the rug's big snowflake, and the reindeer and floor lantern at the bottom edge are chunky
   compared with the far detail. This is inherent to a perspective room with a fixed texture resolution.
@@ -199,7 +211,8 @@ There is no audio.
 
 - **Environment.** Headless Chromium 156.0.8078.4 with SwiftShader (software WebGL) on a desktop under WSL2. Viewport 384 × 832 CSS px
   at DPR 2.8125 (the S24 Ultra's 1080 × 2340 px buffer); internal render 360 × 780 px, ×3.
-- **Method.** Frame intervals from `requestAnimationFrame` over 6 s at each view, then the median and 95th percentile.
+- **Method.** Frame intervals from `requestAnimationFrame` over 6 s at each view, then the median and 95th percentile. Only 23–24
+  frames were sampled per view (software rendering is slow), so p95 rests on one or two frames.
 
 | View | Frames sampled | Frame p50 | Frame p95 | Draw calls | Triangles |
 |---|---|---|---|---|---|
@@ -218,10 +231,18 @@ the likely costs to watch are:
 
 ## Limitations and candid notes
 
-- **Intermittent runtime error.** `TypeError: Cannot read properties of undefined (reading 'x')` was recorded once, in a full check
-  run on the pre-composition-pass build ([internal-runs](internal-runs/2026-11-17-2018-pre-composition-pass.json)). Only the message
-  was captured. It did not recur in the three full runs that followed, including the delivered one, which now record stack traces.
-  Its cause is **unexplained**.
+- **Intermittent runtime error: found and fixed after delivery.** `TypeError: Cannot read properties of undefined (reading 'x')`
+  was recorded once in a full check run on the pre-composition-pass build
+  ([internal-runs](internal-runs/2026-11-17-2018-pre-composition-pass.json)). It did not recur in the three runs that followed,
+  including the delivered one.
+  - **Cause.** The Vite dev server's log held its stack: `poseAt` → `CatmullRomCurve3.getPointAt` at the end of the move. Just below
+    1, the quintic ease can round to 1 + 7e-16; three.js then reads past the curve's arc-length table and throws. Whether it happens
+    depends on the timing of the last frame, which is why it was intermittent.
+  - **Fix.** `ease()` now clamps its result.
+  - **Test.** `tests/christmas-room-01.test.ts` fails without the fix and passes with it. It also checks finite poses along the
+    move and the path clearance.
+  - The delivered stills and timings come from the run before this one-line fix. The fix changes no pixel except on the affected
+    final frame.
 - **Corrections before delivery.** These were my own, inside the one implementation pass; none was owner-directed.
   - Fixed a camera aspect bug that squeezed the first build.
   - Moved the camera closer and raised the doorway.

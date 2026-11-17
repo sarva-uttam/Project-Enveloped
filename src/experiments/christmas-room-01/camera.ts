@@ -7,8 +7,10 @@ import { ENTER_SECONDS, FOOTPRINTS, PATH_CLEARANCE, PATH_MID, SHOTS, type Shot }
 export type RigState = 'start' | 'moving' | 'end';
 
 const v = (a: readonly number[]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
-/** Smooth start and stop (quintic smootherstep). */
-export const ease = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * x * (x * (x * 6 - 15) + 10); };
+/** Smooth start and stop (quintic smootherstep). The result is clamped too: just below 1 the polynomial can
+ *  round to 1 + 7e-16, and CatmullRomCurve3.getPointAt(>1) reads past its arc-length table and throws
+ *  ("Cannot read properties of undefined (reading 'x')", seen once at the end of a move). */
+export const ease = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return Math.min(1, x * x * x * (x * (x * 6 - 15) + 10)); };
 
 export const PATH = new THREE.CatmullRomCurve3([v(SHOTS.start.pos), v(PATH_MID), v(SHOTS.end.pos)], false, 'centripetal');
 
