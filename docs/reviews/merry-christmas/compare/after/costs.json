@@ -1,12 +1,12 @@
 {
-  "date": "2026-11-16T20:11:04.211Z",
+  "date": "2026-11-17T02:32:53.178Z",
   "tag": "after",
   "browser": "156.0.8078.4",
   "method": "SwiftShader software rendering, 384x832 CSS px, DPR 2.8125; frame ms = median of 12 synchronous paused-frame renders (comparative only); texture MB estimated from image sizes",
-  "readyMs": 4297,
+  "readyMs": 4218,
   "texMem": {
     "textures": 108,
-    "mb": 22.81
+    "mb": 24.16
   },
   "errors": [],
   "out": [
@@ -14,100 +14,67 @@
       "label": "porch",
       "beat": "intro",
       "t": 0,
-      "calls": 314,
-      "triangles": 552306,
-      "frameMsP50": 5.7,
-      "geometries": 351,
-      "textures": 42,
-      "programs": 29
+      "calls": 148,
+      "triangles": 260350,
+      "frameMsP50": 7.1,
+      "geometries": 177,
+      "textures": 22,
+      "programs": 22
     },
     {
-      "label": "door",
-      "beat": "openDoor",
-      "t": 0.6,
-      "calls": 501,
-      "triangles": 916092,
-      "frameMsP50": 4.4,
-      "geometries": 359,
-      "textures": 45,
-      "programs": 33
-    },
-    {
-      "label": "walk-window",
+      "label": "walk-tree",
       "beat": "walk",
-      "t": 9,
-      "calls": 76,
-      "triangles": 345720,
-      "frameMsP50": 4.3,
-      "geometries": 359,
-      "textures": 45,
-      "programs": 33
-    },
-    {
-      "label": "seated",
-      "beat": "watch",
-      "t": 0.8,
-      "calls": 89,
-      "triangles": 337752,
+      "t": 5.5,
+      "calls": 166,
+      "triangles": 288551,
       "frameMsP50": 4.6,
-      "geometries": 359,
+      "geometries": 313,
+      "textures": 37,
+      "programs": 41
+    },
+    {
+      "label": "gift",
+      "beat": "lift",
+      "t": 2.6,
+      "calls": 408,
+      "triangles": 790644,
+      "frameMsP50": 4.9,
+      "geometries": 386,
       "textures": 45,
-      "programs": 33
+      "programs": 46
     },
     {
-      "label": "poker",
-      "beat": "poke",
-      "t": 1.9,
-      "calls": 384,
-      "triangles": 744636,
-      "frameMsP50": 7.9,
-      "geometries": 359,
-      "textures": 45,
-      "programs": 33
-    },
-    {
-      "label": "held",
-      "beat": "awaitEnvelope",
-      "t": 0,
-      "calls": 418,
-      "triangles": 755760,
-      "frameMsP50": 5.7,
-      "geometries": 368,
-      "textures": 49,
-      "programs": 36
-    },
-    {
-      "label": "flight",
-      "beat": "flight",
+      "label": "letter",
+      "beat": "extract",
       "t": 1.6,
-      "calls": 100,
-      "triangles": 334172,
-      "frameMsP50": 5.2,
-      "geometries": 370,
+      "calls": 102,
+      "triangles": 347971,
+      "frameMsP50": 5,
+      "geometries": 395,
       "textures": 50,
-      "programs": 37
+      "programs": 50
     },
     {
       "label": "reading",
       "beat": "reading",
       "t": 0,
-      "calls": 79,
-      "triangles": 333740,
-      "frameMsP50": 7.6,
-      "geometries": 370,
+      "calls": 85,
+      "triangles": 347785,
+      "frameMsP50": 6.4,
+      "geometries": 395,
       "textures": 50,
-      "programs": 37
+      "programs": 50
     },
     {
       "label": "ending",
       "beat": "ending",
       "t": 3,
-      "calls": 98,
-      "triangles": 344562,
-      "frameMsP50": 5.5,
-      "geometries": 370,
+      "calls": 95,
+      "triangles": 351847,
+      "frameMsP50": 6.7,
+      "geometries": 395,
       "textures": 50,
-      "programs": 37
+      "programs": 50
     }
   ]
 }

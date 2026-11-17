@@ -4,6 +4,17 @@
 //   BASE (default http://127.0.0.1:5173)   OUT (docs/reviews/merry-christmas/journey)
 // Writes results-checks.json { date, browser, base, args, checks: [{ name, pass, detail }], errors }.
 // These are automated functional checks; they say nothing about artistic quality or phone performance.
+// Changed checks (art and interaction pass, refinement direction of 17 November 2026), with the reasons:
+//  - the knob is now operated by the LEFT hand (the guest arrives just right of it) and the door is guided to
+//    about 20 degrees, then swings on while the guest passes through the latch-side gap: the old "open past 80
+//    degrees at the threshold" check became "the leaf stays clearly ahead of the camera while passing through"
+//  - the ribbon falls out of the frame and its fall carries into the lid beat: "gone before the lid opens" is
+//    checked once the lid is about to move, and a new check asserts it keeps deforming while it falls
+//  - the 3D letter no longer leaves through the top: it rests on the reading paper's rectangle and the live paper
+//    fades in over it; the handover checks assert alignment, no gap and a single letter afterwards
+//  - Replay now returns to the idle opening and waits for a fresh tap (it used to restart at once)
+//  - the walk now begins inside the room (the entrance carries the guest through the doorway), so its route is
+//    about 3.65 m instead of 4.6 m: the walk's distance check is 3.4 m (the no-stop condition is unchanged)
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -75,25 +86,28 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   // the knob: approach, grasp, turn
   await page.evaluate(() => window.__until('reachKnob'));
   check('door: the slow approach ends at the knob side of the door', await page.evaluate(() => window.__page.exp.camera.position.z < 2.64 + 0.45));
-  await page.evaluate(() => window.__step(0.6));
-  check('knob: the hand approaches but is not yet holding (reaching near is not holding)', await page.evaluate(() => window.__page.exp.handsVisible.R && !window.__page.exp.diag.knobHeld));
-  await page.evaluate(() => window.__step(0.9));
+  await page.evaluate(() => window.__step(0.5));
+  check('knob: the left hand approaches but is not yet holding (reaching near is not holding)', await page.evaluate(() => window.__page.exp.handsVisible.L && !window.__page.exp.diag.knobHeld));
+  await page.evaluate(() => window.__step(0.75));
   const kn = await page.evaluate(() => ({ held: window.__page.exp.diag.knobHeld, dist: window.__page.exp.diag.knobDist, turn: window.__page.exp.ms.set.door.knobPoint.parent.rotation.z, reach: window.__reach() }));
   check('knob: the fingers close round it and the wrist turns it (palm on the knob, knob rotated)', kn.held && kn.dist < 0.03 && Math.abs(kn.turn) > 0.3, JSON.stringify(kn));
   check('knob: within a natural reach (no over-extension)', maxReach(kn.reach) <= REACH, JSON.stringify(kn.reach));
   await shot(page, '02-knob');
   await page.evaluate(() => window.__until('openDoor'));
   const guide = [];
-  for (const t of [0.3, 0.3, 0.25]) { await page.evaluate((s) => window.__step(s), t); guide.push(await page.evaluate(() => ({ held: window.__page.exp.diag.knobHeld, dist: +window.__page.exp.diag.knobDist.toFixed(3), angle: +(-window.__page.exp.ms.set.door.hinge.rotation.y).toFixed(3), reach: Math.max(0, ...Object.values(window.__reach())) }))); }
+  for (const t of [0.25, 0.25, 0.25]) { await page.evaluate((s) => window.__step(s), t); guide.push(await page.evaluate(() => ({ held: window.__page.exp.diag.knobHeld, dist: +window.__page.exp.diag.knobDist.toFixed(3), angle: +(-window.__page.exp.ms.set.door.hinge.rotation.y).toFixed(3), reach: Math.max(0, ...Object.values(window.__reach())) }))); }
   check('door: the grip stays connected while the hand guides the door inward', guide.every((g) => g.held && g.dist < 0.03 && g.reach <= REACH) && guide[2].angle > guide[0].angle, JSON.stringify(guide));
   await shot(page, '03-door-guided');
   await page.evaluate(() => window.__step(1.2));
-  check('door: the hand releases and withdraws; the door carries on opening', await page.evaluate(() => !window.__page.exp.diag.knobHeld && !window.__page.exp.handsVisible.R && -window.__page.exp.ms.set.door.hinge.rotation.y > 0.4));
-  const crossing = await page.evaluate(() => { const p = window.__page; for (let i = 0; i < 400 && p.exp.camera.position.z > 2.5; i++) { p.exp.advance(0.05); p.frame(); } return { angle: -p.exp.ms.set.door.hinge.rotation.y, beat: p.exp.timeline.beat, x: p.exp.camera.position.x }; });
-  check('door: open past 80 degrees when the camera passes the threshold (through the opening)', crossing.angle > (80 * Math.PI) / 180 && crossing.beat === 'walk' && Math.abs(crossing.x + 1.35) < 0.26, JSON.stringify(crossing));
+  check('door: the hand releases and withdraws; the door carries on opening', await page.evaluate(() => !window.__page.exp.diag.knobHeld && !window.__page.exp.handsVisible.L && -window.__page.exp.ms.set.door.hinge.rotation.y > 0.4));
+  // passing through: the leaf (hinged at x -0.894, z 2.595) stays ahead of the camera along its arc
+  const crossing = await page.evaluate(() => { const p = window.__page; p.exp.seek('openDoor', 0); p.exp.pose(); let minArc = 9, inDoor = true, entered = false; for (let i = 0; i < 400 && p.exp.camera.position.z > 1.9; i++) { p.exp.advance(0.05); p.exp.pose(); const c = p.exp.camera.position, phi = -p.exp.ms.set.door.hinge.rotation.y, dx = c.x + 0.894, dz = c.z - 2.595, r = Math.hypot(dx, dz); if (c.z < 2.64 && c.z > 2.5) inDoor &&= Math.abs(c.x + 1.35) < 0.26; if (dz < 0 && r < 1.05) { entered = true; minArc = Math.min(minArc, (phi - Math.atan2(-dz, -dx)) * r); } } p.frame(); return { minArc: +minArc.toFixed(3), inDoor, entered }; });
+  check('door: the camera passes inside the doorway with the leaf clearly ahead of it (no collision)', crossing.entered && crossing.inDoor && crossing.minArc > 0.15, JSON.stringify(crossing));
+  const entrance = await page.evaluate(() => { const p = window.__page; p.exp.seek('approachDoor', 0.2); let still = 0, last = null; while (['approachDoor', 'reachKnob', 'openDoor'].includes(p.exp.timeline.beat)) { p.exp.advance(0.05); p.exp.pose(); const c = p.exp.camera.position.clone(); if (last && c.distanceTo(last) < 0.0012) still++; last = c; } p.frame(); return { still }; });
+  check('entrance: no stationary interval between the start tap and the walk (one continuous action)', entrance.still === 0, JSON.stringify(entrance));
   // the continuous walk
   const walk = await page.evaluate(() => { const p = window.__page, ys = []; let last = p.exp.camera.position.clone(), stops = 0, moved = 0; while (p.exp.timeline.beat === 'walk') { p.exp.advance(0.1); p.exp.pose(); const c = p.exp.camera.position; const d = c.distanceTo(last); if (p.exp.timeline.t > 2.2 && p.exp.timeline.beat === 'walk' && d < 0.005) stops++; moved += d; last = c.clone(); if (p.exp.timeline.t > 3 && p.exp.timeline.t < 14) ys.push(c.y); } p.frame(); return { stops, moved: +moved.toFixed(2), bob: +(Math.max(...ys) - Math.min(...ys)).toFixed(4) }; });
-  check('walk: the camera keeps moving from the doorway to the fire (no sightseeing stops)', walk.stops === 0 && walk.moved > 4, JSON.stringify(walk));
+  check('walk: the camera keeps moving from the doorway to the fire (no sightseeing stops)', walk.stops === 0 && walk.moved > 3.4, JSON.stringify(walk));
   check('walk: a gentle vertical walking motion (under 1.5 cm, mid-walk)', walk.bob > 0.003 && walk.bob < 0.015, JSON.stringify(walk));
   await page.evaluate(() => window.__until('watch'));
   check('sit: seated eye height at the fireside cushion, facing the fire', await page.evaluate(() => { const c = window.__page.exp.camera, d = new window.__THREE.Vector3(); c.getWorldDirection(d); return c.position.y < 1.0 && c.position.y > 0.8 && d.z < -0.6; }), await page.evaluate(() => `eye ${window.__page.exp.camera.position.y.toFixed(3)} m`));
@@ -134,8 +148,11 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   check('ribbon: the right hand draws the flexible ribbon off while the left palm supports the box', await page.evaluate(() => { const e = window.__page.exp; return e.handsVisible.R && e.handsVisible.L && e.ms.set.gift.ribbon > 0.3 && e.diag.ribbonOnLid < 1; }));
   await shot(page, '08-ribbon');
   await page.evaluate(() => window.__until('openLid'));
-  check('ribbon: cleared from the lid and gone before the lid opens', await page.evaluate(() => { const e = window.__page.exp; return e.diag.ribbonOnLid === 0 && !e.ms.set.gift.root.getObjectByName('giftRibbon').visible && e.ms.set.gift.lidOpen === 0; }));
-  await page.evaluate(() => window.__step(0.8));
+  const falling = await page.evaluate(() => { const p = window.__page, rb = p.exp.ms.set.gift.ribbonStrips, shapes = []; for (const k of [0.84, 0.9, 0.96]) { p.exp.seek('untie', k * p.exp.timeline.durations.untie); p.exp.pose(); const pts = rb.points().slice(0, 16), c = pts.reduce((a, q) => a.add(q), new window.__THREE.Vector3()).divideScalar(pts.length); shapes.push(pts.map((q) => q.sub(c))); } const d = (a, b) => Math.max(...a.map((q, i) => q.distanceTo(b[i]))); p.exp.seek('openLid', 0); p.frame(); return { change1: +d(shapes[0], shapes[1]).toFixed(3), change2: +d(shapes[1], shapes[2]).toFixed(3) }; });
+  check('ribbon: keeps deforming through its final visible fall (not a rigid shape)', falling.change1 > 0.01 && falling.change2 > 0.01, JSON.stringify(falling));
+  await page.evaluate(() => window.__step(0.3));
+  check('ribbon: cleared from the lid and gone before the lid opens', await page.evaluate(() => { const e = window.__page.exp; return e.diag.ribbonOnLid === 0 && !e.ms.set.gift.root.getObjectByName('giftRibbon').visible && e.ms.set.gift.lidOpen < 0.02; }));
+  await page.evaluate(() => window.__step(0.5));
   check('lid: the right hand opens it while the left hand keeps supporting the box', await page.evaluate(() => { const e = window.__page.exp, l = e.lastTargets.L, gp = e.ms.set.gift.root.getWorldPosition(new window.__THREE.Vector3()); return e.ms.set.gift.lidOpen > 0.3 && e.handsVisible.L && l.wrist.distanceTo(gp) < 0.2; }));
   await shot(page, '09-lid');
   await page.evaluate(() => window.__until('awaitEnvelope'));
@@ -155,14 +172,30 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   await shot(page, '11-extract');
   await page.evaluate(() => window.__until('unfold'));
   check('extract: the envelope has gone below the frame', await page.evaluate(() => !window.__page.exp.reveal.diag.envelopeShown));
-  await page.evaluate(() => window.__step(0.9));
+  await page.evaluate(() => window.__step(1.3));
   check('unfold: the letter unfolds', await page.evaluate(() => window.__page.exp.reveal.diag.fold > 0.9));
   await shot(page, '12-unfold');
-  await page.evaluate(() => window.__step(0.75));
-  check('unfold: the letter leaves through the top of the frame', await page.evaluate(() => window.__page.exp.reveal.diag.letterNdcY > 1.1), await page.evaluate(() => `ndc y ${window.__page.exp.reveal.diag.letterNdcY.toFixed(2)}`));
+  await page.evaluate(() => window.__step(0.6));
+  check('unfold: the letter glides toward the reading place and stays in the frame (no exit and re-entry)', await page.evaluate(() => { const r = window.__page.exp.reveal.diag.letterRect; return window.__page.exp.reveal.diag.letterShown && r[3] < 1.05 && r[0] > -1.05 && r[2] < 1.05; }), await page.evaluate(() => JSON.stringify(window.__page.exp.reveal.diag.letterRect.map((v) => +v.toFixed(2)))));
   await page.evaluate(() => window.__until('arrive'));
-  const arr = await page.evaluate(() => ({ letter3d: window.__page.exp.reveal.letter.root.visible, op: getComputedStyle(document.querySelector('.mcScroll')).opacity, enter: getComputedStyle(document.querySelector('.mcLetter')).getPropertyValue('--mc-enter'), bg: getComputedStyle(document.querySelector('.mcPaper')).backgroundColor }));
-  check('arrive: only one letter on screen; the reading letter enters from the top, fully opaque (no dissolve, no ghosting)', !arr.letter3d && Number(arr.op) === 1 && /rgb\(251, 243, 224\)/.test(arr.bg), JSON.stringify(arr));
+  // the handover: the 3D letter rests on the paper's rectangle; the live paper fades in over it; never neither
+  const ho = await page.evaluate(() => {
+    const p = window.__page, d = p.exp.timeline.durations.arrive, out = [];
+    const paperRect = () => { const st = p.root.getBoundingClientRect(), r = document.querySelector('.mcPaper').getBoundingClientRect(), F = 7; return [((r.left - F - st.left) / st.width) * 2 - 1, 1 - ((r.top - F - st.top) / st.height) * 2, ((r.right + F - st.left) / st.width) * 2 - 1]; };
+    for (let i = 0; i <= 24; i++) {
+      p.exp.seek('arrive', (i / 24) * d * 0.999); p.frame();
+      const l3 = p.exp.reveal.letter.root.visible, el = document.querySelector('.mcLetter'), html = !el.hidden ? Number(getComputedStyle(document.querySelector('.mcScroll')).opacity) : 0;
+      const r3 = p.exp.reveal.diag.letterRect, rp = !el.hidden ? paperRect() : null;
+      out.push({ k: +(i / 24).toFixed(2), l3, html: +html.toFixed(2), dx0: rp && l3 ? +(r3[0] - rp[0]).toFixed(3) : null, dx1: rp && l3 ? +(r3[2] - rp[2]).toFixed(3) : null, dtop: rp && l3 ? +(r3[3] - rp[1]).toFixed(3) : null });
+    }
+    p.exp.seek('arrive', 0); p.frame();
+    return out;
+  });
+  const both = ho.filter((h) => h.l3 && h.html > 0);
+  check('handover: never a blank gap (the 3D letter or the live paper is always shown)', ho.every((h) => h.l3 || h.html > 0.99), JSON.stringify(ho.map((h) => [h.k, h.l3 ? 1 : 0, h.html])));
+  check('handover: while both show, they coincide (edges within 2 % of the screen width; no offset second letter)', both.length > 0 && both.every((h) => Math.abs(h.dx0) < 0.04 && Math.abs(h.dx1) < 0.04 && Math.abs(h.dtop) < 0.04), JSON.stringify(both));
+  check('handover: the overlap is brief (a fifth of the beat) and ends with one letter, the live paper, fully opaque', both.length <= 7 && !ho[24].l3 && ho[24].html === 1, `${both.length} overlapping samples of 25`);
+  check('handover: the paper keeps the reading colours (cream, no grey dim on it during the fade)', await page.evaluate(() => /rgb\(251, 243, 224\)/.test(getComputedStyle(document.querySelector('.mcPaper')).backgroundColor)));
   await page.evaluate(() => window.__step(0.4));
   await shot(page, '13-arrive');
   await page.evaluate(() => window.__until('reading'));
@@ -173,7 +206,10 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   check('reading: the X sits at the top right of the invitation, not the screen', x.x + x.width <= paper.x + paper.width + 14 && x.x > paper.x + paper.width * 0.7 && x.y < paper.y + 40, `X ${Math.round(x.x)},${Math.round(x.y)}`);
   const snd = await page.locator('.mcTopRight .mcBtn').nth(0).boundingBox(), shr = await page.locator('.mcTopRight .mcBtn').nth(1).boundingBox();
   check('reading: the X never overlaps Sound or Share', !overlap(x, snd) && !overlap(x, shr), `X ${JSON.stringify(x)}`);
-  check('reading: the room is dimmed behind; the scene is inert; Pause hidden; "V" hint shown', await page.evaluate(() => Number(getComputedStyle(document.querySelector('.mcDim')).opacity) > 0.4 && document.querySelector('#stage').inert === true && getComputedStyle(document.querySelector('.mcPauseBtn')).visibility === 'hidden') && await vis(page, '.mcMore'));
+  const rd = await page.evaluate(() => ({ dim: +Number(getComputedStyle(document.querySelector('.mcDim')).opacity).toFixed(2), inert: document.querySelector('#stage').inert === true, pauseHidden: getComputedStyle(document.querySelector('.mcPauseBtn')).visibility === 'hidden' }));
+  await page.waitForTimeout(500); // the hint's 0.4 s CSS fade
+  const more = await vis(page, '.mcMore');
+  check('reading: the room is dimmed behind; the scene is inert; Pause hidden; "V" hint shown', rd.dim > 0.4 && rd.inert && rd.pauseHidden && more, JSON.stringify({ ...rd, more }));
   await shot(page, '14-reading');
   const scrolled = await page.evaluate(async () => { const s = document.querySelector('.mcScroll'); s.scrollTop = 420; await new Promise((r) => setTimeout(r, 100)); return s.scrollTop; });
   check('reading: the whole letter scrolls; scrolling does not re-trigger the journey', scrolled > 300 && await page.evaluate(() => window.__page.exp.timeline.beat === 'reading' && window.__page.exp.timeline.counts.reveals === 1), `scrollTop ${scrolled}`);
@@ -194,6 +230,11 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   check('ending: the fire is the subject (the firebox is in the frame)', await page.evaluate(() => { const e = window.__page.exp, p = e.ms.set.fire.group.getWorldPosition(new window.__THREE.Vector3()).project(e.camera); return Math.abs(p.x) < 0.5 && p.y > -0.8 && p.y < 0.3; }));
   await page.evaluate(() => window.__step(8));
   check('ending: stays alive with occasional right-hand fire tending', await page.evaluate(() => window.__page.exp.handsVisible.R));
+  await page.waitForTimeout(2600); // the frame's CSS fade (1.6 s)
+  const fr = await page.evaluate(() => { const f = document.querySelector('.mcFrame'), st = window.__page.root.getBoundingClientRect(), strips = [...f.querySelectorAll('.frE, .frC')].map((e) => e.getBoundingClientRect()), btns = [...document.querySelectorAll('.mcEnd .mcBtn, .mcTopRight .mcBtn')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect()); const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; const side = f.querySelector('.frL').getBoundingClientRect(); return { on: f.classList.contains('on'), opacity: +getComputedStyle(f).opacity, clash: btns.some((b) => strips.some((s2) => hit(b, s2))), sideFrac: +(side.width / st.width).toFixed(3), pointer: getComputedStyle(f).pointerEvents }; });
+  check('ending frame: a Christmas border fades in once the ending has settled', fr.on && fr.opacity > 0.95, JSON.stringify(fr));
+  check('ending frame: restrained (side garland under 6 % of the width) and clear of every control (no overlap, no pointer capture)', fr.sideFrac < 0.06 && !fr.clash && fr.pointer === 'none', JSON.stringify(fr));
+  check('ending: controls in the reference style (pixel button face with holly), Eye larger and balanced', await page.evaluate(() => [...document.querySelectorAll('.mcEnd .mcBtn')].every((b) => b.querySelector('svg.pb .pbHolly') && b.querySelector('svg.pb .pbFace'))));
   await shot(page, '15-ending');
   // Eye
   await page.locator('.mcEndSide').first().focus(); await page.keyboard.press('Tab'); // keyboard focus (focus-visible)
@@ -205,6 +246,7 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   await page.evaluate(() => window.__step(0.3));
   const x2a = await page.locator('.mcLetter .mcX').boundingBox(); await page.evaluate(() => window.__step(0.3)); const x2b = await page.locator('.mcLetter .mcX').boundingBox();
   check('Eye: no jitter once reopened', Math.abs(x2a.y - x2b.y) < 0.5, `${x2a.y} -> ${x2b.y}`);
+  check('ending frame: stands aside while the letter is open', await page.evaluate(() => !document.querySelector('.mcFrame').classList.contains('on')));
   await live(page, true); await page.locator('.mcLetter .mcX').click({ force: true }); await live(page, false);
   await page.evaluate(() => window.__step(1.2));
   check('Eye: closing lowers it again; the ending continues', await page.evaluate(() => document.querySelector('.mcLetter').hidden && window.__page.exp.timeline.beat === 'ending'));
@@ -214,6 +256,7 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   await live(page, true); await page.evaluate(() => document.querySelectorAll('.mcEnd .mcBtn')[2].click()); await live(page, false);
   await page.evaluate(() => window.__step(0.2));
   check('attendance: opens its own demonstration panel, not the invitation', await vis(page, '.mcRsvp') && await page.evaluate(() => document.querySelector('.mcLetter').hidden) && (await page.locator('.mcRsvp').textContent()).includes('Demonstration'));
+  check('ending frame: stands aside while the attendance demonstration is open', await page.evaluate(() => !document.querySelector('.mcFrame').classList.contains('on')));
   await shot(page, '16-attendance');
   await page.locator('.mcRsvpYes').click();
   const conf = await page.locator('.mcRsvpConfirm').textContent();
@@ -238,7 +281,17 @@ const maxReach = (r) => Math.max(0, ...Object.values(r));
   // replay resets the new state
   await live(page, true); await page.evaluate(() => document.querySelector('.mcEnd .mcBtn').click()); await live(page, false);
   await page.evaluate(() => window.__step(0.1));
-  check('replay: restarts from the porch; log, ribbon, letter, envelope and attendance choice reset', await page.evaluate(() => { const p = window.__page, e = p.exp, s = e.ms.set; return e.timeline.beat === 'approachDoor' && e.diag.logShift === 0 && s.gift.ribbon === 0 && s.gift.root.getObjectByName('giftRibbon').visible && e.reveal.envelope.root.parent === s.gift.inside && e.reveal.letter.root.parent === e.reveal.envelope.root && p.rsvp.store.choice === null && s.gift.root.position.distanceTo(s.giftRest.pos) < 1e-6; }));
+  check('replay: returns to the idle opening; log, ribbon, letter, envelope, door and attendance choice reset', await page.evaluate(() => { const p = window.__page, e = p.exp, s = e.ms.set; return e.timeline.beat === 'intro' && e.diag.logShift === 0 && s.gift.ribbon === 0 && s.gift.root.getObjectByName('giftRibbon').visible && e.reveal.envelope.root.parent === s.gift.inside && e.reveal.letter.root.parent === e.reveal.envelope.root && p.rsvp.store.choice === null && s.gift.root.position.distanceTo(s.giftRest.pos) < 1e-6 && Math.abs(s.door.hinge.rotation.y) < 1e-9; }));
+  await page.evaluate(() => window.__step(3));
+  check('replay: waits for a fresh tap ("Step inside" shown, journey not started, controls hidden, frame gone)', await page.evaluate(() => { const p = window.__page; return p.exp.timeline.beat === 'intro' && !document.querySelector('.mcStart').hidden && document.querySelector('.mcTop').classList.contains('pre') && !p.endFrame.shown && !p.audio.started && document.querySelector('.mcLetter').hidden && document.querySelector('.mcRsvp').hidden; }));
+  await live(page, true); for (let i = 0; i < 3; i++) await page.evaluate(() => document.querySelector('.mcEnd .mcBtn').click()); await live(page, false); // repeated Replay while idle: harmless
+  check('replay: repeated Replay is safe (still idle at the opening)', await page.evaluate(() => window.__page.exp.timeline.beat === 'intro'));
+  await live(page, true); await page.locator('.mcStartBtn').click({ force: true }); await live(page, false);
+  await page.evaluate(() => { const p = window.__page; p.wall = p.controlsAt - 2; window.__step(1.0); });
+  const ctl1 = await page.evaluate(() => ({ beat: window.__page.exp.timeline.beat, pre: document.querySelector('.mcTop').classList.contains('pre'), audio: window.__page.audio.started }));
+  await page.evaluate(() => window.__step(1.2));
+  const ctl2 = await page.evaluate(() => document.querySelector('.mcTop').classList.contains('pre'));
+  check('replay: the fresh tap starts the journey and audio; controls appear after the two-second delay', ctl1.beat === 'approachDoor' && ctl1.pre && ctl1.audio && !ctl2, JSON.stringify({ ...ctl1, preAfter: ctl2 }));
   // pause and hidden tab during the new animations (ribbon and unfold), then real-time pause/resume
   await page.evaluate(() => { window.__page.exp.seek('untie', 1.0); window.__page.pause.set('inspect', false); });
   await page.locator('.mcPauseBtn').click({ force: true });

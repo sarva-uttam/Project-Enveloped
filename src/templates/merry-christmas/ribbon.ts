@@ -7,8 +7,12 @@
 //   u 0.12-0.35  pull: the bow's loops collapse into the knot while the pulled tail lengthens toward the hand
 //   u 0.35-0.62  the knot rides up in the hand; each band lifts off the lid top and its end slides UP the wall
 //                and round the lid's edge (the band's length is conserved: what leaves the box hangs free)
-//   u 0.62-0.85  the band ends leave the corners and swing in under the hand: the ribbon hangs from the pinch
-//   u 0.85-1.00  released: the ribbon drops away below the box and out of the frame (hidden once fallen)
+//   u 0.60-0.80  the band ends leave the corners and swing in under the hand; the bands become loose strands
+//                that dangle and sway from the pinch, outside the box (refinement direction, 17 November 2026:
+//                no rigid hoop: each strand is an arc-length chain, integrated segment by segment, so it
+//                bends freely and keeps its length exactly)
+//   u 0.80-1.00  released: the strands keep deforming as they fall: the free ends lag and flutter (drag) while
+//                the ribbon drops toward the guest's lap, below the bottom of the frame; hidden once out of view
 //
 // Coordinates are the gift's local frame (origin bottom centre, y up, the guest at +z). The strips never
 // pass through the lid (points over the lid are kept above it) and the hanging ribbon is offset away from
@@ -20,10 +24,14 @@ const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Ribbon phases (fractions of u); the journey times the hand to these. */
-export const RIBBON = { pinch: 0.12, pulled: 0.35, liftEnd: 0.62, hang: 0.85, bandW: 0.03, loopW: 0.026 } as const;
+export const RIBBON = { pinch: 0.12, pulled: 0.35, liftEnd: 0.6, hang: 0.8, bandW: 0.03, loopW: 0.026 } as const;
 
-interface Strip { n: number; width: THREE.Vector3; halfW: number }
-interface Band { surf: THREE.Vector3[]; cum: number[]; len: number; edge: number; out: THREE.Vector3 }
+/** The fall after release: drifting down and toward the guest (into the lap, out of the bottom of the frame);
+ *  satin is light, so it falls slower than a dropped weight. Hidden after `gone` seconds. */
+export const RIBBON_FALL = { g: 3.2, toward: 0.55, drift: 0.04, gone: 0.75 } as const;
+
+interface Strip { n: number; width: THREE.Vector3; halfW: number; /** Face reference for bands (width = tangent x ref); null: the fixed width. */ ref: THREE.Vector3 | null }
+interface Band { surf: THREE.Vector3[]; cum: number[]; len: number; edge: number; out: THREE.Vector3; hang: number }
 
 export class Ribbon {
   readonly mesh: THREE.Mesh;
@@ -51,20 +59,20 @@ export class Ribbon {
     this.lidTop = top; this.hx = hx; this.hz = hz; this.bx = bx; this.bz = bz; this.under = under;
     this.knot = V(0, top, 0);
     this.tailEnd = V(0.045, top, 0.05);
-    this.handEnd = V(hx + 0.02, top + 0.06, -0.02); // released just beyond the box's right edge (within reach)
+    this.handEnd = V(hx - 0.035, top + 0.1, 0.01); // lifted above the box's right side (in view, within reach): the strands slide over its edge
     const mk = (pts: THREE.Vector3[], out: THREE.Vector3): Band => {
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
-      return { surf: pts, cum, len: cum[cum.length - 1], edge: cum[1], out };
+      return { surf: pts, cum, len: cum[cum.length - 1], edge: cum[1], out, hang: 0 };
     };
     for (const s of [1, -1]) {
       this.bands.push(mk([V(0, top, 0), V(s * hx, top, 0), V(s * hx, under, 0), V(s * bx, under, 0), V(s * bx, 0.003, 0)], V(s, 0, 0)));
       this.bands.push(mk([V(0, top, 0), V(0, top, s * hz), V(0, under, s * hz), V(0, under, s * bz), V(0, 0.003, s * bz)], V(0, 0, s)));
     }
     const N = 16;
-    for (let i = 0; i < 4; i++) this.strips.push({ n: N, width: i % 2 === 0 ? V(0, 0, 1) : V(1, 0, 0), halfW: RIBBON.bandW / 2 });
-    for (let i = 0; i < 2; i++) this.strips.push({ n: 12, width: V(0, 0, 1), halfW: RIBBON.loopW / 2 }); // loops
-    for (let i = 0; i < 2; i++) this.strips.push({ n: 6, width: V(-0.6, 0, 0.8).normalize(), halfW: RIBBON.loopW / 2 }); // tails
+    for (let i = 0; i < 4; i++) this.strips.push({ n: N, width: i % 2 === 0 ? V(0, 0, 1) : V(1, 0, 0), halfW: RIBBON.bandW / 2, ref: V() });
+    for (let i = 0; i < 2; i++) this.strips.push({ n: 12, width: V(0, 0, 1), halfW: RIBBON.loopW / 2, ref: null }); // loops
+    for (let i = 0; i < 2; i++) this.strips.push({ n: 6, width: V(-0.6, 0, 0.8).normalize(), halfW: RIBBON.loopW / 2, ref: null }); // tails
     let verts = 0;
     const index: number[] = [];
     for (const s of this.strips) {
@@ -92,9 +100,9 @@ export class Ribbon {
    *  `s` along `away` (outward and down), with `s` solved by bisection so the curve's arc length is `len`. */
   private sagCurve(a: THREE.Vector3, b: THREE.Vector3, len: number, t: number, out: THREE.Vector3, away = V()): THREE.Vector3 {
     const c = a.distanceTo(b);
-    // bands billow outward (away from the box) and slightly up, so slack never folds into the lid; with no
-    // outward direction (the tails) the slack simply hangs down
-    const d = away.lengthSq() > 0 ? away.clone().add(V(0, 0.25, 0)).normalize() : V(0, -1, 0);
+    // slack droops: outward (away from the box) and down under its own weight, like fabric; clear() keeps it
+    // outside the lid and walls. With no outward direction (the tails) the slack simply hangs down
+    const d = away.lengthSq() > 0 ? away.clone().multiplyScalar(0.75).add(V(0, -0.65, 0)).normalize() : V(0, -1, 0);
     const mid = a.clone().add(b).multiplyScalar(0.5);
     const ctrl = (s: number): THREE.Vector3 => mid.clone().addScaledVector(d, s);
     let s = 0;
@@ -120,6 +128,29 @@ export class Ribbon {
     };
     push(this.hx, this.hz, this.under, this.lidTop, true); // the lid
     push(this.bx, this.bz, 0, this.under, false); // the body walls
+  }
+
+  private fallDrop(fall: number): THREE.Vector3 { return V(RIBBON_FALL.drift * fall, -RIBBON_FALL.g * fall * fall, RIBBON_FALL.toward * fall); }
+
+  /** An arc-length chain: from `root`, n points `len` long, each segment along dir(f) (f = 0 at the root, 1 at
+   *  the free end). Length is exact by construction; the shape bends wherever the direction changes. */
+  private chain(P: THREE.Vector3[], root: THREE.Vector3, len: number, dir: (f: number) => THREE.Vector3): void {
+    const n = P.length, ds = len / (n - 1);
+    P[0].copy(root);
+    for (let i = 1; i < n; i++) P[i].copy(P[i - 1]).addScaledVector(dir((i - 0.5) / (n - 1)), ds);
+  }
+
+  /** A loose strand's direction at f along it: down and out past the box's right side, with a sway that grows
+   *  toward the free end; `flutter` (0..1, while falling) lifts and curls the free end with air drag. */
+  private dangleDir(o: THREE.Vector3, bi: number, f: number, phase: number, flutter: number): THREE.Vector3 {
+    const out = V(0.85, 0, 0).addScaledVector(o, 0.35).normalize();
+    const side = V(-out.z, 0, out.x);
+    const sway = Math.sin(phase + bi * 1.9 + f * 5.5) * (0.2 + 0.55 * flutter) * f;
+    // near the pinch it runs outward first (over the box's edge), then hangs: draped, never through the lid
+    const d = V(0, -(0.25 + 1.2 * f), 0).addScaledVector(out, Math.max(0.3, 1.1 - 2.2 * f) + 0.7 * f * flutter).add(V(0, 0, -0.1 + 0.25 * flutter * f));
+    d.addScaledVector(side, sway);
+    d.y += flutter * 1.1 * f * f + 0.15 * Math.sin(phase * 0.7 + bi) * f * flutter;
+    return d.normalize();
   }
 
   /** Pose the ribbon for untie progress `u` (0..1) with the pinching hand at `hand` (gift local). After u
@@ -154,7 +185,8 @@ export class Ribbon {
           if (sig <= freeLen) this.sagCurve(K, corner, freeLen, sig / freeLen, P[i], b.out);
           else this.surfAt(b, e - (b.len - sig), P[i]);
         } else {
-          // the end leaves the surface and swings in to hang under the hand (arching over, never through)
+          // the end leaves the surface and swings in under the hand (arching over, never through), turning into
+          // a loose strand that dangles and sways from the pinch
           const over = endPt.clone().lerp(hang, 0.5).add(V(0, 0.09 * (1 - swing), 0));
           const t = swing, w = 1 - t;
           const end = V().addScaledVector(endPt, w * w).addScaledVector(over, 2 * w * t).addScaledVector(hang, t * t);
@@ -162,6 +194,20 @@ export class Ribbon {
         }
         this.clear(P[i]);
       }
+      if (swing > 0) {
+        // loose strands: an arc-length chain from the knot (exact length), blended in as the ends come free
+        const cw = sstep(0.2, 1, swing), C = Array.from({ length: n }, () => V());
+        const flutter = released ? Math.min(1, fall / 0.35) : 0;
+        this.chain(C, released ? K.clone().add(this.fallDrop(fall)) : K, b.len, (f) => this.dangleDir(b.out, bi, f, u * 16 + fall * 9, flutter));
+        for (let i = 0; i < n; i++) P[i].lerp(C[i], released ? 1 : cw);
+        // the blend of two equal-length shapes is re-chained to the band's exact length, then kept off the box
+        const ds = b.len / (n - 1), dir = V();
+        for (let pass = 0; pass < 3; pass++) {
+          for (let i = 1; i < n; i++) { dir.subVectors(P[i], P[i - 1]); const l = dir.length(); if (l > 1e-9) P[i].copy(P[i - 1]).addScaledVector(dir, ds / l); }
+          for (let i = 0; i < n; i++) this.clear(P[i]);
+        }
+      }
+      b.hang = sstep(0.2, 1, swing);
       onLid += lift <= 0 ? 1 : swing > 0 ? 0 : Math.max(0, Math.min(1, (e - b.edge) / (b.len - b.edge)) * (1 - lift));
     });
     this.onLid = onLid / this.bands.length;
@@ -183,12 +229,17 @@ export class Ribbon {
       const Q = this.pts[7], end = K.clone().add(V(-0.035, -0.002, 0.05).multiplyScalar(ls));
       for (let i = 0; i < Q.length; i++) { Q[i].lerpVectors(K, end, i / (Q.length - 1)); this.clear(Q[i]); }
     }
-    // released: the whole ribbon drops away
+    // released: the bow and tails drop with the strands (the strands were posed from the falling knot above)
     if (released) {
-      const drop = V(0.04 * fall, -4.9 * fall * fall, -0.05 * fall);
-      for (const P of this.pts) for (const p of P) p.add(drop);
+      const drop = this.fallDrop(fall);
+      for (let si = 4; si < this.pts.length; si++) for (const p of this.pts[si]) p.add(drop);
     }
-    this.gone = released && fall > 0.5;
+    // band faces: the width follows each strand (tangent x reference), flat on the box, toward the guest once loose
+    this.bands.forEach((b, bi) => {
+      const flat = b.out.clone().add(V(0, 1, 0)).normalize(), loose = V(0, 0.25, 1).normalize();
+      this.strips[bi].ref!.copy(flat).lerp(loose, b.hang).normalize();
+    });
+    this.gone = released && fall > RIBBON_FALL.gone;
     this.mesh.visible = !this.gone;
     this.write();
   }
@@ -196,10 +247,19 @@ export class Ribbon {
   private write(): void {
     const pos = this.geo.getAttribute('position') as THREE.BufferAttribute;
     let v = 0;
+    const tan = V(), w = V();
     this.strips.forEach((s, si) => {
-      for (const p of this.pts[si]) {
-        pos.setXYZ(v++, p.x - s.width.x * s.halfW, p.y - s.width.y * s.halfW, p.z - s.width.z * s.halfW);
-        pos.setXYZ(v++, p.x + s.width.x * s.halfW, p.y + s.width.y * s.halfW, p.z + s.width.z * s.halfW);
+      const P = this.pts[si], n = P.length;
+      w.copy(s.width);
+      for (let i = 0; i < n; i++) {
+        const p = P[i];
+        if (s.ref) {
+          tan.subVectors(P[Math.min(n - 1, i + 1)], P[Math.max(0, i - 1)]);
+          const c = tan.clone().cross(s.ref);
+          if (c.lengthSq() > 1e-10) { c.normalize(); if (c.dot(w) < 0) c.negate(); w.copy(c); } // no flip along the strip
+        }
+        pos.setXYZ(v++, p.x - w.x * s.halfW, p.y - w.y * s.halfW, p.z - w.z * s.halfW);
+        pos.setXYZ(v++, p.x + w.x * s.halfW, p.y + w.y * s.halfW, p.z + w.z * s.halfW);
       }
     });
     pos.needsUpdate = true;

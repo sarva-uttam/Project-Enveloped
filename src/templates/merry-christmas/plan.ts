@@ -41,7 +41,7 @@
 // fireside cushion  | r 0.26 x 0.13            | x +0.10, z -1.15 (seated eye z -1.03) | floor         | the seat (stop 6 to the end)
 // poker stand       | r 0.09 x 0.60, poker 45d | x +0.36, z -1.33 (eye +0.26, -0.30) | floor           | seated poker reach
 // gift stool        | r 0.17 x 0.42            | x -0.24, z -1.19 (eye -0.34, -0.16) | floor           | seated gift reach
-// selected gift     | 0.24 x 0.17 x 0.20       | on the footstool, turned to the seat | stool top      | the invitation box
+// selected gift     | 0.215 x 0.15 x 0.18      | on the footstool, square to the seat | stool top      | the invitation box (sized so the box and both side-gripping hands fit the portrait frame)
 // tree              | r 0.76 x 2.45            | x -1.90, z -1.78, back-left corner | floor + skirt    | focal decoration
 // tree gifts        | ~10 boxes, 3 stacks      | round the skirt                    | floor / stacked  | abundance (static)
 // armchair          | 0.90 x 0.86              | x +0.85, z -0.40, faces +z (table) | floor            | plan seating
@@ -50,6 +50,10 @@
 // rug               | 2.60 x 3.20              | x +1.20, z +0.60                   | floor            | seating group
 // chandelier        | r 0.42, drop 0.80        | x 0.00, z -0.20, from the ceiling  | ceiling chain    | overhead light
 // floor lamp        | r 0.16 x 1.62            | x +2.35, z -0.75                   | floor            | warm corner light
+// bookshelf         | 0.90 x 1.90 x 0.32       | x +1.62, back wall, faces +z       | floor + wall     | books, snow globe, nutcracker, houses, carousel
+// rocking horse     | 0.72 x 0.62 x 0.22       | x -1.98, z -0.62, turned to the room | floor          | toy by the tree
+// bunting, garlands | chimney breast; wall tops at 2.5 m | -                         | breast / walls   | layered greenery and lights
+// hanging ornaments | 8 gold stars and snowflakes | over the room, lowest 2.0 m   | ceiling threads  | overhead festivity (clear of the eye)
 // porch             | 3.00 x 2.76              | in front of the door               | deck             | opening view
 
 export type V3 = [number, number, number];
@@ -59,7 +63,23 @@ export const WALL_T = 0.14;
 
 /** Front door in the front wall. Seen from the porch the knob is on the LEFT and the hinges on the RIGHT;
  *  the leaf opens INWARD into the room (it swings toward +x along the front wall's room face). */
-export const DOOR = { x: -1.35, w: 0.92, h: 2.1, leafT: 0.045, gap: 0.004, maxAngle: (135 * Math.PI) / 180, knobY: 1.0, knobInset: 0.075 } as const;
+export const DOOR = { x: -1.35, w: 0.92, h: 2.1, leafT: 0.045, gap: 0.004, maxAngle: (135 * Math.PI) / 180, knobY: 1.05, knobInset: 0.075 } as const;
+
+/** The door's swing over time (seconds from the start of the openDoor beat; it carries on into the walk).
+ *  One smooth curve: the guest's hand guides it from closed to about 20 degrees (as far as the placeholder arm reaches without the body pressing
+ *  against the leaf), lets go at `release`, and the
+ *  leaf swings on to fully open and comes to rest. Shared by the camera (the entrance follows the knob while
+ *  the hand holds it), the door and the hands. */
+export const DOOR_SWING = { start: 0.05, span: 3.0, release: 0.8, spring: 0.25, withdraw: [0.9, 1.5] as const, turnAngle: 0.87 } as const;
+/** Door state 0 (closed) .. 1 (fully open) at `T` seconds after the openDoor beat began (negative: closed). */
+export function doorState(T: number): number { const x = Math.min(1, Math.max(0, (T - DOOR_SWING.start) / DOOR_SWING.span)); return x * x * (3 - 2 * x); }
+/** World position of the porch-side knob's centre at door state `s` (matches parts-porch.ts frontDoor). */
+export function knobWorld(s: number): V3 {
+  const phi = -Math.min(1, Math.max(0, s)) * DOOR.maxAngle;
+  const x = -(DOOR.w - 2 * DOOR.gap - DOOR.knobInset), z = DOOR.leafT + 0.052; // hinge-local
+  const hx = DOOR.x + DOOR.w / 2 - DOOR.gap, hz = ROOM.z1 + WALL_T - DOOR.leafT;
+  return [hx + x * Math.cos(phi) + z * Math.sin(phi), DOOR.knobY, hz - x * Math.sin(phi) + z * Math.cos(phi)];
+}
 
 /** Large left-hand window (left wall), admired from a distance while walking. */
 export const WINDOW = { z: 0.25, w: 1.9, sill: 0.55, h: 1.55 } as const;
@@ -89,7 +109,7 @@ export const POKER = { x: SEAT_EYE.x + 0.26, z: SEAT_EYE.z - 0.3, len: 0.9, stan
 export const STOOL = { x: SEAT_EYE.x - 0.34, z: SEAT_EYE.z - 0.16, r: 0.17, h: 0.42 } as const;
 
 /** The selected gift on the footstool, turned toward the seat. Closed until it is in both hands. */
-export const GIFT = { x: STOOL.x, z: STOOL.z, w: 0.24, h: 0.17, d: 0.2, lidH: 0.05, rot: 0.95 } as const;
+export const GIFT = { x: STOOL.x, z: STOOL.z, w: 0.215, h: 0.15, d: 0.18, lidH: 0.045, rot: 1.12 } as const; // square to the seated guest (its side faces left and right of the reach)
 export const GIFT_REST: V3 = [GIFT.x, STOOL.h, GIFT.z];
 
 /** Christmas tree in the back-left corner with its gifts (fuller and taller than the first pass). */
@@ -101,7 +121,11 @@ export const ARMCHAIR = { x: 0.85, z: -0.4, w: 0.9, d: 0.86, rot: 0 } as const; 
 export const TABLE = { x: 0.85, z: 1.1, w: 0.7, d: 1.5, h: 0.44 } as const; // long axis along z, in front of the armchair
 export const RUG = { x: 1.2, z: 0.6, w: 2.6, d: 3.2 } as const; // under the seating group
 export const FLOOR_LAMP = { x: 2.35, z: -0.75 } as const; // beside the sofa's back end
-export const BASKET = { x: 1.3, z: -2.2 } as const; // firewood basket right of the fireplace
+export const BASKET = { x: 1.0, z: -2.2 } as const; // firewood basket right of the fireplace
+/** Walnut bookshelf of Christmas objects against the back wall, right of the fireplace (art pass, 17 November). */
+export const BOOKSHELF = { x: 1.62, w: 0.9, h: 1.9, d: 0.32 } as const;
+/** Rocking horse between the tree and the window (clear of the walking route by 0.4 m). */
+export const ROCKING_HORSE = { x: -1.98, z: -0.62, rot: -0.75 } as const;
 export const POINSETTIA = { x: -2.35, z: 2.15 } as const; // beside the entrance, inside
 export const BALLOONS = { x: 2.3, z: -2.15 } as const; // Santa Claus balloons, back-right corner
 export const CHANDELIER = { x: 0, z: -0.2, drop: 0.8, r: 0.42 } as const;

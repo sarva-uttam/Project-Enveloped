@@ -14,7 +14,18 @@
 .mcBtn:focus-visible { outline: 3px solid var(--mc-gold-l); outline-offset: 3px; }
 .mcBtn svg { width: 22px; height: 22px; fill: currentColor; }
 .mcBtn[aria-pressed="true"]::before { background: linear-gradient(var(--mc-gold-l) 0 10%, #b8283a 10% 60%, var(--mc-cran) 60%); }
-.mcIcon { width: 48px; padding: 0; }
+/* pixel-art icon buttons (icons.ts pixelButton, after the owner's icon reference sheet): the SVG is the whole
+   button face (shadow, stepped gold border, cranberry face, ivory symbol, holly), drawn on a 24 x 24 pixel grid */
+.mcIcon { width: 52px; height: 52px; min-width: 0; padding: 0; background: none; clip-path: none; text-shadow: none; }
+.mcIcon::before { display: none; }
+.mcIcon svg.pb { width: 100%; height: 100%; display: block; image-rendering: pixelated; filter: drop-shadow(0 0 0 transparent); }
+.mcIcon:hover svg.pb .pbFace { fill: #9c1a2c; }
+.mcIcon:active svg.pb, .mcX:active svg.pb { transform: translate(4.2%, 4.2%); }
+.mcIcon:active svg.pb .pbShadow, .mcX:active svg.pb .pbShadow { visibility: hidden; }
+.mcIcon[aria-pressed="false"] svg.pb .pbFace { fill: #5e0f1b; }
+.mcIcon[aria-pressed="false"] svg.pb .pbSym { fill: #d9c8a8; }
+.mcIcon:disabled, .mcIcon[aria-disabled="true"] { opacity: .5; filter: grayscale(.6); }
+.mcIcon:focus-visible, .mcX:focus-visible { outline: 3px solid var(--mc-gold-l); outline-offset: 2px; }
 .mcStar { color: var(--mc-gold-l); font-size: 14px; }
 
 /* opening greeting and the start button at the doormat */
@@ -45,17 +56,17 @@
 .mcPaused { position: absolute; inset: 0; z-index: 8; background: rgba(30,12,8,.62); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
 .mcPaused[hidden] { display: none; }
 .mcPaused p { margin: 0; color: var(--mc-cream); font: 700 22px Georgia, serif; letter-spacing: .06em; }
-.mcPlay { width: 84px; height: 84px; --step: 6px; }
-.mcPlay svg { width: 34px; height: 34px; }
+.mcPlay { width: 88px; height: 88px; min-width: 0; padding: 0; background: none; clip-path: none; }
+.mcPlay::before { display: none; }
+.mcPlay svg.pb { width: 100%; height: 100%; display: block; }
+.mcPlay:active svg.pb { transform: translate(4%, 4%); }
 
 /* ending: icon-only controls in the bottom third: smaller Replay (left), larger Eye (centre, primary), smaller
    attendance (right). Side buttons 56 px, centre 76 px: comfortable touch targets, labels are aria-labels. */
 .mcEnd { position: absolute; left: 12px; right: 12px; bottom: calc(13% + var(--safe-bottom)); z-index: 6; display: flex; justify-content: center; align-items: center; gap: 22px; animation: mcIn .8s ease both; }
 .mcEnd[hidden] { display: none; }
-.mcEndSide { width: 56px; height: 56px; --step: 5px; }
-.mcEndSide svg { width: 26px; height: 26px; }
-.mcEndMain { width: 76px; height: 76px; --step: 6px; background: var(--mc-gold-l); }
-.mcEndMain svg { width: 38px; height: 38px; }
+.mcEndSide { width: 56px; height: 56px; }
+.mcEndMain { width: 78px; height: 78px; }
 @keyframes mcIn { from { opacity: 0; transform: translateY(8px); } }
 
 .mcDim { position: absolute; inset: 0; z-index: 3; background: rgba(18,8,6,1); opacity: 0; pointer-events: none; }
@@ -69,6 +80,23 @@
 .mcLoadCard .mcBtn { margin: 8px 4px 0; }
 .mcBar { width: 180px; height: 8px; margin: 12px auto 0; background: rgba(255,255,255,.12); }
 .mcBar span { display: block; height: 100%; width: 0; background: var(--mc-gold); transition: width .2s; }
+
+/* ending frame (ending-frame.ts): a thin pixel garland border, fading in once the ending settles */
+.mcFrame { position: absolute; inset: var(--safe-top) var(--safe-right, 0px) var(--safe-bottom) var(--safe-left, 0px); z-index: 5; pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
+.mcFrame.on { opacity: 1; }
+.mcFrame.instant { transition: none; }
+.mcFrame .frE { position: absolute; image-rendering: pixelated; background-repeat: repeat; }
+.mcFrame .frT, .mcFrame .frB { left: 0; right: 0; height: var(--fr-th); background-image: var(--fr-top); background-size: var(--fr-tw) var(--fr-th); }
+.mcFrame .frT { top: 0; right: 76px; } /* Sound and Share keep the top-right corner clear */
+.mcFrame .frB { bottom: 0; transform: scaleY(-1); }
+.mcFrame .frL, .mcFrame .frR { top: 0; bottom: 0; width: var(--fr-th); background-image: var(--fr-side); background-size: var(--fr-th) var(--fr-tw); }
+.mcFrame .frL { left: 0; }
+.mcFrame .frR { right: 0; top: 134px; transform: scaleX(-1); }
+.mcFrame .frC { position: absolute; line-height: 0; }
+.mcFrame .frC svg { width: 54px; height: auto; image-rendering: pixelated; }
+.mcFrame .frTop { left: 50%; top: 2px; transform: translateX(-50%); }
+.mcFrame .frBL { left: 2px; bottom: 2px; }
+.mcFrame .frBR { right: 2px; bottom: 2px; transform: scaleX(-1); }
 
 /* the reading view: a long Christmas letter (whole paper scrolls) */
 .mcLetter { position: absolute; inset: 0; z-index: 8; --mc-op: 0; --mc-low: 0; --mc-enter: 1; }
@@ -89,7 +117,8 @@
     linear-gradient(35deg, transparent 40%, #2c6a44 40% 58%, transparent 58%), linear-gradient(-35deg, transparent 40%, #2c6a44 40% 58%, transparent 58%); }
 .mcCorner.tl { left: 6px; top: 6px; } .mcCorner.tr { right: 40px; top: 6px; transform: scaleX(-1); }
 .mcCorner.bl { left: 6px; bottom: 6px; transform: scaleY(-1); } .mcCorner.br { right: 6px; bottom: 6px; transform: scale(-1); }
-.mcX { position: sticky; float: right; top: 0; margin: -30px -24px 0 0; width: 44px; height: 44px; border: 0; background: transparent; color: var(--mc-cran); font: 700 30px/1 Georgia, serif; z-index: 2; cursor: pointer; }
+.mcX { position: sticky; float: right; top: 0; margin: -30px -24px 0 0; width: 44px; height: 44px; padding: 2px; border: 0; background: transparent; z-index: 2; cursor: pointer; }
+.mcX svg.pb { width: 100%; height: 100%; display: block; }
 .mcX:focus-visible { outline: 3px solid var(--mc-gold); }
 .mcHead h2 { margin: 6px 0 8px; color: var(--mc-cran); font: 700 28px/1.15 Georgia, 'Times New Roman', serif; }
 .mcSample { margin: 0; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #8a7a5a; }

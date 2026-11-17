@@ -6,6 +6,7 @@
 // identity. The panel says so plainly and never claims a response was sent or a host notified. The state
 // lives in this object only and is cleared on replay. A future production RSVP (a later, separately approved
 // stage) would replace `DemoRsvpStore` behind the same small interface; it must not be wired in here.
+import { pixelButton } from './icons';
 
 export type Attendance = 'attending' | 'not-attending';
 
@@ -52,7 +53,7 @@ export class RsvpDemo {
     el.hidden = true;
     el.innerHTML = `
       <div class="mcRsvpCard">
-        <button class="mcX" type="button" aria-label="${RSVP_TEXT.close}">×</button>
+        <button class="mcX" type="button" aria-label="${RSVP_TEXT.close}">${pixelButton('close', false)}</button>
         <h2>${RSVP_TEXT.title}</h2>
         <p class="mcRsvpDemo">${RSVP_TEXT.demo}</p>
         <div class="mcRsvpChoices" role="group" aria-label="${RSVP_TEXT.title}">

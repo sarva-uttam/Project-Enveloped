@@ -3,9 +3,10 @@
 // the reveal (reveal.ts), and the first-person hands (the shared Diva-derived arm rig, used as labelled
 // PLACEHOLDER hands in a checked cranberry-and-cream sleeve, Q72).
 //
-// Hands (refinement direction, 16 November 2026): (1) the right hand reaches the knob on the door's LEFT
-// edge, the fingers close round it, the wrist turns it, the hand guides the door inward, releases it and
-// withdraws; (2) seated, the right hand closes round the poker's handle, the tip meets one log (the log
+// Hands (refinement direction, 16 November 2026): (1) the LEFT hand (the guest arrives just right of the
+// knob: refinement direction 17 November 2026) reaches the knob on the door's left edge while the guest is
+// still stepping forward, the fingers close round it, the wrist turns it, the hand guides the door inward as
+// the guest follows, releases it and withdraws; (2) seated, the right hand closes round the poker's handle, the tip meets one log (the log
 // shifts by the contact, a few embers rise), the poker withdraws and lowers out of view (no on-screen
 // return, per the clarifications; off screen it lies on the floor beside the cushion); (3) still seated, both
 // hands take the CLOSED box from its footstool, lift it clear, slide under it and bring it toward the guest;
@@ -22,7 +23,7 @@ import { Confetti } from './envelope';
 import { Reveal } from './reveal';
 import { RIBBON } from './ribbon';
 import { ginghamTexture, fixedMat } from './paint';
-import { SEAT_EYE, GIFT } from './plan';
+import { SEAT_EYE, GIFT, DOOR_SWING, doorState } from './plan';
 import { ReferenceArms, SHOULDER } from '../../hands/arms';
 import { ARM, POSES, lerpPose, handFrame, type ArmTarget, type HandPose, type Side } from '../../hands/rig';
 import { bodyFrame, poleFor, ARM_FRAME } from '../../scene/director';
@@ -39,18 +40,21 @@ export function shoulderWorld(body: { pos: THREE.Vector3; q: THREE.Quaternion },
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const win = (k: number, a: number, b: number): number => ease((k - a) / (b - a));
-const ease5 = (k: number): number => { const x = Math.min(1, Math.max(0, k)); return x * x * x * (x * (6 * x - 15) + 10); };
 const bell = (k: number, a: number, b: number): number => Math.sin(Math.PI * Math.min(1, Math.max(0, (k - a) / (b - a))));
 
 export const GRIP: HandPose = { curl: [0.82, 0.88, 0.9, 0.94], spread: -0.1, thumbOpp: 0.65, thumbCurl: 0.45, thumbOpen: 0.1, cup: 0.4 };
+/** Palm flat on a box side, fingers straight along it with the tips curled over the bottom edge, thumb along the
+ *  top edge (the side grip that carries the gift). */
+export const GRIP_BOX: HandPose = { curl: [0.22, 0.26, 0.3, 0.34], spread: 0.02, thumbOpp: 0.35, thumbCurl: 0.2, thumbOpen: 0.25, cup: 0.15 };
 export const PINCH: HandPose = { curl: [0.55, 0.62, 0.7, 0.78], spread: -0.05, thumbOpp: 0.75, thumbCurl: 0.35, thumbOpen: 0.05, cup: 0.3 };
 /** Fingers wrapped round a round door knob (a looser power grip than the poker's handle). */
 export const KNOB_GRIP: HandPose = { curl: [0.62, 0.68, 0.72, 0.76], spread: 0.05, thumbOpp: 0.7, thumbCurl: 0.4, thumbOpen: 0.1, cup: 0.55 };
 const PALM = V(...(ARM.palmContact as unknown as [number, number, number]));
 
-/** Door timing (seconds from the start of openDoor): the door follows one smooth curve; the hand guides it
- *  until `release`, the knob springs back, the door carries on to fully open as the walk begins. */
-export const DOOR_MOTION = { start: 0.1, span: 3.4, release: 0.9, spring: 0.25, withdraw: [1.05, 1.85] as const, turnAngle: 0.87 } as const;
+/** Door timing (seconds from the start of openDoor; plan.ts DOOR_SWING, shared with the camera): one smooth
+ *  curve; the LEFT hand guides it until `release`, the knob springs back, the door swings on as the guest walks
+ *  through. */
+export const DOOR_MOTION = DOOR_SWING;
 /** Poker: grip -> tip length along the shaft, the approach gap and the deepest push past the log's surface. */
 export const POKE = { tip: 0.82, gap: 0.05, depth: 0.018 } as const;
 
@@ -98,6 +102,8 @@ export class MerryExperience {
   /** Diagnostics for the checks: knob contact, poker tip depth and log shift, ribbon state. */
   readonly diag = { knobHeld: false, knobDist: 0, pokerHeld: false, tipDepth: 0, logShift: 0, ribbonOnLid: 1, lidOpen: 0, giftClosed: true };
   private readonly pokerFloor = { pos: V(SEAT_EYE.x + 0.36, 0.014, SEAT_EYE.z - 0.18), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.2)) };
+  /** Where the opened box rests after the reveal: on the floor beside its footstool, out of the ending's frame. */
+  private readonly giftAfter = { pos: V(SEAT_EYE.x - 0.62, 0, SEAT_EYE.z + 0.02), q: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), 0.6) };
   private readonly log: THREE.Object3D;
   private readonly logBase: { pos: THREE.Vector3; rx: number };
 
@@ -179,6 +185,11 @@ export class MerryExperience {
     this.camera.updateMatrixWorld();
     this.ms.tick(this.time);
     this.poseDoor(beat, k, t);
+    // the room interior is skipped while the door is still fully closed (only the porch can be seen); it is
+    // back one frame before the leaf starts to move, so nothing pops into view as the door opens
+    s.setInteriorVisible(this.inspect || !(beat === 'intro' || beat === 'approachDoor' || beat === 'reachKnob' || (beat === 'openDoor' && t < DOOR_SWING.start * 0.5)));
+    // the guest sits ON the cushion from the end of the sit: their own body would cover it, so it is not drawn
+    s.seatCushion.visible = !(atOrAfter(beat, 'watch') || (beat === 'sit' && k > 0.55));
     const poker = this.posePoker(beat, k, t, cam);
     const untie = this.poseGift(beat, k, cam);
     const rv = this.reveal.pose(beat, k, this.camera, this.time);
@@ -204,7 +215,7 @@ export class MerryExperience {
 
   private poseDoor(beat: Beat, k: number, t: number): void {
     const d = this.ms.set.door, M = DOOR_MOTION, T = this.doorTime(beat, t);
-    d.setState(T < 0 ? 0 : ease5((T - M.start) / M.span));
+    d.setState(T < 0 ? 0 : doorState(T));
     const turn = beat === 'reachKnob' ? win(k, 0.62, 0.95) : beat === 'openDoor' ? 1 - win(T, M.release, M.release + M.spring) : 0;
     d.setTurn(turn);
   }
@@ -315,10 +326,10 @@ export class MerryExperience {
       case 'untie': case 'openLid': case 'awaitEnvelope': pos = hold.pos; q = hold.q; break;
       case 'flight':
         if (k < 0.3) { const down = { pos: hold.pos.clone().add(V(0, -0.45, 0)).addScaledVector(V(0, 0, 1).applyQuaternion(bodyFrame(cam).q), 0.05), q: hold.q }; lerpPose(hold, down, win(k, 0, 0.3)); }
-        else { pos = rest.pos; q = rest.q; } // set back on its footstool off screen
+        else { pos = this.giftAfter.pos; q = this.giftAfter.q; } // set down on the floor beside the stool (off screen)
         break;
       default:
-        if (atOrAfter(beat, 'flight')) { pos = rest.pos; q = rest.q; }
+        if (atOrAfter(beat, 'flight')) { pos = this.giftAfter.pos; q = this.giftAfter.q; }
         break;
     }
     g.root.position.copy(pos); g.root.quaternion.copy(q);
@@ -336,6 +347,9 @@ export class MerryExperience {
       released = u >= RIBBON.hang;
       g.setRibbon(u, H, released ? (u - RIBBON.hang) * MERRY_BEATS.untie : 0);
       pinchLocal = H;
+    } else if (beat === 'openLid') {
+      // the ribbon is still falling when the lid beat begins: its fall carries on (out of the frame), no pop
+      g.setRibbon(1, undefined, (1 - RIBBON.hang) * MERRY_BEATS.untie + k * MERRY_BEATS.openLid);
     } else g.setRibbon(atOrAfter(beat, 'openLid') ? 1 : 0, undefined, atOrAfter(beat, 'openLid') ? 9 : 0);
     // lid
     const opened = atOrAfter(beat, 'flight');
@@ -363,7 +377,7 @@ export class MerryExperience {
   /** Box held in both palms in front of the chest, tilted gently toward the viewer (yaw follows the body). */
   private holdPose(cam: CameraPose): { pos: THREE.Vector3; q: THREE.Quaternion } {
     const body = bodyFrame(cam);
-    const pos = V(-0.01, -0.4, -0.32).applyQuaternion(body.q).add(cam.pos); // within the placeholder arms' reach
+    const pos = V(0, -0.41, -0.35).applyQuaternion(body.q).add(cam.pos); // side grips within the placeholder arms' reach, both hands in view
     const q = body.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), 0.26));
     return { pos, q };
   }
@@ -378,13 +392,19 @@ export class MerryExperience {
     const out: Partial<Record<'1' | '-1', { h: HandPlace; pose: HandPose; vis: boolean }>> = {};
     const set = (side: Side, h: HandPlace, pose: HandPose, vis = true): void => { out[String(side) as '1' | '-1'] = { h, pose, vis }; };
     const g = this.ms.set.gift, d = this.ms.set.door;
-    const giftPlace = (side: Side, kind: 'side' | 'pre' | 'under'): HandPlace => {
+    // Gift contact poses (refinement direction, 17 November 2026: comfortable poses first, the box placed
+    // around them). 'side': palm on a side face near its front edge, fingers along it and down toward the far
+    // bottom corner, the thumb on the front face; the forearm turned in a little so the back of the hand faces
+    // out and toward the eye (outside the box's silhouette, so both hands read): the wrist stays in line with the forearm coming from the
+    // shoulder. 'support': the LEFT palm under the box's left end, fingers following the forearm's line
+    // (forward and a little inward), as a tray is carried. 'pre': just outside the side grip, before contact.
+    const giftPlace = (side: Side, kind: 'side' | 'pre' | 'support'): HandPlace => {
       const m = g.root.matrixWorld, q = g.root.getWorldQuaternion(new THREE.Quaternion());
       let point: THREE.Vector3, fingers: THREE.Vector3, back: THREE.Vector3;
-      if (kind === 'side' || kind === 'pre') { point = V(side * (GIFT.w / 2 + 0.006), 0.055, 0.01); fingers = V(0, -0.35, -1); back = V(side, 0, 0); }
-      else { point = V(side * 0.068, -0.022, 0.0); fingers = V(-side * 0.22, 0, -1); back = V(0, -1, 0); }
-      const wp = point.clone().applyMatrix4(m), wf = fingers.normalize().applyQuaternion(q), wb = back.applyQuaternion(q);
-      if (kind === 'pre') wp.addScaledVector(wb, 0.07).add(V(0, 0.03, 0));
+      if (kind === 'side' || kind === 'pre') { point = V(side * (GIFT.w / 2 + 0.006), 0.1, 0.02); fingers = V(-side * 0.1, -1, -0.55); back = V(side, 0.75, 0.25); }
+      else { point = V(side * 0.055, -0.014, 0.012); fingers = V(-side * 0.4, 0.02, -1); back = V(0.1 * side, -1, 0.15); }
+      const wp = point.clone().applyMatrix4(m), wf = fingers.normalize().applyQuaternion(q), wb = back.normalize().applyQuaternion(q);
+      if (kind === 'pre') wp.addScaledVector(wb, 0.06).add(V(0, 0.025, 0));
       return placeHand(wp, wf, wb);
     };
     const blend = (a: HandPlace, b: HandPlace, e: number): HandPlace => ({ wrist: a.wrist.clone().lerp(b.wrist, e), q: a.q.clone().slerp(b.q, e) });
@@ -405,13 +425,13 @@ export class MerryExperience {
         const contact = knobPlace(turn), open0 = knobPlace(0);
         const pre = { wrist: open0.wrist.clone().add(V(0, -0.02, 0.09)), q: open0.q };
         let h: HandPlace, pose: HandPose;
-        if (k < 0.1) { h = hidden(1); pose = POSES.relaxed; }
-        else if (k < 0.45) { h = blend(hidden(1), pre, win(k, 0.1, 0.45)); pose = lerpPose(POSES.relaxed, POSES.open, win(k, 0.1, 0.4)); }
+        if (k < 0.1) { h = hidden(-1); pose = POSES.relaxed; }
+        else if (k < 0.45) { h = blend(hidden(-1), pre, win(k, 0.1, 0.45)); pose = lerpPose(POSES.relaxed, POSES.open, win(k, 0.1, 0.4)); }
         else if (k < 0.58) { h = blend(pre, contact, win(k, 0.45, 0.58)); pose = POSES.open; }
         else { h = contact; pose = lerpPose(POSES.open, KNOB_GRIP, win(k, 0.5, 0.64)); }
         this.diag.knobHeld = k >= 0.62;
-        set(1, h, pose, k > 0.06);
-        set(-1, hidden(-1), POSES.relaxed, false);
+        set(-1, h, pose, k > 0.06);
+        set(1, hidden(1), POSES.relaxed, false);
         break;
       }
       case 'openDoor': {
@@ -422,15 +442,15 @@ export class MerryExperience {
         if (t < M.release) { h = knobPlace(turn); pose = KNOB_GRIP; this.diag.knobHeld = true; }
         else {
           const keep = d.hinge.rotation.y;
-          d.setState(ease5((M.release - M.start) / M.span));
+          d.setState(doorState(M.release));
           const r = knobPlace(1);
           d.hinge.rotation.y = keep; d.leaf.updateWorldMatrix(true, true);
-          const backOff = { wrist: r.wrist.clone().add(V(0.02, -0.03, 0.06)), q: r.q };
+          const backOff = { wrist: r.wrist.clone().add(V(0.03, -0.03, 0.06)), q: r.q };
           if (t < M.withdraw[0]) { h = blend(r, backOff, win(t, M.release, M.withdraw[0])); pose = lerpPose(KNOB_GRIP, POSES.open, win(t, M.release, M.release + 0.18)); }
-          else { h = blend(backOff, hidden(1), win(t, M.withdraw[0], M.withdraw[1])); pose = lerpPose(POSES.open, POSES.relaxed, win(t, M.withdraw[0], M.withdraw[1])); vis = t < M.withdraw[1] - 0.05; }
+          else { h = blend(backOff, hidden(-1), win(t, M.withdraw[0], M.withdraw[1])); pose = lerpPose(POSES.open, POSES.relaxed, win(t, M.withdraw[0], M.withdraw[1])); vis = t < M.withdraw[1] - 0.05; }
         }
-        set(1, h, pose, vis);
-        set(-1, hidden(-1), POSES.relaxed, false);
+        set(-1, h, pose, vis);
+        set(1, hidden(1), POSES.relaxed, false);
         break;
       }
       case 'pokerReach': case 'poke': case 'pokerLower': case 'ending': {
@@ -460,28 +480,25 @@ export class MerryExperience {
         break;
       }
       case 'lift': {
-        // the support transfer: from the side grips, the palms slide under while the box rises clear
-        const roll = win(k, 0.3, 0.7);
-        for (const side of [1, -1] as Side[]) {
-          const swing = V(side * 0.03, -0.03, 0).multiplyScalar(Math.sin(Math.PI * roll));
-          const h = blend(giftPlace(side, 'side'), giftPlace(side, 'under'), roll);
-          h.wrist.add(swing);
-          set(side, h, lerpPose(lerpPose(POSES.hold, POSES.receive, roll), POSES.open, 0.5 * Math.sin(Math.PI * roll)));
-        }
+        // both hands keep the same side grip while the box rises clear and comes toward the guest (no support
+        // transfer mid-lift: the grip is fixed in the box's frame, so it cannot slide); a firmer hold as it lifts
+        for (const side of [1, -1] as Side[]) set(side, giftPlace(side, 'side'), lerpPose(POSES.hold, GRIP_BOX, win(k, 0, 0.3)));
         break;
       }
       case 'untie': case 'openLid': case 'awaitEnvelope': {
-        // the left palm moves to the centre under the box and keeps supporting it; the right hand works
-        set(-1, giftPlace(-1, 'under'), POSES.receive);
-        const under = giftPlace(1, 'under');
+        // the left hand eases from its side grip to under the box's left end (while the right still holds) and
+        // keeps supporting it; the right hand works the ribbon and the lid, then returns to its side grip
+        const shift = beat === 'untie' ? win(k, 0, 0.09) : 1;
+        set(-1, blend(giftPlace(-1, 'side'), giftPlace(-1, 'support'), shift), lerpPose(GRIP_BOX, POSES.receive, shift));
+        const under = giftPlace(1, 'side');
         if (beat === 'untie' && untie.pinch) {
           const camR = V(1, 0, 0).applyQuaternion(body.q);
           const pinchAt = (p: THREE.Vector3): HandPlace => placeHand(p.clone().add(V(0, 0.028, 0)).addScaledVector(camR, 0.008), V(0, -0.25, -1).applyQuaternion(body.q).normalize(), V(0.3, 1, 0.4).applyQuaternion(body.q).normalize());
           const pinch = pinchAt(untie.pinch);
           let h: HandPlace, pose: HandPose;
-          if (k < RIBBON.pinch) { h = blend(under, pinch, win(k, 0, RIBBON.pinch)); pose = lerpPose(POSES.receive, PINCH, win(k, 0.03, RIBBON.pinch)); }
+          if (k < RIBBON.pinch) { h = blend(under, pinch, win(k, 0.05, RIBBON.pinch)); pose = lerpPose(GRIP_BOX, PINCH, win(k, 0.06, RIBBON.pinch)); }
           else if (k < RIBBON.hang) { h = pinch; pose = PINCH; }
-          else { const relAt = pinchAt(g.root.localToWorld(g.ribbonStrips.handEnd.clone())); h = blend(relAt, under, win(k, RIBBON.hang + 0.03, 1)); pose = lerpPose(lerpPose(PINCH, POSES.release, win(k, RIBBON.hang, RIBBON.hang + 0.05)), POSES.receive, win(k, RIBBON.hang + 0.05, 1)); }
+          else { const relAt = pinchAt(g.root.localToWorld(g.ribbonStrips.handEnd.clone())); h = blend(relAt, under, win(k, RIBBON.hang + 0.03, 1)); pose = lerpPose(lerpPose(PINCH, POSES.release, win(k, RIBBON.hang, RIBBON.hang + 0.05)), GRIP_BOX, win(k, RIBBON.hang + 0.05, 1)); }
           set(1, h, pose);
         } else if (beat === 'openLid') {
           const lq = g.lid.getWorldQuaternion(new THREE.Quaternion());
@@ -489,22 +506,22 @@ export class MerryExperience {
           const edge = g.lid.localToWorld(V(GIFT.w * 0.12, GIFT.lidH * 0.7, GIFT.d / 2 + 0.006));
           const lidHand = placeHand(edge, V(0, 0.15, -1).applyQuaternion(lq).normalize(), V(0, 1, 0.25).applyQuaternion(lq).normalize());
           let h: HandPlace, pose = POSES.hold, vis = true;
-          if (k < 0.2) { h = blend(under, lidHand, win(k, 0, 0.2)); pose = lerpPose(POSES.receive, POSES.hold, win(k, 0, 0.2)); }
+          if (k < 0.2) { h = blend(under, lidHand, win(k, 0, 0.2)); pose = lerpPose(GRIP_BOX, POSES.hold, win(k, 0, 0.2)); }
           else if (k < 0.92) { h = lidHand; vis = k < 0.88; }
-          else { h = blend(hidden(1), under, win(k, 0.92, 1)); pose = POSES.receive; }
+          else { h = blend(hidden(1), under, win(k, 0.92, 1)); pose = GRIP_BOX; }
           set(1, h, pose, vis || k >= 0.92);
-        } else set(1, under, POSES.receive);
+        } else set(1, under, GRIP_BOX);
         break;
       }
       case 'flight': {
-        for (const side of [1, -1] as Side[]) set(side, giftPlace(side, 'under'), POSES.receive, k < 0.3);
+        for (const side of [1, -1] as Side[]) set(side, side < 0 ? giftPlace(-1, 'support') : giftPlace(1, 'side'), side < 0 ? POSES.receive : GRIP_BOX, k < 0.3);
         break;
       }
       default:
         set(1, hidden(1), POSES.relaxed, false); set(-1, hidden(-1), POSES.relaxed, false);
     }
     // the knob's distance from the palm (checks: the grip stays connected while the door is guided)
-    const r = out['1'];
+    const r = out['-1'];
     if (r && (beat === 'reachKnob' || beat === 'openDoor')) this.diag.knobDist = r.h.wrist.clone().add(PALM.clone().applyQuaternion(r.h.q)).distanceTo(d.knobPoint.getWorldPosition(V()));
     let any = false;
     for (const side of [1, -1] as Side[]) {

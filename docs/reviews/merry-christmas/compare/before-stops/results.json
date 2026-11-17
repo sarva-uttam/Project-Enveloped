@@ -1,0 +1,174 @@
+{
+  "date": "2026-11-17T00:27:28.516Z",
+  "browser": "156.0.8078.4",
+  "errors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "out": [
+    {
+      "stop": "porch",
+      "calls": 312,
+      "tris": 552134,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "knob",
+      "calls": 245,
+      "tris": 520754,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "doorway",
+      "calls": 189,
+      "tris": 341080,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "tree",
+      "calls": 125,
+      "tris": 376662,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "window",
+      "calls": 77,
+      "tris": 346396,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "approach",
+      "calls": 71,
+      "tris": 345694,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "seated",
+      "calls": 89,
+      "tris": 337752,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "poker",
+      "calls": 87,
+      "tris": 249186,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "gift",
+      "calls": 104,
+      "tris": 350174,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "ending",
+      "calls": 99,
+      "tris": 344542,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    },
+    {
+      "stop": "overview",
+      "calls": 200,
+      "tris": 373012,
+      "view": {
+        "cssW": 384,
+        "cssH": 832,
+        "dpr": 2.8125,
+        "deviceW": 1080,
+        "deviceH": 2340,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4
+      }
+    }
+  ]
+}

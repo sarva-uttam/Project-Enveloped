@@ -100,8 +100,25 @@ export class TemplateAudio {
     const s = this.ctx.createBufferSource(); s.buffer = b;
     if (id === 'step') s.playbackRate.value = 0.92 + Math.random() * 0.16;
     s.connect(this.sfxGain); s.start();
+    this.active.add(s); s.onended = () => this.active.delete(s);
     this.played.push(id);
   }
+
+  /** Effects still sounding (stopped on replay). */
+  private readonly active = new Set<AudioBufferSourceNode>();
+
+  /** Replay: back to the idle opening. Stops any effect still sounding, takes the fire ambience out and brings
+   *  the music back down to its barely audible pre-start level; the next start tap fades it up again. */
+  idle(): void {
+    for (const s of this.active) { try { s.stop(); } catch { /* ended */ } }
+    this.active.clear();
+    this.started = false;
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (this.musicGain) { this.musicGain.gain.cancelScheduledValues(now); this.musicGain.gain.setTargetAtTime(this.ctx.state === 'running' ? this.level.quiet : 0, now, 0.4); }
+    this.fireGain?.gain.setTargetAtTime(0, now, 0.3);
+  }
+  get activeEffects(): number { return this.active.size; }
 
   setMuted(m: boolean): void {
     this.muted = m;

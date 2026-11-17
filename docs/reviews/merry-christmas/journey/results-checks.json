@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-16T21:12:09.331Z",
+  "date": "2026-11-17T00:50:57.952Z",
   "browser": "156.0.8078.4",
   "base": "http://127.0.0.1:5173",
   "args": [
@@ -37,7 +37,7 @@
     {
       "name": "audio: starts from the start tap (context running, music fading up)",
       "pass": true,
-      "detail": "running music 0.264"
+      "detail": "running music 0.258"
     },
     {
       "name": "controls: still hidden 1 s after the start tap",
@@ -47,7 +47,7 @@
     {
       "name": "controls: appear 2 s after the start tap; Pause top left, Sound above Share top right",
       "pass": true,
-      "detail": "pause 10,0 sound 326,0 share 326,56"
+      "detail": "pause 10,0 sound 322,0 share 322,60"
     },
     {
       "name": "controls: pixel icons with accessible names (no visible text)",
@@ -60,24 +60,24 @@
       "detail": ""
     },
     {
-      "name": "knob: the hand approaches but is not yet holding (reaching near is not holding)",
+      "name": "knob: the left hand approaches but is not yet holding (reaching near is not holding)",
       "pass": true,
       "detail": ""
     },
     {
       "name": "knob: the fingers close round it and the wrist turns it (palm on the knob, knob rotated)",
       "pass": true,
-      "detail": "{\"held\":true,\"dist\":0.028000000000000025,\"turn\":-0.7146371227379842,\"reach\":{\"R\":0.221}}"
+      "detail": "{\"held\":true,\"dist\":0.028000000000000025,\"turn\":-0.87,\"reach\":{\"L\":0.28}}"
     },
     {
       "name": "knob: within a natural reach (no over-extension)",
       "pass": true,
-      "detail": "{\"R\":0.221}"
+      "detail": "{\"L\":0.28}"
     },
     {
       "name": "door: the grip stays connected while the hand guides the door inward",
       "pass": true,
-      "detail": "[{\"held\":true,\"dist\":0.028,\"angle\":0.008,\"reach\":0.205},{\"held\":true,\"dist\":0.028,\"angle\":0.077,\"reach\":0.209},{\"held\":true,\"dist\":0.028,\"angle\":0.209,\"reach\":0.245}]"
+      "detail": "[{\"held\":true,\"dist\":0.028,\"angle\":0.046,\"reach\":0.27},{\"held\":true,\"dist\":0.028,\"angle\":0.175,\"reach\":0.26},{\"held\":true,\"dist\":0.028,\"angle\":0.368,\"reach\":0.271}]"
     },
     {
       "name": "door: the hand releases and withdraws; the door carries on opening",
@@ -85,19 +85,24 @@
       "detail": ""
     },
     {
-      "name": "door: open past 80 degrees when the camera passes the threshold (through the opening)",
+      "name": "door: the camera passes inside the doorway with the leaf clearly ahead of it (no collision)",
       "pass": true,
-      "detail": "{\"angle\":2.356194490192345,\"beat\":\"walk\",\"x\":-1.4222444235527576}"
+      "detail": "{\"minArc\":0.244,\"inDoor\":true,\"entered\":true}"
+    },
+    {
+      "name": "entrance: no stationary interval between the start tap and the walk (one continuous action)",
+      "pass": true,
+      "detail": "{\"still\":0}"
     },
     {
       "name": "walk: the camera keeps moving from the doorway to the fire (no sightseeing stops)",
       "pass": true,
-      "detail": "{\"stops\":0,\"moved\":4.3,\"bob\":0.013}"
+      "detail": "{\"stops\":0,\"moved\":3.69,\"bob\":0.013}"
     },
     {
       "name": "walk: a gentle vertical walking motion (under 1.5 cm, mid-walk)",
       "pass": true,
-      "detail": "{\"stops\":0,\"moved\":4.3,\"bob\":0.013}"
+      "detail": "{\"stops\":0,\"moved\":3.69,\"bob\":0.013}"
     },
     {
       "name": "sit: seated eye height at the fireside cushion, facing the fire",
@@ -107,7 +112,7 @@
     {
       "name": "audio: door and footstep effects during the entrance and walk",
       "pass": true,
-      "detail": "32 steps"
+      "detail": "35 steps"
     },
     {
       "name": "poker: the fingers close round the handle and it moves with the hand",
@@ -127,7 +132,7 @@
     {
       "name": "poker: the tip meets the log; the log moves because of the contact; a restrained ember response",
       "pass": true,
-      "detail": "{\"depth\":0.0057717133125825965,\"shift\":0.0057717133125825965,\"stir\":0.3968052902400535}"
+      "detail": "{\"depth\":0.005771713312584831,\"shift\":0.005771713312584831,\"stir\":0.39680529024020716}"
     },
     {
       "name": "poker: the log stays where it was pushed",
@@ -162,7 +167,7 @@
     {
       "name": "pickup: the guest stays seated, the box stays CLOSED through the grip and lift, within reach",
       "pass": true,
-      "detail": "{\"maxY\":0.92,\"closed\":true,\"reach\":0.31}"
+      "detail": "{\"maxY\":0.92,\"closed\":true,\"reach\":0.303}"
     },
     {
       "name": "lift: both hands support the closed box in front of the viewer",
@@ -173,6 +178,11 @@
       "name": "ribbon: the right hand draws the flexible ribbon off while the left palm supports the box",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "ribbon: keeps deforming through its final visible fall (not a rigid shape)",
+      "pass": true,
+      "detail": "{\"change1\":0.052,\"change2\":0.061}"
     },
     {
       "name": "ribbon: cleared from the lid and gone before the lid opens",
@@ -212,7 +222,7 @@
     {
       "name": "extract: a separate folded letter has slid out of the open envelope",
       "pass": true,
-      "detail": "{\"separation\":0.10824864603777738,\"envelopeShown\":true,\"letterShown\":true,\"fold\":0,\"letterNdcY\":0}"
+      "detail": "{\"separation\":0.12785281538446364,\"envelopeShown\":true,\"letterShown\":true,\"fold\":0,\"letterNdcY\":0,\"letterRect\":[0,0,0,0]}"
     },
     {
       "name": "extract: the envelope has gone below the frame",
@@ -225,14 +235,29 @@
       "detail": ""
     },
     {
-      "name": "unfold: the letter leaves through the top of the frame",
+      "name": "unfold: the letter glides toward the reading place and stays in the frame (no exit and re-entry)",
       "pass": true,
-      "detail": "ndc y 3.17"
+      "detail": "[-0.54,-1.03,0.94,0.8]"
     },
     {
-      "name": "arrive: only one letter on screen; the reading letter enters from the top, fully opaque (no dissolve, no ghosting)",
+      "name": "handover: never a blank gap (the 3D letter or the live paper is always shown)",
       "pass": true,
-      "detail": "{\"letter3d\":false,\"op\":\"1\",\"enter\":\"0.05842817393892474\",\"bg\":\"rgb(251, 243, 224)\"}"
+      "detail": "[[0,1,0],[0.04,1,0],[0.08,1,0],[0.13,1,0],[0.17,1,0],[0.21,1,0],[0.25,1,0],[0.29,1,0],[0.33,1,0],[0.38,1,0],[0.42,1,0],[0.46,1,0.09],[0.5,1,0.35],[0.54,1,0.66],[0.58,1,0.91],[0.63,0,1],[0.67,0,1],[0.71,0,1],[0.75,0,1],[0.79,0,1],[0.83,0,1],[0.88,0,1],[0.92,0,1],[0.96,0,1],[1,0,1]]"
+    },
+    {
+      "name": "handover: while both show, they coincide (edges within 2 % of the screen width; no offset second letter)",
+      "pass": true,
+      "detail": "[{\"k\":0.46,\"l3\":true,\"html\":0.09,\"dx0\":0,\"dx1\":0,\"dtop\":0},{\"k\":0.5,\"l3\":true,\"html\":0.35,\"dx0\":0,\"dx1\":0,\"dtop\":0},{\"k\":0.54,\"l3\":true,\"html\":0.66,\"dx0\":0,\"dx1\":0,\"dtop\":0},{\"k\":0.58,\"l3\":true,\"html\":0.91,\"dx0\":0,\"dx1\":0,\"dtop\":0}]"
+    },
+    {
+      "name": "handover: the overlap is brief (a fifth of the beat) and ends with one letter, the live paper, fully opaque",
+      "pass": true,
+      "detail": "4 overlapping samples of 25"
+    },
+    {
+      "name": "handover: the paper keeps the reading colours (cream, no grey dim on it during the fade)",
+      "pass": true,
+      "detail": ""
     },
     {
       "name": "reading: the letter is about 85-90 % of the screen width with space above",
@@ -252,7 +277,7 @@
     {
       "name": "reading: the room is dimmed behind; the scene is inert; Pause hidden; \"V\" hint shown",
       "pass": true,
-      "detail": ""
+      "detail": "{\"dim\":0.6,\"inert\":true,\"pauseHidden\":true,\"more\":true}"
     },
     {
       "name": "reading: the whole letter scrolls; scrolling does not re-trigger the journey",
@@ -277,12 +302,12 @@
     {
       "name": "ending: three icon-only buttons (left Replay, larger centre Eye, right attendance) with distinct accessible names",
       "pass": true,
-      "detail": "[[56,\"Replay the invitation\"],[76,\"Read the invitation again\"],[56,\"Attendance (demonstration)\"]]"
+      "detail": "[[56,\"Replay the invitation\"],[78,\"Read the invitation again\"],[56,\"Attendance (demonstration)\"]]"
     },
     {
       "name": "ending: controls in the bottom third; Sound and Share top right; Pause absent",
       "pass": true,
-      "detail": "end bar y 648"
+      "detail": "end bar y 646"
     },
     {
       "name": "ending: the fire is the subject (the firebox is in the frame)",
@@ -291,6 +316,21 @@
     },
     {
       "name": "ending: stays alive with occasional right-hand fire tending",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ending frame: a Christmas border fades in once the ending has settled",
+      "pass": true,
+      "detail": "{\"on\":true,\"opacity\":0.999764,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
+    },
+    {
+      "name": "ending frame: restrained (side garland under 6 % of the width) and clear of every control (no overlap, no pointer capture)",
+      "pass": true,
+      "detail": "{\"on\":true,\"opacity\":0.999764,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
+    },
+    {
+      "name": "ending: controls in the reference style (pixel button face with holly), Eye larger and balanced",
       "pass": true,
       "detail": ""
     },
@@ -310,12 +350,22 @@
       "detail": "128 -> 128"
     },
     {
+      "name": "ending frame: stands aside while the letter is open",
+      "pass": true,
+      "detail": ""
+    },
+    {
       "name": "Eye: closing lowers it again; the ending continues",
       "pass": true,
       "detail": ""
     },
     {
       "name": "attendance: opens its own demonstration panel, not the invitation",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "ending frame: stands aside while the attendance demonstration is open",
       "pass": true,
       "detail": ""
     },
@@ -332,7 +382,7 @@
     {
       "name": "attendance: never claims a response was sent or a host notified",
       "pass": true,
-      "detail": "\n      \n        ×\n        will you join us?\n        demonstration only. your choice stays on this screen and is not sent to the host.\n        \n          attendi"
+      "detail": "\n      \n        \n        will you join us?\n        demonstration only. your choice stays on this screen and is not sent to the host.\n        \n          attendin"
     },
     {
       "name": "attendance: closes; the ending controls return",
@@ -350,9 +400,24 @@
       "detail": ""
     },
     {
-      "name": "replay: restarts from the porch; log, ribbon, letter, envelope and attendance choice reset",
+      "name": "replay: returns to the idle opening; log, ribbon, letter, envelope, door and attendance choice reset",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "replay: waits for a fresh tap (\"Step inside\" shown, journey not started, controls hidden, frame gone)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "replay: repeated Replay is safe (still idle at the opening)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "replay: the fresh tap starts the journey and audio; controls appear after the two-second delay",
+      "pass": true,
+      "detail": "{\"beat\":\"approachDoor\",\"pre\":true,\"audio\":true,\"preAfter\":false}"
     },
     {
       "name": "pause: freezes the ribbon mid-removal (time and geometry), with the Paused overlay",
@@ -397,7 +462,7 @@
     {
       "name": "phone 412x915: no overlapping controls at the ending; all inside the screen",
       "pass": true,
-      "detail": "[[354,0],[354,56],[90,730],[168,720],[266,730]]"
+      "detail": "[[350,0],[350,60],[89,729],[167,718],[267,729]]"
     },
     {
       "name": "reduced motion: held shots joined by a fade instead of travelling; no walking motion",

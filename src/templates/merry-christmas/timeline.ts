@@ -31,8 +31,8 @@ export type Beat =
   | 'awaitEnvelope'  // TAP the box or envelope
   | 'flight'         // the envelope escapes, curls through the scene, settles at a slight diagonal
   | 'extract'        // it inches closer, the flap opens, the folded letter slides out and separates
-  | 'unfold'         // the letter unfolds with a magical rise and leaves through the top of the frame
-  | 'arrive'         // the reading letter re-enters from the top and settles
+  | 'unfold'         // the letter unfolds with a magical rise, then glides toward the guest to the reading place
+  | 'arrive'         // it rests where the reading paper lies; the live paper fades in over it (the handover)
   | 'reading'        // scrollable invitation; Close (X) lowers it
   | 'lower'          // the paper lowers; the gaze settles back on the fire
   | 'ending';        // facing the flames; occasional gaze shifts and fire-tending; Replay, Eye, RSVP
@@ -45,9 +45,9 @@ export const BEAT_ORDER: readonly Beat[] = [
 
 /** Durations in seconds (0 = waits: a tap, the reader's Close, or forever for the ending). */
 export const MERRY_BEATS: Record<Beat, number> = {
-  intro: 0, approachDoor: 4.6, reachKnob: 1.8, openDoor: 2.4, walk: 17, sit: 2.6, watch: 1.6, pokerReach: 2.1, poke: 3.0,
+  intro: 0, approachDoor: 3.4, reachKnob: 1.3, openDoor: 2.0, walk: 17, sit: 2.6, watch: 1.6, pokerReach: 2.1, poke: 3.0,
   pokerLower: 2.2, twinkle: 2.2, awaitPickup: 0, lean: 1.3, grip: 0.9, lift: 2.8, untie: 2.8, openLid: 1.7, awaitEnvelope: 0,
-  flight: 3.6, extract: 2.4, unfold: 1.7, arrive: 0.8, reading: 0, lower: 1.8, ending: 0,
+  flight: 3.6, extract: 2.4, unfold: 2.2, arrive: 1.2, reading: 0, lower: 1.8, ending: 0,
 };
 
 /** Beats that wait for a guest tap, and the beat each tap starts. */

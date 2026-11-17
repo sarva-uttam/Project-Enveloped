@@ -16,7 +16,9 @@ import { MerryExperience, type FrameInfo } from './experience';
 import { TemplateAudio, MUSIC_URL, FIRE_URL } from './audio';
 import { LetterReader, MERRY_TEXT } from './letter';
 import { RsvpDemo } from './rsvp-demo';
-import { pixelIcon } from './icons';
+import { EndingFrame } from './ending-frame';
+import { pixelButton } from './icons';
+import { PAPER_FRAME } from './envelope';
 import { FIREPLACE, BREAST_FRONT, ROOM } from './plan';
 import { atOrAfter, type Beat } from './timeline';
 import { SAMPLE_CONTENT, LONG_SAMPLE_CONTENT, type InvitationContent } from '../../config/invitation-content';
@@ -43,9 +45,14 @@ export const PAGE_TEXT = {
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', html = ''): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 const ICON = {
-  pause: pixelIcon('pause'), play: pixelIcon('play'), sound: pixelIcon('sound'), muted: pixelIcon('muted'), share: pixelIcon('share'),
-  replay: pixelIcon('replay'), eye: pixelIcon('eye'), rsvp: pixelIcon('attend'),
+  pause: pixelButton('pause'), play: pixelButton('play'), sound: pixelButton('sound'), muted: pixelButton('muted'), share: pixelButton('share'),
+  replay: pixelButton('replay'), eye: pixelButton('eye'), rsvp: pixelButton('attend'),
 };
+
+/** Scene render rate behind the open reading letter (frames per second). */
+export const READING_FPS = 20;
+/** Seconds into the ending before its Christmas border fades in. */
+export const ENDING_FRAME_AFTER = 1.2;
 
 export interface PageOptions { dev?: boolean; content?: InvitationContent }
 
@@ -56,6 +63,8 @@ export class MerryPage {
   audio: TemplateAudio | null = null;
   reader: LetterReader | null = null;
   rsvp: RsvpDemo | null = null;
+  /** The Christmas border of the ending (ending-frame.ts). */
+  endFrame: EndingFrame | null = null;
   readonly pause = new PauseController();
   readonly frameMode: FrameMode;
   reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,6 +115,8 @@ export class MerryPage {
     u.end.append(u.replayBtn, u.eyeBtn, u.rsvpBtn); u.end.hidden = true;
     u.toast.hidden = true; u.toast.setAttribute('role', 'status');
     this.root.append(u.dim, u.fade, u.start, u.top, u.prompt, u.end, u.paused, u.toast, u.loading);
+    this.endFrame = new EndingFrame(this.root);
+    this.root.insertBefore(this.endFrame.el, u.start);
     u.startBtn.addEventListener('click', (e) => { e.stopPropagation(); this.start(); });
     u.pauseBtn.addEventListener('click', (e) => { e.stopPropagation(); this.pause.set('user', !this.pause.has('user')); });
     u.playBtn.addEventListener('click', (e) => { e.stopPropagation(); this.pause.set('user', false); });
@@ -146,6 +157,7 @@ export class MerryPage {
         if (e.type === 'beat' && e.beat === 'ending') this.syncUi();
       });
       this.resize();
+      void document.fonts?.ready.then(() => this.syncHandover());
       this.exp.pose(); this.exp.render();
       u.loading.hidden = true;
       u.start.hidden = false;
@@ -209,16 +221,29 @@ export class MerryPage {
     this.tapBeat();
   }
 
+  /** Replay (refinement direction, 17 November 2026): back to the idle opening, NOT straight into the journey.
+   *  Closes any open letter or attendance panel, resets the journey, camera, hands, props and transient effects,
+   *  brings the music back down, hides the journey controls and restores "Step inside". The journey, the audio
+   *  fade-up and the two-second controls delay then start from the guest's fresh tap, exactly as on first load.
+   *  Safe to call repeatedly. */
   replay(): void {
     if (!this.exp) return;
-    if (this.reader?.mode !== 'hidden') return;
+    this.reader?.forceHide();
     this.rsvp?.reset();
+    this.pause.set('user', false);
     this.exp.replay();
+    this.audio?.idle();
+    this.controlsAt = -1;
     this.ui.end.hidden = true;
-    // Replay restarts the journey from the porch straight away (the start gesture was already given)
-    this.exp.tap();
-    this.syncUi();
+    this.endFrame?.set(false, true);
+    this.ui.prompt.hidden = true;
+    this.ui.start.hidden = false;
+    this.replays++;
+    this.frame();
+    this.ui.startBtn.focus({ preventScroll: true });
   }
+  /** Replays requested (checks). */
+  replays = 0;
 
   private async share(): Promise<void> {
     const url = location.href.split('#')[0];
@@ -243,20 +268,26 @@ export class MerryPage {
     if (!exp) return;
     if (!this.pause.paused) { this.wall += dtReal; exp.advance(dtReal * this.timeScale); }
     this.reader?.step(dtReal);
-    this.frame();
+    this.frame(false);
   };
+  /** Behind the open reading letter the room shows only through dimmed, blurred margins: it is rendered at most
+   *  READING_FPS times a second there (the fire keeps moving; any explicit frame request renders at once). */
+  private lastRender = 0;
+  rendersSkipped = 0;
 
-  /** Pose, render and update the overlay for the current moment (also called after a seek). */
-  frame(): void {
+  /** Pose, render and update the overlay for the current moment (also called after a seek: `force` renders). */
+  frame(force = true): void {
     const exp = this.exp;
     if (!exp || !this.reader) return;
     const info = exp.pose();
     this.lastInfo = info;
-    exp.render();
+    const now = performance.now();
+    const behindLetter = this.reader.interactive && (info.beat === 'reading' || info.beat === 'ending');
+    if (force || !behindLetter || now - this.lastRender >= 1000 / READING_FPS) { exp.render(); this.lastRender = now; } else this.rendersSkipped++;
     // audio: fire level by distance and indoors
     const c = exp.camera.position;
     this.audio?.setFireDistance(Math.hypot(c.x - FIREPLACE.x, c.z - BREAST_FRONT), c.z < ROOM.z1);
-    // reading view: the letter re-enters from the top after the 3D letter leaves (no handover overlap)
+    // reading view: the live paper fades in over the 3D letter resting on the same rectangle (the handover)
     this.reader.journey(info.enter, info.lowering);
     const staticDim = this.reader.mode === 'static' ? 0.6 : 0;
     this.ui.dim.style.opacity = String(Math.max(info.dim, staticDim));
@@ -284,6 +315,8 @@ export class MerryPage {
     u.paused.hidden = !paused;
     const rsvpOpen = this.rsvp?.open ?? false;
     u.end.hidden = !ending || reading || rsvpOpen;
+    // the ending's Christmas border: in once the ending has settled; aside while a panel is open
+    this.endFrame?.set(ending && !reading && !rsvpOpen && (exp?.timeline.t ?? 0) > ENDING_FRAME_AFTER);
     // tap prompts near the object
     const tapBeat = beat === 'awaitPickup' || beat === 'awaitEnvelope';
     u.prompt.hidden = !tapBeat || paused;
@@ -297,11 +330,25 @@ export class MerryPage {
     this.root.classList.toggle('mcStarted', started && atOrAfter(beat, 'approachDoor'));
   }
 
+  /** Measure the reading paper's layout and hand it to the 3D letter (its face and resting rectangle), so the
+   *  two coincide at the handover. Run after fonts load and on every resize. */
+  syncHandover(): void {
+    const l = this.reader?.measureHandover();
+    if (!l || !this.exp) return;
+    this.exp.reveal.letter.setLayout(l);
+    const F = PAPER_FRAME;
+    this.exp.reveal.rect = { x0: ((l.left - F) / l.stageW) * 2 - 1, x1: ((l.left + l.width + F) / l.stageW) * 2 - 1, yTop: 1 - ((l.top - F) / l.stageH) * 2 };
+    this.handoverLayout = l;
+  }
+  /** The last measured reading layout (checks). */
+  handoverLayout: ReturnType<LetterReader['measureHandover']> = null;
+
   resize(): void {
     const scale = applyFrame(this.root, this.frameMode);
     const w = this.frameMode === 'portrait' ? REFERENCE.width : this.root.clientWidth;
     const h = this.frameMode === 'portrait' ? REFERENCE.height : this.root.clientHeight;
     this.exp?.resize(w, h, devicePixelRatio * scale);
+    if (this.exp && this.reader?.mode === 'hidden') this.syncHandover();
     if (this.exp) this.frame();
   }
 }

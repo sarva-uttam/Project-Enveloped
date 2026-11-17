@@ -9,12 +9,21 @@
 //  - the plan check now asserts the armchair faces the table, the seat reaches the poker and the gift, and
 //    the room size; the old "gift between tree and fireplace at a kneeling reach" check moved to the stool.
 // Unchanged assertions: continuity of every join, the walking-speed and 62 deg/s turn limits, wall clearance.
+//
+// Changed expectations (art and interaction pass, refinement direction of 17 November 2026), with the reasons:
+//  - the ribbon no longer vanishes 0.5 s after release: it keeps deforming as it falls out of the bottom of the
+//    frame and its fall carries on into the lid beat (no pop). The check is now that it is hidden after
+//    RIBBON_FALL.gone seconds and before the lid begins to open (so it still never obstructs the opened box).
+//  - the entrance is one continuous move (approachDoor, reachKnob, openDoor) that hands its velocity to the walk;
+//    new checks: no stationary interval between the start tap and the seat, and the knob stays within the
+//    left hand's reach while it is held. The old joins and limits are unchanged and still apply.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Timeline, BEAT_ORDER, MERRY_BEATS, TAP_BEATS, atOrAfter, type Beat } from '../src/templates/merry-christmas/timeline';
-import { cameraFor, WALK, walkOffset, MERRY_WALK } from '../src/templates/merry-christmas/camera';
-import { ROOM, WALL_T, DOOR, CUSHION, SEAT_EYE, POKER, HEARTH_FRONT, STOOL, TREE, SOFA, ARMCHAIR, TABLE, EYE } from '../src/templates/merry-christmas/plan';
-import { Ribbon, RIBBON } from '../src/templates/merry-christmas/ribbon';
+import { cameraFor, WALK, walkOffset, MERRY_WALK, ENTRANCE, ENTRANCE_DURATION, entranceTime } from '../src/templates/merry-christmas/camera';
+import { SHOULDER } from '../src/hands/arms';
+import { ROOM, WALL_T, DOOR, CUSHION, SEAT_EYE, POKER, HEARTH_FRONT, STOOL, TREE, SOFA, ARMCHAIR, TABLE, EYE, DOOR_SWING, doorState, knobWorld } from '../src/templates/merry-christmas/plan';
+import { Ribbon, RIBBON, RIBBON_FALL } from '../src/templates/merry-christmas/ribbon';
 import { DemoRsvpStore } from '../src/templates/merry-christmas/rsvp-demo';
 import type { Kit } from '../src/scene/kit';
 
@@ -140,6 +149,46 @@ describe('Merry Christmas camera', () => {
     }
   });
 
+  it('the entrance is one continuous action: no stationary interval from the start tap to the seat', () => {
+    // approachDoor, reachKnob and openDoor (the entrance), then the walk: the camera keeps moving throughout
+    for (let i = 3; i <= 400; i++) {
+      const t = (i / 400) * ENTRANCE_DURATION;
+      expect(ENTRANCE.speedAt(t), `entrance at ${t.toFixed(2)} s`).toBeGreaterThan(0.03);
+    }
+    expect(Math.abs(ENTRANCE.speedAt(ENTRANCE_DURATION - 1e-3) - WALK.speedAt(0)) / WALK.speedAt(0)).toBeLessThan(0.06); // velocity handed to the walk
+    for (let i = 0; i <= 400; i++) expect(WALK.speedAt(i / 400), `walk at u=${i / 400}`).toBeGreaterThan(0.06);
+  });
+
+  it('the left hand reaches the knob without a lean: within the arm while held, standing at full height', () => {
+    // shoulder as experience.ts places it (the shared SHOULDER, 0.09 m forward for this template), left side
+    const arm = 0.178 + 0.17, fwd = 0.09;
+    const held: [string, number][] = [];
+    for (let i = 0; i <= 20; i++) held.push(['reachKnob', 0.62 + (0.38 * i) / 20]);
+    for (let i = 0; i <= 20; i++) held.push(['openDoor', (DOOR_SWING.release / MERRY_BEATS.openDoor) * (i / 20)]);
+    for (const [b, k] of held) {
+      const c = at(b as Beat, k), d = c.look.clone().sub(c.pos), yaw = Math.atan2(-d.x, -d.z);
+      const sh = new THREE.Vector3(-SHOULDER.x, SHOULDER.y, SHOULDER.z - fwd).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(c.pos);
+      const T = b === 'openDoor' ? k * MERRY_BEATS.openDoor : 0;
+      const kn = new THREE.Vector3(...knobWorld(doorState(T)));
+      expect(sh.distanceTo(kn), `${b} ${k.toFixed(2)}`).toBeLessThan(arm * 0.97);
+      expect(c.pos.y, `${b} ${k.toFixed(2)} no dip`).toBeGreaterThan(EYE.stand - 0.012);
+    }
+  });
+
+  it('keeps clear of the swinging door leaf while passing through (and the leaf stays ahead of the camera)', () => {
+    const hx = DOOR.x + DOOR.w / 2 - DOOR.gap, hz = ROOM.z1 + WALL_T - DOOR.leafT;
+    for (const b of ['openDoor', 'walk'] as Beat[]) for (let i = 0; i <= 200; i++) {
+      const k = i / 200, c = at(b, k);
+      const T = b === 'openDoor' ? k * MERRY_BEATS.openDoor : MERRY_BEATS.openDoor + k * MERRY_BEATS.walk;
+      const phi = doorState(T) * DOOR.maxAngle, dx = c.pos.x - hx, dz = c.pos.z - hz, r = Math.hypot(dx, dz);
+      if (dz >= 0 || r > DOOR.w + 0.15) continue; // on the porch side of the wall line, or beyond the leaf's reach
+      const camAngle = Math.atan2(-dz, -dx); // from the closed leaf's line, swinging into the room
+      // the leaf (and its porch-face knob) is at least ~0.15 m ahead along the arc
+      expect((phi - camAngle) * r, `${b} ${k.toFixed(3)}`).toBeGreaterThan(0.15);
+    }
+    expect(entranceTime('walk', 0)).toBe(-1);
+  });
+
   it('reduced motion keeps the same destinations: the porch, the knob, the seat, the gift, the reading view', () => {
     for (const b of ['intro', 'reachKnob', 'watch', 'awaitPickup', 'reading', 'ending'] as Beat[]) {
       const n = at(b, 0.5), r = at(b, 0.5, true);
@@ -214,13 +263,20 @@ describe('Merry Christmas ribbon (flexible, authored)', () => {
     }
   });
 
-  it('falls away after release and is gone (it never obstructs the opened box)', () => {
+  it('falls away after release, still deforming, and is gone before the lid opens (never obstructs the box)', () => {
     const r = make();
     r.update(RIBBON.hang, r.handEnd, 0.1);
     expect(r.gone).toBe(false);
-    r.update(1, r.handEnd, 0.6);
+    // the strands keep changing shape while falling (not a rigid drop): compare shapes relative to their centre
+    const shape = (f: number): THREE.Vector3[] => { r.update(1, r.handEnd, f); const pts = r.points().slice(0, 16); const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length); return pts.map((p) => p.clone().sub(c)); };
+    const a = shape(0.15), b = shape(0.4);
+    const change = a.reduce((m, p, i) => Math.max(m, p.distanceTo(b[i])), 0);
+    expect(change).toBeGreaterThan(0.02);
+    r.update(1, r.handEnd, RIBBON_FALL.gone + 0.05);
     expect(r.gone).toBe(true);
     expect(r.mesh.visible).toBe(false);
+    // the lid starts opening 0.2 of the way into its beat; by then the ribbon has been falling longer than `gone`
+    expect((1 - RIBBON.hang) * MERRY_BEATS.untie + 0.2 * MERRY_BEATS.openLid).toBeGreaterThan(RIBBON_FALL.gone);
   });
 });
 

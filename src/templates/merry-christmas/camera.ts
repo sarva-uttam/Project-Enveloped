@@ -16,7 +16,7 @@
 import * as THREE from 'three';
 import type { Beat } from './timeline';
 import type { V3 } from './plan';
-import { DOOR, PORCH, EYE, SEAT_EYE, GIFT_REST, POKER, TREE, WINDOW, ROOM, BREAST_FRONT, SOFA, WALL_T } from './plan';
+import { DOOR, PORCH, EYE, SEAT_EYE, GIFT_REST, POKER, TREE, WINDOW, ROOM, BREAST_FRONT, SOFA, DOOR_SWING, doorState, knobWorld } from './plan';
 import { MERRY_BEATS } from './timeline';
 
 export interface CamKey { pos: V3; look: V3 }
@@ -24,7 +24,14 @@ export interface CameraPose { pos: THREE.Vector3; look: THREE.Vector3; fade: num
 
 const DX = DOOR.x;
 /** The knob (closed door), porch side: x on the latch (left) edge. */
-export const KNOB: V3 = [DX - DOOR.w / 2 + DOOR.knobInset, DOOR.knobY, ROOM.z1 + WALL_T / 2 + 0.052];
+export const KNOB: V3 = knobWorld(0);
+/** Where the left hand reaches the knob from: the eye just right of the knob (the knob comes straight in front of
+ *  the LEFT shoulder, refinement direction 17 November 2026: "choose the hand that produces the most natural
+ *  reach"), at a normal standing height, about 0.3 m back from the door face. No lean, no dip. */
+const STANCE = { dx: 0.15, dz: 0.27 } as const;
+/** Where the entrance hands over to the walk: inside the doorway, left of its centre line (the guest passes
+ *  through the gap that opens on the latch side, with the leaf swinging away on the right). */
+const ENTRY_END: V3 = [DX - 0.17, EYE.stand, ROOM.z1 - 0.62];
 const FIRE_LOOK: V3 = [0.02, 0.44, BREAST_FRONT - 0.2];
 const GIFT_C: V3 = [GIFT_REST[0], GIFT_REST[1] + 0.09, GIFT_REST[2]];
 const SEAT: V3 = [SEAT_EYE.x, EYE.seated, SEAT_EYE.z];
@@ -34,20 +41,15 @@ const toward = (a: V3, b: V3, d: number, dy = 0): V3 => { const dx = b[0] - a[0]
 /** Named camera keys (proposals for owner review). */
 export const MERRY_CAMERA = {
   porch: { pos: [DX, EYE.stand, PORCH.z0 + 2.3], look: [DX, 1.3, PORCH.z0] } as CamKey,
-  /** Standing at the knob side of the door, the knob within a natural reach, gaze on the knob and the door's
-   *  free edge (where the opening will appear). */
-  knob: { pos: [KNOB[0] - 0.2, EYE.stand, PORCH.z0 + 0.32], look: [KNOB[0] - 0.02, 0.98, PORCH.z0 - 0.42] } as CamKey,
-  /** The grasp: a slight lean and dip toward the knob. */
-  knobLean: { pos: [KNOB[0] - 0.2, EYE.stand - 0.08, PORCH.z0 + 0.24], look: [KNOB[0] - 0.05, 0.96, PORCH.z0 - 0.4] } as CamKey,
-  /** Following the door in as the hand guides it (a short lean forward, still at the knob side). */
-  push: { pos: [KNOB[0] - 0.05, EYE.stand - 0.08, PORCH.z0 + 0.06], look: [DX - 0.15, 1.38, ROOM.z1 - 2.0] } as CamKey,
+  /** Arriving at the door: upright, the knob just left of centre and within the left hand's reach. */
+  knob: { pos: [KNOB[0] + STANCE.dx, EYE.stand, KNOB[2] + STANCE.dz], look: [KNOB[0] + 0.08, 1.06, KNOB[2] - 0.32] } as CamKey,
   standFire: { pos: STAND_FIRE, look: FIRE_LOOK } as CamKey,
   seated: { pos: SEAT, look: FIRE_LOOK } as CamKey,
   pokerLook: { pos: [SEAT[0] + 0.1, SEAT[1] - 0.02, SEAT[2] - 0.03], look: [POKER.x, 0.62, POKER.z] } as CamKey,
   pokeLean: { pos: [SEAT[0] + 0.03, SEAT[1] - 0.05, SEAT[2] - 0.1], look: [0.0, 0.3, BREAST_FRONT - 0.15] } as CamKey,
   giftLook: { pos: SEAT, look: GIFT_C } as CamKey,
   /** Still seated: lean toward the footstool for the pickup. */
-  lean: { pos: toward(SEAT, GIFT_C, 0.17, -0.05), look: [GIFT_C[0] + 0.02, GIFT_C[1] - 0.03, GIFT_C[2]] } as CamKey,
+  lean: { pos: toward(SEAT, GIFT_C, 0.06, -0.03), look: [GIFT_C[0] + 0.02, GIFT_C[1] - 0.03, GIFT_C[2]] } as CamKey,
   /** Seated, the box held in both palms in front of the chest (the body turned back toward the hearth). */
   hold: { pos: SEAT, look: [SEAT[0] - 0.12, SEAT[1] - 0.33, SEAT[2] - 0.36] } as CamKey,
   /** Seated, looking up a little toward the mantel: the reveal and reading view. */
@@ -61,9 +63,7 @@ export const MERRY_CAMERA = {
 export const MERRY_WALK = {
   /** Path points (eye height). Starts where the door action leaves the camera; ends behind the cushion. */
   points: [
-    [MERRY_CAMERA.push.pos[0], EYE.stand, MERRY_CAMERA.push.pos[2]], // where the door action leaves the camera, upright
-    [DX - 0.2, EYE.stand, ROOM.z1 + WALL_T + 0.04], // a step across to line up with the opening
-    [DX - 0.08, EYE.stand, ROOM.z1 + 0.02], // through the doorway's centre (door open, hinged on the right)
+    ENTRY_END, // where the entrance (porch, knob, door) hands over, already walking
     [DX - 0.05, EYE.stand, ROOM.z1 - 0.9],
     [-1.3, EYE.stand, 0.95],
     [-1.22, EYE.stand, 0.1], // the window 1.5 m to the left: seen from a comfortable distance
@@ -73,9 +73,9 @@ export const MERRY_WALK = {
   ] as V3[],
   /** Gaze keys: at fraction f of the walk's time, look at `look`. */
   gaze: [
-    { f: 0, look: [DX - 0.15, 1.38, ROOM.z1 - 2.0] }, // into the room through the opening (the open leaf stays at the right edge)
-    { f: 0.27, look: [SOFA.x - 0.35, 0.85, SOFA.z - 0.2] }, // right: the large sofa (once past the open door)
-    { f: 0.41, look: [TREE.x + 0.1, 1.25, TREE.z] }, // across the room to the tree
+    { f: 0, look: [DX - 0.2, 1.38, ROOM.z1 - 2.2] }, // into the room through the opening (the open leaf stays at the right edge)
+    { f: 0.24, look: [SOFA.x - 0.35, 0.85, SOFA.z - 0.2] }, // right: the large sofa (once past the open door)
+    { f: 0.43, look: [TREE.x + 0.1, 1.25, TREE.z] }, // across the room to the tree
     { f: 0.53, look: [ROOM.x0, 1.25, WINDOW.z - 0.6] }, // the window, while walking past at a distance (with the room around it)
     { f: 0.65, look: [TREE.x, TREE.h - 0.25, TREE.z] }, // the tree's star
     { f: 0.76, look: [TREE.x + 0.55, 0.3, TREE.z + 0.55] }, // its base and gifts
@@ -83,14 +83,13 @@ export const MERRY_WALK = {
     { f: 1, look: FIRE_LOOK },
   ] as { f: number; look: V3 }[],
   /** Speed profile over the walk's time u = 0..1: ramps (fractions), gentle slowdowns while admiring. */
-  speed: { rampIn: 0.12, rampOut: 0.16, endRatio: 0.32, slow: [{ a: 0.42, b: 0.6, amount: 0.22 }, { a: 0.62, b: 0.8, amount: 0.16 }] },
+  speed: { startRatio: 1.25, rampIn: 0.12, rampOut: 0.16, endRatio: 0.36, slow: [{ a: 0.42, b: 0.6, amount: 0.22 }, { a: 0.62, b: 0.8, amount: 0.16 }] },
   /** Walking offset: vertical rise and fall per step, scaled by the current speed (no sway, no roll). */
   bob: { amp: 0.0065, step: 0.62 },
 };
 
 const v = (a: V3): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
 export const ease = (k: number): number => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
-const ease5 = (k: number): number => { const x = Math.min(1, Math.max(0, k)); return x * x * x * (x * (6 * x - 15) + 10); };
 const win = (k: number, a: number, b: number): number => ease((k - a) / (b - a));
 const bump = (u: number, a: number, b: number): number => { const x = (u - a) / (b - a); return x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x) ** 2; };
 
@@ -112,7 +111,7 @@ class WalkRoute {
     // integrate the speed shape
     const sh = (u: number): number => {
       const S = W.speed;
-      const up = ease(u / S.rampIn);
+      const up = S.startRatio + (1 - S.startRatio) * ease(u / S.rampIn); // already walking when the walk begins (the entrance hands its velocity over)
       const down = S.endRatio + (1 - S.endRatio) * (1 - ease((u - (1 - S.rampOut)) / S.rampOut));
       let vary = 1;
       for (const z of S.slow) vary -= z.amount * bump(u, z.a, z.b);
@@ -158,6 +157,95 @@ class WalkRoute {
 }
 
 export const WALK = new WalkRoute(MERRY_BEATS.walk);
+
+/** The entrance (refinement direction, 17 November 2026: the close lean into the door is rejected). ONE
+ *  continuous move across approachDoor, reachKnob and openDoor: the guest walks up the porch at an even pace,
+ *  slows (never stops) as the left hand reaches the knob from a normal standing height, keeps creeping forward
+ *  while the fingers close and turn it, then follows the knob inward while the hand guides the door (the eye
+ *  tracks the knob, so the reach stays constant), lets go at about 20 degrees and walks through as the leaf
+ *  swings on, handing over to the walk with the walk's own starting velocity and gaze. Position is a C1 Hermite
+ *  spline through timed keys (position and velocity); the gaze is a C1 Hermite curve through timed directions. */
+const ENT_T = { approach: MERRY_BEATS.approachDoor, reach: MERRY_BEATS.reachKnob, open: MERRY_BEATS.openDoor } as const;
+export const ENTRANCE_DURATION = ENT_T.approach + ENT_T.reach + ENT_T.open;
+class EntranceRoute {
+  readonly keys: { t: number; p: THREE.Vector3; v: THREE.Vector3 }[];
+  private readonly gt: number[];
+  private readonly gd: THREE.Vector3[];
+  private readonly gm: THREE.Vector3[];
+  readonly length: number;
+  private readonly dist: Float32Array;
+  private readonly N = 400;
+  readonly cruise: number;
+
+  constructor() {
+    const A = ENT_T.approach, R = ENT_T.reach, T = ENTRANCE_DURATION;
+    const stance = v(MERRY_CAMERA.knob.pos);
+    // while the hand guides the door the eye keeps the knob at the stance's offset (constant reach)
+    const follow = (s: number): THREE.Vector3 => { const k = knobWorld(s); return new THREE.Vector3(k[0] + STANCE.dx, EYE.stand, k[2] + STANCE.dz - 0.06); };
+    const rel = A + R + DOOR_SWING.release;
+    const sRel = doorState(DOOR_SWING.release), h = 0.02;
+    const vRel = follow(doorState(DOOR_SWING.release + h)).sub(follow(doorState(DOOR_SWING.release - h))).divideScalar(2 * h);
+    const vEnd = WALK.velocityAt(0, new THREE.Vector3());
+    this.keys = [
+      { t: 0, p: v(MERRY_CAMERA.porch.pos), v: new THREE.Vector3() },
+      { t: A, p: stance.clone().add(new THREE.Vector3(0, 0, 0.03)), v: new THREE.Vector3(0, 0, -0.08) }, // arriving, slowing
+      { t: A + R, p: stance.clone().add(new THREE.Vector3(0, 0, -0.06)), v: new THREE.Vector3(0, 0, -0.07) }, // creeping while the knob turns
+      { t: rel, p: follow(sRel), v: vRel.multiplyScalar(0.7) }, // following the knob inward (the hand lets go here, so the reach may start to open)
+      { t: T, p: v(ENTRY_END), v: vEnd }, // through the doorway, walking
+    ];
+    // distance travelled (for the step rhythm), and the cruise speed for scaling the walking offset
+    this.dist = new Float32Array(this.N + 1);
+    const a = new THREE.Vector3(), b = new THREE.Vector3();
+    this.posAt(0, a);
+    for (let i = 1; i <= this.N; i++) { this.posAt((i / this.N) * T, b); this.dist[i] = this.dist[i - 1] + b.distanceTo(a); a.copy(b); }
+    this.length = this.dist[this.N];
+    this.cruise = WALK.length / WALK.duration;
+    // gaze keys: the door, its knob side, the knob and hand, the opening, the walk's first gaze
+    const look: [number, V3][] = [
+      [0, MERRY_CAMERA.porch.look],
+      [A * 0.62, [DX - 0.12, 1.2, PORCH.z0]],
+      [A + R * 0.45, MERRY_CAMERA.knob.look],
+      // during the push the eyes stay on the hand and knob as they travel with the door (not on bare wood)
+      [A + R + 0.5, ((kn: V3): V3 => [kn[0] + 0.05, kn[1] + 0.02, kn[2] - 0.12])(knobWorld(doorState(0.55)))],
+      [rel + 0.7, [DX - 0.45, 1.3, ROOM.z1 - 1.8]], // through the widening gap on the latch side (the leaf swings away on the right)
+    ];
+    this.gt = [...look.map((l) => l[0]), T];
+    this.gd = look.map(([t, l]) => v(l).sub(this.posAt(t, new THREE.Vector3())).normalize());
+    this.gd.push(WALK.dirAt(0, new THREE.Vector3()));
+    // C1 tangents (finite differences), zero at both ends (the walk's gaze starts with zero turning speed)
+    this.gm = this.gd.map((_, i) => (i === 0 || i === this.gd.length - 1 ? new THREE.Vector3() : this.gd[i + 1].clone().sub(this.gd[i - 1]).divideScalar(this.gt[i + 1] - this.gt[i - 1])));
+  }
+
+  posAt(t: number, out: THREE.Vector3): THREE.Vector3 {
+    const K = this.keys; let i = 0;
+    const tt = Math.min(K[K.length - 1].t, Math.max(0, t));
+    while (i < K.length - 2 && tt > K[i + 1].t) i++;
+    const a = K[i], b = K[i + 1], d = b.t - a.t, x = (tt - a.t) / d, x2 = x * x, x3 = x2 * x;
+    return out.copy(a.p).multiplyScalar(2 * x3 - 3 * x2 + 1).addScaledVector(a.v, (x3 - 2 * x2 + x) * d).addScaledVector(b.p, -2 * x3 + 3 * x2).addScaledVector(b.v, (x3 - x2) * d);
+  }
+  speedAt(t: number): number { const h = 1e-3, a = this.posAt(t - h, new THREE.Vector3()), b = this.posAt(t + h, new THREE.Vector3()); return a.distanceTo(b) / (Math.min(t + h, ENTRANCE_DURATION) - Math.max(0, t - h)); }
+  walked(t: number): number { const x = Math.min(1, Math.max(0, t / ENTRANCE_DURATION)) * this.N, i = Math.min(this.N - 1, Math.floor(x)); return this.dist[i] + (this.dist[i + 1] - this.dist[i]) * (x - i); }
+  dirAt(t: number, out: THREE.Vector3): THREE.Vector3 {
+    const g = this.gt; let i = 0;
+    while (i < g.length - 2 && t > g[i + 1]) i++;
+    const h = g[i + 1] - g[i], x = Math.min(1, Math.max(0, (t - g[i]) / h)), x2 = x * x, x3 = x2 * x;
+    return out.copy(this.gd[i]).multiplyScalar(2 * x3 - 3 * x2 + 1).addScaledVector(this.gm[i], (x3 - 2 * x2 + x) * h)
+      .addScaledVector(this.gd[i + 1], -2 * x3 + 3 * x2).addScaledVector(this.gm[i + 1], (x3 - x2) * h).normalize();
+  }
+  /** Walking offset: the same step rhythm as the walk, phased so it is exactly zero at the hand-over. */
+  offset(t: number): number {
+    const s = Math.min(1, this.speedAt(t) / this.cruise);
+    return Math.sin(((this.walked(t) - this.length) / MERRY_WALK.bob.step) * Math.PI * 2) * MERRY_WALK.bob.amp * s * s;
+  }
+}
+export const ENTRANCE = new EntranceRoute();
+/** Seconds since the entrance began for (beat, k), or -1 outside it. */
+export function entranceTime(beat: Beat, k: number): number {
+  if (beat === 'approachDoor') return k * ENT_T.approach;
+  if (beat === 'reachKnob') return ENT_T.approach + k * ENT_T.reach;
+  if (beat === 'openDoor') return ENT_T.approach + ENT_T.reach + k * ENT_T.open;
+  return -1;
+}
 
 /** Walking offset (m, vertical) at time fraction u: rises and falls once per step, scaled by speed. */
 export function walkOffset(u: number): number {
@@ -218,23 +306,12 @@ export function cameraFor(beat: Beat, k: number, time: number, reduced: boolean,
   if (reduced) return reducedCamera(beat, k, out);
   switch (beat) {
     case 'intro': mix(C.porch, C.porch, 0, out); idle(out, time, 0.25); break;
-    case 'approachDoor': {
-      // slow, even approach (rest at both ends); the gaze moves from the whole door to its knob side
-      const e = ease5(k);
-      const mid: V3 = [DX - 0.08, EYE.stand, PORCH.z0 + 1.3];
-      const path = new THREE.CatmullRomCurve3([v(C.porch.pos), v(mid), v(C.knob.pos)], false, 'centripetal');
-      path.getPointAt(e, out.pos);
-      out.pos.y += Math.sin((e * path.getLength() / MERRY_WALK.bob.step) * Math.PI * 2) * MERRY_WALK.bob.amp * Math.sin(Math.PI * k) ** 2;
-      const look = v(C.porch.look).lerp(v(C.knob.look), ease((k - 0.25) / 0.75));
-      out.look.copy(look);
-      break;
-    }
-    case 'reachKnob': mix(C.knob, C.knobLean, ease(k / 0.6), out); break; // a slight lean toward the knob
-    case 'openDoor': {
-      // the body follows the door in a little as the hand guides it; the gaze lifts into the opening room
-      mix(C.knobLean, C.push, ease(k / 0.5), out);
-      out.pos.y += (EYE.stand - C.push.pos[1]) * win(k, 0.5, 1); // straightening up once the door is let go
-      out.look.lerpVectors(v(C.knobLean.look), v(C.push.look), win(k, 0.3, 1));
+    case 'approachDoor': case 'reachKnob': case 'openDoor': {
+      const te = entranceTime(beat, k);
+      ENTRANCE.posAt(te, out.pos);
+      out.look.copy(out.pos).addScaledVector(ENTRANCE.dirAt(te, new THREE.Vector3()), 2);
+      const bob = ENTRANCE.offset(te);
+      out.pos.y += bob; out.look.y += bob;
       break;
     }
     case 'walk': {
@@ -287,7 +364,7 @@ export function cameraFor(beat: Beat, k: number, time: number, reduced: boolean,
 function reducedCamera(beat: Beat, k: number, out: CameraPose): CameraPose {
   const room: CamKey = { pos: [-1.5, EYE.stand, 0.6], look: [TREE.x + 0.4, 1.1, TREE.z] };
   const shot: Record<Beat, CamKey> = {
-    intro: C.porch, approachDoor: C.porch, reachKnob: C.knobLean, openDoor: { pos: [C.push.pos[0], EYE.stand, C.push.pos[2]], look: C.push.look }, walk: room, sit: C.seated, watch: C.seated,
+    intro: C.porch, approachDoor: C.porch, reachKnob: C.knob, openDoor: C.knob, walk: room, sit: C.seated, watch: C.seated,
     pokerReach: C.pokerLook, poke: C.pokeLean, pokerLower: C.giftLook, twinkle: C.giftLook, awaitPickup: C.giftLook, lean: C.lean,
     grip: C.lean, lift: C.hold, untie: C.hold, openLid: C.hold, awaitEnvelope: C.hold, flight: C.reading, extract: C.reading,
     unfold: C.reading, arrive: C.reading, reading: C.reading, lower: C.ending, ending: C.ending,

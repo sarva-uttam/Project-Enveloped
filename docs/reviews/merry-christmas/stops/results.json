@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-16T21:08:40.962Z",
+  "date": "2026-11-17T01:01:05.240Z",
   "browser": "156.0.8078.4",
   "errors": [
     "Failed to load resource: the server responded with a status of 404 (Not Found)"
@@ -7,8 +7,8 @@
   "out": [
     {
       "stop": "porch",
-      "calls": 312,
-      "tris": 552134,
+      "calls": 348,
+      "tris": 652407,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -22,8 +22,8 @@
     },
     {
       "stop": "knob",
-      "calls": 245,
-      "tris": 520754,
+      "calls": 207,
+      "tris": 549386,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -37,8 +37,8 @@
     },
     {
       "stop": "doorway",
-      "calls": 189,
-      "tris": 341080,
+      "calls": 142,
+      "tris": 333206,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -52,8 +52,8 @@
     },
     {
       "stop": "tree",
-      "calls": 125,
-      "tris": 376662,
+      "calls": 137,
+      "tris": 400829,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -68,7 +68,7 @@
     {
       "stop": "window",
       "calls": 77,
-      "tris": 346396,
+      "tris": 365944,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -82,8 +82,8 @@
     },
     {
       "stop": "approach",
-      "calls": 71,
-      "tris": 345694,
+      "calls": 77,
+      "tris": 365676,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -97,8 +97,8 @@
     },
     {
       "stop": "seated",
-      "calls": 89,
-      "tris": 337752,
+      "calls": 86,
+      "tris": 340126,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -112,8 +112,8 @@
     },
     {
       "stop": "poker",
-      "calls": 87,
-      "tris": 249186,
+      "calls": 94,
+      "tris": 255514,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -127,8 +127,8 @@
     },
     {
       "stop": "gift",
-      "calls": 104,
-      "tris": 350174,
+      "calls": 109,
+      "tris": 372476,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -142,8 +142,8 @@
     },
     {
       "stop": "ending",
-      "calls": 99,
-      "tris": 344542,
+      "calls": 100,
+      "tris": 352170,
       "view": {
         "cssW": 384,
         "cssH": 832,
@@ -157,8 +157,8 @@
     },
     {
       "stop": "overview",
-      "calls": 200,
-      "tris": 373012,
+      "calls": 220,
+      "tris": 404379,
       "view": {
         "cssW": 384,
         "cssH": 832,

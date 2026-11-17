@@ -12,7 +12,7 @@ const page = await browser.newPage({ viewport: { width: 384, height: 832 }, devi
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(m.text()); });
-const list = (process.env.BEATS || 'intro,approachDoor:3.2,reachKnob:0.9,reachKnob:1.6,openDoor:0.8,openDoor:1.6,walk:1.5,walk:3,walk:5.5,walk:8,walk:10.5,walk:12.5,walk:15,sit:1.4,watch,pokerReach:1.6,poke:1.6,poke:2.2,pokerLower:0.8,twinkle,awaitPickup,lean:1.2,grip:0.8,lift:1.2,lift:2.6,untie:0.6,untie:1.3,untie:2.0,untie:2.5,openLid:0.9,awaitEnvelope,flight:0.5,flight:1.6,flight:3.4,extract:0.6,extract:1.2,extract:1.7,extract:2.2,unfold:0.5,unfold:1.0,unfold:1.4,arrive:0.4,reading,lower:0.6,ending:2,ending:8').split(',');
+const list = (process.env.BEATS || 'intro,approachDoor:2.4,approachDoor:3.3,reachKnob:0.5,reachKnob:1.25,openDoor:0.3,openDoor:0.55,openDoor:0.85,openDoor:1.3,walk:1.5,walk:3,walk:5.5,walk:8,walk:10.5,walk:12.5,walk:15,sit:1.4,watch,pokerReach:1.6,poke:1.6,poke:2.2,pokerLower:0.8,twinkle,awaitPickup,lean:1.2,grip:0.9,lift:1.4,lift:2.8,untie:0.6,untie:1.3,untie:1.85,untie:2.2,untie:2.45,untie:2.7,openLid:0.8,awaitEnvelope,flight:0.5,flight:1.6,flight:3.4,extract:0.6,extract:1.2,extract:1.7,extract:2.2,unfold:0.5,unfold:1.0,unfold:1.6,unfold:2.0,arrive:0.3,arrive:0.6,reading,lower:0.6,ending:2,ending:6').split(',');
 await page.goto(`${BASE}/merry-christmas.html?panel=0&frame=fill`);
 await page.waitForFunction(() => window.__page && window.__page.exp && window.__page.exp.ms.pipeline.last.calls > 0, null, { timeout: 180000 });
 const out = [];

@@ -5,9 +5,11 @@
 //
 //   node e2e/merry-record.mjs [outDir]          (default docs/reviews/merry-christmas/media; dev server running)
 // Env: BASE (http://127.0.0.1:5173)  FPS (20)  SCALE (1.40625: 540 x 1170 device px = the 270 x 585 art px x2)
-//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  CLIP=door|poker|ribbon|letter  FFMPEG=path
+//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  CLIP=door|gift|letter|poker|replay|tree  FFMPEG=path
 // Output: merry-journey.webm (normal speed; taps 1.5 s after each prompt; Close after READ s of reading)
-//         merry-door-slow.webm, merry-poker-slow.webm, merry-ribbon-slow.webm, merry-letter-slow.webm (0.25x)
+//         merry-door-slow.webm, merry-gift-slow.webm (grip, lift, ribbon), merry-letter-slow.webm (envelope to
+//         reading), merry-poker-slow.webm (0.25x); merry-replay.webm (normal speed: Replay waits for a fresh tap);
+//         merry-tree-pass.webm (normal speed walk past the tree: run against two revisions for matched footage)
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -50,7 +52,7 @@ await page.evaluate(() => {
     if (tl.beat === 'reading' && tl.t >= read) e.close();
     P.wall += dt; e.advance(dt); P.reader?.step(dt);
     if (tl.beat === 'reading' && P.reader) { const sc = P.reader.scroll, max = sc.scrollHeight - sc.clientHeight, u = Math.min(1, Math.max(0, (tl.t - 1.0) / (read - 1.8))); sc.scrollTop = max * Math.sin(Math.PI * u) ** 2 * 0.85; }
-    document.querySelectorAll('.mcTop, .mcEnd').forEach((el) => el.getAnimations().forEach((a) => { a.currentTime = (a.currentTime ?? 0) + dt * 1000; }));
+    document.querySelectorAll('.mcTop, .mcEnd, .mcFrame, .mcFrame *').forEach((el) => el.getAnimations().forEach((a) => { a.currentTime = (a.currentTime ?? 0) + dt * 1000; }));
     P.frame();
     return { beat: tl.beat, t: tl.t };
   };
@@ -73,13 +75,15 @@ if (ONLY !== 'slow') {
   console.log('wrote', file, statSync(file).size);
 }
 if (ONLY !== 'journey') {
+  // [file, segments [from beat, t, until beat, t], speed (journey seconds per video second)]
   const clips = [
-    ['merry-door-slow.webm', [['reachKnob', 0.3, 'walk', 0.4]]],
-    ['merry-poker-slow.webm', [['pokerReach', 1.0, 'pokerLower', 1.0]]],
-    ['merry-ribbon-slow.webm', [['lift', 1.6, 'openLid', 1.5]]],
-    ['merry-letter-slow.webm', [['extract', 0, 'reading', 0.5]]],
+    ['merry-door-slow.webm', [['approachDoor', 2.4, 'walk', 0.8]], 0.25],
+    ['merry-gift-slow.webm', [['lean', 0.6, 'openLid', 1.0]], 0.25],
+    ['merry-letter-slow.webm', [['flight', 2.6, 'reading', 0.5]], 0.25],
+    ['merry-poker-slow.webm', [['pokerReach', 1.0, 'pokerLower', 1.0]], 0.25],
+    ['merry-tree-pass.webm', [['walk', 7, 'walk', 14.5]], 1],
   ];
-  for (const [name, segs] of clips) {
+  for (const [name, segs, speed] of clips) {
     if (CLIP && !name.includes(CLIP)) continue;
     const file = join(OUT, name);
     const enc = encoder(file);
@@ -87,12 +91,27 @@ if (ONLY !== 'journey') {
       await page.evaluate(([from, t0]) => { const P = window.__page; P.exp.replay(); if (from !== 'intro') P.start(); P.exp.seek(from, t0); P.wall = 99; P.frame(); }, [from, t0]);
       for (let i = 0; i < FPS / 2; i++) await frame(enc);
       for (;;) {
-        const s = await page.evaluate(([dt, read]) => window.__rec(dt, read), [1 / (FPS * 4), 99]);
+        const s = await page.evaluate(([dt, read]) => window.__rec(dt, read), [speed / FPS, 99]);
         await frame(enc);
         if (s.beat === until && s.t >= t1) break;
       }
       for (let i = 0; i < FPS / 2; i++) await frame(enc);
     }
+    await enc.end();
+    console.log('wrote', file, statSync(file).size);
+  }
+  if (!CLIP || 'replay'.includes(CLIP)) {
+    // Replay at normal speed: the ending (with its frame), Replay, the idle opening waiting for a tap, the fresh
+    // tap, and the journey controls fading in two seconds later
+    const file = join(OUT, 'merry-replay.webm');
+    const enc = encoder(file);
+    await page.evaluate(() => { const P = window.__page; P.exp.replay(); P.start(); P.exp.seek('ending', 2.5); P.wall = 99; P.frame(); });
+    const run = async (sec) => { for (let i = 0; i < sec * FPS; i++) { await page.evaluate((dt) => window.__rec(dt, 99), 1 / FPS); await frame(enc); } };
+    await run(2.0);
+    await page.evaluate(() => { window.__page.replay(); window.__page.frame(); });
+    await run(3.0); // idle at the opening: nothing starts until the guest taps
+    await page.evaluate(() => { window.__page.start(); window.__page.frame(); });
+    await run(3.5); // the journey starts; the controls appear after two seconds
     await enc.end();
     console.log('wrote', file, statSync(file).size);
   }
