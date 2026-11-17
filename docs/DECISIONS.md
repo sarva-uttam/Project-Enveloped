@@ -223,3 +223,12 @@ Factual status, branch `feature/merry-christmas-art-pass` (from `feature/merry-c
 - The attendance panel remains a local demonstration only.
 - Checks on desktop headless Chromium with emulated phone screens (software WebGL); counts in the review. Rendering costs are desktop software-renderer findings, comparative only. Physical phone testing remains pending. Production hands, the lettering font and the commercial rights of the supplied music and campfire recording remain unresolved.
 - **The pass awaits owner visual review. Stage 2 is not complete.** Not merged, not deployed.
+
+## 17 November 2026 — Experiment 01: reference-led Christmas room (Crisp Pixel), first delivery awaiting owner review
+
+Factual status, branch `experiment/christmas-room-pixel-01` (separate worktree, from `7a23214`). Workstream B experiment; no product rule is approved by this entry and nothing is integrated into a template.
+
+- Implemented as described in [the experiment record](experiments/christmas-room-01/README.md): a 3D room built from the owner's single reference image, in the Crisp Pixel direction, with one "Enter room" control for a short directed move; review route `christmas-room-01.html` (review build only). The exact prompt is preserved in [PROMPT.md](experiments/christmas-room-01/PROMPT.md); the reference image is not committed.
+- Code is isolated in `src/experiments/christmas-room-01/`; shared rendering code is reused unchanged; the Merry Christmas template and its running refinement were not touched.
+- Checks: typecheck, review build and the existing unit tests pass; the scripted route check passed (control, repeated taps, hidden tab, reset, resize, reduced motion, no runtime errors in the delivered run). One intermittent runtime error seen in an earlier internal run is recorded as unexplained. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
+- **Awaiting owner visual review. Not approved, not merged, not deployed.**

@@ -1,0 +1,90 @@
+{
+  "base": "http://127.0.0.1:5181/",
+  "viewport": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "artWidth": 360,
+  "readyMs": 6646,
+  "checks": {
+    "enterVisible": true,
+    "tapStartsMove": true,
+    "repeatTapIgnored": true,
+    "buttonHiddenDuringMove": true,
+    "hiddenTab": {
+      "stopped": true,
+      "clockFrozen": true,
+      "moveFrozen": true,
+      "resumed": true
+    },
+    "moveCompletes": true,
+    "resetToStart": true,
+    "resize": {
+      "renderW": 387,
+      "renderH": 858,
+      "scale": 3,
+      "calls": 256,
+      "triangles": 318491,
+      "geometries": 92,
+      "textures": 51,
+      "programs": 29,
+      "halos": 756,
+      "instances": 4623,
+      "canvasCss": [
+        412,
+        915
+      ]
+    },
+    "reducedMotionCut": true
+  },
+  "frames": {
+    "start": {
+      "frames": 23,
+      "p50": 266.7,
+      "p95": 350,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 256,
+        "triangles": 318491,
+        "geometries": 92,
+        "textures": 51,
+        "programs": 29,
+        "halos": 756,
+        "instances": 4623
+      }
+    },
+    "end": {
+      "frames": 24,
+      "p50": 266.6,
+      "p95": 316.7,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 226,
+        "triangles": 314525,
+        "geometries": 92,
+        "textures": 51,
+        "programs": 29,
+        "halos": 756,
+        "instances": 4623
+      }
+    }
+  },
+  "clearance": {
+    "min": 0.45732816195981263,
+    "nearest": "sleigh"
+  },
+  "buildMs": 1932,
+  "merge": {
+    "meshesBefore": 1010,
+    "mergedMeshes": 929,
+    "groups": 83
+  },
+  "texture": {
+    "textures": 44,
+    "mbEstimate": 0.56,
+    "note": "width x height x 4 bytes (x4/3 when mipmapped) from image sizes; not a driver measurement"
+  },
+  "errors": []
+}

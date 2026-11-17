@@ -1,0 +1,27 @@
+/* Christmas room experiment 01: review route styles (portrait frame from src/app/styles.css). */
+.crRoomCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; image-rendering: pixelated; touch-action: manipulation; }
+
+/* The one guest control: small, low, pixel-edged (stepped corners drawn with box shadows). */
+.crEnter {
+  position: absolute; left: 50%; bottom: calc(26px + var(--safe-bottom, env(safe-area-inset-bottom, 0px)));
+  transform: translateX(-50%); padding: 9px 18px 10px; min-height: 44px; min-width: 132px;
+  font: 700 13px/1 ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace; letter-spacing: 0.08em; text-transform: uppercase;
+  color: #fff2d0; background: rgba(46, 10, 14, 0.78); border: 0; border-radius: 0; cursor: pointer;
+  box-shadow: 0 -3px 0 0 #e8b444, 0 3px 0 0 #e8b444, -3px 0 0 0 #e8b444, 3px 0 0 0 #e8b444, inset 0 -3px 0 0 #7a0c1e;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.crEnter:hover { background: rgba(122, 12, 30, 0.86); }
+.crEnter:focus-visible { outline: 3px solid #fff2d0; outline-offset: 5px; }
+.crEnter.crGone { opacity: 0; transform: translate(-50%, 8px); pointer-events: none; }
+
+.crFade { position: absolute; inset: 0; background: #0c0606; opacity: 0; pointer-events: none; transition: opacity 0.25s linear; }
+.crFade.crOn { opacity: 1; }
+.crError { position: absolute; inset: auto 16px 40%; color: #fff2d0; font: 15px/1.4 system-ui, sans-serif; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .crEnter { transition: none; } }
+
+/* Development panel (review route only). */
+.crPanel { position: fixed; right: 12px; top: 12px; width: 230px; max-height: calc(100vh - 24px); overflow: auto; z-index: 20; padding: 10px; background: rgba(18, 12, 14, 0.92); color: #eadfcf; font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; border: 1px solid rgba(255, 255, 255, 0.12); }
+.crPanel .t { margin: 8px 0 4px; color: #e8b444; }
+.crPanel button { margin: 0 4px 4px 0; padding: 4px 7px; font: inherit; color: #fff; background: #3a1c20; border: 1px solid #6a3a3a; cursor: pointer; }
+.crPanel pre { margin: 8px 0 0; white-space: pre-wrap; font: inherit; color: #c8bfb0; }
