@@ -265,3 +265,20 @@ Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revi
 - New development component: the [hinged door](components/hinged-door/README.md) (hinge motion and entry sequencing, with a demo route `hinged-door.html`). It is **not approved** and not used by any template.
 - Checks: typecheck, review build and unit tests pass, and the scripted route check passed (details and figures in the pass-4 record). A recording of the sequence is kept outside Git. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
 - **Awaiting owner visual review. Not approved, not merged, not deployed.**
+
+## 18 November 2026 — Christmas room 08: eight-reference environment demo (free exploration), first result awaiting owner review
+
+Factual status, branch `experiment/christmas-room-8ref` (separate worktree, from `299ccc4`). Workstream B demo. No product rule is approved by this entry.
+
+- Implemented as described in [the demo record](experiments/christmas-room-08/README.md): one Crisp Pixel 3D environment built from the owner's eight reference images, which are not committed. Its parts:
+  - a barrel-vaulted timber room;
+  - a stone-pillar porch;
+  - a real 3D snowy exterior with a village;
+  - free exploration on its own review route, `christmas-room-08.html` (review build only).
+- The prompt and the reference inventory are in [PROMPT.md](experiments/christmas-room-08/PROMPT.md).
+- **Owner decision, scoped:** this prompt asks for free movement, drag-to-look and a touch joystick, which `CLAUDE.md` reserves for an owner decision. The decision is recorded here **for this demo route only**. Guest experiences remain directed, and the controls are not added to any guest view or template.
+- An adaptation, not a fresh build: experiment 01's build kit, decorations and furniture are reused. The vault, porch, exterior, navigation and textures are new.
+- The door is held open by the hinged-door development component (not approved); no door action was developed.
+- Checks: typecheck, review build and unit tests pass, and the scripted route check passed (details in the record). An exploration recording is kept outside Git. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
+- **Awaiting owner visual review. Not approved, not merged, not deployed, not integrated into the guest view.**
+

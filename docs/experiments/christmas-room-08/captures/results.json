@@ -1,0 +1,184 @@
+{
+  "base": "http://127.0.0.1:5183/",
+  "viewport": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "readyMs": 7082,
+  "checks": {
+    "toggle": {
+      "label": "Hide walking joystick",
+      "pressed": "true",
+      "visibleText": "",
+      "left": 12,
+      "top": 12,
+      "w": 44,
+      "h": 44,
+      "toggles": true
+    },
+    "start": {
+      "pos": [
+        -1,
+        2.42
+      ],
+      "yaw": 0,
+      "pitch": -0.1328015322914657,
+      "eye": 1.6,
+      "onPorch": true
+    },
+    "keyW": {
+      "movedForward": true,
+      "dz": -0.347
+    },
+    "arrowLeft": {
+      "strafedLeft": true,
+      "dx": -0.26,
+      "scrollY": 0
+    },
+    "mouseDragLook": {
+      "yawChanged": true,
+      "pitchChanged": true
+    },
+    "touchJoystick": {
+      "movedForward": true,
+      "dz": -0.237
+    },
+    "touchDragLook": {
+      "yawChanged": true
+    },
+    "collision": {
+      "eastWallStops": true,
+      "doorwayTraversable": true,
+      "porchFrontEdgeHolds": true,
+      "coffeeTableStops": true,
+      "porchSideEdgeHolds": true,
+      "hearthStops": true,
+      "eyeHeightConstant": true,
+      "samples": {
+        "r1": [
+          2.359999,
+          -4.689953417022246
+        ],
+        "r2": [
+          -1,
+          -2.799999999999999
+        ],
+        "r3": [
+          -1,
+          2.4599990000000003
+        ],
+        "r4": [
+          -0.180001,
+          -1.926791560764481
+        ],
+        "r5": [
+          -2.2099990000000003,
+          1.2
+        ],
+        "r6": [
+          0.5,
+          -4.689999
+        ]
+      }
+    },
+    "hiddenTab": {
+      "stopped": true,
+      "clockFrozen": true,
+      "resumed": true
+    },
+    "resize": {
+      "renderW": 387,
+      "renderH": 858,
+      "scale": 3,
+      "calls": 152,
+      "triangles": 389335,
+      "geometries": 123,
+      "textures": 57,
+      "programs": 33,
+      "halos": 960,
+      "instances": 6963,
+      "canvasCss": [
+        412,
+        915
+      ]
+    }
+  },
+  "frames": {
+    "1-fireplace-wall": {
+      "n": 14,
+      "p50": 366.7,
+      "p95": 466.6,
+      "calls": 244,
+      "triangles": 417328
+    },
+    "2-window-and-tree-wall": {
+      "n": 13,
+      "p50": 350,
+      "p95": 783.3,
+      "calls": 184,
+      "triangles": 407534
+    },
+    "3-seating-and-shelving-wall": {
+      "n": 16,
+      "p50": 316.7,
+      "p95": 616.6,
+      "calls": 187,
+      "triangles": 412480
+    },
+    "4-entrance-wall-inside": {
+      "n": 13,
+      "p50": 366.6,
+      "p95": 716.7,
+      "calls": 234,
+      "triangles": 436632
+    },
+    "5-ceiling": {
+      "n": 14,
+      "p50": 383.2,
+      "p95": 550,
+      "calls": 213,
+      "triangles": 413135
+    },
+    "6-floor-and-layout": {
+      "n": 11,
+      "p50": 400,
+      "p95": 1016.7,
+      "calls": 250,
+      "triangles": 418754
+    },
+    "7-porch-facing-door": {
+      "n": 9,
+      "p50": 466.7,
+      "p95": 966.7,
+      "calls": 286,
+      "triangles": 445778
+    },
+    "8-porch-looking-outward": {
+      "n": 22,
+      "p50": 216.7,
+      "p95": 283.4,
+      "calls": 152,
+      "triangles": 389335
+    }
+  },
+  "build": {
+    "buildMs": 1693,
+    "merge": {
+      "meshesBefore": 1187,
+      "mergedMeshes": 1076,
+      "groups": 98
+    },
+    "colliders": 26,
+    "stats": {
+      "renderW": 360,
+      "renderH": 780,
+      "scale": 3,
+      "calls": 286,
+      "triangles": 445778,
+      "geometries": 122,
+      "textures": 52,
+      "programs": 33,
+      "halos": 960,
+      "instances": 6963
+    }
+  },
+  "errors": []
+}

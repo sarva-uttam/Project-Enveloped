@@ -1,0 +1,26 @@
+{
+ "exp01 pass4 fireplace-wall view #1": {
+  "n": 17,
+  "p50": 366.7,
+  "calls": 231,
+  "tris": 324838
+ },
+ "room08 fireplace-wall view #1": {
+  "n": 16,
+  "p50": 399.9,
+  "calls": 244,
+  "tris": 417328
+ },
+ "exp01 pass4 fireplace-wall view #2": {
+  "n": 15,
+  "p50": 383.3,
+  "calls": 231,
+  "tris": 324838
+ },
+ "room08 fireplace-wall view #2": {
+  "n": 12,
+  "p50": 400,
+  "calls": 244,
+  "tris": 417328
+ }
+}
