@@ -51,11 +51,14 @@ export function buildOverhead(b: Build): Overhead {
   return { root, lantern: lan, swingers };
 }
 
-/** Doorway (pass 3): garland framing the open door on both faces of the entrance wall; outside, a big bow,
+/** Doorway (pass 3; pass 4: the door closes, its own wreath and ribbon are in shell.ts): garland with warm
+ *  fairy lights framing the door on both faces of the entrance wall, fixed to the frame; outside, a big bow,
  *  gold bells on the right jamb and a lit swag along the porch beam; inside, a smaller bow over the door. */
 function dressDoorway(b: Build, root: THREE.Group): void {
-  const xl = DOOR.x - DOOR.halfW - 0.08, xr = DOOR.x + DOOR.halfW + 0.08, top = DOOR.h + 0.18;
-  for (const [zf, seed, side] of [[0.2, 220, 1], [-0.2, 224, -1]] as const) {
+  const xr = DOOR.x + DOOR.halfW + 0.08, top = DOOR.h + 0.18;
+  for (const [zf, seed, side] of [[0.2, 220, 1], [-0.22, 224, -1]] as const) {
+    // inside, the hinge-side run stands further out so the opening leaf (pass 4) passes clear of it
+    const xl = DOOR.x - DOOR.halfW - (side > 0 ? 0.08 : 0.26);
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i <= 6; i++) pts.push(V(xl + Math.sin(i * 1.7) * 0.03, 0.15 + (i / 6) * (top - 0.15), zf));
     for (let i = 1; i <= 6; i++) pts.push(V(xl + (i / 7) * (xr - xl), top + 0.04 - Math.sin((i / 7) * Math.PI) * 0.06, zf));

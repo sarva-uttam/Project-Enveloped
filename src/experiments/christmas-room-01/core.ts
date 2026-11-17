@@ -18,13 +18,19 @@ export interface MatOpts {
   side?: THREE.Side; alphaTest?: number; transparent?: boolean; opacity?: number; flat?: boolean;
 }
 
-interface Batch { geo: THREE.BufferGeometry; mat: THREE.Material; name: string; mats: THREE.Matrix4[]; colors: THREE.Color[]; shadow: boolean }
+interface Batch { geo: THREE.BufferGeometry; mat: THREE.Material; name: string; mats: THREE.Matrix4[]; colors: THREE.Color[]; shadow: boolean; scope: string }
 
 export class Build {
   private readonly geos = new Map<string, THREE.BufferGeometry>();
   private readonly mats = new Map<string, THREE.Material>();
   private readonly texs = new Map<string, THREE.Texture>();
   private readonly batches = new Map<string, Batch>();
+  /** Current instancing scope ('' = the room). Scoped batches are flushed under their own parent (e.g. a door
+   *  leaf), their matrices are in that parent's frame, and their names carry the scope (so the halo collector,
+   *  which reads 'bulbs' once at start-up, does not pin a moving light in place). */
+  private scope = '';
+  /** Instances flushed so far (every scope). */
+  instanceCount = 0;
   /** Emissive bulb material shared by every fairy light (instanced 'bulbs' batch: halos read it). */
   readonly bulbMat: THREE.MeshStandardMaterial;
 
@@ -75,8 +81,9 @@ export class Build {
 
   /** Queue one instance of a small repeated decoration (world matrix; optional per-instance colour). */
   instance(key: string, geo: THREE.BufferGeometry, mat: THREE.Material, matrix: THREE.Matrix4, color?: THREE.ColorRepresentation, name = key, shadow = false): void {
-    let b = this.batches.get(key);
-    if (!b) { b = { geo, mat, name, mats: [], colors: [], shadow }; this.batches.set(key, b); }
+    const k = this.scope ? `${this.scope}/${key}` : key;
+    let b = this.batches.get(k);
+    if (!b) { b = { geo, mat, name: this.scope ? `${this.scope}/${name}` : name, mats: [], colors: [], shadow, scope: this.scope }; this.batches.set(k, b); }
     b.mats.push(matrix.clone());
     b.colors.push(new THREE.Color(color ?? 0xffffff));
   }
@@ -87,10 +94,19 @@ export class Build {
     this.instance('bulbs', g, this.bulbMat, new THREE.Matrix4().compose(p, new THREE.Quaternion(), new THREE.Vector3(r, r, r)), tint, 'bulbs');
   }
 
-  /** Turn the queued instances into instanced meshes under `root` (call once, after every builder ran). */
-  flush(root: THREE.Object3D): { batches: number; instances: number } {
-    let instances = 0;
-    for (const b of this.batches.values()) {
+  /** Run `fn` with instances queued in a named scope (coordinates in that scope's parent frame). */
+  inScope<T>(scope: string, fn: () => T): T {
+    const prev = this.scope; this.scope = scope;
+    try { return fn(); } finally { this.scope = prev; }
+  }
+
+  /** Turn the queued instances of one scope into instanced meshes under `root` (the room scope: call once,
+   *  after every builder ran). */
+  flush(root: THREE.Object3D, scope = ''): { batches: number; instances: number } {
+    let instances = 0, n = 0;
+    for (const [key, b] of [...this.batches]) {
+      if (b.scope !== scope) continue;
+      this.batches.delete(key); n++;
       const im = new THREE.InstancedMesh(b.geo, b.mat, b.mats.length);
       b.mats.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, b.colors[i]); });
       im.instanceMatrix.needsUpdate = true;
@@ -101,8 +117,7 @@ export class Build {
       root.add(im);
       instances += b.mats.length;
     }
-    const n = this.batches.size;
-    this.batches.clear();
+    this.instanceCount += instances;
     return { batches: n, instances };
   }
 }

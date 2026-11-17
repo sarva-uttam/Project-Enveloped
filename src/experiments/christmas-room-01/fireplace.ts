@@ -141,9 +141,10 @@ function buildStockings(b: Build, root: THREE.Group): void {
   }
 }
 
-/** Evergreen wreath with berries, gold baubles, cones, lights and a red bow on top. */
-export function buildWreath(b: Build, root: THREE.Group, p: readonly [number, number, number], r = 0.34): void {
-  const m = mats(b), rnd = seeded(77);
+/** Evergreen wreath with berries, gold baubles, cones, lights and a red bow on top (facing +z). Pass 4 also
+ *  hangs one on the entrance door, built in the door's own instancing scope so it turns with the leaf. */
+export function buildWreath(b: Build, root: THREE.Group, p: readonly [number, number, number], r = 0.34, seed = 77): void {
+  const m = mats(b), rnd = seeded(seed);
   root.add(b.mesh(b.geo('wreathRing', () => new THREE.TorusGeometry(1, 0.22, 6, 20)), b.std('wreathBase', { color: 0x163a20, rough: 1, kind: 'foliage' }), [p[0], p[1], p[2] + 0.03], [0, 0, 0], r));
   const frond = b.geo('frond', () => frondGeometry(0.2, 0.55));
   const centre = new THREE.Vector3(...p);

@@ -16,14 +16,21 @@ export const plan = (px: number, py: number): [number, number] => [(px - 490) * 
 /** Room shell: interior 5.0 x 6.2 m, 2.6 m walls, a gabled ceiling to 3.8 m. */
 export const ROOM = { halfW: 2.5, backZ: -6.2, frontZ: 0, wallH: 2.6, ridgeY: 3.8 } as const;
 
-/** Entrance door (plan px 390 on the entrance wall), open inward against the hinge side for this test. */
-export const DOOR = { x: plan(390, 0)[0], halfW: 0.45, h: 2.15, leaf: 0.05, openDeg: 105 } as const;
-/** Hinge (left jamb, as the plan's door-swing symbol) and the open leaf's direction into the room (x, z). */
-export const DOOR_HINGE_X = DOOR.x - DOOR.halfW;
-export const DOOR_LEAF_DIR: readonly [number, number] = [Math.cos((DOOR.openDeg * Math.PI) / 180), -Math.sin((DOOR.openDeg * Math.PI) / 180)];
+/** Entrance door (plan px 390 on the entrance wall). Pass 4: closed at the start; one tap opens it inward on
+ *  hinges at the left jamb (the plan's door-swing symbol), at the jamb's interior face. */
+export const DOOR = { x: plan(390, 0)[0], halfW: 0.45, h: 2.15, leaf: 0.05, openDeg: 108, jambDepth: 0.3 } as const;
+/** Hinge axis: the left jamb's inner edge, at the jamb's interior face (so the leaf clears the jamb timber). */
+export const DOOR_HINGE: readonly [number, number] = [DOOR.x - DOOR.halfW, -DOOR.jambDepth / 2];
+export const DOOR_HINGE_X = DOOR_HINGE[0];
+/** This door for the reusable hinge component (src/components/hinged-door). */
+export const DOOR_HINGE_CONFIG = { width: 2 * DOOR.halfW - 0.02, openDeg: DOOR.openDeg, hingeSide: 'left', swing: 'inward' } as const;
+/** Door-mounted wreath (leaf-local: centre height, radius) and how far it stands off the leaf's outer face
+ *  (counted in the door clearance). */
+export const DOOR_WREATH = { y: 1.42, r: 0.23 } as const;
+export const DOOR_DECOR_DEPTH = 0.18;
 
 /** Porch outside the entrance (plan px 270..570); deepened to 1.8 m so the porch start has room to frame the door. */
-export const PORCH = { x0: -1.75, x1: 0.32, z1: 1.8, roofY: 2.55 } as const;
+export const PORCH = { x0: -1.75, x1: 0.32, z1: 2.1, roofY: 2.55 } as const;
 
 /** Roof trusses: tie beams across the room at these depths. */
 export const TRUSS_Z = [-1.4, -3.2, -5.0] as const;
@@ -60,8 +67,10 @@ export const SOFA = { x: 1.98, z0: plan(0, 570)[1], z1: plan(0, 860)[1], seatH: 
 /** Rug and coffee table at the centre (plan px 365..650 x 578..955; table centred at px 505, 760). */
 // (both 0.15 m nearer the entrance than a literal mapping, so the route can pass the table's far end and still
 // finish with the plan's straight approach to the fireplace)
-export const RUG = { x: 0.13, w: 2.1, z0: -0.6, z1: -3.3 } as const;
-export const TABLE = { x: 0.12, z: -1.95, w: 0.78, l: 1.3, h: 0.46 } as const;
+// pass 4: both moved a further 0.35 m towards the entrance so the stop can stand far enough back from the
+// fireplace to keep part of the tree and the shelving in the portrait (a final-framing change)
+export const RUG = { x: 0.13, w: 2.1, z0: -0.25, z1: -2.95 } as const;
+export const TABLE = { x: 0.12, z: -1.6, w: 0.78, l: 1.3, h: 0.46 } as const;
 
 /** Hanging lantern above the coffee table; bunting in front of the chimney. */
 export const LANTERN = { x: TABLE.x, y: 2.78, z: TABLE.z } as const;
@@ -96,38 +105,60 @@ export const FOOTPRINTS: readonly Footprint[] = [
   { name: 'porchLanternL', x: FORE.lanternsL.x, z: FORE.lanternsL.z, hx: 0.18, hz: 0.18 },
   { name: 'doorJambL', x: DOOR.x - DOOR.halfW - 0.05, z: 0, hx: 0.05, hz: 0.1, clear: 0.3 },
   { name: 'doorJambR', x: DOOR.x + DOOR.halfW + 0.05, z: 0, hx: 0.05, hz: 0.1, clear: 0.3 },
-  // the open leaf as a box around its mid-point (it leans 15 degrees back towards the wall)
-  { name: 'doorLeaf', x: DOOR_HINGE_X + DOOR_LEAF_DIR[0] * DOOR.halfW, z: DOOR_LEAF_DIR[1] * DOOR.halfW, hx: 0.12, hz: DOOR.halfW, clear: 0.3 },
+  // (the moving leaf is checked against the camera over the whole sequence: camera.ts doorClearance)
   { name: 'hearth', x: 0, z: CHIMNEY.front + CHIMNEY.hearth.d / 2, hx: CHIMNEY.hearth.halfW, hz: CHIMNEY.hearth.d / 2 },
 ];
 
-/** Eye height for the walk (no head bob). */
-export const EYE = 1.52;
+/** Standing eye height (m). */
+export const EYE = 1.58;
+/** Shoulder allowance (m) between the camera and the moving door leaf (and its wreath). */
+export const DOOR_CLEARANCE = 0.3;
 
-/** The red route, traced from the plan (plan px in the comments), as walking-curve control points (x, z). The
- *  porch start sits 0.75 m out from the door (the door's jambs then fall at the portrait's edges). A point inside the threshold keeps the path straight through the door. The plan's drawn end (px 530)
- *  is moved to the chimney's centre line (the chimney is kept centred) and stops 2.2 m short of the chimney
- *  breast: close enough to be "in front of the fireplace" and far enough for a portrait to hold the mantel,
- *  wreath, fire and a glimpse of the tree and shelving. */
+/** The red route as walking-curve control points (x, z), traced from the plan (plan px in the comments).
+ *  1: the porch start, under the porch roof near its front edge, 1.85 m out from the door so the whole closed
+ *  door, its frame garland and bells fit the portrait with some wall either side. The route runs straight through the doorway, round the left of the coffee table,
+ *  and ends at 2: on the chimney's centre line, 3.0 m from the chimney breast (the plan draws 2 almost on the
+ *  hearth; a portrait there shows only stonework). */
 export const ROUTE_XZ: readonly (readonly [number, number])[] = [
-  [DOOR.x, 0.75],            // 1: porch (px 395, 1125)
-  [DOOR.x, 0.25],
-  [DOOR.x, -0.45],           // through the door, straight
-  [-0.86, -1.1],             // px 365, 905
-  [-1.14, -1.62],            // px 345, 830
-  [-1.36, -2.08],            // px 300, 765 (leftmost)
-  [-1.3, -2.52],             // px 310, 700
-  [-1.0, -2.85],             // px 350, 650
-  [-0.5, -3.12],             // px 430, 600 (beyond the table's far end)
-  [-0.12, -3.33],            // px 510, 545
-  [0, -3.6],                 // 2: in front of the fireplace (px 530, 455), 2.2 m from the chimney breast
+  [DOOR.x, 1.85],            // 1: porch (px 395, 1125)
+  [DOOR.x, 1.0],
+  [DOOR.x, 0.0],             // threshold
+  [DOOR.x, -0.65],           // straight on into the room, clear of the open leaf and its wreath
+  [-0.9, -1.12],             // px 365, 905
+  [-1.1, -1.5],              // px 345, 830 (0.45 m clear of the display table)
+  [-1.24, -1.95],            // px 300, 765 (leftmost)
+  [-1.12, -2.38],            // px 310, 700
+  [-0.72, -2.66],            // px 350, 650 (beyond the table's far end)
+  [-0.3, -2.78],             // px 430, 600
+  [0, -2.8],                 // 2: in front of the fireplace (px 530, 455)
 ];
 
-/** Composition at the two ends (horizontal field of view kept on the portrait; pitch in degrees). */
-/** On the 384 x 832 portrait the 100-degree vertical cap (camera.ts) allows at most ~57.6 degrees across. */
-export const VIEW = { startHfov: 57, endHfov: 57, startPitch: -3, midPitch: -8, endPitch: -3, endLook: [0, 1.4, CHIMNEY.front] as V3 };
+/** Viewing intentions (the plan's green arrows), as look targets keyed by the fraction of the path walked.
+ *  Position and view are independent: the camera looks at the interpolated target from wherever it is.
+ *   - door: straight through the doorway into the room until well past the threshold (no early sideways look);
+ *   - tree: drifting left towards the curtained window and the Christmas tree while walking;
+ *   - hearth: gently back to the right, towards the fireplace, armchair and shelving (not the bare right wall);
+ *   - end: square on the fireplace, reached exactly as the walk comes to rest. */
+export interface ViewKey { s: number; target: V3; label: string }
+export const VIEW_KEYS: readonly ViewKey[] = [
+  { s: 0.0, target: [DOOR.x, 1.3, ROOM.backZ], label: 'through the doorway' },
+  { s: 0.4, target: [DOOR.x, 1.3, ROOM.backZ], label: 'through the doorway' },
+  { s: 0.56, target: [-2.2, 1.25, -4.4], label: 'window and tree' },
+  { s: 0.65, target: [-2.0, 1.25, -4.8], label: 'window and tree' },
+  { s: 0.88, target: [0.6, 1.25, -5.7], label: 'fireplace, armchair and shelving' },
+  { s: 1.0, target: [0, 1.3, CHIMNEY.front], label: 'fireplace' },
+];
+/** Horizontal field of view (degrees) at the start and the end; eased between them along the path. On the
+ *  384 x 832 portrait the 100-degree vertical cap (camera.ts) allows at most ~57.6 degrees across. */
+export const VIEW = { startHfov: 54, endHfov: 54 } as const;
 
-/** Journey timing: total seconds, gentle acceleration and deceleration (cosine ramps), no pause in between. */
-export const JOURNEY = { seconds: 10.5, accel: 2.2, decel: 2.8 } as const;
+/** Door timing (s after the tap) and the rule for when the walk may begin (src/components/hinged-door). */
+export const DOOR_TIMING = { delay: 0.25, duration: 2.2 } as const;
+export const ENTRY = { minHold: 1.2, entryFraction: 0.7 } as const;
+/** Walk: duration (s) with gentle acceleration and deceleration (cosine ramps), no pause in between. */
+export const JOURNEY = { seconds: 12, accel: 2.4, decel: 3.2 } as const;
+/** Vertical footstep motion while walking (m, peak); 0 disables it. Fades with walking speed; one cycle per
+ *  step of `stepLength` metres. Always 0 for reduced-motion users. */
+export const FOOTSTEP = { amount: 0.009, stepLength: 0.72 } as const;
 /** Minimum clearance (m) between the camera path and any furniture footprint. */
 export const PATH_CLEARANCE = 0.45;

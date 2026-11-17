@@ -1,5 +1,6 @@
-// Christmas room experiment 01: recording of the complete journey (pass 3). Each frame is rendered at an exact
-// time on the real journey curve (window.__exp.seek) with the ambient clock advancing at 30 frames per second,
+// Christmas room experiment 01: recording of the complete sequence (pass 4: closed-door hold before the tap, the
+// door opening with the camera held, the walk, and the end hold). Each frame is rendered at an exact time on the
+// real sequence clock (window.__exp.seek; the door follows the same clock) with the ambient clock advancing at 30 frames per second,
 // in the S24 Ultra viewport (384 x 832 CSS px, DPR 2.8125, SwiftShader). The recording therefore shows the
 // motion at its true pace, independent of how slowly the software renderer draws each frame. Frames are
 // JPEG frames, concatenated into one MJPEG file (the bundled ffmpeg has no pipe protocol), then encoded by

@@ -2,7 +2,7 @@
 // is baked into world space and merged with the others that share its material and shadow flags, so the
 // room draws in a few hundred calls instead of well over a thousand (each merged mesh is also drawn once in
 // the spot light's shadow pass). Animated or sorted pieces stay separate: flames (flicker, halos), the
-// swaying hangings, transparent glass, instanced batches, points and multi-material meshes.
+// swaying hangings, the door leaf and everything mounted on it (doorPivot), transparent glass, instanced batches, points and multi-material meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Registry } from '../../render/registry';
@@ -10,7 +10,7 @@ import type { Registry } from '../../render/registry';
 export interface MergeReport { meshesBefore: number; mergedMeshes: number; groups: number }
 
 function keep(o: THREE.Object3D): boolean {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.name === 'flame' || p.name === 'hang') return true;
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.name === 'flame' || p.name === 'hang' || p.name === 'doorPivot') return true;
   return false;
 }
 

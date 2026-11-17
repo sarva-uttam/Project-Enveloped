@@ -1,0 +1,174 @@
+{
+  "base": "http://127.0.0.1:5181/",
+  "viewport": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "artWidth": 360,
+  "readyMs": 7498,
+  "checks": {
+    "startsClosed": true,
+    "enterVisible": true,
+    "tapStartsMove": true,
+    "afterTap": {
+      "state": "moving",
+      "progress": 0,
+      "t": 0,
+      "door": 0,
+      "phase": "closed"
+    },
+    "repeatTapIgnored": true,
+    "buttonHiddenDuringMove": true,
+    "hiddenTab": {
+      "stopped": true,
+      "clockFrozen": true,
+      "moveFrozen": true,
+      "resumed": true
+    },
+    "moveCompletes": true,
+    "doorOpenAtEnd": true,
+    "cameraHeldDuringDoor": {
+      "same": true,
+      "opening": true,
+      "samples": [
+        {
+          "t": 0,
+          "door": 0
+        },
+        {
+          "t": 0.3,
+          "door": 0.001
+        },
+        {
+          "t": 0.8,
+          "door": 0.146
+        },
+        {
+          "t": 0.98,
+          "door": 0.25
+        },
+        {
+          "t": 1.62,
+          "door": 0.687
+        }
+      ]
+    },
+    "replayStarts": true,
+    "replayDoorMoving": true,
+    "resetToStart": true,
+    "resetRestoresDoorAndCamera": true,
+    "resize": {
+      "renderW": 387,
+      "renderH": 858,
+      "scale": 3,
+      "calls": 273,
+      "triangles": 339384,
+      "geometries": 104,
+      "textures": 52,
+      "programs": 32,
+      "halos": 769,
+      "instances": 4839,
+      "canvasCss": [
+        412,
+        915
+      ]
+    },
+    "reducedMotionCut": true,
+    "reducedMotionReset": true
+  },
+  "frames": {
+    "start": {
+      "frames": 14,
+      "p50": 483.3,
+      "p95": 866.6,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 273,
+        "triangles": 339384,
+        "geometries": 104,
+        "textures": 49,
+        "programs": 32,
+        "halos": 769,
+        "instances": 4839
+      }
+    },
+    "moving": {
+      "frames": 13,
+      "p50": 383.3,
+      "p95": 483.4,
+      "state": "moving",
+      "progress": 0.05,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 273,
+        "triangles": 339384,
+        "geometries": 104,
+        "textures": 49,
+        "programs": 32,
+        "halos": 769,
+        "instances": 4839
+      }
+    },
+    "end": {
+      "frames": 25,
+      "p50": 250,
+      "p95": 316.6,
+      "stats": {
+        "renderW": 360,
+        "renderH": 780,
+        "scale": 3,
+        "calls": 190,
+        "triangles": 316385,
+        "geometries": 104,
+        "textures": 49,
+        "programs": 32,
+        "halos": 769,
+        "instances": 4839
+      }
+    }
+  },
+  "clearance": {
+    "min": 0.46619920502328327,
+    "nearest": "displayTable",
+    "margin": 0.01619920502328326
+  },
+  "doorClearance": {
+    "min": 0.30095838389938045,
+    "at": 6.512229869396395,
+    "margin": 0.0009583838993804661,
+    "part": "wreath"
+  },
+  "sequence": {
+    "doorStart": 0.25,
+    "doorOpen": 2.45,
+    "walkStart": 1.638177736955802,
+    "walkSeconds": 12,
+    "total": 13.638177736955802
+  },
+  "buildMs": 1309,
+  "merge": {
+    "meshesBefore": 1142,
+    "mergedMeshes": 1046,
+    "groups": 91
+  },
+  "texture": {
+    "textures": 46,
+    "mbEstimate": 0.65,
+    "note": "width x height x 4 bytes (x4/3 when mipmapped) from image sizes; not a driver measurement"
+  },
+  "stillTimes": {
+    "02-door-opening": 1,
+    "02b-door-open-walk-begins": 1.64,
+    "03-approach": 4.04,
+    "03b-threshold": 5.54,
+    "04-inside-turning-left": 7.24,
+    "04b-window-and-tree": 8.34,
+    "04c-turning-to-fireplace": 9.94,
+    "04d-fireplace-armchair-shelving": 11.04,
+    "04e-settling": 12.24,
+    "04f-arriving": 13.04
+  },
+  "errors": []
+}

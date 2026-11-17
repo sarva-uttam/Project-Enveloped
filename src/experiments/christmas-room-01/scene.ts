@@ -19,7 +19,8 @@ import { buildSeating } from './seating';
 import { buildCentre } from './table';
 import { buildOverhead } from './overhead';
 import { buildForeground } from './foreground';
-import { CHIMNEY, DOOR, FORE, LANTERN, TABLE, TREE, WINDOW } from './layout';
+import { CHIMNEY, DOOR, DOOR_HINGE_CONFIG, FORE, LANTERN, TABLE, TREE, WINDOW } from './layout';
+import { HingedDoor } from '../../components/hinged-door/three';
 import { LANTERN_H } from './overhead';
 import { addContactShadows } from './contact';
 import { CameraRig } from './camera';
@@ -39,6 +40,8 @@ export class RoomScene {
   readonly build: Build;
   readonly rig: CameraRig;
   readonly halos: Halos;
+  /** The entrance door (reusable hinge component); its opening follows the rig's sequence clock. */
+  readonly door: HingedDoor;
   readonly buildMs: number;
   private readonly flames: THREE.Mesh[] = [];
   private readonly fireFlames: THREE.Mesh[];
@@ -65,8 +68,12 @@ export class RoomScene {
     const over = buildOverhead(b);
     this.scene.add(buildShell(b), fire.root, buildTreeCorner(b), buildSeating(b), buildCentre(b), over.root, buildForeground(b));
     addContactShadows(b);
-    this.instances = b.flush(this.scene).instances;
+    b.flush(this.scene);
+    this.instances = b.instanceCount;
     this.merge = mergeStatic(this.scene, this.reg);
+    const pivot = this.scene.getObjectByName('doorPivot');
+    if (!pivot) throw new Error('door pivot missing');
+    this.door = new HingedDoor(pivot, DOOR_HINGE_CONFIG);
     this.fireFlames = fire.flames;
     this.swingers = over.swingers;
     this.snow = this.scene.getObjectByName('snow') as THREE.Points | null;
@@ -128,7 +135,9 @@ export class RoomScene {
     point(0xfff0e2, 3.0, [0.1, 2.35, -4.4], 'roomFillBack');
     point(0xffc070, 2.6, [TREE.x + 0.4, 1.2, TREE.z + 0.8], 'treeGlow');
     point(0x6a80ff, 3.2, [-2.1, 1.7, (WINDOW.z0 + WINDOW.z1) / 2], 'windowCool');
-    point(0xffc890, 1.3, [0.1, 2.4, 1.6], 'frontFill'); // just enough to keep the foreground readable
+    // pass 4: the front fill moved onto the porch in front of the door, so it also warms the closed door for the
+    // establishing view (a separate door light measured ~10 % frame time in the software renderer)
+    point(0xffc890, 1.9, [DOOR.x + 0.2, 2.15, 0.75], 'frontFill');
     return fire;
   }
 
@@ -180,6 +189,7 @@ export class RoomScene {
   }
 
   render(): void {
+    this.door.setOpen(this.rig.doorFraction);
     this.halos.update(this.camera, this.pipeline.view.renderH);
     this.pipeline.render(this.scene, this.camera);
   }

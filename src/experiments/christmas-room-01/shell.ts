@@ -1,6 +1,7 @@
 // Christmas room experiment 01: the room shell, completed on all sides in pass 3. It has:
 // - a plank floor and boarded timber walls, with a gabled boarded ceiling on three trusses and a ridge beam;
-// - an entrance wall with the open plank door and two small windows, finished on both faces;
+// - an entrance wall with the plank door (pass 4: closed at the start, decorated, opened by one tap) and two
+//   small windows, finished on both faces;
 // - a covered porch outside the door;
 // - the curtained left-wall window (the plan's labelled window), a window in the back wall behind the tree, and
 //   night views outside every walled side (lit village backdrops well beyond the glass, so they shift with the
@@ -9,9 +10,11 @@
 // The entrance wall, porch, back window and front windows are inferred areas (no image shows them).
 import * as THREE from 'three';
 import { Build, group, seeded } from './core';
-import { BACK_WINDOW, DOOR, DOOR_HINGE_X, FRONT_WINDOWS, FRONT_WINDOW_Y, PORCH, ROOM, TRUSS_Z, WINDOW } from './layout';
+import { BACK_WINDOW, DOOR, DOOR_HINGE, DOOR_HINGE_CONFIG, DOOR_WREATH, FRONT_WINDOWS, FRONT_WINDOW_Y, PORCH, ROOM, TRUSS_Z, WINDOW } from './layout';
 import { beamTex, ceilingTex, floorTex, nightTex, velvetTex, wallTex } from './textures';
 import { bow, mats } from './decor';
+import { buildWreath } from './fireplace';
+import { mergeStatic } from './merge';
 
 type P = readonly [number, number, number];
 const TILE = 0.8; // metres per board texture tile
@@ -114,24 +117,40 @@ export function buildShell(b: Build): THREE.Group {
   return root;
 }
 
-/** The entrance door: timber jambs and head, threshold, and the plank leaf standing open into the room
- *  (hinged on the left jamb, open 105 degrees), with iron straps and a ring handle. */
+/** The entrance door (pass 4): timber jambs and head, threshold, and the plank leaf, built closed on a pivot
+ *  at the hinge axis (the left jamb's inner edge, at the jamb's interior face). Everything mounted on the door
+ *  (iron straps, ring handles, the wreath and its red ribbon) is parented to the pivot and turns with it; the
+ *  scene opens it through the reusable HingedDoor (src/components/hinged-door). */
 function buildDoor(b: Build): THREE.Group {
   const g = group('door');
   const beamM = b.std('beam', { map: beamTex(b), rough: 0.8 });
   const box = b.geo('box', () => new THREE.BoxGeometry(1, 1, 1));
-  const dl = DOOR.x - DOOR.halfW, dr = DOOR.x + DOOR.halfW;
-  for (const x of [dl - 0.06, dr + 0.06]) g.add(b.mesh(timber(b, DOOR.h + 0.12, 0.3, 0.12), beamM, [x, (DOOR.h + 0.12) / 2, 0], [0, 0, Math.PI / 2]));
-  g.add(b.mesh(timber(b, 2 * DOOR.halfW + 0.36, 0.3, 0.16), beamM, [DOOR.x, DOOR.h + 0.08, 0]));
-  g.add(b.mesh(box, b.std('threshold', { color: 0x5a3a20, rough: 0.6 }), [DOOR.x, 0.012, 0], [0, 0, 0], [2 * DOOR.halfW, 0.025, 0.3]));
-  const leaf = group('doorLeaf', [DOOR_HINGE_X + 0.02, 0, -0.04], (DOOR.openDeg * Math.PI) / 180);
-  const w = 2 * DOOR.halfW - 0.02;
+  const dl = DOOR.x - DOOR.halfW, dr = DOOR.x + DOOR.halfW, jd = DOOR.jambDepth;
+  for (const x of [dl - 0.06, dr + 0.06]) g.add(b.mesh(timber(b, DOOR.h + 0.12, jd, 0.12), beamM, [x, (DOOR.h + 0.12) / 2, 0], [0, 0, Math.PI / 2]));
+  g.add(b.mesh(timber(b, 2 * DOOR.halfW + 0.36, jd, 0.16), beamM, [DOOR.x, DOOR.h + 0.08, 0]));
+  g.add(b.mesh(box, b.std('threshold', { color: 0x5a3a20, rough: 0.6 }), [DOOR.x, 0.012, 0], [0, 0, 0], [2 * DOOR.halfW, 0.025, jd]));
+  // pivot on the hinge axis; the leaf's interior face lies on the axis plane, its outer face towards the porch
+  // (built at the origin and merged per material in its own frame, then named and placed: the room's static
+  // batching leaves it alone, so the door costs a handful of draw calls, not one per part)
+  const pivot = group('doorParts');
+  const w = DOOR_HINGE_CONFIG.width, t = DOOR.leaf, zc = t / 2, outer = t;
   const plank = b.std('doorPlank', { map: wallTex(b), color: 0x9a6a44, rough: 0.7 });
-  leaf.add(b.mesh(box, plank, [w / 2, DOOR.h / 2, 0], [0, 0, 0], [w, DOOR.h - 0.02, DOOR.leaf]));
+  pivot.add(b.mesh(box, plank, [0.01 + w / 2, DOOR.h / 2, zc], [0, 0, 0], [w, DOOR.h - 0.02, t]));
   const iron = b.std('iron', { color: 0x1e1a18, rough: 0.5, metal: 0.6 });
-  for (const y of [0.35, DOOR.h - 0.4]) for (const s of [-1, 1]) leaf.add(b.mesh(box, iron, [w * 0.36, y, s * (DOOR.leaf / 2 + 0.006)], [0, 0, 0], [w * 0.7, 0.05, 0.01]));
-  for (const s of [-1, 1]) leaf.add(b.mesh(b.geo('ring', () => new THREE.TorusGeometry(1, 0.22, 5, 12)), mats(b).brass, [w - 0.1, 1.0, s * 0.04], [0, 0, 0], 0.045));
-  g.add(leaf);
+  for (const y of [0.35, DOOR.h - 0.4]) for (const z of [-0.006, outer + 0.006]) pivot.add(b.mesh(box, iron, [0.01 + w * 0.36, y, z], [0, 0, 0], [w * 0.7, 0.05, 0.01]));
+  for (const y of [0.3, DOOR.h - 0.35]) pivot.add(b.mesh(b.geo('hingeBarrel', () => new THREE.CylinderGeometry(0.018, 0.018, 0.12, 8)), iron, [0, y, 0]));
+  for (const z of [-0.04, outer + 0.04]) pivot.add(b.mesh(b.geo('ring', () => new THREE.TorusGeometry(1, 0.22, 5, 12)), mats(b).brass, [w - 0.1, 1.0, z], [0, 0, 0], 0.045));
+  // the door's outer face: a red ribbon from the top rail down to a wreath with warm lights and a bow
+  const cx = 0.01 + w / 2, wr = DOOR_WREATH;
+  pivot.add(b.mesh(box, mats(b).velvet, [cx, (wr.y + wr.r + DOOR.h) / 2, outer + 0.008], [0, 0, 0], [0.07, DOOR.h - wr.y - wr.r, 0.012]));
+  b.inScope('door', () => buildWreath(b, pivot, [cx, wr.y, outer], wr.r, 131));
+  b.flush(pivot, 'door');
+  mergeStatic(pivot, b.reg);
+  // only the plank leaf casts a shadow (the fire's spot reaches the door; straps, wreath and ribbon add calls for
+  // no visible shadow)
+  pivot.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = (o as THREE.Mesh).material === plank; });
+  pivot.name = 'doorPivot'; pivot.position.set(DOOR_HINGE[0], 0, DOOR_HINGE[1]);
+  g.add(pivot);
   return g;
 }
 

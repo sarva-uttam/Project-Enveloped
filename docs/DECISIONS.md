@@ -250,3 +250,18 @@ Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revi
 - Implemented as described in [the pass-3 record](experiments/christmas-room-01/pass-3/README.md): the room is re-laid from the owner's annotated floor plan and completed on all sides, with inferred areas identified. One tap starts a continuous journey from the porch, through the open door and round the left of the coffee table, to the fireplace, with position and viewing direction controlled separately. Gentle fill was added.
 - Checks: typecheck, review build and unit tests pass; the scripted route check passed with no runtime errors. A recording of the journey is kept outside Git. Frame time is unchanged from pass 2 at the start view and lower at the end view (desktop software renderer); physical phone testing remains pending.
 - **Awaiting owner visual review. Not approved, not merged, not deployed.**
+
+## 18 November 2026 — Experiment 01: pass 4 (camera movement step 3: door opening, entry and journey), awaiting owner review
+
+Factual status, branch `experiment/christmas-room-pixel-01`. Owner-directed revision of the Workstream B experiment. No product rule is approved by this entry.
+
+- The pass-3 result is preserved at tag `christmas-room-01-pass3` (`c5ef67d`).
+- Implemented as described in [the pass-4 record](experiments/christmas-room-01/pass-4/README.md):
+  - The sequence starts on the porch, facing the closed, decorated door.
+  - One tap opens the door inward on its left-jamb hinges while the camera holds, then begins a continuous walk through the doorway and round the left of the coffee table to the fireplace.
+  - The view looks through the doorway, then towards the window and tree, then gently towards the fireplace, armchair and shelving, settling square on the fireplace as the walk stops.
+  - Subtle footstep motion is configurable, and off for reduced motion.
+  - The coffee table and rug moved 0.35 m towards the entrance for the final framing.
+- New development component: the [hinged door](components/hinged-door/README.md) (hinge motion and entry sequencing, with a demo route `hinged-door.html`). It is **not approved** and not used by any template.
+- Checks: typecheck, review build and unit tests pass, and the scripted route check passed (details and figures in the pass-4 record). A recording of the sequence is kept outside Git. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
+- **Awaiting owner visual review. Not approved, not merged, not deployed.**
