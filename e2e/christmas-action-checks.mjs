@@ -2,10 +2,13 @@
 // drives the real page through window.__ca with deterministic 1/60 s steps; results go to results.json.
 //   URL (default http://127.0.0.1:5185/christmas-action.html)   OUT (default docs/experiments/christmas-action)
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const URL = process.env.URL ?? 'http://127.0.0.1:5185/christmas-action.html';
 const OUT = process.env.OUT ?? 'docs/experiments/christmas-action';
+// SECTIONS=5,6 reruns only those sections (results merge into the existing results.json)
+const SECTIONS = process.env.SECTIONS ? process.env.SECTIONS.split(',').map(Number) : null;
+const run = (n) => !SECTIONS || SECTIONS.includes(n);
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const results = { browser: `Chromium ${browser.version()} headless, SwiftShader (software WebGL)`, viewport: '384x832 CSS px, DPR 1', checks: {}, errors: [] };
@@ -13,6 +16,7 @@ const ok = (name, pass, detail) => { results.checks[name] = { pass: !!pass, ...(
 
 async function open(query = '') {
   const page = await (await browser.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: 1 })).newPage();
+  page.setDefaultTimeout(120000);
   page.on('pageerror', (e) => results.errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') results.errors.push(m.text()); });
   await page.goto(`${URL}?frame=fill${query}`, { waitUntil: 'load' });
@@ -35,7 +39,7 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 1. opening, Begin, exploration, trigger
-{
+if (run(1)) {
   const p = await open();
   const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const b = document.querySelector('.caBorder'), d = document.querySelector('.caDim'), btn = document.querySelector('.caBegin'); return { phase: a.phase(), border: +b.style.opacity, dim: +d.style.opacity, begin: btn.textContent, beginVisible: !btn.hidden, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
   ok('opening: border, light dimming and Begin shown; exploration disabled', o.phase === 'opening' && o.border > 0.99 && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
@@ -69,7 +73,7 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 2. other entry directions (no snapping)
-{
+if (run(2)) {
   const p = await open();
   const dirs = await p.evaluate(() => {
     const a = window.__ca, H = window.__h, out = [];
@@ -95,7 +99,7 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 3. sequence invariants sampled over the action
-{
+if (run(3)) {
   const p = await open();
   const r = await p.evaluate(() => {
     const a = window.__ca, A = a.action, H = window.__h, T = A.cfg.timing, at = A.at;
@@ -129,7 +133,7 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 4. invitation panel, close, ending, replay
-{
+if (run(4)) {
   const p = await open();
   await p.evaluate(() => { const a = window.__ca; a.begin(); a.step(1); a.jump(a.action.duration - 0.2); a.setPaused(false); a.step(0.4); a.step(0.7); });
   const inv = await p.evaluate(() => {
@@ -172,24 +176,24 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 5. hidden tab, resize, reduced motion
-{
+if (run(5)) {
   const p = await open();
   await p.evaluate(() => { const a = window.__ca; a.begin(); a.step(1); a.jump(12); a.setPaused(false); a.start(); });
   await p.waitForTimeout(800);
-  const before = await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); return { t: window.__ca.t(), running: window.__ca.running() }; });
+  const before = await p.evaluate(() => { const r = { t: window.__ca.t(), runningBefore: window.__ca.running() }; Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); return { ...r, t: window.__ca.t() }; });
   await p.waitForTimeout(1500);
   const hid = await p.evaluate(() => ({ t: window.__ca.t(), running: window.__ca.running() }));
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
   await p.waitForTimeout(1200);
   const back = await p.evaluate(() => { const a = window.__ca, H = window.__h; a.stop(); const t = a.t(); const c1 = H.cam(); a.jump(t); const c2 = H.cam(); return { t, sync: Math.hypot(...c1.p.map((v, i) => v - c2.p[i])) + Math.abs(c1.yaw - c2.yaw) }; });
-  ok('hidden tab pauses the action and resumes in sync', !before.running === false && !hid.running && Math.abs(hid.t - before.t) < 0.06 && back.t > hid.t && back.sync < 1e-6, { before, hidden: hid, after: back });
+  ok('hidden tab pauses the action and resumes in sync', before.runningBefore && !hid.running && Math.abs(hid.t - before.t) < 0.06 && back.t > hid.t && back.sync < 1e-6, { before, hidden: hid, after: back });
   await p.setViewportSize({ width: 412, height: 915 });
-  await p.waitForTimeout(300);
+  await p.waitForFunction(() => Math.abs(window.__ca.room.camera.aspect - 412 / 915) < 0.005, null, { timeout: 60000 }).catch(() => {});
   const rs = await p.evaluate(() => { const a = window.__ca, H = window.__h; a.setPaused(false); const t = a.t(); a.step(0.5); const c1 = H.cam(); const t2 = a.t(); a.jump(t2); const c2 = H.cam(); const s = a.room.stats(); return { t, t2, phase: a.phase(), aspect: +a.room.camera.aspect.toFixed(3), sync: Math.hypot(...c1.p.map((v, i) => v - c2.p[i])), render: `${s.renderW}x${s.renderH}` }; });
   ok('resize during the action keeps the timeline and camera (new aspect applied)', rs.phase === 'action' && rs.t2 > rs.t && Math.abs(rs.aspect - 412 / 915) < 0.01 && rs.sync < 1e-6, rs);
   await p.close();
 }
-{
+if (run(5)) {
   const p = await open('&motion=reduce');
   const r = await p.evaluate(() => {
     const a = window.__ca; a.begin(); a.step(1);
@@ -207,7 +211,7 @@ function HELPERS() {
 }
 
 // ------------------------------------------------------------------ 6. timing sample (software renderer; not phone performance)
-{
+if (run(6)) {
   const p = await open();
   const perf = await p.evaluate(async () => {
     const a = window.__ca; a.begin(); a.step(1); a.jump(10); a.setPaused(false);
@@ -222,6 +226,7 @@ function HELPERS() {
 }
 
 ok('no page errors', results.errors.length === 0, results.errors.slice(0, 5));
+if (SECTIONS) { try { const prev = JSON.parse(readFileSync(`${OUT}/results.json`, 'utf8')); results.checks = { ...prev.checks, ...results.checks }; results.performance ??= prev.performance; } catch { /* no earlier results to merge */ } }
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2) + '\n');
 const failed = Object.entries(results.checks).filter(([, v]) => !v.pass).map(([k]) => k);
 console.log(failed.length ? `FAILED: ${failed.join(' | ')}` : 'ALL PASS');

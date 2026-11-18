@@ -22,12 +22,13 @@ body.framed .caBorder { --bw: 92px; }
 
 .caInvite {
   position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
-  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  /* about 90% of the screen: 5% margins, never inside the safe areas */
+  padding: max(5%, env(safe-area-inset-top)) max(5%, env(safe-area-inset-right)) max(5%, env(safe-area-inset-bottom)) max(5%, env(safe-area-inset-left));
   opacity: 0;
 }
 .caInvite[hidden] { display: none; }
 .caInviteCard {
-  position: relative; width: min(90%, 560px); height: 90%; max-height: 900px;
+  position: relative; width: 100%; max-width: 640px; height: 100%; max-height: 980px;
   background: #fbf1da; color: #3a1a12; border: 3px solid #d6a446; border-radius: 6px;
   box-shadow: 0 0 0 4px #7c1424, 0 0 0 7px #d6a446, 0 18px 40px rgba(0, 0, 0, 0.45);
   transform: translateY(var(--rise, 0px));

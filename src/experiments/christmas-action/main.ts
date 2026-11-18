@@ -221,6 +221,7 @@ function jump(t: number): void {
     overlays(false, 0); begin.hidden = true;
     trigger.start('development', [walker.pos[0], walker.pos[1]]);
   }
+  if (marker.active) marker.fadeOut(time - 10);   // already faded, as after a real trigger
   invitation.hide();
   action.closeT = null;
   hands.group.visible = true;
@@ -229,6 +230,7 @@ function jump(t: number): void {
   if (actionT >= action.duration) { setPhase('action'); showInvitation(); } else setPhase('action');
   overlays(false, 0);
   action.apply(actionT, room.camera, time);
+  marker.update(time); drawFades();
   room.render();
 }
 

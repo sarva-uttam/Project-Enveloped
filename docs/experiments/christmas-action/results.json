@@ -1,0 +1,308 @@
+{
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "viewport": "384x832 CSS px, DPR 1",
+  "checks": {
+    "opening: border, light dimming and Begin shown; exploration disabled": {
+      "pass": true,
+      "detail": {
+        "phase": "opening",
+        "border": 1,
+        "dim": 0.3,
+        "begin": "Begin",
+        "beginVisible": true,
+        "walker": false,
+        "toggleHidden": true
+      }
+    },
+    "Begin (keyboard, pressed twice) fades the border and dimming once and enables exploration": {
+      "pass": true,
+      "detail": {
+        "phase": "explore",
+        "border": 0,
+        "dim": 0,
+        "walker": true,
+        "beginHidden": true,
+        "log": [
+          "opening",
+          "explore"
+        ]
+      }
+    },
+    "entering point 2 starts the action once; exploration controls disabled and hidden; marker fading": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "startedAt": {
+          "t": 7.1,
+          "pos": [
+            -0.14,
+            1.6,
+            -3.57
+          ]
+        },
+        "events": 1,
+        "walker": false,
+        "toggleHidden": true,
+        "joyHidden": true,
+        "markerActive": false,
+        "maxStepCm": 2.18,
+        "maxTurnDeg": 0.25,
+        "minZ": -4
+      }
+    },
+    "takeover from the walk is smooth (no snapping) and stays clear of the hearth": {
+      "pass": true,
+      "detail": {
+        "maxStepCm": 2.18,
+        "maxTurnDeg": 0.25,
+        "minZ": -4
+      }
+    },
+    "a second start (journey or re-entry) is refused while the action runs": {
+      "pass": true,
+      "detail": {
+        "journey": false,
+        "exploration": false,
+        "events": 1
+      }
+    },
+    "takeover from four entry directions: smooth and clear of the hearth": {
+      "pass": true,
+      "detail": [
+        {
+          "from": [
+            0.6,
+            -4,
+            90
+          ],
+          "phase": "action",
+          "maxStepCm": 2.18,
+          "maxTurnDeg": 1.26,
+          "minZ": -4
+        },
+        {
+          "from": [
+            -0.6,
+            -3.9,
+            -90
+          ],
+          "phase": "action",
+          "maxStepCm": 2.18,
+          "maxTurnDeg": 1.26,
+          "minZ": -4
+        },
+        {
+          "from": [
+            0.1,
+            -3.4,
+            180
+          ],
+          "phase": "action",
+          "maxStepCm": 2.18,
+          "maxTurnDeg": 2.51,
+          "minZ": -4
+        },
+        {
+          "from": [
+            0.45,
+            -4.35,
+            149
+          ],
+          "phase": "action",
+          "maxStepCm": 2.18,
+          "maxTurnDeg": 2.08,
+          "minZ": -4.27
+        }
+      ]
+    },
+    "arms stay within reach (no clamped targets) through the whole action": {
+      "pass": true,
+      "detail": {
+        "reachMax": 0.965,
+        "at": "warm 6.23 R",
+        "wristClampDeg": 42.9,
+        "twistClampDeg": 0
+      }
+    },
+    "head turns left while the body (arm frame) stays still": {
+      "pass": true,
+      "detail": {
+        "camYawSpanDeg": 67.5,
+        "bodyYawSpanDeg": 0
+      }
+    },
+    "warming hands stay outside the fire (wrist + 20 cm still in front of the hearth)": {
+      "pass": true,
+      "detail": {
+        "minFingertipZ": -4.64,
+        "hearthFront": -4.93
+      }
+    },
+    "ribbon keeps its length at every sampled time": {
+      "pass": true,
+      "detail": {
+        "maxLengthDeviation": "0.86%"
+      }
+    },
+    "lid never floats: seated on the box before the lift, on the floor after placing": {
+      "pass": true,
+      "detail": {
+        "maxGapMm": 0
+      }
+    },
+    "envelope stays in the box until the tremble": {
+      "pass": true,
+      "detail": {
+        "maxOffsetM": 0.004
+      }
+    },
+    "envelope flight stays visible in portrait": {
+      "pass": true,
+      "detail": {
+        "samples": 114,
+        "offscreen": 0
+      }
+    },
+    "invitation: dialog with accessible close, focus on close, about 90% of the screen, selectable text, more-below indicator": {
+      "pass": true,
+      "detail": {
+        "phase": "reading",
+        "role": "dialog",
+        "modal": "true",
+        "closeName": "Close invitation",
+        "focused": true,
+        "wFrac": 0.9,
+        "hFrac": 0.95,
+        "more": true,
+        "selectable": "text",
+        "opacity": 1
+      }
+    },
+    "scrolling reaches the end, hides the indicator, keeps × visible and does not move the camera; no auto-close": {
+      "pass": true,
+      "detail": {
+        "scrollTop": 248,
+        "more": false,
+        "closeVisible": true,
+        "phase": "reading",
+        "camChange": 0
+      }
+    },
+    "keyboard focus stays inside the invitation": {
+      "pass": true
+    },
+    "Escape closes the invitation (from the top); a second Escape does nothing extra": {
+      "pass": true,
+      "detail": {
+        "phase": "closing",
+        "hidden": true,
+        "closings": 1
+      }
+    },
+    "close: box and lid at rest on the floor, guest seated facing the fireplace, border and dimming return": {
+      "pass": true,
+      "detail": {
+        "phase": "ending",
+        "border": 1,
+        "dim": 0.3,
+        "eyeY": 0.9,
+        "yawDeg": 0,
+        "maxTurnDeg": 0.35,
+        "boxY": 0,
+        "lidY": 0
+      }
+    },
+    "the ending holds: no restart or auto-replay after 10 s": {
+      "pass": true,
+      "detail": {
+        "phase": "ending",
+        "events": 1
+      }
+    },
+    "development replay restores the opening: trigger re-armed, gift closed on the floor, hands hidden": {
+      "pass": true,
+      "detail": {
+        "phase": "opening",
+        "armed": true,
+        "handsVisible": false,
+        "gift": [
+          -0.394,
+          0,
+          -4.144
+        ],
+        "giftPose": [
+          -0.394,
+          0,
+          -4.144
+        ],
+        "ribbonTied": false,
+        "border": 1,
+        "invHidden": true,
+        "marker": true
+      }
+    },
+    "hidden tab pauses the action and resumes in sync": {
+      "pass": true,
+      "detail": {
+        "before": {
+          "t": 12.449980000000004,
+          "runningBefore": true
+        },
+        "hidden": {
+          "t": 12.449980000000004,
+          "running": false
+        },
+        "after": {
+          "t": 12.533180000000005,
+          "sync": 0
+        }
+      }
+    },
+    "resize during the action keeps the timeline and camera (new aspect applied)": {
+      "pass": true,
+      "detail": {
+        "t": 12.533180000000005,
+        "t2": 13.03318000000003,
+        "phase": "action",
+        "aspect": 0.45,
+        "sync": 0,
+        "render": "206x458"
+      }
+    },
+    "reduced motion: brief fades to the invitation and to the ending (both kept)": {
+      "pass": true,
+      "detail": {
+        "reading": "reading",
+        "ending": "ending",
+        "border": 1,
+        "framesToInvitation": 29
+      }
+    },
+    "timing sample recorded (software renderer, not phone performance)": {
+      "pass": true,
+      "detail": {
+        "method": "step(1/30)+render per sample, 40 samples during the reach",
+        "p50ms": 17.3,
+        "p90ms": 435.7,
+        "render": "192x416 x2",
+        "calls": 258,
+        "triangles": 532931,
+        "handTriangles": 73176
+      }
+    },
+    "no page errors": {
+      "pass": true,
+      "detail": []
+    }
+  },
+  "errors": [],
+  "performance": {
+    "method": "step(1/30)+render per sample, 40 samples during the reach",
+    "p50ms": 17.3,
+    "p90ms": 435.7,
+    "render": "192x416 x2",
+    "calls": 258,
+    "triangles": 532931,
+    "handTriangles": 73176
+  }
+}

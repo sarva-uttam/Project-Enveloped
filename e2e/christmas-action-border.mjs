@@ -1,6 +1,7 @@
-// Derive the decorative border from the owner's reference: cream background keyed out, centre cleared,
-// halved with nearest-neighbour sampling (pixel art stays crisp). Output: RGBA PNG.
-import { chromium } from '/home/sarvauttam/projects/Big-Project-2026-experiments/christmas-room-pixel-01/node_modules/playwright-core/index.mjs';
+// Derive the opening/ending border from the owner reference "Elegant Christmas envelope and gift box frame" (kept
+// outside Git): the cream background keyed out, the centre cleared, halved with nearest sampling. Usage:
+//   node e2e/christmas-action-border.mjs <reference.png> public/christmas-action/border.png
+import { chromium } from 'playwright-core';
 import { readFileSync, writeFileSync } from 'node:fs';
 const [src, out] = process.argv.slice(2);
 const b = await chromium.launch(); const p = await b.newPage();

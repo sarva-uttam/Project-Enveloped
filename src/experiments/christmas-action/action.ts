@@ -22,6 +22,8 @@ export interface ActionConfig {
   seat: { x: number; z: number; eye: number; fov: number };
   /** Gift on the floor: distance from the seat along the reaching direction, and that direction (torso yaw). */
   gift: { reachYaw: number; dist: number };
+  /** Side grip on the gift: palm height on the side face (0..1) and finger lean from vertical (degrees). */
+  grip: { height: number; fingerTilt: number };
   /** Torso yaw while working on the box in front, and where it is set down (distance ahead). */
   work: { yaw: number; dist: number };
   /** Lean forward / down (m) when reaching for the gift and while working. */
@@ -41,8 +43,9 @@ export type StageName = typeof STAGES[number];
 export const CHRISTMAS_ACTION: ActionConfig = {
   seat: { x: 0, z: -4.0, eye: 0.9, fov: 74 },
   gift: { reachYaw: 1.22, dist: 0.42 },
-  work: { yaw: 0.36, dist: 0.44 },
-  lean: { reach: [0.14, 0.14], work: [0.1, 0.06] },
+  grip: { height: 0.5, fingerTilt: 100 },
+  work: { yaw: 0.36, dist: 0.36 },
+  lean: { reach: [0.14, 0.14], work: [0.13, 0.1] },
   timing: {
     takeover: 1.8, sit: 1.4, rise: 1.3, warm: 2.4, notice: 1.6, look: 0.8, withdraw: 0.8, turn: 1.0, reach: 1.0, grip: 0.6, lift: 1.1, place: 1.3,
     toTail: 0.8, pinch: 0.35, pull: 2.6, clear: 1.0, back: 0.5, toLid: 0.6, lidGrip: 0.3, lidLift: 0.6, lidPlace: 1.0, lidBack: 0.5,
@@ -291,7 +294,7 @@ export class MainAction {
     const c = cloneConfig(INTERACTION_DEFAULT);
     c.box = { size: [this.gift.s.w, this.gift.s.h, this.gift.s.d], position: [g.pos.x, g.pos.z], yaw: yawDeg };
     c.table = { y: g.pos.y, halfWidth: 4, front: 4, back: -4 };
-    c.grip.left = { ...c.grip.left, height: 0.55 }; c.grip.right = { ...c.grip.right, height: 0.55 };
+    c.grip.left = { ...c.grip.left, ...this.cfg.grip }; c.grip.right = { ...c.grip.right, ...this.cfg.grip };
     const saved = this.hands.group.matrix.clone();
     this.hands.group.position.set(0, 0, 0); this.hands.group.quaternion.identity(); this.hands.group.updateMatrixWorld(true);
     this.grip = { L: solveGrip(this.hands, c, -1), R: solveGrip(this.hands, c, 1) };
@@ -309,13 +312,26 @@ export class MainAction {
   }
 
   /** The right hand pinching at a world point, fingers pointing down towards it (body frame). */
-  private pinchAt(t: number, pointW: THREE.Vector3, pose: HandPose, fingersW = V(0.1, -0.85, -0.5), backW = V(0.2, 0.45, -0.85)): ArmTarget {
-    const body = this.body(t), inv = mat(body).invert(), qb = body.quat.clone().invert();
-    const fingers = fingersW.clone().applyQuaternion(qb).normalize(), back = backW.clone().applyQuaternion(qb).projectOnPlane(fingers).normalize();
-    const x = new THREE.Vector3().crossVectors(fingers, back);
-    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
-    const p = pointW.clone().applyMatrix4(inv);
-    return { wrist: p.sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose };
+  private pinchAt(t: number, pointW: THREE.Vector3, pose: HandPose): ArmTarget {
+    const body = this.body(t), inv = mat(body).invert();
+    const local = pointW.clone().applyMatrix4(inv), sh = this.hands.shoulder(1), arm = this.hands.right.skeleton;
+    // the hand continues the forearm (as solved for this pinch point) with the wrist flexed down towards the
+    // ribbon or lid and the back of the hand up: two passes, since the wrist position depends on the orientation
+    let fingers = local.clone().sub(sh).normalize().multiplyScalar(0.55).add(V(0, -0.45, 0)).normalize();
+    let target: ArmTarget = { wrist: local.clone(), fingers, back: V(0, 1, 0), pose };
+    for (let pass = 0; pass < 2; pass++) {
+      const back = V(0.25, 1, 0).projectOnPlane(fingers).normalize();
+      const x = new THREE.Vector3().crossVectors(fingers, back);
+      const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
+      target = { wrist: local.clone().sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose };
+      arm.solve(target, sh, this.hands.pole(1, target.wrist));
+      arm.root.updateMatrixWorld(true);
+      const elbow = this.hands.right.group.worldToLocal(arm.bones.fore.getWorldPosition(V(0, 0, 0)));
+      const wristNow = this.hands.right.group.worldToLocal(arm.bones.hand.getWorldPosition(V(0, 0, 0)));
+      const fore = wristNow.sub(elbow).normalize();
+      fingers = fore.clone().add(V(0, -0.75, 0).projectOnPlane(fore).normalize().multiplyScalar(0.6)).normalize();
+    }
+    return target;
   }
 
   /** Both hand targets (body frame) at time t. */
