@@ -223,3 +223,15 @@ Factual status, branch `feature/merry-christmas-art-pass` (from `feature/merry-c
 - The attendance panel remains a local demonstration only.
 - Checks on desktop headless Chromium with emulated phone screens (software WebGL); counts in the review. Rendering costs are desktop software-renderer findings, comparative only. Physical phone testing remains pending. Production hands, the lettering font and the commercial rights of the supplied music and campfire recording remain unresolved.
 - **The pass awaits owner visual review. Stage 2 is not complete.** Not merged, not deployed.
+
+## 18 November 2026 — reusable hands component, first version (awaiting owner review)
+
+Factual status, branch `feature/hand-forearm-component` (from `7a23214`; checkpoint tag `hand-forearm-01-base`). No new product rule is approved by this entry.
+
+- **Owner direction (recorded as given):** build a reusable, articulated 3D hand-and-forearm component in stylised Crisp Pixel art, with a separate development demo. The two supplied generated videos are movement references only. Named, replayable clips run from rest to the box's reach, grip, lift and hold, lower and release, and return. The object configuration stays separate from the hand motion.
+- **Out of scope:** ribbon, lid, the Christmas scenario and guest integration.
+- **Implemented:** `src/components/hands/` and the review route `hands.html`, in the review build only.
+- **Method:** hand-authored keyframes from timestamped frames; no tracking or motion capture.
+- **Evidence:** in [the hands review](components/hands/review/README.md).
+- **Unchanged:** the existing placeholder arms (`src/hands/`) and every journey. The open decision on production hands (source, quality bar, skin, sleeve and jewellery variants) is still open; this component is a candidate for it.
+- **Pending:** owner review of the hands' look and motion, and the physical phone check. Not merged, not deployed.

@@ -1,0 +1,146 @@
+{
+  "base": "http://127.0.0.1:5184/",
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "checks": {
+    "portrait": {
+      "panelOpens": true,
+      "panelCloses": true,
+      "clipSelected": true,
+      "resetTime": 0,
+      "resetBoxAtRest": true,
+      "resetHandsAtRest": true,
+      "replayRestarts": true
+    },
+    "variants": {
+      "small-left": {
+        "touchingL": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "touchingR": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raisedMm": 18.7,
+        "tiltR": 62,
+        "tiltL": 64
+      },
+      "large-turned": {
+        "touchingL": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "touchingR": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raisedMm": 0,
+        "tiltR": 66,
+        "tiltL": 62
+      },
+      "tall-narrow": {
+        "touchingL": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "touchingR": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ],
+        "raisedMm": 0,
+        "tiltR": 62,
+        "tiltL": 62
+      }
+    },
+    "holdMeasure": {
+      "boxOverlapMm": 1.22,
+      "tableMm": -127.72,
+      "digitGapsLmm": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "digitGapsRmm": [
+        -1,
+        -1,
+        -1,
+        -1,
+        -1
+      ],
+      "palmGapMm": [
+        -1.22,
+        -1.22
+      ]
+    },
+    "hiddenTab": {
+      "stopped": true,
+      "frozen": true,
+      "resumed": true
+    },
+    "resize": {
+      "canvas": [
+        900,
+        900
+      ],
+      "render": [
+        300,
+        300,
+        3
+      ]
+    }
+  },
+  "frames": {
+    "inspection 1280x720 @1": {
+      "n": 78,
+      "p50": 66.7,
+      "p95": 100,
+      "calls": 29,
+      "triangles": 145756,
+      "render": [
+        320,
+        180,
+        4
+      ]
+    },
+    "portrait 384x832 @2.8125": {
+      "n": 59,
+      "p50": 99.9,
+      "p95": 199.9,
+      "calls": 29,
+      "triangles": 145756,
+      "render": [
+        360,
+        780,
+        3
+      ]
+    }
+  },
+  "errors": [],
+  "viewportPortrait": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
+  "build": {
+    "pageBuildMs": 600,
+    "meshTriangles": 72832,
+    "meshBuildMs": 260
+  },
+  "viewportWide": "1280x720 CSS px, DPR 1"
+}

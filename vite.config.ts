@@ -8,6 +8,6 @@ export default defineConfig(({ mode }) => ({
   build: {
     target: 'es2022',
     outDir: mode === 'review' ? 'dist-review' : 'dist',
-    rollupOptions: { input: mode === 'review' ? ['index.html', 'dev.html', 'kit.html', 'christmas.html', 'merry-christmas.html'] : ['index.html'] },
+    rollupOptions: { input: mode === 'review' ? ['index.html', 'dev.html', 'kit.html', 'christmas.html', 'merry-christmas.html', 'hands.html'] : ['index.html'] },
   },
 }));

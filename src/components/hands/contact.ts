@@ -323,6 +323,10 @@ export function phases(t: BoxTiming): BoxPhases {
 const ease = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const easeSettle = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return 1 - (1 - t) ** 3 * (1 + 3 * t); };
 
+/** Approach/return waypoint offsets (m): beside the face, in front of the front corner, and the lift off the
+ *  table. Exported so a review can tune them; the defaults keep every configuration in the tests clear. */
+export const WAY = { side: 0.05, up: 0.05, frontSide: 0.07, frontUp: 0.07, liftOut: 0.05 };
+
 /** The whole box interaction as one timeline; named clips are windows of it. */
 export class BoxTimeline implements Clip {
   readonly name = 'fullSequence';
@@ -344,12 +348,12 @@ export class BoxTimeline implements Clip {
     const way = (side: 'L' | 'R'): ArmTarget[] => {
       const s = grip[side], from = restFrame[side];
       const pre = attachedTarget(s, this.rest, c.standoff, s.open);
-      const wp = attachedTarget(s, this.rest, c.standoff + 0.05, s.open);
-      wp.wrist.y += 0.05;
-      // ... reached from out in front of the box's front corner (box frame, so a turned box is respected)
-      const front = attachedTarget(s, this.rest, c.standoff + 0.07, s.open);
-      front.wrist.add(new THREE.Vector3(0, 0.07, c.box.size[2] * 0.7).applyQuaternion(this.rest.quat));
-      const up = { ...from, wrist: from.wrist.clone().add(new THREE.Vector3(Math.sign(from.wrist.x) * 0.05, 0.1, 0.02)) };
+      const wp = attachedTarget(s, this.rest, c.standoff + WAY.side, s.open);
+      wp.wrist.y += WAY.up;
+      // ... reached from in front of the box's front corner (box frame, so a turned box is respected)
+      const front = attachedTarget(s, this.rest, c.standoff + WAY.frontSide, s.open);
+      front.wrist.add(new THREE.Vector3(0, WAY.frontUp, c.box.size[2] * 0.7).applyQuaternion(this.rest.quat));
+      const up = { ...from, wrist: from.wrist.clone().add(new THREE.Vector3(Math.sign(from.wrist.x) * WAY.liftOut, 0.1, 0.02)) };
       return [from, up, front, wp, pre];
     };
     const wL = way('L'), wR = way('R');
