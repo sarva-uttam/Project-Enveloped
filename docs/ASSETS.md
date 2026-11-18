@@ -25,3 +25,10 @@ Every file or generated asset that ships in the comparison build, with its sourc
 | three.js 0.187.0 | npm dependency | MIT licence | Library |
 
 The card typeface is the browser's Georgia/Times serif and the page uses the system UI font. No web fonts are bundled.
+
+## Hands component (review build only)
+
+| Asset | Where | Source | Status |
+|---|---|---|---|
+| Articulated hands and forearms: skeleton, skin surface, sleeve, pixel textures and palettes | `src/components/hands/`, demo `src/dev/hands/` | Procedural, generated in code (18 November 2026); no third-party asset | First version for owner review; review build only (`hands.html`) |
+| Reference videos A and B (owner uploads, generated video), their frames, the reference-versus-model comparisons and the demo recordings | Outside Git: `~/projects/Big-Project-2026-experiments/references/hand-forearm-01/`, `.../recordings/hands-01-*` | Owner-supplied movement references | Not committed, not bundled |

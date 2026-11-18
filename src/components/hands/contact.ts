@@ -141,6 +141,15 @@ export function bodyPositions(h: Hands, side: Side, verts: number[], out: number
   return out;
 }
 
+/** Skinned sleeve positions of an arm in the BODY frame (the cloth counts for table and box clearance). */
+export function sleevePositions(h: Hands, side: Side): number[] {
+  const out = skinnedPositions(h.arm(side).sleeve);
+  const inv = new THREE.Matrix4().copy(h.group.matrixWorld).invert();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < out.length; i += 3) { v.set(out[i], out[i + 1], out[i + 2]).applyMatrix4(inv); out[i] = v.x; out[i + 1] = v.y; out[i + 2] = v.z; }
+  return out;
+}
+
 /** Deepest penetration (m) of a set of points into a field (negative = clear by that much). */
 export function deepest(points: number[], field: ContactField): number {
   let m = -Infinity;
@@ -259,8 +268,14 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
     solve();
     palm = pen(chains[CHAIN_PALM]);
     place.wrist.addScaledVector(n, palm - c.squeeze);
-    const low = deepest(bodyPositions(h, side, chains.flat()), table);
+    const low = Math.max(deepest(bodyPositions(h, side, chains.flat()), table), deepest(sleevePositions(h, side), table));
     if (low > -0.002) { const up = Math.min(low + 0.003, c.box.size[1] * 0.4 - raised); place.wrist.y += up; raised += up; }
+  }
+  // settle the palm onto the face again after the last raise
+  for (let it = 0; it < 3; it++) {
+    solve();
+    palm = pen(chains[CHAIN_PALM]);
+    place.wrist.addScaledVector(n, palm - c.squeeze);
   }
   solve();
   palm = pen(chains[CHAIN_PALM]);
@@ -296,9 +311,17 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
     close.push(k); overlap.push(p); touching.push(Math.abs(p - goal) < 0.0012);
   }
   {
-    const goal = c.squeeze - g.thumbOffset;
-    const [k, p] = bisect((x) => { pose.thumb = lerpPose({ ...pose, thumb: THUMB_OPEN }, { ...pose, thumb: THUMB_WRAP }, x).thumb; }, chains[4], goal, 0, 1);
-    close.push(k); overlap.push(p); touching.push(Math.abs(p - goal) < 0.0012);
+    // the thumb closes until it touches; the thenar pad at its base moves with it, so the closing also stops
+    // before the palm group sinks more than 0.5 mm past its own contact
+    const goal = c.squeeze - g.thumbOffset, palmLimit = palm + 0.0005;
+    const setThumb = (x: number): void => { pose.thumb = lerpPose({ ...pose, thumb: THUMB_OPEN }, { ...pose, thumb: THUMB_WRAP }, x).thumb; arm.skeleton.applyPose(pose); h.group.updateMatrixWorld(true); };
+    const excess = (x: number): number => { setThumb(x); return Math.max(pen(chains[4]) - goal, pen(chains[CHAIN_PALM]) - palmLimit); };
+    let lo = 0, hi = 1;
+    if (excess(lo) > 0) hi = lo; else if (excess(hi) <= 0) lo = hi;
+    else for (let it = 0; it < 16; it++) { const mid = (lo + hi) / 2; if (excess(mid) > 0) hi = mid; else lo = mid; }
+    setThumb(lo);
+    const p = pen(chains[4]);
+    close.push(lo); overlap.push(p); touching.push(Math.abs(p - goal) < 0.0012);
   }
   const r = arm.skeleton.report;
   return {

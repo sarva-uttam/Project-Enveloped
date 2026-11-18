@@ -60,16 +60,19 @@ Durations are configurable: `CLIP_TIMING` in `library.ts` and `InteractionConfig
 | `fullSequence` | 9.2 s | `rest` to `returnRest` as one timeline (the box clips are windows of it) | Reference B 0.00-8.00 s, plus the inferred return |
 
 Anatomy corrections:
-- Fingers never merge or cross, and the hands never pass through each other.
+- The hands never pass through each other (checked), and different digits of one hand overlap by at most 2 mm, which happens where the fist's thumb rests on the fingers (checked with capsules at 85 % of the joint radii).
 - Where the reference does this (A 3.25, 5.75, 7.25-7.5 and 8.75 s), those moments were left out.
 - Thumbs-up, pointing and pinching appear in reference A but were not requested, so none was built.
 
 **How the free clips were made.** Keys were written by hand from the timestamped frames. Each clip is then resampled at 20 Hz and every sample is solved on the rig, so it only asks the wrist and forearm for what they can reach. The rig decides the exact angles within the authored intent.
 
-**Switching clips.** A switch crossfades over at least 0.5 s, longer for long moves (0.45 m/s). The player never drops a held box:
-- **Request while touching it:** the box timeline first continues to the release.
-- **Clip that starts with the box in hand:** approach and grip play first.
+**Switching clips.** A switch crossfades over at least 0.5 s, longer for long moves (0.45 m/s). The player never drops a held box and never sweeps a hand through it:
+- **Request while the hands are at or on the box** (from the pre-contact pose to the end of the return): the timeline carries on into a requested segment that lies ahead, or else through the release and back to rest first.
+- **Clip that starts at or on the box:** the timeline's own reach from rest (and the grip) plays first.
+- **Crossfade to or from a low pose** (on the table or beside the box), or a pose with the fingers pointing across at the other hand: it passes through a raised transit pose, and the requested clip starts once the hands arrive.
 - **Replay after Reset:** restarts cleanly from the clip's start pose.
+
+Every pair of clips, switched mid-clip, is audited in the tests for box, table and hand-to-hand contact.
 
 ## Object-contact configuration (`InteractionConfig`, `contact.ts`)
 
@@ -89,15 +92,16 @@ Anatomy corrections:
 1. Each hand is placed on its face: back of the hand outward, fingers leaning back by `fingerTilt`, palm centre at the target point.
 2. The finger lean may be nudged by up to ±8° if a wrist limit would otherwise clamp. The used value is reported as `report.tilt`.
 3. The wrist moves along the face normal until the palm's deepest vertex overlaps by `squeeze`.
-4. On a low box, the hand is raised until its heel clears the table by 2 mm (`report.raised`).
+4. On a low box, the hand is raised until its heel and its sleeve clear the table by 2 mm (`report.raised`); the palm is then settled onto the face again.
 5. Each finger closes (bisection on its curl) to the same overlap plus its offset. Flat fingers rest on the face; fingers that overhang an edge curl over it.
-6. The thumb closes the same way.
+6. The thumb closes the same way, stopping early if the thenar pad at its base, which moves with it, would sink more than 0.5 mm past the palm's own contact.
 
 While gripping, both hands are placed relative to the box every frame, so the box and the hands cannot slide against each other.
 
 **Where manual adjustment remains necessary:**
 - **Thumbs on the front face:** the reference puts its thumbs over the box's front corners. The solver keeps them on the side faces. Front-face thumbs need a manually chosen grip `depth` near 0.1-0.2, and their contact is not guaranteed.
-- **Box size:** sizes outside roughly 0.19-0.26 m wide, 0.13-0.22 m tall and 0.15-0.21 m deep are untested. Beyond reach, the wrist limits clamp and the tests fail. Larger boxes need a new `body.pole` or a `fingerTilt`, and should be checked with the contact overlay.
+- **Low boxes:** at 14 cm tall or less (tested: 20 x 14 x 16 cm, and 19 x 13 x 15 cm moved left), the hands must rise 3-5 cm to keep the cuffs off the table. One digit of the right hand (the thumb, or the index finger) then stops 3-8 mm short of contact and the grip solve reports it as not touching. Raise the elbows (`body.pole`), lower the palm `height`, or use a shorter sleeve.
+- **Box size:** sizes outside roughly 0.20-0.26 m wide, 0.15-0.22 m tall and 0.16-0.21 m deep are untested. Beyond reach, the wrist limits clamp and the tests fail. Larger boxes need a new `body.pole` or a `fingerTilt`, and should be checked with the contact overlay.
 - **Other shapes:** objects that are not boxes need their own contact field (`ContactField`, the same signature as `src/hands/rig.ts`) and placement rules. The finger and thumb solve is reusable; the placement is box-specific.
 - **Turned boxes:** above about 10° the approach waypoints (`WAY` in `contact.ts`) may need widening.
 

@@ -1,5 +1,6 @@
 // Hands demo: the review controls (DOM only; talks to main.ts through callbacks). Demo-only.
 import { CLIP_ORDER, SKIN_TONES, type InteractionConfig, type SleeveLength, type SleevePattern } from '../../components/hands';
+import { REF_FILES, REF_POSES, type RefPose } from './refposes';
 
 export interface PanelHandlers {
   play(name: string): void;
@@ -12,6 +13,8 @@ export interface PanelHandlers {
   overlay(kind: 'skeleton' | 'contacts', on: boolean): void;
   config(c: InteractionConfig): void;
   look(skin: keyof typeof SKIN_TONES, length: SleeveLength, pattern: SleevePattern): void;
+  reference(p: RefPose): void;
+  referenceFile(ref: 'A' | 'B', f: File): void;
 }
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = ''): HTMLElementTagNameMap[K] => {
@@ -54,6 +57,20 @@ export class Panel {
     const views = this.row(['first person', 'front', 'side', 'top', 'contact right', 'contact left below', 'orbit'].map((v) => { const b = el('button', { type: 'button' }, v); b.addEventListener('click', () => h.view(v)); return b; }));
     const check = (label: string, kind: 'skeleton' | 'contacts'): HTMLLabelElement => { const l = el('label'); const c = el('input', { type: 'checkbox' }); c.addEventListener('change', () => h.overlay(kind, c.checked)); l.append(c, ` ${label}`); return l; };
     this.root.append(this.section('View', [views, this.row([check('Skeleton', 'skeleton'), check('Contact targets', 'contacts')])]));
+    // reference poses (timestamp-labelled), with an optional locally chosen reference video beside the model
+    const refSel = el('select', { 'aria-label': 'Reference pose' });
+    refSel.append(el('option', { value: '' }, 'Jump to a reference pose...'));
+    REF_POSES.forEach((p, i) => refSel.append(el('option', { value: String(i) }, `${p.ref} ${p.t.toFixed(2)} s - ${p.pose}`)));
+    refSel.addEventListener('change', () => { if (refSel.value !== '') h.reference(REF_POSES[Number(refSel.value)]); });
+    const files = (['A', 'B'] as const).map((r) => {
+      const l = el('label', { class: 'hpFile' });
+      const i = el('input', { type: 'file', accept: 'video/mp4,video/*', 'aria-label': `Local copy of reference ${r}` });
+      i.addEventListener('change', () => { if (i.files?.[0]) h.referenceFile(r, i.files[0]); });
+      l.append(`${r}: `, i);
+      return l;
+    });
+    const note = el('p', { class: 'hpSource' }, `Optional: choose your local copies (${REF_FILES.A}, ${REF_FILES.B}) to see the reference frame beside the model. They are played from your disk only; nothing is uploaded or bundled.`);
+    this.root.append(this.section('Reference poses', [this.row([refSel]), note, ...files]));
     // box
     const box = this.cfg.box;
     this.root.append(this.section('Test box', [

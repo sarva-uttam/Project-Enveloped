@@ -27,7 +27,7 @@
           true,
           true
         ],
-        "raisedMm": 18.7,
+        "raisedMm": 31,
         "tiltR": 62,
         "tiltL": 64
       },
@@ -70,9 +70,18 @@
         "tiltL": 62
       }
     },
+    "referencePanel": {
+      "jumpedTo": {
+        "clip": "openSpread",
+        "t": 1.3
+      },
+      "poseMatches": true,
+      "localVideoShown": true,
+      "caption": "Reference A 1.00 s (generated video): spread"
+    },
     "holdMeasure": {
-      "boxOverlapMm": 1.22,
-      "tableMm": -127.72,
+      "boxOverlapMm": 1.25,
+      "tableMm": -141.07,
       "digitGapsLmm": [
         -1,
         -1,
@@ -88,8 +97,8 @@
         -1
       ],
       "palmGapMm": [
-        -1.22,
-        -1.22
+        -1.25,
+        -1.25
       ]
     },
     "hiddenTab": {
@@ -111,9 +120,9 @@
   },
   "frames": {
     "inspection 1280x720 @1": {
-      "n": 78,
-      "p50": 66.7,
-      "p95": 100,
+      "n": 71,
+      "p50": 83.3,
+      "p95": 116.7,
       "calls": 29,
       "triangles": 145756,
       "render": [
@@ -124,8 +133,8 @@
     },
     "portrait 384x832 @2.8125": {
       "n": 59,
-      "p50": 99.9,
-      "p95": 199.9,
+      "p50": 100,
+      "p95": 133.3,
       "calls": 29,
       "triangles": 145756,
       "render": [
@@ -138,9 +147,9 @@
   "errors": [],
   "viewportPortrait": "384x832 CSS px, DPR 2.8125 (1080x2340 device px)",
   "build": {
-    "pageBuildMs": 600,
+    "pageBuildMs": 743,
     "meshTriangles": 72832,
-    "meshBuildMs": 260
+    "meshBuildMs": 295
   },
   "viewportWide": "1280x720 CSS px, DPR 1"
 }

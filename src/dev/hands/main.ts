@@ -16,6 +16,7 @@ import {
 import { Stage } from './stage';
 import { Overlays } from './overlays';
 import { Panel } from './panel';
+import { LocalReference, type RefPose } from './refposes';
 import './page.css';
 
 const q = new URLSearchParams(location.search);
@@ -100,7 +101,7 @@ function tick(now: number): void {
 // panel
 const look = (skin: keyof typeof SKIN_TONES, length: 'long' | 'rolled' | 'short', pattern: 'gingham' | 'plaid' | 'plain' | 'knit'): void => {
   hands.setStyle({ skin: SKIN_TONES[skin], sleeve: { ...STYLE_DEFAULT.sleeve, length, pattern } });
-  renderOnce();
+  rebuild(config); // the sleeve counts for table and box clearance
 };
 const actions = {
   play: (n: string) => { player.play(n); },
@@ -113,7 +114,10 @@ const actions = {
   overlay: (k: 'skeleton' | 'contacts', on: boolean) => { if (k === 'skeleton') overlays.showSkeleton = on; else overlays.showContacts = on; measureNow(); renderOnce(); },
   config: (c: InteractionConfig) => scheduleRebuild(c),
   look,
+  reference: (p: RefPose) => { player.reset(p.clip); player.playing = false; player.seek(p.at); applyFrame(player.update(0)); measureNow(); renderOnce(); localRef.show(p); },
+  referenceFile: (ref: 'A' | 'B', f: File) => localRef.setFile(ref, f),
 };
+const localRef = new LocalReference();
 const panel = new Panel(config, actions, q.has('panel') ? q.get('panel') === '1' : innerWidth > 700);
 document.body.append(panel.toggle, panel.root);
 if (q.get('chrome') === '0') panel.toggle.hidden = true; // clean captures and recordings

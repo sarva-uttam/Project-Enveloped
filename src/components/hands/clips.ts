@@ -117,14 +117,22 @@ export interface PlayerTiming {
 export const PLAYER_TIMING: PlayerTiming = { blend: 0.5, blendSpeed: 0.45 };
 
 /** The box timeline's contact window, for safe switching (set by the box clip set). */
-/** The box timeline's contact window [near, released] and its end, for safe switching. */
-export interface ContactWindow { master: Clip; near: number; released: number; end: number }
+/** The box timeline's phases used for safe switching: the reach starts at `rest`; the hands are near or on the
+ *  box from `near` until the return to rest ends at `end`. */
+export interface ContactWindow { master: Clip; rest: number; near: number; released: number; end: number }
+
+/** A raised transit pose: a crossfade to or from a pose that `isLow` flags (on the table, beside the box, or
+ *  with the fingers pointing across at the other hand) passes through it, so a straight blend cannot sweep
+ *  fingers through the box or into the other hand. */
+export interface Transit { hub: SceneFrame; isLow: (f: SceneFrame) => boolean }
 
 /**
- * Plays clips with crossfades. `play(name)` never drops a held box: if the hands are touching the box (inside
- * the contact window of the box timeline), the timeline first continues to the release; a clip that starts
- * with the box gripped or held is preceded by the timeline from the pre-contact pose. Scrubbing (`seek`)
- * shows the current clip at that time without blending (inspection).
+ * Plays clips with crossfades. `play(name)` never drops a held box and never sweeps a hand through it:
+ *  - hands at or on the box (from the pre-contact pose to the end of the return): the timeline continues into
+ *    a requested segment ahead, or through the release and back to rest first;
+ *  - a clip that starts at or on the box is preceded by the timeline's own reach from rest;
+ *  - a crossfade to or from a low pose passes through the raised transit pose (and the clip starts on arrival).
+ * Scrubbing (`seek`) shows the current clip at that time without blending (inspection).
  */
 export class ClipPlayer {
   readonly clips = new Map<string, Clip>();
@@ -135,10 +143,12 @@ export class ClipPlayer {
   timing: PlayerTiming = { ...PLAYER_TIMING };
   private queue: { clip: Clip; blend: boolean }[] = [];
   private blendFrom: SceneFrame | null = null;
+  private blendVia: SceneFrame | null = null;
   private blendT = 0;
   private blendDur = 0;
   private last: SceneFrame | null = null;
   contact: ContactWindow | null = null;
+  transit: Transit | null = null;
   /** Name of the clip the user asked for (the current one may be a bridge towards it). */
   requested: string;
   onClip: ((name: string) => void) | null = null;
@@ -169,36 +179,27 @@ export class ClipPlayer {
     this.queue = [];
     const cw = this.contact;
     const tm = this.masterTime();
-    let state: 'free' | number = 'free';
-    if (cw && tm !== null && tm > cw.near + 1e-6 && tm < cw.released - 1e-6) state = tm;
-    // just released beside the box: returning to rest follows the timeline's own path round the box
-    if (cw && tm !== null && target.name === 'returnRest' && tm >= cw.released - 1e-6 && tm < cw.end - 1e-6) {
-      this.queue.push({ clip: this.segment(tm, cw.end), blend: false });
-      this.queue.push({ clip: target, blend: false });
-      this.next();
-      return;
-    }
-    if (state !== 'free') {
-      const t0 = state;
-      if (target.window && target.window[0] >= t0 - 1e-6 && target.window[0] <= cw!.released + 1e-6) {
-        // continue along the timeline straight into the requested segment
-        if (target.window[0] - t0 > 1e-3) this.queue.push({ clip: this.segment(t0, target.window[0]), blend: false });
+    if (cw && tm !== null && tm > cw.near + 1e-6 && tm < cw.end - 1e-6) {
+      // the hands are at or on the box: carry on along the timeline, either straight into a requested
+      // segment that lies ahead, or through the release and back to rest first
+      if (target.window && target.window[0] >= tm - 1e-6 && target.window[0] <= cw.released + 1e-6) {
+        if (target.window[0] - tm > 1e-3) this.queue.push({ clip: this.segment(tm, target.window[0]), blend: false });
         this.queue.push({ clip: target, blend: false });
       } else {
-        this.queue.push({ clip: this.segment(t0, cw!.released), blend: false });
-        this.pushFromFree(target);
+        this.queue.push({ clip: this.segment(tm, cw.end), blend: false });
+        this.pushFromFree(target, true);
       }
-    } else this.pushFromFree(target);
+    } else this.pushFromFree(target, false);
     this.next();
   }
 
-  private pushFromFree(target: Clip): void {
+  private pushFromFree(target: Clip, atRest: boolean): void {
     const cw = this.contact;
-    if (cw && target.window && target.window[0] > cw.near + 1e-6 && target.window[0] < cw.released - 1e-6) {
-      // the requested segment starts with the box in the hands: approach and grip first
-      this.queue.push({ clip: this.segment(cw.near, target.window[0]), blend: true });
+    if (cw && target.window && target.window[0] > cw.rest + 1e-6 && target.window[0] < cw.end - 1e-6) {
+      // the requested segment starts at or on the box: reach (and grip) along the timeline first
+      this.queue.push({ clip: this.segment(cw.rest, target.window[0]), blend: !atRest });
       this.queue.push({ clip: target, blend: false });
-    } else this.queue.push({ clip: target, blend: true });
+    } else this.queue.push({ clip: target, blend: !(atRest && target.name === 'returnRest') });
   }
 
   private next(): void {
@@ -207,11 +208,16 @@ export class ClipPlayer {
     const from = this.last;
     this.current = n.clip;
     this.time = 0;
+    this.blendVia = null;
     if (n.blend && from) {
       const to = n.clip.sample(0);
       this.blendFrom = from;
       this.blendT = 0;
-      this.blendDur = Math.max(this.timing.blend, frameDistance(from, to) / this.timing.blendSpeed);
+      const tr = this.transit;
+      if (tr && (tr.isLow(from) || tr.isLow(to)) && frameDistance(from, to) > 0.01) {
+        this.blendVia = tr.hub;
+        this.blendDur = Math.max(this.timing.blend * 2, (frameDistance(from, tr.hub) + frameDistance(tr.hub, to)) / this.timing.blendSpeed);
+      } else this.blendDur = Math.max(this.timing.blend, frameDistance(from, to) / this.timing.blendSpeed);
     } else this.blendFrom = null;
     this.playing = true;
     this.onClip?.(this.current.name);
@@ -221,6 +227,7 @@ export class ClipPlayer {
   reset(name = this.requested): void {
     this.queue = [];
     this.blendFrom = null;
+    this.blendVia = null;
     this.current = this.get(name);
     this.requested = name;
     this.time = 0;
@@ -230,6 +237,7 @@ export class ClipPlayer {
   seek(t: number): void {
     this.time = Math.min(this.current.duration, Math.max(0, t));
     this.blendFrom = null;
+    this.blendVia = null;
     this.queue = [];
   }
 
@@ -238,7 +246,8 @@ export class ClipPlayer {
     if (this.playing) {
       const step = dt * this.speed;
       if (this.blendFrom) this.blendT += step;
-      this.time += step;
+      // a blend through the transit pose arrives at the clip's start before the clip runs
+      if (!this.blendVia) this.time += step;
       if (this.time >= this.current.duration) {
         if (this.queue.length) {
           const over = this.time - this.current.duration;
@@ -250,9 +259,10 @@ export class ClipPlayer {
     }
     let f = this.current.sample(this.time);
     if (this.blendFrom) {
-      const k = smooth(this.blendT / this.blendDur);
-      f = lerpFrame(this.blendFrom, f, k);
-      if (k >= 1) this.blendFrom = null;
+      const u = this.blendT / this.blendDur;
+      if (this.blendVia) f = u < 0.5 ? lerpFrame(this.blendFrom, this.blendVia, smooth(u * 2)) : lerpFrame(this.blendVia, f, smooth(u * 2 - 1));
+      else f = lerpFrame(this.blendFrom, f, smooth(u));
+      if (u >= 1) { this.blendFrom = null; this.blendVia = null; }
     }
     this.last = f;
     return f;

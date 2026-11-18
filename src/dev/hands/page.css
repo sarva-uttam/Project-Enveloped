@@ -16,3 +16,9 @@ canvas.hpCanvas { position: fixed; inset: 0; display: block; touch-action: none;
 .hpSource { margin: 4px 0; color: var(--hp-dim); font-size: 12px; }
 .hpReadout { margin: 0; white-space: pre-wrap; font: 11px/1.4 ui-monospace, monospace; color: var(--hp-dim); }
 @media (max-width: 600px) { .hpPanel { top: auto; height: 48vh; right: 8px; left: 8px; width: auto; } }
+.hpFile { display: block; margin: 4px 0; color: var(--hp-dim); font-size: 12px; }
+.hpRef { position: fixed; left: 10px; bottom: 10px; z-index: 3; margin: 0; width: min(360px, calc(100vw - 20px)); padding: 6px; border-radius: 8px; background: var(--hp-bg); border: 1px solid #4a3c50; }
+.hpRef[hidden] { display: none; }
+.hpRef video { display: block; width: 100%; border-radius: 4px; }
+.hpRef figcaption { margin: 4px 0; font-size: 12px; color: var(--hp-accent); }
+.hpRef button { min-height: 28px; padding: 2px 10px; border-radius: 6px; border: 1px solid #5a4a5f; background: #2c2232; color: var(--hp-fg); font: inherit; }

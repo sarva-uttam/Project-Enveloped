@@ -21,7 +21,7 @@ const RUNS = {
     file: 'hands-01-demo-wide.webm', viewport: { width: 1280, height: 720 }, dpr: 1, scale: '1280:720',
     script: [
       ['view', 'first person', 0], ['play', 'rest', 0.6],
-      ['play', 'openSpread', 2.1], ['play', 'curlReopen', 1.6], ['play', 'wristRotation', 3.0],
+      ['play', 'openSpread', 3.0], ['play', 'curlReopen', 1.6], ['play', 'wristRotation', 3.0],
       ['play', 'fullSequence', 9.6],
       ['view', 'side', 0], ['seek', 2.0, 0], ['run', '', 4.2],
       ['view', 'contact right', 0], ['overlay', 'both', 0], ['seek', 2.1, 0], ['run', '', 0.9], ['overlay', 'none', 0],

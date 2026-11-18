@@ -116,8 +116,9 @@ export const SHAPES = {
   open: withThumb(shape({ curl: 0.03, spread: 0.2 }), { cmcFlex: -8, cmcAbd: 4, cmcRoll: 0, mcp: 2, ip: -3 }),
   /** Fingers spread wide (reference A 1.00 s). */
   spread: withThumb(shape({ curl: -0.05, spread: 1 }), { cmcFlex: -13, cmcAbd: 0, cmcRoll: 0, mcp: 0, ip: -6 }),
-  /** Closed fist, thumb over the middle phalanges (reference A 2.00 s). */
-  fist: withThumb(shape({ curl: 1, claw: 0.05, spread: -0.3 }), { cmcFlex: 16, cmcAbd: 5, cmcRoll: -4, mcp: 57, ip: 72 }),
+  /** Closed fist, the thumb resting across the curled index and middle fingers (reference A 2.00 s; fitted so
+   *  the thumb touches the fingers without sinking into them). */
+  fist: withThumb(shape({ curl: 1, claw: 0.05, spread: -0.3 }), { cmcFlex: 4, cmcAbd: 35, cmcRoll: 0, mcp: 55, ip: 60 }),
   /** Loose claw, fingertips gathered towards the thumb (reference A 0.04 s). */
   claw: withThumb(shape({ curl: [0.62, 0.66, 0.7, 0.74], claw: 0.55, spread: 0.0 }), { cmcFlex: 16, cmcAbd: 5, cmcRoll: 0, mcp: 40, ip: 16 }),
   /** Flat pressing hand, fingers together (palm on a surface). */

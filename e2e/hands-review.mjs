@@ -96,7 +96,7 @@ async function still(page, clip, t, view, path, extra = {}) {
   ];
   for (const [name, clip, t] of CMP) await still(page, clip, t, 'first person', join(OUT, 'compare', `model-${name}.png`));
   // box variations (the grip adapts; no manual adjustment)
-  const variants = { 'small-left': { size: [0.19, 0.13, 0.15], position: [-0.03, -0.39], yaw: 0 }, 'large-turned': { size: [0.26, 0.2, 0.21], position: [0.02, -0.44], yaw: 8 }, 'tall-narrow': { size: [0.2, 0.22, 0.17], position: [0, -0.42], yaw: 0 } };
+  const variants = { 'small-left': { size: [0.2, 0.15, 0.16], position: [-0.02, -0.39], yaw: 0 }, 'large-turned': { size: [0.26, 0.2, 0.21], position: [0.02, -0.44], yaw: 8 }, 'tall-narrow': { size: [0.2, 0.22, 0.17], position: [0, -0.42], yaw: 0 } };
   result.checks.variants = {};
   for (const [name, box] of Object.entries(variants)) {
     result.checks.variants[name] = await page.evaluate((box) => {
@@ -108,6 +108,21 @@ async function still(page, clip, t, view, path, extra = {}) {
     await still(page, 'fullSequence', 4.6, 'first person', join(OUT, 'captures', `variant-${name}-hold.png`));
   }
   await page.evaluate(() => { const H = window.__hands, c = JSON.parse(JSON.stringify(H.config)); c.box = { size: [0.22, 0.16, 0.18], position: [0, -0.41], yaw: 0 }; H.configure(c); });
+  // reference poses in the panel: jump to a compared pose; with a locally chosen copy of reference A, the
+  // reference frame at that timestamp is shown beside the model (played from disk, never served or bundled)
+  {
+    const refVideo = process.env.REF_VIDEO || '../references/hand-forearm-01/video/gemini_generated_video_a05a9db7.mp4';
+    const pick = (i) => page.evaluate((i) => { const s = document.querySelector('select[aria-label="Reference pose"]'); s.value = String(i); s.dispatchEvent(new Event('change')); }, i);
+    await pick(1);
+    const jumped = await page.evaluate(() => ({ clip: window.__hands.player.requested, t: window.__hands.player.time }));
+    await page.setInputFiles('input[aria-label="Local copy of reference A"]', refVideo);
+    await pick(1);
+    await page.waitForFunction(() => { const v = document.querySelector('.hpRef video'); return v && v.readyState >= 2 && Math.abs(v.currentTime - 1.0) < 0.05; }, null, { timeout: 30000 });
+    // (this capture shows a frame of the owner's reference video, so it is written outside Git)
+    await page.screenshot({ path: process.env.REF_CAPTURE || '../references/hand-forearm-01/compare/demo-reference-panel-A-1.00s.png' });
+    result.checks.referencePanel = { jumpedTo: jumped, poseMatches: jumped.clip === 'openSpread' && Math.abs(jumped.t - 1.3) < 1e-6, localVideoShown: await page.evaluate(() => !document.querySelector('.hpRef').hidden), caption: await page.evaluate(() => document.querySelector('.hpRef figcaption').textContent) };
+    await page.evaluate(() => { document.querySelector('.hpRef').hidden = true; });
+  }
   // live contact readout at the hold (the same measurement the tests assert)
   result.checks.holdMeasure = await page.evaluate(() => {
     const H = window.__hands; H.player.reset('fullSequence'); H.actions.seek(4.6);

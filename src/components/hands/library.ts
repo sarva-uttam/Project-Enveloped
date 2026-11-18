@@ -7,7 +7,7 @@
 // (reference A shows fingers merging at 7.25-7.5 s and 8.75 s, which are not reproduced).
 // Positions are in the body frame (eye at the origin, -Z forward, metres). Right-hand keys; the left hand is
 // mirrored.
-import { BoxTimeline, INTERACTION_DEFAULT, boxContactField, boxRestPose, bodyPositions, chainVertices, deepest, solveGrip, type InteractionConfig, type GripSolution } from './contact';
+import { BoxTimeline, INTERACTION_DEFAULT, boxContactField, boxRestPose, bodyPositions, chainVertices, deepest, sleevePositions, solveGrip, type InteractionConfig, type GripSolution } from './contact';
 import * as THREE from 'three';
 import { ClipPlayer, keyedClip, mirrorKey, targetFromArray, targetToKey, keyToArray, type Clip, type HandKey, type Key, type SceneFrame } from './clips';
 import type { ArmTarget } from './skeleton';
@@ -103,7 +103,7 @@ export function settleOnTable(h: Hands, f: SceneFrame, c: InteractionConfig, gap
   for (let it = 0; it < 3; it++) {
     h.apply(f);
     for (const side of [-1, 1] as const) {
-      const p = bodyPositions(h, side, all);
+      const p = [...bodyPositions(h, side, all), ...sleevePositions(h, side)];
       let low = Infinity;
       for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i]) <= c.table.halfWidth && p[i + 2] <= c.table.front && p[i + 2] >= c.table.back) low = Math.min(low, p[i + 1] - c.table.y);
       if (low < Infinity) (side > 0 ? f.R : f.L).wrist.y += gap - low;
@@ -113,13 +113,13 @@ export function settleOnTable(h: Hands, f: SceneFrame, c: InteractionConfig, gap
 }
 
 /** Move each hand outward (away from the box's centre line) until its skin clears the box by `gap`. */
-export function clearOfBox(h: Hands, f: SceneFrame, c: InteractionConfig, gap = 0.004): SceneFrame {
+export function clearOfBox(h: Hands, f: SceneFrame, c: InteractionConfig, gap = 0.008): SceneFrame {
   const all = Array.from({ length: h.right.skin.geometry.getAttribute('position').count }, (_, i) => i);
   const field = boxContactField(c.box.size, f.box);
   for (let it = 0; it < 4; it++) {
     h.apply(f);
     for (const side of [-1, 1] as const) {
-      const pen = deepest(bodyPositions(h, side, all), field);
+      const pen = Math.max(deepest(bodyPositions(h, side, all), field), deepest(sleevePositions(h, side), field));
       if (pen > -gap) (side > 0 ? f.R : f.L).wrist.x += side * (pen + gap);
     }
   }
@@ -128,6 +128,8 @@ export function clearOfBox(h: Hands, f: SceneFrame, c: InteractionConfig, gap = 
 
 export interface ClipSet {
   clips: Clip[];
+  /** Transit pose (hands raised in front of the box): crossfades to or from a low pose pass through it. */
+  hub: SceneFrame;
   timeline: BoxTimeline;
   rest: SceneFrame;
   grips: { L: GripSolution; R: GripSolution };
@@ -153,16 +155,22 @@ export function buildClipSet(h: Hands, config: InteractionConfig = INTERACTION_D
     ...timeline.clips().filter((c) => c.name !== 'returnRest'),
     keyedClip('returnRest', restHold, box, 'inferred (reference B rests the hands on the box top instead, 8.25-9.75 s)', CLIP_TIMING.returnRest),
   ];
-  return { clips, timeline, rest, grips, config };
+  const hk = k([0.25, -0.27, -0.16], [-0.05, 0.92, -0.38], [0.25, 0.36, 0.9], SHAPES.relaxed);
+  const hub = reachable(h, { R: targetFromArray(keyToArray(hk)), L: targetFromArray(keyToArray(mirrorKey(hk))), box });
+  return { clips, hub, timeline, rest, grips, config };
 }
 
 /** Clip order for menus (the brief's inventory, then the full sequence). */
 export const CLIP_ORDER = ['rest', 'openSpread', 'curlReopen', 'wristRotation', 'reach', 'grip', 'liftHold', 'lowerRelease', 'returnRest', 'fullSequence'] as const;
 
-/** A player for a clip set (contact window wired for safe switching). */
+/** A player for a clip set (contact window and transit pose wired for safe switching). */
 export function playerFor(set: ClipSet, first = 'rest'): ClipPlayer {
   const p = new ClipPlayer(set.clips, first);
-  p.contact = { master: set.timeline, near: set.timeline.ph.near, released: set.timeline.ph.released, end: set.timeline.ph.end };
+  const ph = set.timeline.ph;
+  p.contact = { master: set.timeline, rest: ph.rest, near: ph.near, released: ph.released, end: ph.end };
+  const top = set.config.table.y + set.config.box.size[1] + 0.03;
+  // low (on the table or beside the box), or fingers pointing across towards the other hand
+  p.transit = { hub: set.hub, isLow: (f) => f.L.wrist.y < top || f.R.wrist.y < top || f.R.fingers.x < -0.6 || f.L.fingers.x > 0.6 };
   return p;
 }
 
