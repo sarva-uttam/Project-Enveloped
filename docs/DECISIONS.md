@@ -296,3 +296,5 @@ Existing-template customer orders mainly change content and approved configurati
 
 Part 1 status: step-2 camera-planning controls, the point-2 marker and the one-shot action trigger (placeholder response) are implemented on `experiment/christmas-room-8ref` (details in [the Part 1 record](experiments/christmas-room-08/PART1.md)). Not merged, not deployed; step 4 is not complete.
 
+
+Part 2 status (19 November 2026): step 4, the Christmas main action, is implemented for owner review on `experiment/christmas-main-action` (route `christmas-action.html`, review build only). See [the step-4 record](experiments/christmas-action/README.md) and the verbatim brief in [PART2-PROMPT.md](experiments/christmas-action/PART2-PROMPT.md). The demo runs the opening border and dimming, then exploration, the point-2 trigger, the seated warming and gift retrieval, the ribbon, the lid, the envelope reveal, the HTML invitation and the seated ending. Only the hand component from 7ec7b9e was brought in. Not approved, not merged, not deployed; the guest view and production work are unchanged.
