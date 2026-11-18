@@ -14,7 +14,7 @@ export interface BoxPose { pos: THREE.Vector3; quat: THREE.Quaternion }
 export interface SceneFrame { L: ArmTarget; R: ArmTarget; box: BoxPose }
 
 /** One hand's key, body frame (right-hand values; the left hand mirrors x unless given). */
-export interface HandKey { wrist: V3; fingers: V3; back: V3; pose: HandPose }
+export interface HandKey { wrist: V3; fingers: V3; back: V3; pose: HandPose; /** Elbow direction (optional). */ pole?: V3 }
 export interface Key { t: number; R: HandKey; L?: HandKey }
 
 export interface Clip {
@@ -61,19 +61,23 @@ export class MonotoneTrack {
 
 export const mirrorKey = (k: HandKey): HandKey => ({
   wrist: [-k.wrist[0], k.wrist[1], k.wrist[2]], fingers: [-k.fingers[0], k.fingers[1], k.fingers[2]], back: [-k.back[0], k.back[1], k.back[2]], pose: k.pose,
+  ...(k.pole ? { pole: [-k.pole[0], k.pole[1], k.pole[2]] as V3 } : {}),
 });
 
-const HAND_SIZE = 9 + POSE_SIZE;
-export const keyToArray = (k: HandKey): number[] => [...k.wrist, ...k.fingers, ...k.back, ...poseToArray(k.pose)];
+const HAND_SIZE = 12 + POSE_SIZE;
+/** Channels: wrist, fingers, back, elbow direction (zeros = body default), then the 21 joint angles. */
+export const keyToArray = (k: HandKey): number[] => [...k.wrist, ...k.fingers, ...k.back, ...(k.pole ?? [0, 0, 0]), ...poseToArray(k.pose)];
 export function targetFromArray(a: ArrayLike<number>, o = 0): ArmTarget {
+  const pole = new THREE.Vector3(a[o + 9], a[o + 10], a[o + 11]);
   return {
     wrist: new THREE.Vector3(a[o], a[o + 1], a[o + 2]),
     fingers: new THREE.Vector3(a[o + 3], a[o + 4], a[o + 5]).normalize(),
     back: new THREE.Vector3(a[o + 6], a[o + 7], a[o + 8]).normalize(),
-    pose: poseFromArray(a, o + 9),
+    pose: poseFromArray(a, o + 12),
+    ...(pole.lengthSq() > 0.01 ? { pole: pole.normalize() } : {}),
   };
 }
-export const targetToKey = (t: ArmTarget): HandKey => ({ wrist: t.wrist.toArray() as V3, fingers: t.fingers.toArray() as V3, back: t.back.toArray() as V3, pose: t.pose });
+export const targetToKey = (t: ArmTarget): HandKey => ({ wrist: t.wrist.toArray() as V3, fingers: t.fingers.toArray() as V3, back: t.back.toArray() as V3, pose: t.pose, ...(t.pole ? { pole: t.pole.toArray() as V3 } : {}) });
 
 /** A clip from hand keyframes (the box stays at `box`). Key times are scaled to `duration`. */
 export function keyedClip(name: string, keys: Key[], box: BoxPose, source: string, duration?: number): Clip {
@@ -97,7 +101,8 @@ const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); r
 
 function lerpTarget(a: ArmTarget, b: ArmTarget, k: number): ArmTarget {
   const fingers = a.fingers.clone().lerp(b.fingers, k).normalize();
-  return { wrist: a.wrist.clone().lerp(b.wrist, k), fingers, back: a.back.clone().lerp(b.back, k).projectOnPlane(fingers).normalize(), pose: lerpPose(a.pose, b.pose, k) };
+  const pole = a.pole && b.pole ? a.pole.clone().lerp(b.pole, k).normalize() : (a.pole ?? b.pole)?.clone();
+  return { wrist: a.wrist.clone().lerp(b.wrist, k), fingers, back: a.back.clone().lerp(b.back, k).projectOnPlane(fingers).normalize(), pose: lerpPose(a.pose, b.pose, k), ...(pole ? { pole } : {}) };
 }
 
 export function lerpFrame(a: SceneFrame, b: SceneFrame, k: number): SceneFrame {

@@ -51,10 +51,10 @@ async function still(page, clip, t, view, path, extra = {}) {
     ['11-lower', 'fullSequence', 6.5], ['12-release', 'fullSequence', 7.75], ['13-return', 'fullSequence', 9.2],
   ];
   for (const [name, clip, t] of FP) await still(page, clip, t, 'first person', join(OUT, 'captures', `fp-${name}.png`));
-  for (const [name, look] of [['medium-rolled-plaid', ['medium', 'rolled', 'plaid']], ['deep-short-plain', ['deep', 'short', 'plain']], ['tan-long-knit', ['tan', 'long', 'knit']]]) {
+  for (const [name, look] of [['medium-rolled-navy', ['medium', 'rolled', 'plain', '#3f5a73']], ['deep-short-stone', ['deep', 'short', 'plain', '#c9c2b4']], ['tan-long-olive-knit', ['tan', 'long', 'knit', '#556b4f']]]) {
     await still(page, 'openSpread', 1.4, 'first person', join(OUT, 'captures', `look-${name}.png`), { look });
   }
-  await still(page, 'rest', 0, 'first person', null, { look: ['light', 'long', 'gingham'] });
+  await still(page, 'rest', 0, 'first person', null, { look: ['light', 'long', 'plain', '#6b7280'] });
   // checks: the panel toggle, a clip change through the panel, reset, replay
   result.checks.portrait = await page.evaluate(() => {
     const H = window.__hands, out = {};

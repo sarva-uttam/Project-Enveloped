@@ -51,20 +51,25 @@ export interface Anatomy {
 export const ADULT_MALE: Anatomy = {
   upper: 0.3,
   fore: 0.265,
-  foreR: { elbow: [0.04, 0.037], belly: [0.043, 0.036], bellyAt: 0.07, wrist: [0.03, 0.02] },
-  palm: { wrist: [0.031, 0.017], mid: [0.04, 0.0155], knuckle: [0.0435, 0.0135], length: 0.097, centreX: 0.0005 },
+  // a gentle taper: fullest a third of the way down, flattening towards a broad wrist
+  foreR: { elbow: [0.039, 0.036], belly: [0.042, 0.035], bellyAt: 0.08, wrist: [0.0315, 0.0215] },
+  // the palm stays nearly as thick as the wrist at its heel (no pinch between them)
+  palm: { wrist: [0.0335, 0.0195], mid: [0.041, 0.0172], knuckle: [0.0435, 0.0148], length: 0.097, centreX: 0.0005 },
+  // fingers slightly shorter and fuller than the first version, with fuller pads at the tips; lengths and
+  // thicknesses vary per finger (middle longest, ring close to index, little short and slim)
   fingers: {
-    index: { mcp: [-0.0265, 0.094, 0.001], len: [0.045, 0.026, 0.021], r: [0.0098, 0.0089, 0.008, 0.0071], bindAbd: 7 },
-    middle: { mcp: [-0.0085, 0.098, 0.0015], len: [0.049, 0.03, 0.023], r: [0.0101, 0.0092, 0.0082, 0.0073], bindAbd: 1 },
-    ring: { mcp: [0.0105, 0.094, 0.001], len: [0.046, 0.028, 0.022], r: [0.0094, 0.0086, 0.0077, 0.0068], bindAbd: -5 },
-    little: { mcp: [0.0275, 0.085, 0.0], len: [0.035, 0.021, 0.019], r: [0.0083, 0.0076, 0.0069, 0.0061], bindAbd: -12 },
+    index: { mcp: [-0.0265, 0.094, 0.001], len: [0.043, 0.0245, 0.0205], r: [0.0104, 0.0096, 0.0087, 0.0079], bindAbd: 7 },
+    middle: { mcp: [-0.0085, 0.098, 0.0015], len: [0.0465, 0.0285, 0.022], r: [0.0107, 0.0099, 0.0089, 0.0081], bindAbd: 1 },
+    ring: { mcp: [0.0105, 0.094, 0.001], len: [0.0445, 0.0265, 0.021], r: [0.0101, 0.0093, 0.0084, 0.0076], bindAbd: -5 },
+    little: { mcp: [0.0275, 0.0855, 0.0], len: [0.0345, 0.02, 0.0185], r: [0.0089, 0.0082, 0.0075, 0.0068], bindAbd: -11 },
   },
+  // thumb base a little lower and more palmar (it opposes from in front of the palm, not from its edge)
   thumb: {
-    cmc: [-0.019, 0.022, -0.009],
-    dir: [-0.55, 0.83, -0.09],
+    cmc: [-0.0185, 0.02, -0.011],
+    dir: [-0.53, 0.84, -0.12],
     nail: [-0.76, -0.04, 0.65],
-    len: [0.047, 0.033, 0.028],
-    r: [0.0138, 0.0118, 0.0106, 0.0089],
+    len: [0.045, 0.031, 0.027],
+    r: [0.0142, 0.0122, 0.011, 0.0094],
   },
 };
 

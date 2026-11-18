@@ -81,6 +81,8 @@ export interface ArmTarget {
   /** Direction the back of the hand faces (hand +Z; orthogonalised against `fingers`). */
   back: THREE.Vector3;
   pose: HandPose;
+  /** Elbow direction for this target (container space); the Hands body default is used when absent. */
+  pole?: THREE.Vector3;
 }
 
 export interface SolveReport {

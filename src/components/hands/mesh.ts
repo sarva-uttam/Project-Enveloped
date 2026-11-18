@@ -74,8 +74,9 @@ export class ArmField {
       { y: 0.0, rx: a.foreR.elbow[0], rz: a.foreR.elbow[1], n: 2 },
       { y: a.foreR.bellyAt, rx: a.foreR.belly[0], rz: a.foreR.belly[1], n: 2.1 },
       { y: F * 0.68, rx: (a.foreR.belly[0] + a.foreR.wrist[0]) * 0.5 - 0.002, rz: (a.foreR.belly[1] + a.foreR.wrist[1]) * 0.5 - 0.002, n: 2.2 },
-      { y: F - 0.012, rx: a.foreR.wrist[0], rz: a.foreR.wrist[1], n: 2.4 },
-      { y: F + 0.018, rx: P.wrist[0], rz: P.wrist[1], n: 2.8 },
+      { y: F - 0.018, rx: a.foreR.wrist[0], rz: a.foreR.wrist[1], n: 2.4 },
+      { y: F + 0.012, rx: (a.foreR.wrist[0] + P.wrist[0]) / 2, rz: (a.foreR.wrist[1] + P.wrist[1]) / 2, n: 2.6 },
+      { y: F + 0.03, rx: P.wrist[0], rz: P.wrist[1], n: 2.9 },
       { y: F + P.length * 0.55, rx: P.mid[0], rz: P.mid[1], n: 3.3 },
       { y: F + P.length, rx: P.knuckle[0], rz: P.knuckle[1], n: 3.6 },
     ];
@@ -98,7 +99,7 @@ export class ArmField {
       const dir = pip.clone().sub(mcp).normalize();
       const base = mcp.clone().addScaledVector(dir, -0.013).add(new THREE.Vector3(0, 0, 0.001));
       const segs = [seg(base, mcp, s.r[0] * 0.98, s.r[0], 'hand'), seg(mcp, pip, s.r[0], s.r[1], `${f}1`), seg(pip, dip, s.r[1], s.r[2], `${f}2`), seg(dip, tip, s.r[2], s.r[3], `${f}3`)];
-      this.addChain(f, segs, [0.0045, s.r[1] * 0.42, s.r[2] * 0.42]);
+      this.addChain(f, segs, [0.0055, s.r[1] * 0.55, s.r[2] * 0.52]);
       this.lens[f] = s.len[2];
     }
     {
@@ -107,7 +108,7 @@ export class ArmField {
       const dir = mcp.clone().sub(cmc).normalize();
       const base = cmc.clone().addScaledVector(dir, -0.01);
       const segs = [seg(base, cmc, t.r[0] * 0.9, t.r[0], 'hand'), seg(cmc, mcp, t.r[0], t.r[1], 'thumb1'), seg(mcp, ip, t.r[1], t.r[2], 'thumb2'), seg(ip, tip, t.r[2], t.r[3], 'thumb3')];
-      this.addChain('thumb', segs, [0.011, t.r[1] * 0.45, t.r[2] * 0.42]);
+      this.addChain('thumb', segs, [0.012, t.r[1] * 0.55, t.r[2] * 0.52]);
       this.lens.thumb = t.len[2];
     }
     this.lo.min(new THREE.Vector3(-P.knuckle[0] - 0.006 + P.centreX, this.yMin, -0.046));
@@ -347,13 +348,14 @@ export function buildSkinGeometry(a: Anatomy = ADULT_MALE, cell = 0.0028): { geo
       local.copy(p).applyMatrix4(inv[bone]);
       const side = Math.abs(local.z) / (c.segs[Math.min(3, seg)].r1);
       let cr = -1;
-      for (const jn of [2, 3]) cr = Math.max(cr, 1 - Math.abs(s - c.s0[jn] + 0.0008) / 0.0014);
+      for (const jn of owner === 4 ? [3] : [2, 3]) cr = Math.max(cr, 1 - Math.abs(s - c.s0[jn] + 0.0008) / 0.0014);
       crease = Math.min(cr, (side - 0.6) * 4, 1 - Math.abs(local.x) / (c.segs[Math.min(3, seg)].r1 * 0.5));
       palmar = -local.z / c.segs[Math.min(3, seg)].r1 - 0.15;
     } else {
       // palmar side of the hand (lighter), and the palm's flexion creases across the finger bases
       const handY = p.y - a.fore;
-      palmar = handY > -0.01 ? (-g.z - 0.35) * 2 : -1;
+      // palm-side lightness from depth below the palm's mid-plane (smooth on any bump, no patches)
+      palmar = handY > -0.005 ? (-p.z - 0.006) * 250 : -1;
       const yc = F.capY0 + F.capSlope * (p.x - F.capX0) - 0.006;
       crease = handY > 0 && g.z < -0.6 && Math.abs(p.x - F.palmCx) < 0.03 ? 1 - Math.abs(p.y - yc) / 0.0018 : -1;
     }

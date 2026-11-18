@@ -15,13 +15,19 @@ import type { CrispMaterialUniforms } from '../../render/crisp';
 /** Shoulder and elbow-pole placement in the body frame (right arm; mirrored for the left). */
 export interface BodyConfig {
   shoulder: [number, number, number];
-  /** Direction the elbow points (body frame). */
+  /** Direction the elbow points (body frame) with the hands raised. */
   pole: [number, number, number];
+  /** Direction the elbow points with the hands low, working at a table (elbows out, kept above its top). */
+  poleLow?: [number, number, number];
+  /** Wrist heights (body frame) over which the elbow direction blends from `poleLow` (at or below the first)
+   *  to `pole` (at or above the second). */
+  lowY?: [number, number];
 }
 
-/** Seated first-person body: shoulders 0.19 m out, 0.24 m below and 0.05 m behind the eyes; elbows out
- *  and a little down (kept above a table top in the box interaction). */
-export const BODY_DEFAULT: BodyConfig = { shoulder: [0.19, -0.24, 0.05], pole: [0.85, -0.35, 0.35] };
+/** Seated first-person body: shoulders 0.2 m out, 0.27 m below and 0.1 m behind the eyes; elbows mostly
+ *  down and a little out, so upper arms and elbow bends stay below the first-person frame while the forearms
+ *  enter from its lower corners (measured: never inside the 384 x 832 view; 14 % of frames at 16:9). */
+export const BODY_DEFAULT: BodyConfig = { shoulder: [0.2, -0.27, 0.1], pole: [0.4, -0.88, 0.25], poleLow: [0.88, -0.25, 0.35], lowY: [-0.4, -0.27] };
 
 export interface Frame { L: ArmTarget; R: ArmTarget }
 
@@ -137,12 +143,26 @@ export class Hands {
   arm(side: Side): Arm { return side > 0 ? this.right : this.left; }
 
   shoulder(side: Side): THREE.Vector3 { const s = this.body.shoulder; return new THREE.Vector3(s[0] * side, s[1], s[2]); }
-  pole(side: Side): THREE.Vector3 { const p = this.body.pole; return new THREE.Vector3(p[0] * side, p[1], p[2]); }
+  /** Elbow direction while working at a table (the box timeline uses it throughout, so the elbows never swing
+   *  while the box is held). */
+  poleLow(side: Side): THREE.Vector3 { const p = this.body.poleLow ?? this.body.pole; return new THREE.Vector3(p[0] * side, p[1], p[2]).normalize(); }
+
+  /** Elbow direction with the box lifted: part-way from the working direction towards the raised one. */
+  poleLift(side: Side, k = 0.3): THREE.Vector3 { return this.poleLow(side).lerp(this.pole(side), k).normalize(); }
+
+  /** Elbow direction for a free wrist target: blended by wrist height between the low and raised directions. */
+  pole(side: Side, wrist?: THREE.Vector3): THREE.Vector3 {
+    const b = this.body, hi = new THREE.Vector3(b.pole[0] * side, b.pole[1], b.pole[2]);
+    if (!b.poleLow || !b.lowY || !wrist) return hi;
+    const lo = new THREE.Vector3(b.poleLow[0] * side, b.poleLow[1], b.poleLow[2]);
+    const t = Math.min(1, Math.max(0, (wrist.y - b.lowY[0]) / (b.lowY[1] - b.lowY[0])));
+    return lo.lerp(hi, t * t * (3 - 2 * t)).normalize();
+  }
 
   /** Solve both arms for a frame (targets in the body frame) and update the bone matrices. */
   apply(f: Frame): { L: SolveReport; R: SolveReport } {
-    const L = this.left.skeleton.solve(f.L, this.shoulder(-1), this.pole(-1));
-    const R = this.right.skeleton.solve(f.R, this.shoulder(1), this.pole(1));
+    const L = this.left.skeleton.solve(f.L, this.shoulder(-1), f.L.pole ?? this.pole(-1, f.L.wrist));
+    const R = this.right.skeleton.solve(f.R, this.shoulder(1), f.R.pole ?? this.pole(1, f.R.wrist));
     this.group.updateMatrixWorld(true);
     this.reports = { L: { ...L }, R: { ...R } };
     return this.reports;

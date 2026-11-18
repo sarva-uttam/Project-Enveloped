@@ -4,8 +4,8 @@
 // fields (nail, crease, palmar side); this shader picks a palette colour per PIXEL by thresholding them, so
 // nail and crease edges stay crisp at any mesh density, and the project's Crisp Pixel ramp (stepped
 // lighting, coloured shade, 1-pixel outlines; src/render/crisp.ts) is applied on top.
-// Sleeve: small nearest-filtered pattern textures (gingham by default: the production template's
-// cranberry-and-cream check, Q72), with a slightly darker cuff band.
+// Sleeve: plain and neutral by default (any colour via plainSleeve), with a slightly darker cuff band. Small
+// nearest-filtered patterns (gingham, plaid, knit) remain available for event styling passed in by a template.
 import * as THREE from 'three';
 import { adaptMaterial, type CrispMaterialUniforms } from '../../render/crisp';
 import type { SleeveLength } from './mesh';
@@ -28,10 +28,18 @@ export interface HandStyle {
   sleeve: { length: SleeveLength; pattern: SleevePattern; base: string; a: string; b: string };
 }
 
+/** Universal default: a plain, neutral sleeve (slate grey with a faint weave). Event styling (for example the
+ *  Christmas template's cranberry-and-cream gingham) is passed in by the template, not kept here. */
 export const STYLE_DEFAULT: HandStyle = {
   skin: SKIN_TONES.light,
-  sleeve: { length: 'long', pattern: 'gingham', base: '#ecdcc0', a: '#a8485a', b: '#7e1f30' },
+  sleeve: { length: 'long', pattern: 'plain', base: '#6b7280', a: '#5b6170', b: '#4b505c' },
 };
+
+/** A plain sleeve of any colour (the weave and cuff shades follow from it). */
+export function plainSleeve(colour: string, length: HandStyle['sleeve']['length'] = 'long'): HandStyle['sleeve'] {
+  const c = new THREE.Color(colour);
+  return { length, pattern: 'plain', base: `#${c.getHexString()}`, a: `#${c.clone().multiplyScalar(0.86).getHexString()}`, b: `#${c.clone().multiplyScalar(0.72).getHexString()}` };
+}
 
 /** Pixel-art sleeve pattern (16 x 16 texels, nearest filtered, repeating). */
 export function sleeveTexture(pattern: SleevePattern, base: string, a: string, b: string): THREE.Texture {

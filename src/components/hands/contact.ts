@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import type { V3 } from './anatomy';
 import { MonotoneTrack, keyToArray, targetFromArray, targetToKey, type BoxPose, type Clip, type SceneFrame } from './clips';
 import { CHAIN_PALM } from './mesh';
-import { fingerCurl, lerpPose, type HandPose, type ThumbPose } from './pose';
+import { lerpPose, type HandPose, type ThumbPose } from './pose';
 import { FINGERS } from './anatomy';
 import type { ArmTarget, Side } from './skeleton';
 import { skinnedPositions, type Hands } from './hands';
@@ -64,16 +64,16 @@ export interface InteractionConfig {
   timing: BoxTiming;
 }
 
-const GRIP: GripTarget = { height: 0.5, depth: 0.36, fingerTilt: 62, fingerOffsets: [0, 0, 0, 0], thumbOffset: 0 };
+const GRIP: GripTarget = { height: 0.45, depth: 0.05, fingerTilt: 58, fingerOffsets: [0, 0, 0, 0], thumbOffset: 0 };
 
 /** Reference B timing: rest 0-0.9 s, reach 0.9-2.0, contact 2.0-2.35, grip 2.35-3.0, lift 3.0-3.75, hold
  *  3.75-5.9, lower 5.9-6.8, settle 6.8-7.3, release 7.3-8.0; the return (8.0-9.2) is inferred. */
 export const BOX_TIMING: BoxTiming = { rest: 0.9, reach: 1.1, contact: 0.35, grip: 0.65, lift: 0.75, hold: 2.15, lower: 0.9, settle: 0.5, release: 0.7, back: 1.2, scale: 1 };
 
 /** Seated at a table: eye 0.46 m above the table top; a gift-sized box (22 x 16 x 18 cm, the production
- *  gift's scale) 0.41 m ahead. */
+ *  gift's scale) 0.43 m ahead. */
 export const INTERACTION_DEFAULT: InteractionConfig = {
-  box: { size: [0.22, 0.16, 0.18], position: [0, -0.41], yaw: 0 },
+  box: { size: [0.22, 0.16, 0.18], position: [0, -0.43], yaw: 0 },
   table: { y: -0.46, halfWidth: 0.6, front: -0.2, back: -0.95 },
   grip: { left: { ...GRIP }, right: { ...GRIP } },
   standoff: 0.05,
@@ -178,8 +178,10 @@ export interface GripReport {
   palm: number;
   /** How far the palm was raised above its configured height to clear the table (m). */
   raised: number;
-  /** Finger lean used (deg): the configured one unless a wrist limit required a nudge. */
+  /** Finger lean used (deg): the configured one unless a wrist limit required a nudge (up to +-16 deg). */
   tilt: number;
+  /** Palm distance from the front edge used (fraction of depth): moved back only if the lean was not enough. */
+  depth: number;
   /** Per finger (index..little) and thumb: closing amount used, and deepest overlap (m; ~squeeze = touching). */
   close: number[];
   overlap: number[];
@@ -200,16 +202,28 @@ export interface GripSolution {
 }
 
 /** Thumb lifted back off the palm plane (clear of the face), and wrapped towards the box. */
-const THUMB_OPEN: ThumbPose = { cmcFlex: -14, cmcAbd: -12, cmcRoll: 0, mcp: 0, ip: -6 };
-const THUMB_WRAP: ThumbPose = { cmcFlex: 22, cmcAbd: 40, cmcRoll: 16, mcp: 30, ip: 30 };
+/** Thumb opened forward and round the front edge (clear of both faces), and swept back onto the front face. */
+const THUMB_OPEN: ThumbPose = { cmcFlex: -18, cmcAbd: 8, cmcRoll: 6, mcp: 2, ip: -4 };
+const THUMB_WRAP: ThumbPose = { cmcFlex: 40, cmcAbd: 52, cmcRoll: 26, mcp: 30, ip: 30 };
+/** Further open, for boxes where THUMB_OPEN would already touch the front face. */
+const THUMB_WIDE: ThumbPose = { cmcFlex: -32, cmcAbd: -10, cmcRoll: 0, mcp: 0, ip: -8 };
+/** Grip spread: fingers close together on the face (+ towards the thumb). */
+const GRIP_ABD = [-4, 0, 3, 6];
+
+/** A finger's closing path for the grip: from a lifted, gently arched finger (knuckle hyperextended) to a
+ *  wrapping curl. On a flat face the pad touches while the middle of the finger arches; a finger that overhangs
+ *  an edge curls round it. */
+export function gripFinger(k: number): { mcp: number; pip: number; dip: number } {
+  return { mcp: -22 + k * 92, pip: 20 + k * 62, dip: 12 + k * 46 };
+}
 
 function openPose(): HandPose {
-  const f = (abd: number) => ({ ...fingerCurl(-0.12), abd });
-  return { index: f(4), middle: f(1), ring: f(-2), little: f(-4), thumb: { ...THUMB_OPEN } };
+  const f = (i: number) => ({ ...gripFinger(0), abd: GRIP_ABD[i] });
+  return { index: f(0), middle: f(1), ring: f(2), little: f(3), thumb: { ...THUMB_OPEN } };
 }
 
 /** Place one hand on its face in the box frame (orientation and palm point; standoff along the normal). */
-export function gripPlacement(c: InteractionConfig, side: Side, palm: THREE.Vector3, standoff = 0, tilt?: number): { wrist: THREE.Vector3; fingers: THREE.Vector3; back: THREE.Vector3 } {
+export function gripPlacement(c: InteractionConfig, side: Side, palm: THREE.Vector3, standoff = 0, tilt?: number, depth?: number): { wrist: THREE.Vector3; fingers: THREE.Vector3; back: THREE.Vector3 } {
   const g = side > 0 ? c.grip.right : c.grip.left;
   const [w, h, d] = c.box.size;
   const a = ((tilt ?? g.fingerTilt) * Math.PI) / 180;
@@ -218,7 +232,7 @@ export function gripPlacement(c: InteractionConfig, side: Side, palm: THREE.Vect
   const x = new THREE.Vector3().crossVectors(fingers, back);
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
   const pl = new THREE.Vector3(palm.x * side, palm.y, palm.z).applyQuaternion(q);
-  const point = new THREE.Vector3(side * (w / 2 + standoff), h * g.height, d / 2 - d * g.depth);
+  const point = new THREE.Vector3(side * (w / 2 + standoff), h * g.height, d / 2 - d * (depth ?? g.depth));
   return { wrist: point.sub(pl), fingers, back };
 }
 
@@ -239,26 +253,35 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
   const g = side > 0 ? c.grip.right : c.grip.left;
   const palmPt = palmCentre(h);
   const pose = openPose();
-  // 1. finger lean: the configured value, or the nearest within +-8 deg that keeps the wrist inside its
-  //    limits both on the face and at the pre-contact standoff (a turned or offset box)
-  const clampAt = (tilt: number): number => {
+  let openThumb: ThumbPose = { ...THUMB_OPEN };
+  // lifted, including the hold's sway extremes (see BoxTimeline.boxAt)
+  const liftPos = box.pos.clone().add(new THREE.Vector3(0, c.lift, c.liftToward));
+  const sway = (pitch: number): BoxPose => ({ pos: liftPos.clone(), quat: box.quat.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, -SWAY.roll))) });
+  const clampAt = (tilt: number, depth = g.depth): number => {
     let worst = 0;
-    for (const so of [0, c.standoff]) {
-      const p = gripPlacement(c, side, palmPt, so, tilt);
-      arm.skeleton.solve({ wrist: toBody(box, p.wrist), fingers: dirToBody(box, p.fingers), back: dirToBody(box, p.back), pose }, h.shoulder(side), h.pole(side));
-      worst = Math.max(worst, arm.skeleton.report.wristClamp, arm.skeleton.report.twistClamp);
+    // poses in contact count fully; the hovering pre-contact pose at half weight (nothing touches there)
+    for (const [so, bp, pole, w] of [[0, box, h.poleLow(side), 1], [c.standoff, box, h.poleLow(side), 0.5], [0, sway(SWAY.pitch), h.poleLift(side), 1], [0, sway(-SWAY.pitch), h.poleLift(side), 1]] as const) {
+      const p = gripPlacement(c, side, palmPt, so, tilt, depth);
+      arm.skeleton.solve({ wrist: toBody(bp, p.wrist), fingers: dirToBody(bp, p.fingers), back: dirToBody(bp, p.back), pose }, h.shoulder(side), pole);
+      worst = Math.max(worst, w * Math.max(arm.skeleton.report.wristClamp, arm.skeleton.report.twistClamp));
     }
     return worst;
   };
-  let tilt = g.fingerTilt, best = clampAt(tilt);
-  for (const dt of [2, -2, 4, -4, 6, -6, 8, -8]) {
+  // 1. finger lean: the configured value, or the nearest within +-16 deg that keeps the wrist inside its
+  //    limits on the face and with the box lifted and swaying (the hovering pre-contact pose counts half)
+  //    if no lean is enough, the palm also moves back along the face (4 or 8 cm), which changes the forearm's angle
+  let tilt = g.fingerTilt, depth = g.depth, best = clampAt(tilt, depth);
+  for (const dd of [0, 0.04 / c.box.size[2], 0.08 / c.box.size[2]]) {
     if (best < 0.05) break;
-    const cl = clampAt(g.fingerTilt + dt);
-    if (cl < best - 0.05) { best = cl; tilt = g.fingerTilt + dt; }
+    for (const dt of [0, 2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
+      if (best < 0.05) break;
+      const cl = clampAt(g.fingerTilt + dt, g.depth + dd);
+      if (cl < best - 0.05) { best = cl; tilt = g.fingerTilt + dt; depth = g.depth + dd; }
+    }
   }
-  const place = gripPlacement(c, side, palmPt, 0, tilt);
+  const place = gripPlacement(c, side, palmPt, 0, tilt, depth);
   const target = (): ArmTarget => ({ wrist: toBody(box, place.wrist), fingers: dirToBody(box, place.fingers), back: dirToBody(box, place.back), pose });
-  const solve = (): void => { arm.skeleton.solve(target(), h.shoulder(side), h.pole(side)); h.group.updateMatrixWorld(true); };
+  const solve = (): void => { arm.skeleton.solve(target(), h.shoulder(side), h.poleLow(side)); h.group.updateMatrixWorld(true); };
   const pen = (verts: number[]): number => deepest(bodyPositions(h, side, verts), field);
   // 2. palm onto the face; on a low box the hand is raised until its heel clears the table (2 mm)
   const n = new THREE.Vector3(side, 0, 0);
@@ -271,25 +294,25 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
     const low = Math.max(deepest(bodyPositions(h, side, chains.flat()), table), deepest(sleevePositions(h, side), table));
     if (low > -0.002) { const up = Math.min(low + 0.003, c.box.size[1] * 0.4 - raised); place.wrist.y += up; raised += up; }
   }
-  // settle the palm onto the face again after the last raise
-  for (let it = 0; it < 3; it++) {
+  // the open thumb must start clear of the faces (3 mm short of contact), and the palm must touch: open the thumb
+  // further if needed, settle the palm again (the thumb's base is palm flesh), and repeat once
+  const goalT = c.squeeze - g.thumbOffset;
+  const setOpen = (u: number): void => { pose.thumb = lerpPose({ ...pose, thumb: THUMB_OPEN }, { ...pose, thumb: THUMB_WIDE }, u).thumb; arm.skeleton.applyPose(pose); h.group.updateMatrixWorld(true); };
+  for (let round = 0; round < 2; round++) {
     solve();
-    palm = pen(chains[CHAIN_PALM]);
-    place.wrist.addScaledVector(n, palm - c.squeeze);
+    for (let u = 0; u <= 1.0001; u += 0.1) { setOpen(Math.min(1, u)); if (pen(chains[4]) <= goalT - 0.003) break; }
+    openThumb = { ...pose.thumb };
+    for (let it = 0; it < 3; it++) {
+      solve();
+      palm = pen(chains[CHAIN_PALM]);
+      place.wrist.addScaledVector(n, palm - c.squeeze);
+    }
   }
   solve();
   palm = pen(chains[CHAIN_PALM]);
-  // adopt the orientation the wrist actually reached (identical unless a joint limit clamped it)
-  {
-    const inv = new THREE.Matrix4().copy(h.group.matrixWorld).invert();
-    const q = new THREE.Quaternion().setFromRotationMatrix(inv.multiply(arm.skeleton.bones.hand.matrixWorld));
-    const toBox = box.quat.clone().invert().multiply(q);
-    place.fingers.set(0, 1, 0).applyQuaternion(toBox);
-    place.back.set(0, 0, 1).applyQuaternion(toBox);
-  }
   // 3. fingers close until touching (bisection on curl)
   const close: number[] = [], overlap: number[] = [], touching: boolean[] = [];
-  const setFinger = (i: number, k: number): void => { pose[FINGERS[i]] = { ...fingerCurl(k, 0.25), abd: pose[FINGERS[i]].abd }; };
+  const setFinger = (i: number, k: number): void => { pose[FINGERS[i]] = { ...gripFinger(k), abd: pose[FINGERS[i]].abd }; };
   const bisect = (apply: (k: number) => void, verts: number[], goal: number, lo: number, hi: number): [number, number] => {
     apply(lo); arm.skeleton.applyPose(pose); h.group.updateMatrixWorld(true);
     const p0 = pen(verts);
@@ -307,14 +330,14 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
   };
   for (let i = 0; i < 4; i++) {
     const goal = c.squeeze - g.fingerOffsets[i];
-    const [k, p] = bisect((x) => setFinger(i, x), chains[i], goal, -0.12, 1);
+    const [k, p] = bisect((x) => setFinger(i, x), chains[i], goal, 0, 1);
     close.push(k); overlap.push(p); touching.push(Math.abs(p - goal) < 0.0012);
   }
   {
     // the thumb closes until it touches; the thenar pad at its base moves with it, so the closing also stops
     // before the palm group sinks more than 0.5 mm past its own contact
-    const goal = c.squeeze - g.thumbOffset, palmLimit = palm + 0.0005;
-    const setThumb = (x: number): void => { pose.thumb = lerpPose({ ...pose, thumb: THUMB_OPEN }, { ...pose, thumb: THUMB_WRAP }, x).thumb; arm.skeleton.applyPose(pose); h.group.updateMatrixWorld(true); };
+    const goal = c.squeeze - g.thumbOffset, palmLimit = palm + 0.0003;
+    const setThumb = (x: number): void => { pose.thumb = lerpPose({ ...pose, thumb: openThumb }, { ...pose, thumb: THUMB_WRAP }, x).thumb; arm.skeleton.applyPose(pose); h.group.updateMatrixWorld(true); };
     const excess = (x: number): number => { setThumb(x); return Math.max(pen(chains[4]) - goal, pen(chains[CHAIN_PALM]) - palmLimit); };
     let lo = 0, hi = 1;
     if (excess(lo) > 0) hi = lo; else if (excess(hi) <= 0) lo = hi;
@@ -326,8 +349,8 @@ export function solveGrip(h: Hands, c: InteractionConfig, side: Side, chains = c
   const r = arm.skeleton.report;
   return {
     side, wrist: place.wrist.clone(), fingers: place.fingers.clone(), back: place.back.clone(),
-    contact: JSON.parse(JSON.stringify(pose)) as HandPose, open: openPose(),
-    report: { palm, raised, tilt, close, overlap, touching, twistClamp: r.twistClamp, wristClamp: r.wristClamp },
+    contact: JSON.parse(JSON.stringify(pose)) as HandPose, open: { ...openPose(), thumb: openThumb },
+    report: { palm, raised, tilt, depth, close, overlap, touching, twistClamp: r.twistClamp, wristClamp: r.wristClamp },
   };
 }
 
@@ -346,6 +369,9 @@ export function phases(t: BoxTiming): BoxPhases {
 const ease = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 const easeSettle = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return 1 - (1 - t) ** 3 * (1 + 3 * t); };
 
+/** The held box's gentle sway (radians of pitch and roll at its peak). */
+export const SWAY = { pitch: 0.02, roll: 0.018 };
+
 /** Approach/return waypoint offsets (m): beside the face, in front of the front corner, and the lift off the
  *  table. Exported so a review can tune them; the defaults keep every configuration in the tests clear. */
 export const WAY = { side: 0.05, up: 0.05, frontSide: 0.07, frontUp: 0.07, liftOut: 0.05 };
@@ -362,7 +388,7 @@ export class BoxTimeline implements Clip {
   private back: Record<'L' | 'R', MonotoneTrack>;
 
   /** `resolve` maps a frame to what the rig can reach (library.reachable); waypoints pass through it. */
-  constructor(readonly c: InteractionConfig, readonly restFrame: SceneFrame, readonly grip: { L: GripSolution; R: GripSolution }, resolve: (f: SceneFrame) => SceneFrame = (f) => f) {
+  constructor(readonly c: InteractionConfig, readonly restFrame: SceneFrame, readonly grip: { L: GripSolution; R: GripSolution }, resolve: (f: SceneFrame) => SceneFrame = (f) => f, readonly poles: { L: THREE.Vector3; R: THREE.Vector3; liftL?: THREE.Vector3; liftR?: THREE.Vector3 } | null = null) {
     this.ph = phases(c.timing);
     this.duration = this.ph.end;
     this.window = [0, this.duration];
@@ -370,14 +396,16 @@ export class BoxTimeline implements Clip {
     // approach and return paths: rest -> lifted off the table -> beside and above the face -> pre-contact
     const way = (side: 'L' | 'R'): ArmTarget[] => {
       const s = grip[side], from = restFrame[side];
-      const pre = attachedTarget(s, this.rest, c.standoff, s.open);
+      const lowPole = this.poles ? { pole: this.poles[side].clone() } : {};
+      const pre = { ...attachedTarget(s, this.rest, c.standoff, s.open), ...lowPole };
       const wp = attachedTarget(s, this.rest, c.standoff + WAY.side, s.open);
       wp.wrist.y += WAY.up;
       // ... reached from in front of the box's front corner (box frame, so a turned box is respected)
       const front = attachedTarget(s, this.rest, c.standoff + WAY.frontSide, s.open);
       front.wrist.add(new THREE.Vector3(0, WAY.frontUp, c.box.size[2] * 0.7).applyQuaternion(this.rest.quat));
-      const up = { ...from, wrist: from.wrist.clone().add(new THREE.Vector3(Math.sign(from.wrist.x) * WAY.liftOut, 0.1, 0.02)) };
-      return [from, up, front, wp, pre];
+      const up = { ...from, wrist: from.wrist.clone().add(new THREE.Vector3(Math.sign(from.wrist.x) * WAY.liftOut, 0.1, 0.02)), ...lowPole };
+      Object.assign(front, lowPole); Object.assign(wp, lowPole);
+      return [{ ...from, ...lowPole }, up, front, wp, pre];
     };
     const wL = way('L'), wR = way('R');
     const resolved = wL.map((_, i) => resolve({ L: wL[i], R: wR[i], box: this.rest }));
@@ -419,8 +447,17 @@ export class BoxTimeline implements Clip {
     else if (t >= p.holdEnd && t < p.lowered) k = 1 - easeSettle((t - p.holdEnd) / (p.lowered - p.holdEnd));
     const pos = this.rest.pos.clone().addScaledVector(lift, k);
     pos.y += 0.006 * sway * Math.sin(((t - p.lifted) / 1.1) * Math.PI * 2);
-    const quat = this.rest.quat.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.03 * sway * Math.sin((t - p.lifted) * 2.2), 0, -0.025 * sway)));
+    const quat = this.rest.quat.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(SWAY.pitch * sway * Math.sin((t - p.lifted) * 2.2), 0, -SWAY.roll * sway)));
     return { pos, quat };
+  }
+
+  /** Elbow direction while attached: the working direction, lowering with the box's lift (the forearm steepens,
+   *  so the wrist is not asked for more extension than it has). The hands stay locked to the box throughout. */
+  poleAt(side: 'L' | 'R', t: number): THREE.Vector3 {
+    const p = this.poles!, low = p[side].clone(), up = side === 'L' ? p.liftL : p.liftR;
+    if (!up) return low;
+    const lift = this.c.lift > 1e-6 ? (this.boxAt(t).pos.y - this.rest.pos.y) / this.c.lift : 0;
+    return low.lerp(up, Math.min(1, Math.max(0, lift))).normalize();
   }
 
   /** Hand standoff and closing (0 open .. 1 contact pose) at time t, for a side. */
@@ -441,7 +478,7 @@ export class BoxTimeline implements Clip {
     const st = this.gripState(t);
     const hand = (side: 'L' | 'R'): ArmTarget => {
       const s = this.grip[side];
-      if (st.attached) return attachedTarget(s, box, st.standoff, lerpPose(s.open, s.contact, st.close));
+      if (st.attached) return { ...attachedTarget(s, box, st.standoff, lerpPose(s.open, s.contact, st.close)), ...(this.poles ? { pole: this.poleAt(side, t) } : {}) };
       if (t <= p.rest) return { ...this.restFrame[side], wrist: this.restFrame[side].wrist.clone() };
       if (t < p.near) return targetFromArray(this.approach[side].at(t));
       if (t < p.end) return targetFromArray(this.back[side].at(t));

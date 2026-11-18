@@ -10,7 +10,7 @@ import { crispMaterialUniforms, adaptTree } from '../../render/crisp';
 import { crispPixelTreatment } from '../../treatments/crisp';
 import { detailedTreatment } from '../../treatments/detailed';
 import {
-  Hands, Measurer, buildClipSet, cloneConfig, playerFor, INTERACTION_DEFAULT, SKIN_TONES, STYLE_DEFAULT,
+  Hands, Measurer, buildClipSet, cloneConfig, playerFor, plainSleeve, INTERACTION_DEFAULT, SKIN_TONES, STYLE_DEFAULT,
   type ClipPlayer, type ClipSet, type FrameMeasure, type InteractionConfig, type SceneFrame,
 } from '../../components/hands';
 import { Stage } from './stage';
@@ -46,14 +46,14 @@ stage.scene.add(overlays.group);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.02, 20);
 const orbit = new OrbitControls(camera, canvas);
 orbit.enableDamping = false;
-const FOCUS = new THREE.Vector3(0, -0.33, -0.4);
+const FOCUS = new THREE.Vector3(0, -0.33, -0.42);
 let view = q.get('view') ?? 'first person';
 function setView(v: string): void {
   view = v;
   orbit.enabled = v !== 'first person';
-  const presets: Record<string, [number, number, number]> = { front: [0.02, -0.16, -1.08], side: [0.78, -0.22, -0.4], top: [0.001, 0.36, -0.41], 'contact right': [0.42, -0.2, -0.2], 'contact left below': [-0.4, -0.42, -0.16] };
-  const focus: Record<string, THREE.Vector3> = { 'contact right': new THREE.Vector3(0.11, -0.36, -0.42), 'contact left below': new THREE.Vector3(-0.11, -0.36, -0.42) };
-  if (v === 'first person') { camera.position.set(0, 0, 0); camera.lookAt(0, -0.36, -0.42); }
+  const presets: Record<string, [number, number, number]> = { front: [0.02, -0.16, -1.08], side: [0.78, -0.22, -0.4], top: [0.001, 0.36, -0.41], 'contact right': [0.42, -0.2, -0.22], 'contact left below': [-0.4, -0.4, -0.18] };
+  const focus: Record<string, THREE.Vector3> = { 'contact right': new THREE.Vector3(0.11, -0.34, -0.44), 'contact left below': new THREE.Vector3(-0.11, -0.34, -0.44) };
+  if (v === 'first person') { camera.position.set(0, 0, 0); camera.lookAt(0, -0.41, -0.43); }
   else if (presets[v]) { camera.position.set(...presets[v]); orbit.target.copy(focus[v] ?? FOCUS); camera.lookAt(orbit.target); }
   else orbit.target.copy(FOCUS);
   fitFov();
@@ -61,7 +61,7 @@ function setView(v: string): void {
 }
 function fitFov(): void {
   const portrait = camera.aspect < 0.8;
-  camera.fov = view === 'first person' ? (portrait ? 84 : 56) : (portrait ? 64 : 42);
+  camera.fov = view === 'first person' ? (portrait ? 78 : 52) : (portrait ? 64 : 42);
   camera.updateProjectionMatrix();
 }
 
@@ -99,8 +99,12 @@ function tick(now: number): void {
 }
 
 // panel
-const look = (skin: keyof typeof SKIN_TONES, length: 'long' | 'rolled' | 'short', pattern: 'gingham' | 'plaid' | 'plain' | 'knit'): void => {
-  hands.setStyle({ skin: SKIN_TONES[skin], sleeve: { ...STYLE_DEFAULT.sleeve, length, pattern } });
+/** Event styling lives in the template, not the component: the gingham here is the Christmas template's
+ *  sleeve, offered only as an example of passing event styling in. */
+const CHRISTMAS_GINGHAM = { base: '#ecdcc0', a: '#a8485a', b: '#7e1f30' };
+const look = (skin: keyof typeof SKIN_TONES, length: 'long' | 'rolled' | 'short', pattern: 'gingham' | 'plaid' | 'plain' | 'knit', colour = STYLE_DEFAULT.sleeve.base): void => {
+  const plain = plainSleeve(colour, length);
+  hands.setStyle({ skin: SKIN_TONES[skin], sleeve: pattern === 'gingham' ? { length, pattern, ...CHRISTMAS_GINGHAM } : { ...plain, pattern } });
   rebuild(config); // the sleeve counts for table and box clearance
 };
 const actions = {

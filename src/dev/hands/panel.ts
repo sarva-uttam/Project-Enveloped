@@ -12,7 +12,7 @@ export interface PanelHandlers {
   view(v: string): void;
   overlay(kind: 'skeleton' | 'contacts', on: boolean): void;
   config(c: InteractionConfig): void;
-  look(skin: keyof typeof SKIN_TONES, length: SleeveLength, pattern: SleevePattern): void;
+  look(skin: keyof typeof SKIN_TONES, length: SleeveLength, pattern: SleevePattern, colour: string): void;
   reference(p: RefPose): void;
   referenceFile(ref: 'A' | 'B', f: File): void;
 }
@@ -108,10 +108,12 @@ export class Panel {
     const len = el('select', { 'aria-label': 'Sleeve length' });
     for (const s of ['long', 'rolled', 'short']) len.append(el('option', { value: s }, s));
     const pat = el('select', { 'aria-label': 'Sleeve pattern' });
-    for (const s of ['gingham', 'plaid', 'plain', 'knit']) pat.append(el('option', { value: s }, s));
-    const look = (): void => h.look(skin.value as keyof typeof SKIN_TONES, len.value as SleeveLength, pat.value as SleevePattern);
+    for (const [v, label] of [['plain', 'plain'], ['knit', 'knit'], ['plaid', 'plaid'], ['gingham', 'gingham (Christmas example)']]) pat.append(el('option', { value: v }, label));
+    const colour = el('input', { type: 'color', value: '#6b7280', 'aria-label': 'Sleeve colour' });
+    const look = (): void => h.look(skin.value as keyof typeof SKIN_TONES, len.value as SleeveLength, pat.value as SleevePattern, colour.value);
     for (const s of [skin, len, pat]) s.addEventListener('change', look);
-    this.root.append(this.section('Look', [this.row([skin, len, pat])]));
+    colour.addEventListener('input', look);
+    this.root.append(this.section('Look', [this.row([skin, len, pat, colour])]));
     this.root.append(this.section('Measurements', [this.readout]));
     this.setOpen(open);
   }
