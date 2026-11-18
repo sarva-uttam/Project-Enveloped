@@ -5,6 +5,39 @@
 
 The exact brief and the reference inventory are in [PROMPT.md](PROMPT.md); usage and configuration are in [../README.md](../README.md).
 
+## Refinement pass (19 November 2026)
+
+One focused pass on look, framing and grip. The rig, clip system and contact mechanics are kept. Recoverable checkpoint before it: tag `hand-forearm-01-pass1` (`dd1b50c`). Matched before/after images: [before-after-first-person.jpg](before-after-first-person.jpg) (384 x 832) and [before-after-inspection.jpg](before-after-inspection.jpg) (1280 x 720).
+
+- **Universal style:** plain, neutral slate sleeves by default with adjustable colour (`plainSleeve`); the Christmas gingham is no longer the default and lives with the template (the demo offers it only as a labelled example).
+- **Framing:**
+  - Shoulders moved 3 cm lower and 5 cm further back.
+  - Elbows point down for raised gestures, out at the table, and lower part-way during the lift (the elbow direction is now a channel of each target).
+  - Demo first-person view at 78 deg (was 84), box 2 cm further away (0.43 m).
+  - Measured: elbows and upper arms never inside the 384 x 832 frame; the palm and thumb stay in frame from the pre-contact pose to the release.
+- **Anatomy:**
+  - Broader wrist with an intermediate palm-heel section (no pinch).
+  - Gentler forearm taper; fingers about 5 % shorter and 6 % fuller with fuller pads, varied per finger.
+  - Thumb base lower and more in front of the palm.
+  - Wider joint blending (less pinching in bends); palm shading follows the palm's shape rather than its normals (no patches); thumb crease only at the IP joint.
+- **Poses:**
+  - Spread hands about 5 cm further apart with the thumbs less open (they no longer meet).
+  - The left hand varies slightly from a mirror of the right (position, 4 deg turn, spread, curl).
+  - Raised gestures sit lower and nearer so they fit the portrait view.
+- **Grip:**
+  - Fingers close along an arched path and touch with their pads; the thumb wraps round the front vertical edge towards the front face.
+  - The palm sits just behind that edge.
+  - The solve now checks wrist limits with the box lifted and swaying, and may move the palm back on a turned box.
+  - The hold sway is slightly smaller.
+- **Assertions updated for the intended grip:** during the hold, both palms and at least three fingers per hand touch (within 2 mm), and the thumb stays within 8 mm. Penetration, no-slip, grip-before-lift and release-after-support checks are unchanged. Wrist and forearm clamps stay under 2 deg while touching; up to 3 deg is allowed only while a hand hovers before contact on the turned box.
+
+**Remaining limitations from this pass:**
+- During the reach, the hands briefly leave the portrait frame as they swing round the box's corner.
+- The palms-to-camera pose still touches the portrait frame's sides.
+- At 16:9 the elbows are visible in some frames while the box is held.
+- On the small and tall boxes the thumb stops a few millimetres short of the front face.
+- The fingers remain somewhat tube-like at this resolution: the mesh was refined, not rebuilt.
+
 ## Review route and launch
 
 From `~/projects/Big-Project-2026-experiments/hand-forearm-01`:
@@ -54,7 +87,7 @@ All 103 project tests pass: 84 existing and 19 new, in `tests/hands-component.te
 - Forearm-twist and wrist clamps stay under 2°.
 
 **Grip:**
-- Through the hold, all five digits and the palm of both hands stay within 2 mm of the box.
+- Through the hold, both palms and at least three fingers of each hand stay within 2 mm of the box, and each thumb within 8 mm (refinement pass; on the default box all four fingers touch and the thumbs are 1.4 mm off the front face).
 - The hand-in-box pose varies by under 1 mm and 0.5°.
 - The box doesn't move until the grip has closed; the fingers start opening only 0.5 s after the box is back on the table, and it settles without a velocity jump.
 
@@ -105,7 +138,7 @@ All 103 project tests pass: 84 existing and 19 new, in `tests/hands-component.te
 **Weak points:**
 - **Portrait framing:** during `reach` and `returnRest` the hands briefly leave the 384 x 832 frame, swinging round the box's corner, and at rest they sit at the frame edges.
 - **Inspection resolution:** the Crisp pipeline gives 320 x 180 art pixels at 1280 x 720, so the wide view is coarse.
-- **Sleeve:** it twists by half the forearm rotation, so the gingham visibly turns on wrist rotations.
+- **Sleeve:** it twists by half the forearm rotation; the plain default hides this, a patterned sleeve visibly turns on wrist rotations.
 - **Fingers:** they are rounder and more tube-like than real fingers; there are no knuckle wrinkles beyond the crease marks.
 - **Demo stage:** dim, saturated and plain. It is a test fixture, not a design.
 
@@ -136,9 +169,9 @@ Headless Chromium 156 with SwiftShader software WebGL. These figures say nothing
 - **Reference videos and frames:** `~/projects/Big-Project-2026-experiments/references/hand-forearm-01/{video,frames}/`.
 - **Wide demo recording:** `~/projects/Big-Project-2026-experiments/recordings/hands-01-demo-wide.webm`. 22.9 s at 30 fps, 1280 x 720.
   - Contents: rest, the rise through the transit pose, open and spread, curl and reopen, wrist rotation, the return through the transit pose into the full sequence, a side replay of grip-lift-hold, and a contact close-up with overlays.
-  - Size: 2,970,848 bytes. SHA-256 `3b122e44d2c9682b7df89fb0945c79a7b370826c47415dce954a6074ea974757`.
+  - Size: 1,996,420 bytes. SHA-256 `5d069266ec4093c6c9b0fcb26a79093f1f80db604fb2e27a5a0924775e7c13c5`.
 - **Portrait recording:** `~/projects/Big-Project-2026-experiments/recordings/hands-01-fullsequence-portrait.webm`. 9.4 s at 30 fps; the full sequence at 384 x 832, encoded 720 x 1560 nearest-neighbour.
-  - Size: 929,951 bytes. SHA-256 `b1c494b12e6c1f9299e78d00213c483fe1c2be7fc3c23847154acbee61e5d4e4`.
+  - Size: 723,252 bytes. SHA-256 `d8e3ea661de9966a025162f01d47c34ba2febeae7d074809fe47362ac792bd0c`.
 - **How the recordings were made:** by `e2e/hands-record.mjs`, which steps the real player in exact 1/30 s increments, so speed is true despite the software renderer. Timeline in `hands-01-recordings.json`.
 
 ## Remaining limitations

@@ -56,12 +56,12 @@ function wristRotationKeys(): Key[] {
   return [
     { t: 0, R: k([0.16, -0.23, -0.3], [-0.1, 0.88, -0.46], BACK_TO_CAMERA.back, SHAPES.open) },
     { t: 0.3, R: k([0.14, -0.225, -0.31], [-0.2, 0.42, -0.88], [0.05, 0.9, 0.42], SHAPES.open) },
-    { t: 0.65, R: k([0.205, -0.2, -0.33], [-0.8, 0.06, -0.6], [0.02, 1, 0.04], SHAPES.open) },
-    { t: 0.9, R: k([0.19, -0.205, -0.33], [-0.7, 0.42, -0.58], [0.6, 0.55, -0.58], SHAPES.open) },
-    { t: 1.2, R: k([0.14, -0.215, -0.32], [0.08, 0.86, -0.5], [0.05, -0.48, -0.88], SHAPES.open) },
-    { t: 1.5, R: k([0.14, -0.215, -0.32], [0.08, 0.86, -0.5], [0.05, -0.48, -0.88], SHAPES.open) },
-    { t: 1.72, R: k([0.145, -0.22, -0.315], [0.0, 0.9, -0.44], [0.72, -0.28, -0.62], SHAPES.open) },
-    { t: 1.95, R: k([0.15, -0.225, -0.31], [-0.1, 0.92, -0.38], [0.95, 0.12, -0.28], SHAPES.open) },
+    { t: 0.65, R: k([0.205, -0.18, -0.33], [-0.8, 0.06, -0.6], [0.02, 1, 0.04], SHAPES.open) },
+    { t: 0.9, R: k([0.19, -0.185, -0.33], [-0.7, 0.42, -0.58], [0.6, 0.55, -0.58], SHAPES.open) },
+    { t: 1.2, R: k([0.14, -0.19, -0.31], [0.08, 0.86, -0.5], [0.05, -0.48, -0.88], SHAPES.open) },
+    { t: 1.5, R: k([0.14, -0.19, -0.31], [0.08, 0.86, -0.5], [0.05, -0.48, -0.88], SHAPES.open) },
+    { t: 1.72, R: k([0.145, -0.2, -0.315], [0.0, 0.9, -0.44], [0.72, -0.28, -0.62], SHAPES.open) },
+    { t: 1.95, R: k([0.15, -0.205, -0.31], [-0.1, 0.92, -0.38], [0.95, 0.12, -0.28], SHAPES.open) },
     { t: 2.3, R: k([0.16, -0.23, -0.3], [-0.1, 0.88, -0.46], BACK_TO_CAMERA.back, SHAPES.relaxed) },
   ];
 }
@@ -85,7 +85,7 @@ export function reachable(h: Hands, f: SceneFrame): SceneFrame {
 
 /** The raised gestures sit a little lower and nearer the centre than authored (the camera looks down at the
  *  table), keeping the hands inside the 384 x 832 view. */
-const FREE_OFFSET: V3 = [-0.026, -0.036, -0.004];
+const FREE_OFFSET: V3 = [-0.032, -0.045, -0.028];
 const lowered = (keys: Key[]): Key[] => keys.map((key) => ({ ...key, R: { ...key.R, wrist: [key.R.wrist[0] + FREE_OFFSET[0], key.R.wrist[1] + FREE_OFFSET[1], key.R.wrist[2] + FREE_OFFSET[2]] } }));
 
 /** Restrained left/right differences: the left hand (the mirror of the authored right hand) sits a few

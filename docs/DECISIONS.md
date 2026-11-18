@@ -235,3 +235,11 @@ Factual status, branch `feature/hand-forearm-component` (from `7a23214`; checkpo
 - **Evidence:** in [the hands review](components/hands/review/README.md).
 - **Unchanged:** the existing placeholder arms (`src/hands/`) and every journey. The open decision on production hands (source, quality bar, skin, sleeve and jewellery variants) is still open; this component is a candidate for it.
 - **Pending:** owner review of the hands' look and motion, and the physical phone check. Not merged, not deployed.
+
+## 19 November 2026 — hands component refinement pass (awaiting owner review)
+
+Factual status, same branch (checkpoint before the pass: tag `hand-forearm-01-pass1`). No new product rule is approved by this entry.
+- **Owner direction (recorded as given):** universal, unthemed hands. Plain neutral sleeves by default with adjustable colour, and event styling kept outside the component. Then, in order: first-person arm framing, anatomy and silhouette, natural poses and grip. Bounded: no new animations, dependencies or redesign.
+- **Done:** neutral default; shoulder and elbow placement with an elbow-direction channel; anatomy refinements; spread separation and left/right variation; an arched-finger, front-wrapping thumb grip; grip assertions updated to the intended support. Evidence in [the hands review](components/hands/review/README.md#refinement-pass-19-november-2026).
+- **Pending:** owner review. Not merged, not deployed, not integrated into the Christmas template.
+
