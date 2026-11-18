@@ -1,0 +1,135 @@
+{
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader",
+  "viewport": "384x832 CSS px, DPR 2.8125",
+  "checks": {
+    "toggle": {
+      "label": "Show walking joystick",
+      "text": "",
+      "left": 12,
+      "top": 12
+    },
+    "settings": {
+      "fastMetres": 1,
+      "slowMetres": 0.25,
+      "eye": 1.3,
+      "fov": 70,
+      "lookRatio": 2
+    },
+    "simultaneous": {
+      "moved": true,
+      "turned": true,
+      "stoppedAfterBlur": true
+    },
+    "panelIsolation": {
+      "stayed": true
+    },
+    "collision": {
+      "eastWallHolds": true,
+      "hearthHolds": true,
+      "eye": 1.85
+    },
+    "poses": {
+      "before": [
+        [
+          1,
+          1.5,
+          80
+        ],
+        [
+          2,
+          -2,
+          80
+        ],
+        [
+          3,
+          -3.2,
+          80
+        ]
+      ],
+      "cleared": 0,
+      "sameOrder": true,
+      "hasFields": true
+    },
+    "persistence": {
+      "speed": 1.1,
+      "lookV": 1.4,
+      "poses": 3
+    },
+    "resetAndDefaults": {
+      "settings": {
+        "speed": 1.3,
+        "lookH": 1,
+        "lookV": 1,
+        "eye": 1.6,
+        "fov": 84,
+        "bob": 0
+      },
+      "atStart": true
+    },
+    "storageBlocked": {
+      "noThrow": true,
+      "applied": true
+    },
+    "trigger": {
+      "runs": [
+        {
+          "lookingAtItDidNothing": true,
+          "fired": 1,
+          "stillOne": 1,
+          "source": "exploration",
+          "markerFaded": true,
+          "explorationContinues": true
+        },
+        {
+          "lookingAtItDidNothing": true,
+          "fired": 1,
+          "stillOne": 1,
+          "source": "exploration",
+          "markerFaded": true,
+          "explorationContinues": true
+        },
+        {
+          "lookingAtItDidNothing": true,
+          "fired": 1,
+          "stillOne": 1,
+          "source": "exploration",
+          "markerFaded": true,
+          "explorationContinues": true
+        }
+      ],
+      "secondCallerRefused": true,
+      "rearmed": true
+    },
+    "hiddenTab": {
+      "stopped": true,
+      "frozen": true,
+      "resumed": true
+    },
+    "resize": {
+      "canvas": [
+        412,
+        915
+      ],
+      "calls": 162
+    },
+    "reducedMotion": {
+      "flagged": true,
+      "sparklesHidden": true
+    },
+    "otherRoutes": {
+      "index.html": {
+        "status": 200,
+        "pageErrors": 0
+      },
+      "christmas-room-01.html": {
+        "status": 200,
+        "pageErrors": 0
+      },
+      "merry-christmas.html": {
+        "status": 200,
+        "pageErrors": 0
+      }
+    }
+  },
+  "errors": []
+}

@@ -282,3 +282,17 @@ Factual status, branch `experiment/christmas-room-8ref` (separate worktree, from
 - Checks: typecheck, review build and unit tests pass, and the scripted route check passed (details in the record). An exploration recording is kept outside Git. Timings are desktop software-renderer figures, comparative only; physical phone testing remains pending.
 - **Awaiting owner visual review. Not approved, not merged, not deployed, not integrated into the guest view.**
 
+## 19 November 2026 — eight-reference demo successful; standard four-step environment workflow
+
+Owner decision (recorded as given): the eight-reference Christmas demo is successful for its intended experiment, a coherent, attractive, explorable environment from several views of the same space. It was an adaptation using existing furniture and decorations. This is not production approval, deployment readiness or verified phone performance, and no individual component is approved.
+
+Adopted standard process:
+1. **Initial environment** from one main visual reference.
+2. **Complete, refine and make explorable**, implementing the additional consistent reference views (normally eight: four walls, ceiling, floor, both porch directions) and the floor plan, with boundaries and adjustable exploration controls.
+3. **Directed camera journey** from the owner's exploration recordings, captured poses and instructions.
+4. **Main action scenario** (owner-defined action, object-specific hand movements, invitation reveal and ending).
+
+Existing-template customer orders mainly change content and approved configuration; new actions remain explicit component-development work.
+
+Part 1 status: step-2 camera-planning controls, the point-2 marker and the one-shot action trigger (placeholder response) are implemented on `experiment/christmas-room-8ref` (details in [the Part 1 record](experiments/christmas-room-08/PART1.md)). Not merged, not deployed; step 4 is not complete.
+

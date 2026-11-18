@@ -20,7 +20,7 @@ const FFMPEG = process.env.FFMPEG || join(homedir(), '.cache/ms-playwright/ffmpe
 mkdirSync(dirname(OUT), { recursive: true }); if (FRAMES_DIR) mkdirSync(FRAMES_DIR, { recursive: true });
 
 /** The walk: [seconds, forward, strafe, turn (+ right), pitch rate (rad/s, + up)]. */
-const TIMELINE = [
+const TIMELINE = process.env.TIMELINE ? JSON.parse(process.env.TIMELINE) : [
   [1.0, 0, 0, 0, 0],        // on the porch, facing the decorated door
   [2.7, 1, 0, 0, 0.07],     // through the open door into the room
   [1.3, 0.35, 0, -0.55, 0], // drifting left: the window and the tree
@@ -49,7 +49,7 @@ for (const [secs, forward, strafe, turn, pitchRate] of TIMELINE) {
   for (let k = 0, n = Math.round(secs * FPS); k < n; k++, i++) {
     const t = i / FPS;
     const pose = await page.evaluate(([t, forward, strafe, turn, pitchRate, dt]) => {
-      const d = window.__demo; d.freeze(2 + t); d.walker.step({ forward, strafe, turn }, dt); d.walker.look(0, -pitchRate * dt); d.room.tick(2 + t); d.room.render(); return d.pose();
+      const d = window.__demo; d.walker.step({ forward, strafe, turn }, dt); if (d.trigger) d.trigger.check(d.walker.pos[0], d.walker.pos[1]); d.freeze(2 + t); d.walker.look(0, -pitchRate * dt); d.room.tick(2 + t); d.room.render(); return d.pose();
     }, [t, forward, strafe, turn, pitchRate, 1 / FPS]);
     if (k === 0 || k === n - 1) poses.push({ t: +t.toFixed(2), pos: pose.pos.map((v) => +v.toFixed(2)), yawDeg: +(pose.yaw * 57.2958).toFixed(0) });
     appendFileSync(MJPEG, await page.screenshot({ type: 'jpeg', quality: 92 }));
