@@ -23,7 +23,7 @@ npm run dev -- --port 5185
 
 ## The sequence
 
-1. **Opening.** The starting composition is shown with the reference border, a light dimming (30% black, so the room stays bright) and a Begin button. Begin fades both away in 0.9 s and enables Part 1's exploration.
+1. **Opening.** The starting composition is shown with a light dimming (30% black, so the room stays bright) and a Begin button. Begin fades both away in 0.9 s and enables Part 1's exploration. There is no screen frame (see [Frame removed](#frame-removed)).
 2. **Exploration.** The faint circle at point 2 guides the guest to the fireplace. No new route was added.
 3. **Trigger.** Entering point 2 fires Part 1's one-shot `ActionTrigger`. Held input is cleared, the controls are hidden and the marker fades. The camera then blends from wherever it was to point 2, faces the fireplace and lowers to a seated eye height of 0.9 m.
 4. **Warming hands.** The hands are relaxed and slightly curved, the left hand a little different from the right. They hold with restrained breathing in the fingers.
@@ -41,7 +41,16 @@ npm run dev -- --port 5185
     - The panel fades out over 0.45 s.
     - The left hand leaves the box, which is already resting on the floor. Both hands lower to rest.
     - The torso and head turn back to the fireplace, and the guest stays seated.
-    - The border and the same dimming then return. That is the ending: there is no restart and no replay.
+    - The same light dimming then returns over 1.2 s, with no frame. That is the ending: there is no restart and no replay.
+
+## Frame removed
+
+By owner direction on 19 November 2026, the full-screen decorative garland frame was removed from the opening and the seated ending. It was not replaced: no other frame, corner decoration, generated image, title or control redesign. The removal took out:
+- the frame element and its CSS;
+- the derived image `public/christmas-action/border.png`;
+- the script that made it.
+
+Begin, the light dimming and every room, porch and doorway decoration are unchanged, as are the props and the invitation styling. The checks now assert that no element in the page draws a border image, and that after Begin nothing is left over the canvas to block input.
 
 ## Reusable versus Christmas
 
@@ -68,14 +77,13 @@ npm run dev -- --port 5185
 - The props:
   - `gift.ts`: cranberry box with gold four-point stars, separate lid, wall thickness and interior;
   - `envelope.ts`: cream envelope with gold edging, hinged flap with liner, red wax seal with gold snowflake and holly, and a tri-fold letter.
-- The border image.
 
 ## Evidence
 
-**Automated** (`node e2e/christmas-action-checks.mjs`; [results.json](results.json)):
+**Automated** (`node e2e/christmas-action-checks.mjs`; [results.json](results.json), one clean full run on the final code):
 - Environment: 384×832, Chromium 156 headless, SwiftShader.
-- All 25 checks pass. They cover:
-  - the opening, Begin and exploration;
+- All 28 checks pass. They cover:
+  - the opening, Begin and exploration, including that no frame is drawn and nothing is left over the canvas after Begin;
   - a single activation, and a refused second start;
   - smooth takeover from the walk and from four entry directions, staying clear of the hearth;
   - reach;
@@ -84,23 +92,34 @@ npm run dev -- --port 5185
   - ribbon length (within 0.9%; the variation is polyline sampling);
   - lid and envelope continuity;
   - the flight staying on screen;
-  - every invitation behaviour, by mouse wheel, drag and keyboard;
-  - the ending holding for 10 s;
-  - replay;
+  - the letter-to-panel blend;
+  - every invitation behaviour, by mouse wheel, drag, keyboard and emulated touch;
+  - the gentle close and the ending holding for 10 s;
+  - replay and a second activation;
   - hidden-tab pause and resume;
   - resize;
   - reduced motion;
   - no page errors.
+- **Replay** is compared with the state evaluated at page load, not with authored keyframes. The comparison covers 98 groups of values:
+  - the transform of every node under the gift, lid, envelope, letter and hands;
+  - the resampled ribbon points and the camera;
+  - the overlays, trigger, marker, walker and phase.
 
-**Unit tests:** `tests/christmas-action.test.ts`, 8 tests:
-- ribbon length;
+  The largest difference is 2×10⁻¹⁶, against a limit of 10⁻⁶. This check found a real fault, now fixed: the hidden hands kept the previous run's pose, and the takeover start was not reset.
+- **Touch** is emulated: raw touch events through the Chrome DevTools Protocol in a mobile, touch-enabled context. A swipe scrolls the invitation to its end (248 px) without moving the camera, and a tap on × closes it. This is not a physical-phone test.
+
+**Unit tests:** `tests/christmas-action.test.ts`, 10 tests:
+- ribbon resampling and constant length;
 - the anchored end stays tucked (this test caught a real bug);
 - floor contact;
+- stage order;
 - camera continuity over the whole action from an awkward entry;
 - head/body separation;
+- pinch gap under 1 cm;
+- the settled ribbon is clear of the placed lid;
 - the close.
 
-Full suite: 130 tests pass. Typecheck and `build:review` pass. `index.html`, `christmas-room-08.html` and `merry-christmas.html` still load with no page errors.
+Full suite: 132 tests pass. Typecheck and `build:review` pass. `index.html`, `christmas-room-08.html` and `merry-christmas.html` still load with no page errors.
 
 **Visual review method:**
 - Deterministic contact stills at 384×832, captured with `e2e/christmas-action-shots.mjs`.
@@ -127,6 +146,6 @@ Full suite: 130 tests pass. Typecheck and `build:review` pass. `index.html`, `ch
 - **Brief point not met: upper arm in frame during the head turn.** The fireside warming frame keeps the upper arms out of view; measured during warming, neither elbow is in frame. During the head turn to the gift, however, the left elbow and upper arm enter the lower-centre of the view: looking down-left at a gift on the floor while the left hand is still held to the fire puts that arm on the line of sight. Lowering the hands as the head turns reduces this but does not remove it. Removing it would need either a different gift placement, or letting the hands withdraw before the look. Both are owner choices.
 - **Ribbon.** The ribbon is authored keyframe deformation plus the fingertip pin. It does not collide: its paths were authored to clear the box, and a unit test checks that the settled ribbon is clear of the placed lid. Other contacts were judged from key stills only.
 - **Pinch.** The pinch pose is approximate, and the fingers do not wrap the ribbon end.
-- **Border asset.** The border is derived from the owner's reference image: the cream was keyed out, the centre cleared, and the image halved with nearest sampling (`e2e/christmas-action-border.mjs`). It is committed at `public/christmas-action/border.png` because the demo needs it. On narrow screens the side garlands repeat.
+- **Ribbon pull framing.** During the pull (still 04) the right hand is outside the portrait frame: you see the ribbon leaving the right edge, not the pinching hand.
 - **Reference fidelity.** The props were recreated in code from the reference rather than cut from it, so the star pattern, filigree and seal are pixel-art approximations.
 - **Physical phone.** Not tested on a physical phone.

@@ -1,15 +1,7 @@
-/* Christmas main action: opening/ending overlays, Begin, the invitation panel and development controls. */
+/* Christmas main action: opening/ending dimming, Begin, the invitation panel and development controls. */
 #app[data-phase='action'] .c8Canvas, #app[data-phase='reading'] .c8Canvas, #app[data-phase='closing'] .c8Canvas, #app[data-phase='ending'] .c8Canvas { cursor: default; }
-.caDim, .caBorder, .caVeil { position: absolute; inset: 0; pointer-events: none; }
+.caDim, .caVeil { position: absolute; inset: 0; pointer-events: none; }
 .caDim { background: #0c0604; opacity: 0.3; }
-.caBorder {
-  --bw: min(19vw, 104px);
-  inset: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
-  border-style: solid; border-width: calc(var(--bw) * 0.96) var(--bw);
-  border-image: url('/christmas-action/border.png') 130 135 / calc(var(--bw) * 0.96) var(--bw) round;
-  image-rendering: pixelated;
-}
-body.framed .caBorder { --bw: 92px; }
 .caVeil { background: #0c0604; opacity: 0; }
 .caBegin {
   position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 22%); transform: translateX(-50%);

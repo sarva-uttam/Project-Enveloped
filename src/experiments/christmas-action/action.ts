@@ -30,7 +30,7 @@ export interface ActionConfig {
   lean: { reach: [number, number]; work: [number, number] };
   /** Stage durations (seconds). */
   timing: Record<StageName, number>;
-  close: { fade: number; rest: number; turn: number; settle: number; border: number };
+  close: { fade: number; rest: number; turn: number; settle: number; dim: number };
 }
 
 export const STAGES = [
@@ -51,7 +51,7 @@ export const CHRISTMAS_ACTION: ActionConfig = {
     toTail: 0.8, pinch: 0.35, pull: 2.6, clear: 1.0, back: 0.5, toLid: 0.6, lidGrip: 0.3, lidLift: 0.6, lidPlace: 1.0, lidBack: 0.5,
     peer: 0.6, tremble: 1.1, flight: 2.4, flap: 0.7, slip: 0.7, unfold: 1.2, toScreen: 0.9, handoff: 0.5,
   },
-  close: { fade: 0.5, rest: 1.0, turn: 1.6, settle: 0.5, border: 1.2 },
+  close: { fade: 0.5, rest: 1.0, turn: 1.6, settle: 0.5, dim: 1.2 },
 };
 
 // ------------------------------------------------------------------------------------------ helpers
@@ -93,6 +93,9 @@ function pinchOffset(h: Hands): THREE.Vector3 {
 
 export interface CameraState { pos: THREE.Vector3; yaw: number; pitch: number; fov: number }
 
+/** Camera state the action assumes before any takeover (restored on reset, so replay matches page load). */
+const initialFrom = (): CameraState => ({ pos: V(0, 1.6, -3.5), yaw: 0, pitch: 0, fov: 84 });
+
 export class MainAction {
   readonly gift: Gift;
   readonly ribbon: SoftRibbon;
@@ -101,7 +104,7 @@ export class MainAction {
   readonly at: Record<StageName, number> = {} as Record<StageName, number>;
   readonly duration: number;
   /** Where the camera was when the action took over. */
-  private from: CameraState = { pos: V(0, 1.6, -3.5), yaw: 0, pitch: 0, fov: 84 };
+  private from: CameraState = initialFrom();
   private grip!: { L: GripSolution; R: GripSolution };
   private readonly pinchLocal: THREE.Vector3;
   readonly giftPose: Pose;
@@ -414,6 +417,12 @@ export class MainAction {
     this.envelope.setFlap(0);
     const L = this.envelope.letter; L.root.position.set(0, -0.006, 0.0005); L.root.quaternion.identity(); L.setUnfold(0); L.root.visible = true;
     L.material.opacity = 1; L.material.transparent = false;
+    // hands back to their (hidden) starting pose, so a replay leaves no pose from the previous run
+    this.from = initialFrom();
+    const body = this.body(0);
+    this.hands.group.position.copy(body.pos); this.hands.group.quaternion.copy(body.quat); this.hands.group.updateMatrixWorld(true);
+    const h = this.handsAt(0);
+    this.hands.apply({ L: h.L, R: h.R });
   }
 
   start(from: CameraState): void { this.from = { pos: from.pos.clone(), yaw: wrapAngle(from.yaw), pitch: from.pitch, fov: from.fov }; this.closeT = null; }

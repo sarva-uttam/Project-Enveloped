@@ -34,6 +34,36 @@ function HELPERS() {
     world: (o) => { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; },
     ndc: (o) => { const c = a.room.camera; o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; const v = c.position.clone().set(e[12], e[13], e[14]).project(c); return [v.x, v.y, v.z]; },
     angle: (q1, q2) => { const d = Math.abs(q1[0] * q2[0] + q1[1] * q2[1] + q1[2] * q2[2] + q1[3] * q2[3]); return 2 * Math.acos(Math.min(1, d)); },
+    // the decorative screen frame was removed: no element in the page may draw a border image or carry .caBorder
+    noFrame: () => !document.querySelector('.caBorder') && ![...document.querySelectorAll('#app *')].some((el) => getComputedStyle(el).borderImageSource !== 'none'),
+    // everything replay must restore, as evaluated (not as authored): transforms of every node under the props and
+    // the hands, the ribbon's resampled points, the camera, overlays, trigger, marker and walker
+    state: () => {
+      const A = a.action, out = {};
+      const tree = (key, root) => root.traverse((o) => { out[`${key}/${o.name || o.type}#${o.id - root.id}`] = [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray(), o.visible ? 1 : 0]; });
+      tree('gift', A.gift.base); tree('glow', A.gift.glow); tree('envelope', A.envelope.root); tree('letter', A.envelope.letter.root); tree('hands', a.hands.group);
+      out.ribbon = A.ribbon.points.flatMap((v) => v.toArray());
+      out.ribbonMesh = [...A.ribbon.mesh.position.toArray(), ...A.ribbon.mesh.quaternion.toArray()];
+      out.letterMaterial = [A.envelope.letter.material.opacity, A.envelope.letter.material.transparent ? 1 : 0];
+      const c = a.room.camera; out.camera = [...c.position.toArray(), ...c.quaternion.toArray(), c.fov];
+      const op = (sel) => +(document.querySelector(sel).style.opacity || 1);
+      out.overlays = [op('.caDim'), op('.caBegin'), op('.caVeil'), document.querySelector('.caBegin').hidden ? 1 : 0, a.invitation.root.hidden ? 1 : 0, +(a.invitation.root.style.opacity || 0)];
+      out.flags = [a.trigger.armed ? 1 : 0, a.marker.active ? 1 : 0, a.walker.enabled ? 1 : 0, a.hands.group.visible ? 1 : 0, A.closeT === null ? 1 : 0, a.t()];
+      out.walker = [...a.walker.pos];
+      out.phase = a.phase();
+      return out;
+    },
+    diff: (s0, s1) => {
+      let worst = { key: null, d: 0 }; const missing = [];
+      for (const k of new Set([...Object.keys(s0), ...Object.keys(s1)])) {
+        const x = s0[k], y = s1[k];
+        if (x === undefined || y === undefined) { missing.push(k); continue; }
+        if (typeof x === 'string') { if (x !== y) missing.push(k); continue; }
+        if (x.length !== y.length) { missing.push(k); continue; }
+        for (let i = 0; i < x.length; i++) { const d = Math.abs(x[i] - y[i]); if (d > worst.d) worst = { key: `${k}[${i}]`, d }; }
+      }
+      return { keys: Object.keys(s0).length, worst, missing };
+    },
     ribbonLen: () => { const P = a.action.ribbon.points; let L = 0; for (let i = 1; i < P.length; i++) L += P[i].distanceTo(P[i - 1]); return L; },
   };
 }
@@ -41,12 +71,12 @@ function HELPERS() {
 // ------------------------------------------------------------------ 1. opening, Begin, exploration, trigger
 if (run(1)) {
   const p = await open();
-  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const b = document.querySelector('.caBorder'), d = document.querySelector('.caDim'), btn = document.querySelector('.caBegin'); return { phase: a.phase(), border: +b.style.opacity, dim: +d.style.opacity, begin: btn.textContent, beginVisible: !btn.hidden, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
-  ok('opening: border, light dimming and Begin shown; exploration disabled', o.phase === 'opening' && o.border > 0.99 && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
+  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const d = document.querySelector('.caDim'), btn = document.querySelector('.caBegin'); return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +d.style.opacity, begin: btn.textContent, beginVisible: !btn.hidden, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
+  ok('opening: light dimming and Begin shown, no decorative frame; exploration disabled', o.phase === 'opening' && o.noFrame && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
   await p.screenshot({ path: `${OUT}/01-opening.png` });
   await p.focus('.caBegin'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
-  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); return { phase: a.phase(), border: +document.querySelector('.caBorder').style.opacity, dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, beginHidden: document.querySelector('.caBegin').hidden, log: a.log.map((l) => l.phase) }; });
-  ok('Begin (keyboard, pressed twice) fades the border and dimming once and enables exploration', b.phase === 'explore' && b.border < 0.01 && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
+  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); const hit = (x, y) => document.elementFromPoint(x, y); const pts = [[192, 120], [192, 416], [60, 700], [330, 700]]; return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, beginHidden: document.querySelector('.caBegin').hidden, hits: pts.map(([x, y]) => hit(x, y)?.className), log: a.log.map((l) => l.phase) }; });
+  ok('Begin (keyboard, pressed twice) fades the dimming once and enables exploration; nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
   await p.screenshot({ path: `${OUT}/02-exploring.png` });
   // walk to point 2 with the Part 1 route (forward from the door, a small right turn, forward)
   const route = [[0.8, 0, 0, 0], [2.6, 1, 0, 0], [0.34, 0, 0, 0.5], [2.4, 1, 0, 0], [2.2, 0, 0, 0]];
@@ -135,6 +165,7 @@ if (run(3)) {
 // ------------------------------------------------------------------ 4. invitation panel, close, ending, replay
 if (run(4)) {
   const p = await open();
+  const initial = await p.evaluate(() => { window.__ca.step(0.1); return window.__h.state(); });
   const blend = await p.evaluate(() => {
     const a = window.__ca, A = a.action; a.begin(); a.step(1); a.jump(A.at.handoff - 0.05); a.setPaused(false); a.step(0.3);
     const L = A.envelope.letter;
@@ -166,30 +197,31 @@ if (run(4)) {
     const a = window.__ca, H = window.__h; let prev = H.cam(), maxTurn = 0;
     for (let i = 0; i < 60 * 5.4; i++) { a.step(1 / 60); const c = H.cam(); maxTurn = Math.max(maxTurn, H.angle(c.q, prev.q)); prev = c; }
     const c = H.cam(), box = H.world(a.action.gift.base), lid = H.world(a.action.gift.lid);
-    return { phase: a.phase(), border: +document.querySelector('.caBorder').style.opacity, dim: +document.querySelector('.caDim').style.opacity, eyeY: +c.p[1].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), boxY: +box[1].toFixed(4), lidY: +lid[1].toFixed(4) };
+    return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, eyeY: +c.p[1].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), boxY: +box[1].toFixed(4), lidY: +lid[1].toFixed(4) };
   });
-  ok('close: box and lid at rest on the floor, guest seated facing the fireplace, border and dimming return', end.phase === 'ending' && end.border > 0.99 && end.dim > 0.2 && end.eyeY < 1.0 && Math.abs(end.yawDeg) < 3 && end.boxY < 0.002 && end.lidY < 0.002 && end.maxTurnDeg < 3, end);
+  ok('close: box and lid at rest on the floor, guest seated facing the fireplace, the dimming returns (no frame)', end.phase === 'ending' && end.noFrame && end.dim > 0.2 && end.eyeY < 1.0 && Math.abs(end.yawDeg) < 3 && end.boxY < 0.002 && end.lidY < 0.002 && end.maxTurnDeg < 3, end);
   await p.screenshot({ path: `${OUT}/07-ending.png` });
   const still = await p.evaluate(() => { const a = window.__ca; a.step(10); return { phase: a.phase(), events: a.trigger.events.length }; });
   ok('the ending holds: no restart or auto-replay after 10 s', still.phase === 'ending' && still.events === 1, still);
+  // replay is compared with the state evaluated at page load (same 0.1 s step), not with authored keyframes
   const rep = await p.evaluate(() => {
     const a = window.__ca, H = window.__h, A = a.action; a.replay(); a.step(0.1);
-    const g = H.world(A.gift.base), lid = H.world(A.gift.lid), env = H.world(A.envelope.root), P = A.ribbon.points, K = A.ribbon.keys[0];
-    const ribbonEnds = Math.max(P[0].distanceTo(K[0]), P[P.length - 1].distanceTo(K[K.length - 1]));
-    const L = A.envelope.letter;
-    const cam = H.cam(), start = { pos: [a.walker.pos[0], a.walker.pos[1]] };
+    const g = H.world(A.gift.base), lid = H.world(A.gift.lid), env = H.world(A.envelope.root), L = A.envelope.letter;
     return {
+      now: H.state(),
       phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible,
-      giftOnFloorAtStart: g.every((v, i) => Math.abs(v - A.giftPose.pos.toArray()[i]) < 1e-3),
       lidSeated: Math.abs(lid[1] - (g[1] + A.gift.s.h - A.gift.s.lidH)) < 1e-4 && Math.hypot(lid[0] - g[0], lid[2] - g[2]) < 1e-4,
-      ribbonTiedMm: +(ribbonEnds * 1000).toFixed(2),
       envelopeInBox: Math.hypot(env[0] - g[0], env[2] - g[2]) < 0.02 && env[1] < 0.03, flap: A.envelope.flapPivot.rotation.x,
       letter: { visible: L.root.visible, opaque: L.material.opacity === 1 && !L.material.transparent },
-      camEye: +cam.p[1].toFixed(2), fov: a.room.camera.fov, walkerOff: !a.walker.enabled,
-      border: +document.querySelector('.caBorder').style.opacity, invHidden: a.invitation.root.hidden, marker: a.marker.active, closeT: A.closeT,
+      walkerOff: !a.walker.enabled, dim: +document.querySelector('.caDim').style.opacity, noFrame: H.noFrame(),
+      invHidden: a.invitation.root.hidden, marker: a.marker.active, closeT: A.closeT,
     };
   });
-  ok('development replay restores everything: trigger, gift, lid, ribbon, envelope, letter, hands, camera and overlays', rep.phase === 'opening' && rep.armed && !rep.handsVisible && rep.giftOnFloorAtStart && rep.lidSeated && rep.ribbonTiedMm < 0.5 && rep.envelopeInBox && rep.flap === 0 && rep.letter.visible && rep.letter.opaque && rep.camEye === 1.6 && rep.fov === 84 && rep.walkerOff && rep.border > 0.99 && rep.invHidden && rep.marker && rep.closeT === null, rep);
+  const d = await p.evaluate(([s0, s1]) => window.__h.diff(s0, s1), [initial, rep.now]);
+  delete rep.now;
+  const repDetail = { ...rep, comparedValues: d.keys, worstDifference: { key: d.worst.key, value: d.worst.d }, missing: d.missing };
+  ok('development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, camera and overlays (every evaluated value within 1e-6)',
+    d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && rep.lidSeated && rep.envelopeInBox && rep.flap === 0 && rep.letter.visible && rep.letter.opaque && rep.walkerOff && rep.dim > 0.2 && rep.noFrame && rep.invHidden && rep.marker && rep.closeT === null, repDetail);
   const second = await p.evaluate(() => {
     const a = window.__ca; a.begin(); a.step(1); a.walker.pos = [0, -3.7]; a.walker.apply();
     for (let i = 0; i < 120 && a.phase() === 'explore'; i++) a.step(1 / 60, { forward: 1 });
@@ -209,14 +241,18 @@ if (run(4)) {
   await p.evaluate(() => { const a = window.__ca; a.stop(); a.begin(); a.step(1); a.jump(a.action.duration); a.step(0.8); });
   const cdp = await ctx.newCDPSession(p);
   const before = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray() }));
-  await cdp.send('Input.synthesizeScrollGesture', { x: 192, y: 600, yDistance: -500, gestureSourceType: 'touch', speed: 1200 });
+  // an upward finger swipe as raw touch events (CDP Input.dispatchTouchEvent; emulated touch, not a physical phone)
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 192, y, id: 1 }] });
+  await touch('touchStart', 650);
+  for (let y = 635; y >= 250; y -= 15) { await touch('touchMove', y); await p.waitForTimeout(16); }
+  await touch('touchEnd');
   await p.waitForTimeout(500);
   const after = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray(), phase: window.__ca.phase() }));
   const box = await p.locator('.caInviteClose').boundingBox();
   await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
   const closed = await p.evaluate(() => { window.__ca.step(0.8); return { phase: window.__ca.phase(), hidden: window.__ca.invitation.root.hidden }; });
   const camMoved = Math.hypot(...after.cam.map((v, i) => v - before.cam[i]));
-  ok('touch: a swipe scrolls the invitation (camera unchanged) and a tap on × closes it', after.top > before.top + 50 && after.phase === 'reading' && camMoved < 1e-6 && closed.phase === 'closing' && closed.hidden, { scrolled: [before.top, after.top], camMoved, closed });
+  ok('touch (emulated: CDP touch events, isMobile context): a swipe scrolls the invitation (camera unchanged) and a tap on × closes it', after.top > before.top + 50 && after.phase === 'reading' && camMoved < 1e-6 && closed.phase === 'closing' && closed.hidden, { scrolled: [before.top, after.top], camMoved, closed });
   await ctx.close();
 }
 
@@ -249,9 +285,9 @@ if (run(5)) {
     a.closeInvitation();
     for (let i = 0; i < 60 * 3 && a.phase() !== 'ending'; i++) a.step(1 / 60);
     a.step(2);
-    return { reading, ending: a.phase(), border: +document.querySelector('.caBorder').style.opacity, framesToInvitation: frames };
+    return { reading, ending: a.phase(), dim: +document.querySelector('.caDim').style.opacity, noFrame: window.__h.noFrame(), framesToInvitation: frames };
   });
-  ok('reduced motion: brief fades to the invitation and to the ending (both kept)', r.reading === 'reading' && r.ending === 'ending' && r.border > 0.99 && r.framesToInvitation < 90, r);
+  ok('reduced motion: brief fades to the invitation and to the ending (both kept)', r.reading === 'reading' && r.ending === 'ending' && r.dim > 0.2 && r.noFrame && r.framesToInvitation < 90, r);
   await p.close();
 }
 

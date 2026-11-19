@@ -2,11 +2,11 @@
   "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
   "viewport": "384x832 CSS px, DPR 1",
   "checks": {
-    "opening: border, light dimming and Begin shown; exploration disabled": {
+    "opening: light dimming and Begin shown, no decorative frame; exploration disabled": {
       "pass": true,
       "detail": {
         "phase": "opening",
-        "border": 1,
+        "noFrame": true,
         "dim": 0.3,
         "begin": "Begin",
         "beginVisible": true,
@@ -14,14 +14,20 @@
         "toggleHidden": true
       }
     },
-    "Begin (keyboard, pressed twice) fades the border and dimming once and enables exploration": {
+    "Begin (keyboard, pressed twice) fades the dimming once and enables exploration; nothing left over the canvas": {
       "pass": true,
       "detail": {
         "phase": "explore",
-        "border": 0,
+        "noFrame": true,
         "dim": 0,
         "walker": true,
         "beginHidden": true,
+        "hits": [
+          "c8Canvas",
+          "c8Canvas",
+          "c8Canvas",
+          "c8Canvas"
+        ],
         "log": [
           "opening",
           "explore"
@@ -33,7 +39,7 @@
       "detail": {
         "phase": "action",
         "startedAt": {
-          "t": 7.1,
+          "t": 7.07,
           "pos": [
             -0.14,
             1.6,
@@ -141,7 +147,7 @@
     "ribbon keeps its length at every sampled time": {
       "pass": true,
       "detail": {
-        "maxLengthDeviation": "0.86%"
+        "maxLengthDeviation": "0.87%"
       }
     },
     "lid never floats: seated on the box before the lift, on the floor after placing": {
@@ -161,6 +167,15 @@
       "detail": {
         "samples": 114,
         "offscreen": 0
+      }
+    },
+    "the flying letter blends into the panel (panel fading in over the still-visible letter)": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "panel": 0.47,
+        "letterVisible": true,
+        "letterOpaque": true
       }
     },
     "invitation: dialog with accessible close, focus on close, about 90% of the screen, selectable text, more-below indicator": {
@@ -191,19 +206,21 @@
     "keyboard focus stays inside the invitation": {
       "pass": true
     },
-    "Escape closes the invitation (from the top); a second Escape does nothing extra": {
+    "Escape closes the invitation (from the top) with a gentle fade; a second Escape does nothing extra": {
       "pass": true,
       "detail": {
         "phase": "closing",
+        "opacityAtClose": 1,
+        "opacityMid": 0.44,
         "hidden": true,
         "closings": 1
       }
     },
-    "close: box and lid at rest on the floor, guest seated facing the fireplace, border and dimming return": {
+    "close: box and lid at rest on the floor, guest seated facing the fireplace, the dimming returns (no frame)": {
       "pass": true,
       "detail": {
         "phase": "ending",
-        "border": 1,
+        "noFrame": true,
         "dim": 0.3,
         "eyeY": 0.9,
         "yawDeg": 0,
@@ -219,41 +236,68 @@
         "events": 1
       }
     },
-    "development replay restores the opening: trigger re-armed, gift closed on the floor, hands hidden": {
+    "development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, camera and overlays (every evaluated value within 1e-6)": {
       "pass": true,
       "detail": {
         "phase": "opening",
         "armed": true,
         "handsVisible": false,
-        "gift": [
-          -0.394,
-          0,
-          -4.144
-        ],
-        "giftPose": [
-          -0.394,
-          0,
-          -4.144
-        ],
-        "ribbonTied": false,
-        "border": 1,
+        "lidSeated": true,
+        "envelopeInBox": true,
+        "flap": 0,
+        "letter": {
+          "visible": true,
+          "opaque": true
+        },
+        "walkerOff": true,
+        "dim": 0.3,
+        "noFrame": true,
         "invHidden": true,
-        "marker": true
+        "marker": true,
+        "closeT": null,
+        "comparedValues": 98,
+        "worstDifference": {
+          "key": "envelope/Group#14[8]",
+          "value": 2.220446049250313e-16
+        },
+        "missing": []
+      }
+    },
+    "after replay the action can be activated again (once)": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "events": 2,
+        "n": 2
+      }
+    },
+    "touch (emulated: CDP touch events, isMobile context): a swipe scrolls the invitation (camera unchanged) and a tap on × closes it": {
+      "pass": true,
+      "detail": {
+        "scrolled": [
+          0,
+          248
+        ],
+        "camMoved": 0,
+        "closed": {
+          "phase": "closing",
+          "hidden": true
+        }
       }
     },
     "hidden tab pauses the action and resumes in sync": {
       "pass": true,
       "detail": {
         "before": {
-          "t": 12.449980000000004,
+          "t": 12.399910000000002,
           "runningBefore": true
         },
         "hidden": {
-          "t": 12.449980000000004,
+          "t": 12.399910000000002,
           "running": false
         },
         "after": {
-          "t": 12.533180000000005,
+          "t": 12.516410000000004,
           "sync": 0
         }
       }
@@ -261,8 +305,8 @@
     "resize during the action keeps the timeline and camera (new aspect applied)": {
       "pass": true,
       "detail": {
-        "t": 12.533180000000005,
-        "t2": 13.03318000000003,
+        "t": 12.516410000000004,
+        "t2": 13.016410000000029,
         "phase": "action",
         "aspect": 0.45,
         "sync": 0,
@@ -274,7 +318,8 @@
       "detail": {
         "reading": "reading",
         "ending": "ending",
-        "border": 1,
+        "dim": 0.3,
+        "noFrame": true,
         "framesToInvitation": 29
       }
     },
@@ -282,8 +327,8 @@
       "pass": true,
       "detail": {
         "method": "step(1/30)+render per sample, 40 samples during the reach",
-        "p50ms": 17.3,
-        "p90ms": 435.7,
+        "p50ms": 17.5,
+        "p90ms": 427.6,
         "render": "192x416 x2",
         "calls": 258,
         "triangles": 532931,
@@ -298,8 +343,8 @@
   "errors": [],
   "performance": {
     "method": "step(1/30)+render per sample, 40 samples during the reach",
-    "p50ms": 17.3,
-    "p90ms": 435.7,
+    "p50ms": 17.5,
+    "p90ms": 427.6,
     "render": "192x416 x2",
     "calls": 258,
     "triangles": 532931,

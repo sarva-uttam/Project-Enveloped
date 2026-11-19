@@ -1,6 +1,6 @@
 // Christmas main action: review route (christmas-action.html; built only by `npm run build:review`).
-// Opening (decorative border, light dimming, Begin) -> free exploration of room 08 -> entering point 2 starts the
-// directed action once -> invitation panel -> close -> seated ending with the border and dimming back. No restart.
+// Opening (light dimming, Begin) -> free exploration of room 08 -> entering point 2 starts the
+// directed action once -> invitation panel -> close -> seated ending with the dimming back. No restart.
 //   ?dev=1   development controls: stage jumps, scrub, pause, replay, jump to the invitation
 //   ?w=270|360 art width     ?frame=fill fill the window     ?motion=reduce force reduced motion
 import * as THREE from 'three';
@@ -36,11 +36,10 @@ toggle.innerHTML = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden=
 const joystick = document.createElement('div'); joystick.className = 'c8Joy';
 const knob = document.createElement('div'); knob.className = 'c8Knob'; joystick.append(knob);
 const dim = document.createElement('div'); dim.className = 'caDim';
-const border = document.createElement('div'); border.className = 'caBorder'; border.setAttribute('aria-hidden', 'true');
 const begin = document.createElement('button'); begin.type = 'button'; begin.className = 'caBegin'; begin.textContent = 'Begin';
 const veil = document.createElement('div'); veil.className = 'caVeil';
 const err = document.createElement('div'); err.className = 'c8Error'; err.hidden = true;
-app.append(canvas, joystick, toggle, veil, dim, border, begin, err);
+app.append(canvas, joystick, toggle, veil, dim, begin, err);
 
 let room: RoomScene8;
 try { room = new RoomScene8(canvas, artWidth); }
@@ -95,7 +94,7 @@ let pending: { at: number; fn: () => void } | null = null;
 const overlays = (on: boolean, seconds: number): void => fadeTo(overlayFade, on ? 1 : 0, seconds);
 function drawFades(): void {
   const o = fadeValue(overlayFade), e = o * o * (3 - 2 * o);
-  border.style.opacity = String(e); dim.style.opacity = String(e * cfg.dim);
+  dim.style.opacity = String(e * cfg.dim);
   begin.style.opacity = String(phase === 'opening' ? e : 0);
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
@@ -167,7 +166,7 @@ function closeInvitation(): void {
 
 function ending(): void {
   setPhase('ending');
-  overlays(true, action.cfg.close.border);
+  overlays(true, action.cfg.close.dim);
 }
 
 // ------------------------------------------------------------------ frame loop (pauses while the tab is hidden)
