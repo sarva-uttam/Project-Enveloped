@@ -7,6 +7,8 @@ import { GIFT_SIZE } from '../src/experiments/christmas-action/gift';
 import { MainAction, STAGES } from '../src/experiments/christmas-action/action';
 import { SEATED, lapTop } from '../src/experiments/christmas-action/seated';
 import { BODY_DEFAULT, Hands } from '../src/components/hands';
+import { Letter, READING } from '../src/experiments/christmas-action/letter';
+import { ENV } from '../src/experiments/christmas-action/envelope';
 
 /** A plausible resting place for unit tests of the ribbon alone (box frame: knee beyond the box's right side). */
 const REST: RibbonRest = { knee: new THREE.Vector3(0.115, -0.01, -0.06), out: new THREE.Vector3(1, 0, 0), floorY: -0.54 };
@@ -44,6 +46,35 @@ describe('soft ribbon (controlled deformation)', () => {
     const rb = new SoftRibbon(bowKeys(GIFT_SIZE, REST, 1), new THREE.MeshBasicMaterial(), 0.027, 140, BOW_ANCHORED);
     rb.floorY = REST.floorY;
     for (const u of [3, 4, 4.5, 5]) { rb.update(u); expect(Math.min(...rb.points.map((p) => p.y))).toBeGreaterThan(REST.floorY - 0.001); }
+  });
+});
+
+describe('the letter (one continuous sheet)', () => {
+  const rows = (L: Letter): THREE.Vector3[] => {
+    const pos = (L.root.children[0] as THREE.Mesh).geometry.getAttribute('position') as THREE.BufferAttribute, out: THREE.Vector3[] = [];
+    for (let i = 2; i < pos.count; i += 5) out.push(new THREE.Vector3().fromBufferAttribute(pos, i)); // centre column
+    return out;
+  };
+  const length = (p: THREE.Vector3[]): number => p.slice(1).reduce((s, q, i) => s + q.distanceTo(p[i]), 0);
+
+  test('takes the reading sheet\'s aspect at a fixed physical width, in panels that fit the envelope', () => {
+    const L = new Letter(); L.resize(338, 1010);
+    expect(L.w).toBe(READING.paperWidth);
+    expect(L.h).toBeCloseTo(READING.paperWidth * (1010 / 338), 6);
+    expect(L.panel).toBeLessThanOrEqual(READING.maxPanel);
+    L.setUnfold(0, 0);
+    const p = rows(L), ys = p.map((v) => v.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeLessThan(ENV.h);
+    expect(L.w).toBeLessThan(ENV.w);
+  });
+
+  test('lies flat for reading and keeps its length while folding and flexing', () => {
+    const L = new Letter(); L.resize(338, 1010);
+    L.setUnfold(1, 0);
+    const flat = rows(L);
+    expect(Math.max(...flat.map((v) => Math.abs(v.z)))).toBeLessThan(1e-6);
+    expect(flat[0].y - flat[flat.length - 1].y).toBeCloseTo(L.h, 4);
+    for (const [k, f] of [[0.3, 1.2], [0.7, 0.8], [0, 0]]) { L.setUnfold(k, f); expect(length(rows(L))).toBeCloseTo(L.h, 3); }
   });
 });
 

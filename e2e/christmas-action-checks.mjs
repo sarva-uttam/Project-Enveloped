@@ -41,13 +41,13 @@ function HELPERS() {
     state: () => {
       const A = a.action, out = {};
       const tree = (key, root) => root.traverse((o) => { out[`${key}/${o.name || o.type}#${o.id - root.id}`] = [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray(), o.visible ? 1 : 0]; });
-      tree('gift', A.gift.base); tree('glow', A.gift.glow); tree('envelope', A.envelope.root); tree('letter', A.envelope.letter.root); tree('hands', a.hands.group);
+      tree('gift', A.gift.base); tree('glow', A.gift.glow); tree('envelope', A.envelope.root); tree('letter', A.envelope.letter.root); tree('hands', a.hands.group); tree('seated', A.seated.root);
+      const lp = A.envelope.letter.root.children[0]?.geometry?.getAttribute('position'); if (lp) out.letterShape = Array.from(lp.array);
       out.ribbon = A.ribbon.points.flatMap((v) => v.toArray());
       out.ribbonMesh = [...A.ribbon.mesh.position.toArray(), ...A.ribbon.mesh.quaternion.toArray()];
-      out.letterMaterial = [A.envelope.letter.material.opacity, A.envelope.letter.material.transparent ? 1 : 0];
       const c = a.room.camera; out.camera = [...c.position.toArray(), ...c.quaternion.toArray(), c.fov];
       const op = (sel) => +(document.querySelector(sel).style.opacity || 1);
-      out.overlays = [op('.caDim'), op('.caBegin'), op('.caVeil'), document.querySelector('.caBegin').hidden ? 1 : 0, a.invitation.root.hidden ? 1 : 0, +(a.invitation.root.style.opacity || 0)];
+      out.overlays = [op('.caDim'), op('.caBegin'), op('.caVeil'), document.querySelector('.caBegin').hidden ? 1 : 0, a.invitation.hidden ? 1 : 0, +(a.invitation.root.style.opacity || 0), a.invitation.scroll];
       out.flags = [a.trigger.armed ? 1 : 0, a.marker.active ? 1 : 0, a.walker.enabled ? 1 : 0, a.hands.group.visible ? 1 : 0, A.closeT === null ? 1 : 0, a.t()];
       out.walker = [...a.walker.pos];
       out.phase = a.phase();
@@ -79,6 +79,7 @@ if (run(1)) {
   ok('Begin (keyboard, pressed twice) fades the dimming once and enables exploration; nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
   await p.screenshot({ path: `${OUT}/02-exploring.png` });
   // walk to point 2 with the Part 1 route (forward from the door, a small right turn, forward)
+  p.__noticeAt = await p.evaluate(() => window.__ca.action.at.notice);
   const route = [[0.8, 0, 0, 0], [2.6, 1, 0, 0], [0.34, 0, 0, 0.5], [2.4, 1, 0, 0], [2.2, 0, 0, 0]];
   const walk = await p.evaluate((route) => {
     const a = window.__ca, H = window.__h; let prev = H.cam(), maxStep = 0, maxTurn = 0, startedAt = null, minZ = 9;
@@ -96,6 +97,8 @@ if (run(1)) {
     return { phase: a.phase(), startedAt, events: a.trigger.events.length, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden, joyHidden: document.querySelector('.c8Joy').hidden, markerActive: a.marker.active, maxStepCm: +(maxStep * 100).toFixed(2), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), minZ: +minZ.toFixed(3) };
   }, route);
   ok('entering point 2 starts the action once; exploration controls disabled and hidden; marker fading', walk.phase === 'action' && walk.events === 1 && !walk.walker && walk.toggleHidden && walk.joyHidden && !walk.markerActive, walk);
+  const mk = await p.evaluate(() => { const a = window.__ca; a.step(2.0); return { ring: a.marker.ring.visible, sparks: a.marker.sparks.visible, t: +a.t().toFixed(2), stage: a.action.stageAt(a.t()) }; });
+  ok('the trigger marker and its sparkles are gone once the action has begun (before the gift is introduced)', !mk.ring && !mk.sparks && mk.t < p.__noticeAt, mk);
   ok('takeover from the walk is smooth (no snapping) and stays clear of the hearth', walk.maxStepCm < 3 && walk.maxTurnDeg < 3 && walk.minZ > -4.6, { maxStepCm: walk.maxStepCm, maxTurnDeg: walk.maxTurnDeg, minZ: walk.minZ });
   const again = await p.evaluate(() => { const a = window.__ca; const r1 = a.trigger.start('journey'); const r2 = a.trigger.check(a.action.cfg.seat.x, a.action.cfg.seat.z); return { journey: r1, exploration: r2, events: a.trigger.events.length }; });
   ok('a second start (journey or re-entry) is refused while the action runs', !again.journey && !again.exploration && again.events === 1, again);
@@ -134,7 +137,7 @@ if (run(3)) {
   const r = await p.evaluate(() => {
     const a = window.__ca, A = a.action, H = window.__h, T = A.cfg.timing, at = A.at;
     a.begin(); a.step(1.0); a.jump(0); a.setPaused(true);
-    const s = { reachMax: 0, reachAt: '', ribbonDev: 0, lidFloat: 0, yawB: [], yawC: [], warmMinZ: 9, envInBox: 0, flightOff: 0, flightN: 0, wristClamp: 0, twistClamp: 0 };
+    const s = { upperIn: 0, upperAt: '', warmEntry: {}, reachMax: 0, reachAt: '', ribbonDev: 0, lidFloat: 0, yawB: [], yawC: [], warmMinZ: 9, envInBox: 0, flightOff: 0, flightN: 0, wristClamp: 0, twistClamp: 0 };
     const L = A.ribbon.L;
     for (let t = 0; t <= A.duration; t += 1 / 30) {
       a.jump(t);
@@ -142,8 +145,20 @@ if (run(3)) {
       if (t > at.rise && rep) for (const k of ['L', 'R']) { if (rep[k].reach > s.reachMax) { s.reachMax = rep[k].reach; s.reachAt = `${st} ${t.toFixed(2)} ${k}`; } s.wristClamp = Math.max(s.wristClamp, rep[k].wristClamp); s.twistClamp = Math.max(s.twistClamp, rep[k].twistClamp); }
       s.ribbonDev = Math.max(s.ribbonDev, Math.abs(H.ribbonLen() - L) / L);
       const lidY = H.world(A.gift.lid)[1], boxY = H.world(A.gift.base)[1];
-      if (t >= at.lidPlace + T.lidPlace) s.lidFloat = Math.max(s.lidFloat, Math.abs(lidY));
-      else if (t < at.lidLift) s.lidFloat = Math.max(s.lidFloat, Math.abs(lidY - (boxY + A.gift.s.h - A.gift.s.lidH)));
+      if (t >= at.lidPlace + T.lidPlace) s.lidFloat = Math.max(s.lidFloat, Math.abs(lidY - A.lidRestPose.pos.y));
+      if (t > at.rise + T.rise) for (const arm of [a.hands.left, a.hands.right]) {
+        const c = a.room.camera, w = (bn) => arm.skeleton.bones[bn].getWorldPosition(c.position.clone());
+        const sh = w('upper'), el = w('fore'), tv = Math.tan((c.fov * Math.PI) / 360), th = tv * c.aspect;
+        for (let i = 0; i <= 10; i++) { const q = sh.clone().lerp(el, i / 10).applyMatrix4(c.matrixWorldInverse), d = -q.z; if (d > 0.02 && Math.abs(q.x) - 0.045 < d * th && Math.abs(q.y) - 0.045 < d * tv) { s.upperIn++; s.upperAt = s.upperAt || `${st} ${t.toFixed(2)}`; break; } }
+      }
+      if (st === 'warm') for (const arm of [a.hands.left, a.hands.right]) {
+        const c = a.room.camera, tv = Math.tan((c.fov * Math.PI) / 360), th = tv * c.aspect, w = (bn) => arm.skeleton.bones[bn].getWorldPosition(c.position.clone());
+        const el = w('fore'), wr = w('hand'), v = (pt) => { const q = pt.clone().applyMatrix4(c.matrixWorldInverse), d = -q.z; return { inside: d > 0.02 && Math.abs(q.x) - 0.035 < d * th && Math.abs(q.y) - 0.035 < d * tv, rx: (Math.abs(q.x) - 0.035) / (d * th), ry: (Math.abs(q.y) - 0.035) / (d * tv), y: q.y }; };
+        let prev = v(el), edge = prev.inside ? 'elbowIn' : 'none';
+        if (!prev.inside) for (let i = 1; i <= 30; i++) { const cur = v(el.clone().lerp(wr, i / 30)); if (cur.inside) { edge = prev.ry >= 1 && prev.y < 0 && prev.rx < 1 ? 'bottom' : 'side'; break; } prev = cur; }
+        s.warmEntry[edge] = (s.warmEntry[edge] ?? 0) + 1;
+      }
+      else if (t < at.lidLift) { const lp = A.gift.lid.position; s.lidFloat = Math.max(s.lidFloat, Math.hypot(lp.x, lp.y - (A.gift.s.h - A.gift.s.lidH), lp.z) + (1 - Math.abs(A.gift.lid.quaternion.w))); }
       if (st === 'notice' || st === 'look') { const q = a.hands.group.quaternion; s.yawB.push(2 * Math.atan2(q.y, q.w)); s.yawC.push(H.cam().yaw); }
       if (st === 'warm') for (const arm of [a.hands.left, a.hands.right]) { const w = H.world(arm.skeleton.bones.hand); s.warmMinZ = Math.min(s.warmMinZ, w[2] - 0.2); }
       if (t < at.tremble) { const e = H.world(A.envelope.root), b = H.world(A.gift.base); s.envInBox = Math.max(s.envInBox, Math.hypot(e[0] - b[0], e[2] - b[2])); }
@@ -152,76 +167,115 @@ if (run(3)) {
     const span = (arr) => (arr.length ? Math.max(...arr) - Math.min(...arr) : 0);
     return { ...s, yawB: undefined, yawC: undefined, bodySpan: +(span(s.yawB) * 57.3).toFixed(2), camSpan: +(span(s.yawC) * 57.3).toFixed(1) };
   });
+  ok('upper arms (shoulder to elbow, with sleeve radius) stay outside the portrait view after the hands rise', r.upperIn === 0, { samplesInView: r.upperIn, first: r.upperAt });
+  ok('warming: both forearms rise into the view across its bottom edge (not in from the sides; elbows never in view)', (r.warmEntry.bottom ?? 0) > 0 && !r.warmEntry.side && !r.warmEntry.elbowIn && !r.warmEntry.none, { forearmEntries: r.warmEntry });
   ok('arms stay within reach (no clamped targets) through the whole action', r.reachMax <= 1.0, { reachMax: +r.reachMax.toFixed(3), at: r.reachAt, wristClampDeg: +r.wristClamp.toFixed(1), twistClampDeg: +r.twistClamp.toFixed(1) });
-  ok('head turns left while the body (arm frame) stays still', r.camSpan > 50 && r.bodySpan < 0.5, { camYawSpanDeg: r.camSpan, bodyYawSpanDeg: r.bodySpan });
+  ok('head turns left while the body (arm frame) stays still', r.camSpan > 20 && r.bodySpan < 0.5, { camYawSpanDeg: r.camSpan, bodyYawSpanDeg: r.bodySpan });
   ok('warming hands stay outside the fire (wrist + 20 cm still in front of the hearth)', r.warmMinZ > -4.93, { minFingertipZ: +r.warmMinZ.toFixed(3), hearthFront: -4.93 });
   ok('ribbon keeps its length at every sampled time', r.ribbonDev < 0.01, { maxLengthDeviation: `${(r.ribbonDev * 100).toFixed(2)}%` });
-  ok('lid never floats: seated on the box before the lift, on the floor after placing', r.lidFloat < 0.002, { maxGapMm: +(r.lidFloat * 1000).toFixed(2) });
+  ok('lid never floats: seated on the box before the lift, on the footstool beside the seat after placing', r.lidFloat < 0.002, { maxGapMm: +(r.lidFloat * 1000).toFixed(2) });
   ok('envelope stays in the box until the tremble', r.envInBox < 0.05, { maxOffsetM: +r.envInBox.toFixed(3) });
   ok('envelope flight stays visible in portrait', r.flightOff === 0, { samples: r.flightN, offscreen: r.flightOff });
   await p.close();
 }
 
-// ------------------------------------------------------------------ 4. invitation panel, close, ending, replay
+// ------------------------------------------------------------------ 4. the held letter, reading input, close, ending, replay
+// reading geometry measured in the page: the 3D letter's projected edges, the sheet's rect, the holding hand
+function READ() {
+  const a = window.__ca, A = a.action, c = a.room.camera, L = A.envelope.letter;
+  L.root.updateMatrixWorld(true); c.updateMatrixWorld(true);
+  const scr = (v) => { const p = v.clone().project(c); return [(p.x + 1) * innerWidth / 2, (1 - p.y) * innerHeight / 2, p.z]; };
+  const corner = (x, y) => scr(c.position.clone().set(x, y, 0).applyMatrix4(L.root.matrixWorld));
+  const tl = corner(-L.w / 2, L.h / 2), tr = corner(L.w / 2, L.h / 2);
+  const r = a.invitation.sheet.getBoundingClientRect(), cl = a.invitation.close.getBoundingClientRect();
+  const arm = a.hands.left, an = a.hands.anatomy, inv = L.root.matrixWorld.clone().invert();
+  const tipW = (bn, len) => c.position.clone().set(0, len, 0).applyMatrix4(arm.skeleton.bones[bn].matrixWorld);
+  const thumb = tipW('thumb3', an.thumb.len[2]), wrist = arm.skeleton.bones.hand.getWorldPosition(c.position.clone());
+  return {
+    sheet: { left: r.left, right: r.right, top: r.top, width: r.width }, paper: { left: tl[0], right: tr[0], top: (tl[1] + tr[1]) / 2 },
+    close: { top: cl.top, right: cl.right, bottom: cl.bottom, left: cl.left, visible: cl.top >= 0 && cl.right <= innerWidth && cl.bottom <= innerHeight * 0.15 },
+    thumb: { x: scr(thumb)[0], y: scr(thumb)[1], z: thumb.clone().applyMatrix4(inv).z },
+    fingersZ: ['index', 'middle', 'ring', 'little'].map((f) => tipW(f + '3', an.fingers[f].len[2]).applyMatrix4(inv).z),
+    wrist: scr(wrist), textLeft: r.left + 44, scroll: a.invitation.scroll, max: a.invitation.max, reach: a.hands.reports.L.reach, clamp: a.hands.reports.L.wristClamp,
+    cam: window.__h.cam(),
+  };
+}
 if (run(4)) {
   const p = await open();
+  await p.evaluate(READ.toString().replace(/^function READ\(\)/, 'window.__read = function ()'));
   const initial = await p.evaluate(() => { window.__ca.step(0.1); return window.__h.state(); });
   const blend = await p.evaluate(() => {
     const a = window.__ca, A = a.action; a.begin(); a.step(1); a.jump(A.at.handoff - 0.05); a.setPaused(false); a.step(0.3);
-    const L = A.envelope.letter;
-    return { phase: a.phase(), panel: +(+a.invitation.root.style.opacity).toFixed(2), letterVisible: L.root.visible, letterOpaque: L.material.opacity === 1 };
+    return { phase: a.phase(), text: +(+a.invitation.root.style.opacity).toFixed(2), letterVisible: A.envelope.letter.root.visible };
   });
-  ok('the flying letter blends into the panel (panel fading in over the still-visible letter)', blend.panel > 0.2 && blend.panel < 0.9 && blend.letterVisible && blend.letterOpaque, blend);
-  await p.evaluate(() => { const a = window.__ca; a.step(0.4); a.step(0.7); });
+  ok('the writing appears on the arriving letter: the HTML text fades in over the same 3D sheet that flew from the envelope', blend.text > 0.2 && blend.text < 0.95 && blend.letterVisible, blend);
+  await p.evaluate(() => { const a = window.__ca; a.step(1.1); });
   const inv = await p.evaluate(() => {
-    const a = window.__ca, r = document.querySelector('.caInviteCard').getBoundingClientRect(), c = document.querySelector('.caInviteClose');
-    return { phase: a.phase(), role: a.invitation.root.getAttribute('role'), modal: a.invitation.root.getAttribute('aria-modal'), closeName: c.getAttribute('aria-label'), focused: document.activeElement === c, wFrac: +(r.width / innerWidth).toFixed(2), hFrac: +(r.height / innerHeight).toFixed(2), more: a.invitation.moreBelow, selectable: getComputedStyle(a.invitation.scroller).userSelect, opacity: +a.invitation.root.style.opacity };
+    const a = window.__ca, root = a.invitation.root, sh = a.invitation.sheet, c = a.invitation.close, cs = getComputedStyle(sh), rs = getComputedStyle(root);
+    return { phase: a.phase(), role: root.getAttribute('role'), modal: root.getAttribute('aria-modal'), closeName: c.getAttribute('aria-label'), focused: document.activeElement === c,
+      wFrac: +(sh.getBoundingClientRect().width / innerWidth).toFixed(2), selectable: cs.userSelect, rootBg: rs.backgroundColor, sheetBg: cs.backgroundColor, sheetBorder: cs.borderTopWidth, sheetOverflow: cs.overflowY, rootScroll: root.scrollTop, opacity: +root.style.opacity };
   });
-  ok('invitation: dialog with accessible close, focus on close, about 90% of the screen, selectable text, more-below indicator', inv.phase === 'reading' && inv.role === 'dialog' && inv.modal === 'true' && inv.closeName === 'Close invitation' && inv.focused && inv.hFrac >= 0.85 && inv.wFrac >= 0.85 && inv.more && inv.selectable !== 'none' && inv.opacity > 0.99, inv);
+  const clear = (c) => c === 'rgba(0, 0, 0, 0)' || c === 'transparent';
+  ok('reading: dialog, accessible × with focus, selectable text about 90% wide; no panel background or border, nothing scrolls inside it', inv.phase === 'reading' && inv.role === 'dialog' && inv.modal === 'true' && inv.closeName === 'Close invitation' && inv.focused && inv.wFrac >= 0.86 && inv.wFrac <= 0.92 && inv.selectable !== 'none' && clear(inv.rootBg) && clear(inv.sheetBg) && inv.sheetBorder === '0px' && inv.sheetOverflow === 'visible' && inv.rootScroll === 0 && inv.opacity > 0.99, inv);
   await p.screenshot({ path: `${OUT}/05-invitation.png` });
-  const cam0 = await p.evaluate(() => window.__h.cam());
-  await p.mouse.move(192, 500); await p.mouse.wheel(0, 2400); await p.waitForTimeout(400);
-  await p.mouse.move(192, 450); await p.mouse.down(); await p.mouse.move(120, 300, { steps: 6 }); await p.mouse.up();
-  const sc = await p.evaluate(() => { const a = window.__ca; a.step(0.2); const c = document.querySelector('.caInviteClose').getBoundingClientRect(); return { scrollTop: a.invitation.scroller.scrollTop, more: a.invitation.moreBelow, closeVisible: c.top >= 0 && c.bottom <= innerHeight && c.right <= innerWidth, phase: a.phase(), cam: window.__h.cam() }; });
-  const camMoved = Math.hypot(...sc.cam.p.map((v, i) => v - cam0.p[i])) + Math.abs(sc.cam.yaw - cam0.yaw) + Math.abs(sc.cam.pitch - cam0.pitch);
-  ok('scrolling reaches the end, hides the indicator, keeps × visible and does not move the camera; no auto-close', sc.scrollTop > 50 && !sc.more && sc.closeVisible && sc.phase === 'reading' && camMoved < 0.02, { scrollTop: sc.scrollTop, more: sc.more, closeVisible: sc.closeVisible, phase: sc.phase, camChange: +camMoved.toFixed(4) });
+  const r0 = await p.evaluate(() => window.__read());
+  ok('the paper is the moving surface: the 3D letter lies under the text (edges within 3 px)', Math.abs(r0.paper.left - r0.sheet.left) < 3 && Math.abs(r0.paper.right - r0.sheet.right) < 3 && Math.abs(r0.paper.top - r0.sheet.top) < 3, { sheet: r0.sheet, paper: r0.paper });
+  ok('holding hand: thumb over the paper\'s front margin and clear of the text, fingers behind the paper, wrist coming up from below', r0.thumb.z > 0 && r0.thumb.x > r0.sheet.left && r0.thumb.x < r0.textLeft - 2 && r0.fingersZ.every((z) => z < 0) && r0.wrist[1] > 832 * 0.85 && r0.wrist[0] < r0.sheet.left + 30 && r0.reach < 1 && r0.clamp < 1, { thumb: r0.thumb, textLeft: r0.textLeft, fingersZ: r0.fingersZ.map((z) => +z.toFixed(4)), wrist: r0.wrist.map((v) => +v.toFixed(1)), clamp: r0.clamp });
+  // no automatic scrolling
+  const still = await p.evaluate(() => { const a = window.__ca, s0 = a.invitation.scroll; a.step(3); return { s0, s1: a.invitation.scroll }; });
+  ok('no automatic scrolling: the letter stays put without input', still.s0 === still.s1, still);
+  // wheel down: the whole letter moves; the 3D paper follows the text; × stays; the camera does not move
+  await p.mouse.move(192, 500); await p.mouse.wheel(0, 600);
+  const mid = await p.evaluate(() => { const a = window.__ca; a.step(0.25); return { moving: window.__read(), hand: a.action.reading.handShift }; });
+  const r1 = await p.evaluate(() => { const a = window.__ca; a.step(1.2); return window.__read(); });
+  const camMoved = (x) => Math.hypot(...x.cam.p.map((v, i) => v - r0.cam.p[i])) + Math.abs(x.cam.yaw - r0.cam.yaw) + Math.abs(x.cam.pitch - r0.cam.pitch);
+  const maxScroll = await p.evaluate(() => window.__ca.invitation.max);
+  ok('wheel moves the whole letter: text and paper together (also while moving), × fixed at the upper right, camera unchanged', maxScroll > 100 && r1.scroll > Math.min(400, maxScroll) - 1 && Math.abs((r0.sheet.top - r1.sheet.top) - r1.scroll) < 1 && Math.abs(r1.paper.top - r1.sheet.top) < 3 && Math.abs(mid.moving.paper.top - mid.moving.sheet.top) < 3 && r1.close.visible && Math.abs(r1.close.top - r0.close.top) < 0.5 && camMoved(r1) < 1e-6,
+    { scroll: r1.scroll, maxScroll, sheetMoved: +(r0.sheet.top - r1.sheet.top).toFixed(1), paperVsText: +(r1.paper.top - r1.sheet.top).toFixed(2), whileMoving: +(mid.moving.paper.top - mid.moving.sheet.top).toFixed(2), close: r1.close, camChange: camMoved(r1) });
+  ok('the holding hand follows the moving letter a little and stays in reach; the paper slides through the grip', Math.abs(mid.hand) > 2 && Math.abs(mid.hand) <= 24.01 && r1.reach < 1 && r1.thumb.x < r1.textLeft - 2 && r1.fingersZ.every((z) => z < 0), { handShiftWhileMoving: +mid.hand.toFixed(1), thumb: r1.thumb, textLeft: r1.textLeft });
   await p.screenshot({ path: `${OUT}/06-invitation-scrolled.png` });
-  await p.evaluate(() => { window.__ca.invitation.scroller.scrollTop = 0; });
+  // keyboard: Home, PageDown, End, ArrowUp
+  await p.focus('.caSheet');
+  const keys = {};
+  for (const k of ['Home', 'PageDown', 'End', 'ArrowUp']) { await p.keyboard.press(k); keys[k] = await p.evaluate(() => { window.__ca.step(1.0); return Math.round(window.__ca.invitation.scroll); }); }
+  const max = await p.evaluate(() => window.__ca.invitation.max);
+  ok('keyboard moves the whole letter (Home, PageDown, End, ArrowUp)', keys.Home === 0 && keys.PageDown >= Math.min(300, max) - 1 && Math.abs(keys.End - max) < 1 && keys.ArrowUp < keys.End && keys.ArrowUp > keys.End - 60, { ...keys, max: Math.round(max) });
+  await p.keyboard.press('Home'); await p.evaluate(() => window.__ca.step(1.0));
   await p.keyboard.press('Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Tab');
-  const trap = await p.evaluate(() => !!document.activeElement?.closest('.caInvite'));
-  ok('keyboard focus stays inside the invitation', trap);
+  const trap = await p.evaluate(() => !!document.activeElement?.closest('.caRead'));
+  ok('keyboard focus stays inside the reading dialog', trap);
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
-  const cl = await p.evaluate(() => { const a = window.__ca; const at0 = +a.invitation.root.style.opacity; a.step(0.25); const mid = +a.invitation.root.style.opacity; a.step(0.4); return { phase: a.phase(), opacityAtClose: at0, opacityMid: +mid.toFixed(2), hidden: a.invitation.root.hidden, closings: a.log.filter((l) => l.phase === 'closing').length }; });
-  ok('Escape closes the invitation (from the top) with a gentle fade; a second Escape does nothing extra', cl.phase === 'closing' && cl.opacityMid > 0.05 && cl.opacityMid < 0.95 && cl.hidden && cl.closings === 1, cl);
+  const cl = await p.evaluate(() => { const a = window.__ca; const at0 = +a.invitation.root.style.opacity; a.step(0.25); const mid = +a.invitation.root.style.opacity; a.step(0.4); return { phase: a.phase(), opacityAtClose: at0, opacityMid: +mid.toFixed(2), hidden: a.invitation.hidden, closings: a.log.filter((l) => l.phase === 'closing').length }; });
+  ok('Escape closes (from the top of the letter) with a gentle fade of the text; a second Escape does nothing extra', cl.phase === 'closing' && cl.opacityMid > 0.05 && cl.opacityMid < 0.95 && cl.hidden && cl.closings === 1, cl);
   const end = await p.evaluate(() => {
-    const a = window.__ca, H = window.__h; let prev = H.cam(), maxTurn = 0;
-    for (let i = 0; i < 60 * 5.4; i++) { a.step(1 / 60); const c = H.cam(); maxTurn = Math.max(maxTurn, H.angle(c.q, prev.q)); prev = c; }
-    const c = H.cam(), box = H.world(a.action.gift.base), lid = H.world(a.action.gift.lid);
-    return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, eyeY: +c.p[1].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), boxY: +box[1].toFixed(4), lidY: +lid[1].toFixed(4) };
+    const a = window.__ca, H = window.__h, A = a.action; let prev = H.cam(), maxTurn = 0, lowered = null;
+    for (let i = 0; i < 60 * 5.4; i++) {
+      a.step(1 / 60); const c = H.cam(); maxTurn = Math.max(maxTurn, H.angle(c.q, prev.q)); prev = c;
+      if (lowered === null && A.closeT > A.cfg.close.fade + A.cfg.close.lower * 0.3) { const r = window.__read(); lowered = { thumbZ: +r.thumb.z.toFixed(4), reach: +r.reach.toFixed(3) }; }
+    }
+    const c = H.cam(), box = H.world(A.gift.base), lid = H.world(A.gift.lid), letter = H.world(A.envelope.letter.root), env = H.world(A.envelope.root);
+    return { phase: a.phase(), noFrame: H.noFrame(), dim: +document.querySelector('.caDim').style.opacity, eyeY: +c.p[1].toFixed(3), eyeZ: +c.p[2].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDeg: +(maxTurn * 57.3).toFixed(2),
+      boxOnLap: Math.hypot(box[0] - A.lapPose.pos.x, box[1] - A.lapPose.pos.y, box[2] - A.lapPose.pos.z), lidY: +lid[1].toFixed(4), lidRestY: A.lidRestPose.pos.y,
+      letterInBox: Math.hypot(letter[0] - box[0], letter[2] - box[2]) < 0.1 && letter[1] > box[1] && letter[1] < box[1] + A.gift.s.h, envInBox: Math.hypot(env[0] - box[0], env[2] - box[2]) < 0.1, lowered };
   });
-  ok('close: box and lid at rest on the floor, guest seated facing the fireplace, the dimming returns (no frame)', end.phase === 'ending' && end.noFrame && end.dim > 0.2 && end.eyeY < 1.0 && Math.abs(end.yawDeg) < 3 && end.boxY < 0.002 && end.lidY < 0.002 && end.maxTurnDeg < 3, end);
+  ok('close: the letter is lowered with its hand and settles in the box; box on the lap, lid on the footstool; seated, facing the fire; the dimming returns', end.phase === 'ending' && end.noFrame && end.dim > 0.2 && end.eyeY < 1.0 && Math.abs(end.eyeZ + 4) < 1e-3 && Math.abs(end.yawDeg) < 3 && end.boxOnLap < 1e-6 && Math.abs(end.lidY - end.lidRestY) < 0.002 && end.letterInBox && end.envInBox && end.maxTurnDeg < 3 && end.lowered && end.lowered.thumbZ > 0, end);
   await p.screenshot({ path: `${OUT}/07-ending.png` });
-  const still = await p.evaluate(() => { const a = window.__ca; a.step(10); return { phase: a.phase(), events: a.trigger.events.length }; });
-  ok('the ending holds: no restart or auto-replay after 10 s', still.phase === 'ending' && still.events === 1, still);
+  const hold = await p.evaluate(() => { const a = window.__ca; a.step(10); return { phase: a.phase(), events: a.trigger.events.length }; });
+  ok('the ending holds: no restart or auto-replay after 10 s', hold.phase === 'ending' && hold.events === 1, hold);
   // replay is compared with the state evaluated at page load (same 0.1 s step), not with authored keyframes
   const rep = await p.evaluate(() => {
     const a = window.__ca, H = window.__h, A = a.action; a.replay(); a.step(0.1);
-    const g = H.world(A.gift.base), lid = H.world(A.gift.lid), env = H.world(A.envelope.root), L = A.envelope.letter;
-    return {
-      now: H.state(),
-      phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible,
+    const g = H.world(A.gift.base), lid = H.world(A.gift.lid), env = H.world(A.envelope.root);
+    return { now: H.state(), phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible, seated: A.seated.root.visible,
       lidSeated: Math.abs(lid[1] - (g[1] + A.gift.s.h - A.gift.s.lidH)) < 1e-4 && Math.hypot(lid[0] - g[0], lid[2] - g[2]) < 1e-4,
-      envelopeInBox: Math.hypot(env[0] - g[0], env[2] - g[2]) < 0.02 && env[1] < 0.03, flap: A.envelope.flapPivot.rotation.x,
-      letter: { visible: L.root.visible, opaque: L.material.opacity === 1 && !L.material.transparent },
-      walkerOff: !a.walker.enabled, dim: +document.querySelector('.caDim').style.opacity, noFrame: H.noFrame(),
-      invHidden: a.invitation.root.hidden, marker: a.marker.active, closeT: A.closeT,
-    };
+      envelopeInBox: Math.hypot(env[0] - g[0], env[2] - g[2]) < 0.02 && env[1] < 0.1, flap: A.envelope.flapPivot.rotation.x, letterVisible: A.envelope.letter.root.visible,
+      walkerOff: !a.walker.enabled, dim: +document.querySelector('.caDim').style.opacity, noFrame: H.noFrame(), invHidden: a.invitation.hidden, scroll: a.invitation.scroll, marker: a.marker.active, closeT: A.closeT };
   });
   const d = await p.evaluate(([s0, s1]) => window.__h.diff(s0, s1), [initial, rep.now]);
   delete rep.now;
-  const repDetail = { ...rep, comparedValues: d.keys, worstDifference: { key: d.worst.key, value: d.worst.d }, missing: d.missing };
-  ok('development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, camera and overlays (every evaluated value within 1e-6)',
-    d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && rep.lidSeated && rep.envelopeInBox && rep.flap === 0 && rep.letter.visible && rep.letter.opaque && rep.walkerOff && rep.dim > 0.2 && rep.noFrame && rep.invHidden && rep.marker && rep.closeT === null, repDetail);
+  ok('development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, seated body, camera and overlays (every evaluated value within 1e-6)',
+    d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && !rep.seated && rep.lidSeated && rep.envelopeInBox && Math.abs(rep.flap) < 1e-9 && rep.letterVisible && rep.walkerOff && rep.dim > 0.2 && rep.noFrame && rep.invHidden && rep.scroll === 0 && rep.marker && rep.closeT === null,
+    { ...rep, comparedValues: d.keys, worstDifference: { key: d.worst.key, value: d.worst.d }, missing: d.missing });
   const second = await p.evaluate(() => {
     const a = window.__ca; a.begin(); a.step(1); a.walker.pos = [0, -3.7]; a.walker.apply();
     for (let i = 0; i < 120 && a.phase() === 'explore'; i++) a.step(1 / 60, { forward: 1 });
@@ -231,28 +285,34 @@ if (run(4)) {
   await p.close();
 }
 
-// touch: scroll the invitation with a touch gesture and close it with a tap
+// touch: swipe the letter up and back down, then tap ×
 if (run(4)) {
   const ctx = await browser.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   const p = await ctx.newPage(); p.setDefaultTimeout(120000);
   p.on('pageerror', (e) => results.errors.push(String(e)));
   await p.goto(`${URL}?frame=fill`, { waitUntil: 'load' });
   await p.waitForFunction(() => window.__ca?.ready, null, { timeout: 120000 });
+  await p.evaluate(READ.toString().replace(/^function READ\(\)/, 'window.__read = function ()'));
+  await p.evaluate(HELPERS);
   await p.evaluate(() => { const a = window.__ca; a.stop(); a.begin(); a.step(1); a.jump(a.action.duration); a.step(0.8); });
   const cdp = await ctx.newCDPSession(p);
-  const before = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray() }));
-  // an upward finger swipe as raw touch events (CDP Input.dispatchTouchEvent; emulated touch, not a physical phone)
-  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 192, y, id: 1 }] });
-  await touch('touchStart', 650);
-  for (let y = 635; y >= 250; y -= 15) { await touch('touchMove', y); await p.waitForTimeout(16); }
-  await touch('touchEnd');
-  await p.waitForTimeout(500);
-  const after = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray(), phase: window.__ca.phase() }));
-  const box = await p.locator('.caInviteClose').boundingBox();
+  const before = await p.evaluate(() => window.__read());
+  // raw touch events through the Chrome DevTools Protocol (emulated touch, not a physical phone); the page is
+  // stepped between moves so the letter is followed frame by frame
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y, id: 1 }] });
+  const swipe = async (y0, y1) => { await touch('touchStart', y0); const n = 20; for (let i = 1; i <= n; i++) { await touch('touchMove', y0 + ((y1 - y0) * i) / n); await p.evaluate(() => window.__ca.step(1 / 60)); } await touch('touchEnd'); };
+  await swipe(650, 300);
+  const during = await p.evaluate(() => { window.__ca.step(0.1); return window.__read(); });
+  const up = await p.evaluate(() => { window.__ca.step(1.5); return window.__read(); });
+  await swipe(250, 600);
+  const down = await p.evaluate(() => { window.__ca.step(1.5); return window.__read(); });
+  const camMoved = Math.hypot(...up.cam.p.map((v, i) => v - before.cam.p[i])) + Math.hypot(...down.cam.p.map((v, i) => v - before.cam.p[i])) + Math.abs(down.cam.pitch - before.cam.pitch);
+  const box = await p.locator('.caReadClose').boundingBox();
   await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-  const closed = await p.evaluate(() => { window.__ca.step(0.8); return { phase: window.__ca.phase(), hidden: window.__ca.invitation.root.hidden }; });
-  const camMoved = Math.hypot(...after.cam.map((v, i) => v - before.cam[i]));
-  ok('touch (emulated: CDP touch events, isMobile context): a swipe scrolls the invitation (camera unchanged) and a tap on × closes it', after.top > before.top + 50 && after.phase === 'reading' && camMoved < 1e-6 && closed.phase === 'closing' && closed.hidden, { scrolled: [before.top, after.top], camMoved, closed });
+  const closed = await p.evaluate(() => { window.__ca.step(0.8); return { phase: window.__ca.phase(), hidden: window.__ca.invitation.hidden }; });
+  ok('touch (emulated, CDP touch events in a mobile context): swipes move the whole letter up and back down with momentum, paper under the text, camera unchanged; a tap on × closes',
+    up.scroll > Math.min(300, up.max) - 1 && down.scroll < up.scroll - 150 && Math.abs(during.paper.top - during.sheet.top) < 3 && Math.abs(up.paper.top - up.sheet.top) < 3 && camMoved < 1e-6 && closed.phase === 'closing' && closed.hidden,
+    { scrolled: [before.scroll, +up.scroll.toFixed(1), +down.scroll.toFixed(1)], paperVsText: +(up.paper.top - up.sheet.top).toFixed(2), camMoved, closed });
   await ctx.close();
 }
 

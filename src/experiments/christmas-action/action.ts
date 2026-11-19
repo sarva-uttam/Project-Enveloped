@@ -15,9 +15,10 @@ import {
 import { Gift } from './gift';
 import { BOW_ANCHORED, SoftRibbon, bowKeys, ribbonMaterial } from './ribbon';
 import { Envelope } from './envelope';
+import type { SheetLayout } from './reader';
 import { SEATED, SeatedBody, kneeTop, lapTop } from './seated';
 import {
-  CHRISTMAS_ACTION, HIDE_R, LID_HOLD, LID_OPEN, PINCH, PINCH_OPEN, REST_R, REST_SIDE_R, STAGES, WARM_LT, WARM_RT, mirror,
+  CHRISTMAS_ACTION, HIDE_R, LETTER_HOLD, LID_HOLD, LID_OPEN, PINCH, PINCH_OPEN, REST_R, REST_SIDE_R, STAGES, WARM_LT, WARM_RT, mirror,
   type ActionConfig, type StageName,
 } from './staging';
 
@@ -47,6 +48,7 @@ const blend = (A: ArmTarget, B: ArmTarget, k: number): ArmTarget => {
   return out;
 };
 /** Elbows out and down while the hands hold or carry the box (keeps the upper arms outside the portrait view). */
+const PINCH_POLE = V(0.6, -0.76, 0.25).normalize();
 const BOX_POLE = (side: 1 | -1): THREE.Vector3 => V(0.68 * side, -0.7, 0.24).normalize();
 
 /** Pinch point (between index and thumb tips) in the right hand's bone frame, for the pinch pose. */
@@ -86,6 +88,9 @@ export class MainAction {
   readonly lapPose: Pose;
   /** The lid set aside on the footstool (world). */
   readonly lidRestPose: Pose;
+  /** Where the reading sheet is on screen (CSS px, from the reader) and how far the holding hand has been drawn
+   *  along by the moving letter (CSS px, + down). The page updates both every frame. */
+  reading: SheetLayout & { handShift: number } = { vw: 384, vh: 832, width: 346, height: 1100, left: 19, top: 42, handShift: 0 };
   /** Close sequence progress (seconds since the guest closed the invitation; null until then). */
   closeT: number | null = null;
   readonly closeDuration: number;
@@ -155,7 +160,7 @@ export class MainAction {
       [a.sit, 0, -0.12], [a.rise + T.rise, 0, -0.34], [a.warm + T.warm * 0.55, 0.035, -0.31], [a.notice, 0, -0.33],
       [a.look, 0.47, -0.4], [a.withdraw, 0.49, -0.41], [a.withdraw + T.withdraw * 0.6, 0.44, -0.46], [a.turn + T.turn * 0.4, 0.3, -0.7],
       [a.turn + T.turn, 0.05, -0.92], [a.grip, 0.02, -0.98], [a.lift, 0.02, -0.95], [a.lift + T.lift, 0.0, -0.66],
-      [a.place + T.place, 0, -0.46], [a.pinch, 0.02, -0.47], [a.pull + T.pull, 0.0, -0.36], [a.clear + T.clear, -0.22, -0.44],
+      [a.place + T.place, 0, -0.46], [a.pinch, 0.02, -0.47], [a.pull + T.pull * 0.85, 0.0, -0.25], [a.clear + T.clear, -0.22, -0.44],
       [a.back + T.back, -0.08, -0.48], [a.lidGrip, 0.0, -0.48], [a.lidLift + T.lidLift, -0.1, -0.44], [a.lidPlace + T.lidPlace * 0.75, -0.8, -0.66],
       [a.lidBack + T.lidBack, -0.04, -0.5], [a.peer + T.peer, 0, -0.62], [a.tremble + T.tremble, 0, -0.6], [a.flight + T.flight, 0, -0.34], [a.handoff + T.handoff, 0, -0.25],
     ];
@@ -240,12 +245,37 @@ export class MainAction {
     return 1 - ease((t - a.back) / (T.back * 0.3));
   }
 
-  /** The envelope's world pose, flap opening and the letter's pose and unfolding. */
-  paper(t: number, cam: CameraState): { env: Pose; flap: number; letter: Pose; unfold: number; letterVisible: boolean; letterOpacity: number } {
+  /** Camera orientation for a camera state. */
+  private camQ(cam: CameraState): THREE.Quaternion { return new THREE.Quaternion().setFromEuler(new THREE.Euler(cam.pitch, cam.yaw, 0, 'YXZ')); }
+
+  /** Reading geometry: the depth at which the paper's width matches the sheet's CSS width, metres per CSS pixel,
+   *  and the sheet centre in camera space for the current sheet layout. */
+  private readingGeom(cam: CameraState): { D: number; wpp: number; cx: number; cy: number } {
+    const L = this.reading, tan = Math.tan((cam.fov * Math.PI) / 360);
+    const D = (this.envelope.letter.w * L.vh) / (L.width * 2 * tan), wpp = (2 * D * tan) / L.vh;
+    return { D, wpp, cx: (L.left + L.width / 2 - L.vw / 2) * wpp, cy: (L.vh / 2 - (L.top + L.height / 2)) * wpp };
+  }
+
+  /** The letter held for reading: facing the eye, exactly under the HTML text (moves with the scroll). */
+  readingPose(cam: CameraState): Pose {
+    const g = this.readingGeom(cam), q = this.camQ(cam);
+    return { pos: cam.pos.clone().add(V(g.cx, g.cy, -g.D).applyQuaternion(q)), quat: q };
+  }
+
+  /** Where the left hand holds the letter's left edge, in the letter's own frame: low on the screen, drawn a
+   *  little along by the moving paper, always on the paper. */
+  private gripLocal(cam: CameraState): THREE.Vector3 {
+    const L = this.reading, g = this.readingGeom(cam);
+    const yCss = Math.min(L.top + L.height - 30, Math.max(L.top + 80, L.vh * this.cfg.letterGrip.screenY + L.handShift));
+    return V(-this.envelope.letter.w / 2, (L.vh / 2 - yCss) * g.wpp - g.cy, 0);
+  }
+
+  /** The envelope's world pose and flap, and the letter's pose, unfolding and flex. */
+  paper(t: number, cam: CameraState): { env: Pose; flap: number; letter: Pose; unfold: number; flex: number; letterVisible: boolean } {
     const a = this.at, T = this.cfg.timing, b = this.box(t), s = this.gift.s;
-    // resting in the box: lying flat, flap side up
+    // resting in the box on the insert: lying flat, flap side up
     const inBox: Pose = fromMat(mat(b).multiply(new THREE.Matrix4().compose(V(0, s.insert + 0.0025, 0.004), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.12)), V(1, 1, 1))));
-    const camQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(cam.pitch, cam.yaw, 0, 'YXZ'));
+    const camQ = this.camQ(cam);
     const front: Pose = { pos: cam.pos.clone().add(V(0, -0.035, -0.38).applyQuaternion(camQ)), quat: camQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))) };
     let env = inBox;
     const tr = (t - a.tremble) / T.tremble;
@@ -264,35 +294,43 @@ export class MainAction {
       env = { pos, quat: inBox.quat.clone().slerp(front.quat, e).multiply(flip) };
     }
     if (t >= a.flap) env = front;
-    // after the letter leaves, the envelope drifts back down into the box (settled by the reading handoff)
-    const back = (t - a.toScreen) / (T.toScreen + T.handoff);
+    // once the letter is out, the envelope drifts back down into the box (settled by the reading handoff)
+    const back = (t - a.unfold - T.unfold * 0.15) / (T.unfold * 0.85 + T.toScreen + T.handoff * 0.5);
     if (back > 0) env = lerpPoseQ(front, inBox, ease(back));
-    const flap = t < a.flap ? 0 : ease((t - a.flap) / T.flap);
-    // the letter: inside the envelope, slips up out of it, falls a little, then rises, unfolds and flies to the screen
-    const inEnv: Pose = fromMat(mat(env).multiply(new THREE.Matrix4().makeTranslation(0, -0.006, 0.0005)));
-    let letter = inEnv, unfold = 0;
-    const visible = t >= a.flap - 0.01 && t < a.handoff + T.handoff;
-    if (t >= a.slip) {
-      const k = (t - a.slip) / T.slip;
-      const out = fromMat(mat(front).multiply(new THREE.Matrix4().makeTranslation(0, 0.1 * ease(Math.min(1, k * 1.6)), 0.003)));
-      out.pos.y -= 0.035 * ease(Math.max(0, k * 1.6 - 0.6));            // released, it falls a little
-      letter = out;
-    }
+    // the flap opens for the letter, and folds closed again as the empty envelope settles back into the box
+    const flap = t < a.flap ? 0 : ease((t - a.flap) / T.flap) * (1 - 0.92 * ease(back));
+    // the letter: folded in the envelope, slips up out of it, falls a little and is caught, then rises, turns to
+    // face the reader while unfolding (the paper flexing), and comes to rest in the reader's hand for reading
+    const panel = this.envelope.letter.panel;
+    let letter: Pose = fromMat(mat(env).multiply(new THREE.Matrix4().makeTranslation(0, -0.004, 0.0005))), unfold = 0, flex = 0;
+    const slipped = (k: number): Pose => {
+      const out = fromMat(mat(front).multiply(new THREE.Matrix4().makeTranslation(0, panel * 0.95 * ease(Math.min(1, k * 1.6)), 0.004)));
+      out.pos.y -= 0.03 * ease(Math.max(0, k * 1.6 - 0.6));
+      return out;
+    };
+    const lifted: Pose = { pos: cam.pos.clone().add(V(0, 0.035, -0.34).applyQuaternion(camQ)), quat: camQ.clone() };
+    if (t >= a.slip) letter = slipped((t - a.slip) / T.slip);
     if (t >= a.unfold) {
       const k = ease((t - a.unfold) / T.unfold);
-      const lifted: Pose = { pos: cam.pos.clone().add(V(0, 0.01, -0.33).applyQuaternion(camQ)), quat: camQ.clone() };
-      const start = fromMat(mat(front).multiply(new THREE.Matrix4().makeTranslation(0, 0.065, 0.003)));
-      letter = lerpPoseQ(start, lifted, k);
-      letter.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.sin(Math.PI * k) * 0.5, Math.sin(Math.PI * k) * 0.25)));
-      unfold = k;
+      letter = lerpPoseQ(slipped(1), lifted, k);
+      letter.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(Math.PI * k) * 0.18, 0, Math.sin(Math.PI * k) * 0.12)));
+      unfold = k; flex = Math.sin(Math.PI * k) * 1.3;
     }
     if (t >= a.toScreen) {
       const k = ease((t - a.toScreen) / T.toScreen);
-      const near: Pose = { pos: cam.pos.clone().add(V(0, 0, -0.14).applyQuaternion(camQ)), quat: camQ.clone() };
-      letter = lerpPoseQ({ pos: cam.pos.clone().add(V(0, 0.01, -0.33).applyQuaternion(camQ)), quat: camQ.clone() }, near, k);
-      unfold = 1;
+      letter = lerpPoseQ(lifted, this.readingPose(cam), k);
+      unfold = 1; flex = 0.25 * (1 - k);
     }
-    return { env, flap, letter, unfold, letterVisible: visible, letterOpacity: 1 };
+    if (this.closeT !== null) {
+      // put away: lowered with the hand towards the box, let go, and it folds itself back into the box
+      const cc = this.cfg.close, k = ease((this.closeT - cc.fade * 0.6) / cc.lower), rel = this.cfg.letterGrip.release;
+      const held = this.readingPose(cam);
+      const lowered: Pose = fromMat(mat(b).multiply(new THREE.Matrix4().compose(V(0, s.h + 0.16, 0.06), new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.9, 0, 0)), V(1, 1, 1))));
+      const rest: Pose = fromMat(mat(inBox).multiply(new THREE.Matrix4().compose(V(0, 0.002, -0.006), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, -0.2)), V(1, 1, 1))));
+      if (k < rel) { letter = lerpPoseQ(held, lowered, ease(k / rel)); unfold = 1; flex = Math.sin(Math.PI * k / rel) * 0.3; }
+      else { const k2 = ease((k - rel) / (1 - rel)); letter = lerpPoseQ(lowered, rest, k2); unfold = 1 - k2; flex = Math.sin(Math.PI * k2) * 0.8; }
+    }
+    return { env, flap, letter, unfold, flex, letterVisible: t >= a.flap - 0.01 };
   }
 
   // ---------------------------------------------------------------------------- hands
@@ -342,8 +380,9 @@ export class MainAction {
       const back = V(0.9, -0.1, 0.45).projectOnPlane(fingers).normalize();
       const x = new THREE.Vector3().crossVectors(fingers, back);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
-      target = { wrist: local.clone().sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose };
-      arm.solve(target, sh, this.hands.pole(1, target.wrist));
+      // elbow out and down, so the upper arm stays below and outside the portrait view as the ribbon is drawn up
+      target = { wrist: local.clone().sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose, pole: PINCH_POLE };
+      arm.solve(target, sh, PINCH_POLE);
       arm.root.updateMatrixWorld(true);
       const elbow = this.hands.right.group.worldToLocal(arm.bones.fore.getWorldPosition(V(0, 0, 0)));
       const wristNow = this.hands.right.group.worldToLocal(arm.bones.hand.getWorldPosition(V(0, 0, 0)));
@@ -363,19 +402,28 @@ export class MainAction {
     return { wrist, fingers: V(...g.fingers).normalize().applyQuaternion(q), back: V(...g.backDir).normalize().applyQuaternion(q), pose, pole: BOX_POLE(1) };
   }
 
+  /** The left hand holding the letter's lower left edge (body frame): fingers behind the paper, thumb over its
+   *  front margin, wrist and forearm coming up from below. `standoff` moves the hand back off the paper. */
+  private onLetter(t: number, standoff: number, pose: HandPose): ArmTarget {
+    const cam = this.camera(t), p = this.paper(t, cam).letter, g = this.cfg.letterGrip;
+    const m = mat(this.body(t)).invert().multiply(mat(p)), q = new THREE.Quaternion(); m.decompose(V(0, 0, 0), q, V(1, 1, 1));
+    const grip = this.gripLocal(cam);
+    const wrist = grip.clone().add(V(...g.wrist)).add(V(-standoff * 0.5, -standoff, standoff)).applyMatrix4(m);
+    return { wrist, fingers: V(...g.fingers).normalize().applyQuaternion(q), back: V(...g.backDir).normalize().applyQuaternion(q), pose, pole: V(-0.35, -0.85, 0.4).normalize() };
+  }
+
   /** Both hand targets (body frame) at time t. */
   handsAt(t: number): { L: ArmTarget; R: ArmTarget } {
     const a = this.at, T = this.cfg.timing;
     const sway = (k: number): number => Math.sin(t * 1.15 + k * 1.7) * 0.004 + Math.sin(t * 0.55 + k) * 0.003;
     const HIDE_L = mirror(HIDE_R), REST_L = mirror(REST_R), WR = WARM_RT(sway), WL = WARM_LT(sway);
     if (this.closeT !== null) {
-      // the left hand eases off the box and both relax beside it on the lap (the box stays on the lap)
-      const ct = this.closeT, cc = this.cfg.close, k = ease((ct - cc.fade - cc.lower * 0.5) / (cc.lower * 0.5 + cc.rest));
-      const saved = this.closeT; this.closeT = null;
-      const held = this.handsAt(this.duration), off = this.onBox('L', this.duration, 0.04, 0.2);
-      this.closeT = saved;
-      const L = k < 0.4 ? blend(held.L, off, ease(k / 0.4)) : blend(off, mirror(REST_SIDE_R), ease((k - 0.4) / 0.6));
-      return { L, R: blend(held.R, REST_SIDE_R, k) };
+      // the left hand lowers the letter with it, lets go above the box and relaxes beside it on the lap
+      const cc = this.cfg.close, k = ease((this.closeT - cc.fade * 0.6) / cc.lower), rel = this.cfg.letterGrip.release;
+      const hold = this.onLetter(t, 0, LETTER_HOLD);
+      if (k < rel) return { L: hold, R: REST_SIDE_R };
+      const k2 = (k - rel) / (1 - rel), off = this.onLetter(t, 0.03 * ease(k2 / 0.3), lerpPose(LETTER_HOLD, REST_R.pose, ease(k2 / 0.3)));
+      return { L: k2 < 0.3 ? off : blend(off, mirror(REST_SIDE_R), ease((k2 - 0.3) / 0.7)), R: REST_SIDE_R };
     }
     if (t < a.rise) return { L: HIDE_L, R: HIDE_R };
     if (t < a.warm) { const k = ease((t - a.rise) / T.rise); return { L: blend(HIDE_L, WL, k), R: blend(HIDE_R, WR, k) }; }
@@ -417,7 +465,12 @@ export class MainAction {
     }
     // the right hand rests beside the box and starts a little when the envelope trembles
     const tr = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a.tremble) / T.tremble)));
-    return { L, R: { ...REST_SIDE_R, wrist: REST_SIDE_R.wrist.clone().add(V(0.008 * tr, 0.025 * tr, -0.012 * tr)) } };
+    const R = { ...REST_SIDE_R, wrist: REST_SIDE_R.wrist.clone().add(V(0.008 * tr, 0.025 * tr, -0.012 * tr)) };
+    // the left hand leaves the box to take the arriving letter by its lower left edge
+    const take = ease((t - a.toScreen - T.toScreen * 0.25) / (T.toScreen * 0.75 + T.handoff * 0.6));
+    if (take <= 0) return { L, R };
+    const reachIn = this.onLetter(t, 0.035 * (1 - take), lerpPose(REST_R.pose, LETTER_HOLD, Math.min(1, take * 1.2)));
+    return { L: take >= 1 ? reachIn : blend(L, reachIn, take), R };
   }
 
   /** The ribbon's pulled end in the box frame for key parameter u (before any pinning). */
@@ -443,8 +496,7 @@ export class MainAction {
     const p = this.paper(0, { pos: V(0, 1.6, 0), yaw: 0, pitch: 0, fov: 84 });
     this.envelope.root.position.copy(p.env.pos); this.envelope.root.quaternion.copy(p.env.quat);
     this.envelope.setFlap(0);
-    const L = this.envelope.letter; L.root.position.set(0, -0.006, 0.0005); L.root.quaternion.identity(); L.setUnfold(0); L.root.visible = true;
-    L.material.opacity = 1; L.material.transparent = false;
+    const L = this.envelope.letter; L.root.position.set(0, -0.004, 0.0005); L.root.quaternion.identity(); L.setUnfold(0, 0); L.root.visible = true;
     // hands back to their (hidden) starting pose, so a replay leaves no pose from the previous run
     this.from = initialFrom();
     const body = this.body(0);
@@ -498,9 +550,8 @@ export class MainAction {
     // the letter flies free of the envelope once it slips out: place it in the envelope's frame from the world pose
     const lInv = mat(p.env).invert().multiply(mat(p.letter));
     lInv.decompose(L.root.position, L.root.quaternion, L.root.scale);
-    L.setUnfold(p.unfold);
+    L.setUnfold(p.unfold, p.flex);
     L.root.visible = p.letterVisible || tt < a.flap;
-    L.material.opacity = p.letterOpacity; L.material.transparent = p.letterOpacity < 1;
     return cam;
   }
 

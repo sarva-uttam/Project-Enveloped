@@ -31,6 +31,10 @@ export interface ActionConfig {
   /** Right hand on the lid's right edge, in the lid frame: wrist offsets outside the skirt (out), above its middle
    *  (up) and behind its near edge (back, + towards the guest), finger and back-of-hand directions. */
   lidGrip: { out: number; up: number; back: number; fingers: [number, number, number]; backDir: [number, number, number] };
+  /** Left hand on the letter, in the letter's frame relative to the grip point on its left edge: wrist offset,
+   *  finger and back-of-hand directions; the grip's height on screen (fraction of the viewport, before the
+   *  letter's drag) and when the hand lets go while putting the letter away (fraction of the lowering). */
+  letterGrip: { wrist: [number, number, number]; fingers: [number, number, number]; backDir: [number, number, number]; screenY: number; release: number };
   /** Side grips on the gift (floor reach, and steadying it on the lap): palm height on the side face (0..1) and
    *  finger lean from vertical (degrees). The lap grip sits lower so the fingers stay clear of the lid's skirt. */
   grip: { floor: { height: number; fingerTilt: number }; lap: { height: number; fingerTilt: number } };
@@ -57,6 +61,7 @@ export const CHRISTMAS_ACTION: ActionConfig = {
   gift: { yaw: 0.62, dist: 0.6 },
   lap: { x: 0.0, z: -0.4, yaw: 0.0 },
   lidRest: { x: 0.33, z: -0.04, yaw: -0.3 },
+  letterGrip: { wrist: [-0.012, -0.08, -0.034], fingers: [0.3, 0.95, -0.06], backDir: [0.05, 0.06, -1], screenY: 0.8, release: 0.55 },
   lidGrip: { out: 0.022, up: -0.006, back: 0.0, fingers: [-0.12, 0.16, -0.98], backDir: [0.97, 0.2, 0.05] },
   grip: { floor: { height: 0.5, fingerTilt: 100 }, lap: { height: 0.32, fingerTilt: 100 } },
   carryTilt: 0.45,
@@ -80,6 +85,11 @@ export const PINCH_OPEN = shape({ curl: [0.22, 0.45, 0.55, 0.62], spread: -0.1, 
 /** C-grip on the lid's edge: fingers curled against the outer skirt, thumb pressing on the top. */
 export const LID_HOLD = shape({ curl: [0.4, 0.46, 0.8, 0.86], claw: 0.25, spread: 0.0, thumbOpp: 0.15, thumbCurl: 0.5, thumbOpen: 0.15 });
 export const LID_OPEN = shape({ curl: [0.2, 0.24, 0.6, 0.66], claw: 0.1, spread: 0.06, thumbOpp: 0.1, thumbCurl: 0.15, thumbOpen: 0.55 });
+/** Holding the letter's edge: palm and fingers behind the paper, the thumb brought forward over its front margin. */
+/** (the thumb's joints are set directly, found by search in the reading pose so its tip lies on the paper's front
+ *  margin, within the component's joint limits) */
+export const LETTER_THUMB = { cmcFlex: 36, cmcAbd: -2, cmcRoll: 38, mcp: 15, ip: 40 };
+export const LETTER_HOLD = { ...shape({ curl: [0.04, 0.07, 0.1, 0.14], claw: 0.0, spread: 0.1 }), thumb: LETTER_THUMB };
 /** Hand resting on the thigh. */
 export const REST_POSE = lerpPose(SHAPES.relaxed, SHAPES.claw, 0.15);
 

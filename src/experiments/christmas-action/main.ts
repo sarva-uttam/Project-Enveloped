@@ -1,6 +1,6 @@
 // Christmas main action: review route (christmas-action.html; built only by `npm run build:review`).
 // Opening (light dimming, Begin) -> free exploration of room 08 -> entering point 2 starts the
-// directed action once -> invitation panel -> close -> seated ending with the dimming back. No restart.
+// directed action once -> the held letter is read -> close -> seated ending with the dimming back. No restart.
 //   ?dev=1   development controls: stage jumps, scrub, pause, replay, jump to the invitation
 //   ?w=270|360 art width     ?frame=fill fill the window     ?motion=reduce force reduced motion
 import * as THREE from 'three';
@@ -15,7 +15,7 @@ import { Hands } from '../../components/hands';
 import { adaptTree, crispMaterialUniforms } from '../../render/crisp';
 import { CHRISTMAS_READER_SECTIONS, SAMPLE_CONTENT } from '../../config/invitation-content';
 import { MainAction, STAGES, type StageName } from './action';
-import { InvitationPanel } from './invitation';
+import { LetterReader } from './reader';
 import { CHRISTMAS_SCENE } from './config';
 import '../christmas-room-08/page.css';
 import './page.css';
@@ -77,7 +77,7 @@ const reduced = (): boolean => q.get('motion') === 'reduce' || reducedQuery.matc
 marker.reducedMotion = reduced();
 reducedQuery.addEventListener?.('change', () => { marker.reducedMotion = reduced(); });
 
-const invitation = new InvitationPanel(SAMPLE_CONTENT, CHRISTMAS_READER_SECTIONS, () => closeInvitation());
+const invitation = new LetterReader(SAMPLE_CONTENT, CHRISTMAS_READER_SECTIONS, () => closeInvitation());
 app.append(invitation.root);
 
 // ------------------------------------------------------------------ the sequence state
@@ -102,8 +102,7 @@ function drawFades(): void {
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
   invitation.root.style.opacity = String(iv);
-  if (!invitation.open && !invitation.root.hidden && iv <= 0) invitation.finish();
-  invitation.root.style.setProperty('--rise', `${(1 - iv) * 12}px`);
+  if (!invitation.open && !invitation.hidden && iv <= 0) invitation.finish();
 }
 
 function opening(): void {
@@ -115,6 +114,7 @@ function opening(): void {
   action.closeT = null; actionT = 0;
   trigger.reset(); marker.reset();
   invitation.hide(); invitation.finish();
+  handShift = 0;
   action.idle(time);
   overlays(true, 0);
   begin.hidden = false; begin.disabled = false;
@@ -175,8 +175,17 @@ function ending(): void {
 // ------------------------------------------------------------------ frame loop (pauses while the tab is hidden)
 let last = 0, raf = 0;
 const frameTimes: number[] = [];
+/** The letter drags the holding hand a little while it moves, and the hand settles back as it slides through. */
+let handShift = 0;
+function syncReading(dt: number): void {
+  invitation.update(dt);
+  const pull = Math.max(-24, Math.min(24, -invitation.velocity * 0.035));
+  handShift += (pull - handShift) * (1 - Math.exp(-dt * 8));
+  action.reading = { ...invitation.current, handShift };
+}
 function advance(dt: number): void {
   time += dt;
+  syncReading(dt);
   if (pending && time >= pending.at) { const p = pending; pending = null; p.fn(); }
   if (phase === 'explore') { walker.update(dt); trigger.check(walker.pos[0], walker.pos[1]); }
   marker.update(time);
@@ -211,7 +220,10 @@ document.addEventListener('visibilitychange', () => (document.hidden ? stop() : 
 const resize = (): void => {
   const scale = applyFrame(app, frameMode);
   room.resize(app.clientWidth, app.clientHeight, (window.devicePixelRatio || 1) * scale);
-  invitation.refresh();
+  // the letter is sized from the reading layout (its border and ornaments sit where the text leaves room)
+  const sheet = invitation.layout(app.clientWidth, app.clientHeight);
+  action.envelope.letter.resize(sheet.width, sheet.height);
+  action.reading = { ...invitation.current, handShift };
   room.render();
 };
 window.addEventListener('resize', resize);

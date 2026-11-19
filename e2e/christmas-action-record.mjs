@@ -1,5 +1,5 @@
 // Christmas main action: one complete recording (opening, Begin, exploration to point 2, the action, invitation
-// scroll and close, the ending). The real page is driven in exact 1/30 s steps through window.__ca (fades run on
+// moved by hand with the wheel in both directions and closed, the ending). The real page is driven in exact 1/30 s steps through window.__ca (fades run on
 // the scene clock), at 384 x 832 CSS px with DPR 1.875 (720 x 1560 frames), Chromium headless with SwiftShader.
 // Frames are JPEG, concatenated as MJPEG and encoded to VP9 WebM by Playwright's bundled ffmpeg.
 //   URL (default http://127.0.0.1:5185/christmas-action.html)   OUT (default ../recordings/christmas-main-action.webm)
@@ -53,11 +53,14 @@ for (const [secs, f, s, turn] of [[0.4, 0, 0, 0], [2.6, 1, 0, 0], [0.34, 0, 0, 0
 await mark('action');
 for (let guard = 0; guard < 60 * FPS && (await page.evaluate(() => window.__ca.phase())) === 'action'; guard++) await hold(DT, 'action');
 await mark('reading'); await hold(1.6, 'reading');
-// scroll the invitation slowly to the end, then back a little, then close with the × button
-const maxScroll = await page.evaluate(() => { const s = window.__ca.invitation.scroller; return s.scrollHeight - s.clientHeight; });
-await hold(3.2, 'scroll', {}, async (k, n) => page.evaluate((y) => { window.__ca.invitation.scroller.scrollTop = y; }, Math.round(maxScroll * (0.5 - 0.5 * Math.cos(Math.PI * (k + 1) / n)))));
-await hold(1.0, 'read-end');
-await page.click('.caInviteClose'); await mark('close');
+// read: move the whole letter by hand with the mouse wheel (real input events), down to its end, back up part of
+// the way and down again, pausing to read, then close with the x control
+await page.mouse.move(200, 480);
+const wheel = async (secs, label, dy) => hold(secs, label, {}, async () => page.mouse.wheel(0, dy));
+await wheel(1.6, 'scroll-down', 9); await hold(1.2, 'read');
+await wheel(1.0, 'scroll-up', -9); await hold(0.8, 'read');
+await wheel(0.8, 'scroll-down', 9); await hold(1.2, 'read-end');
+await page.click('.caReadClose'); await mark('close');
 for (let guard = 0; guard < 20 * FPS && (await page.evaluate(() => window.__ca.phase())) === 'closing'; guard++) await hold(DT, 'closing');
 await mark('ending'); await hold(3.2, 'ending');
 const code = await new Promise((r) => spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', MJPEG, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', OUT], { stdio: 'inherit' }).on('close', r));
