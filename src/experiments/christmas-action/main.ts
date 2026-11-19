@@ -64,8 +64,11 @@ const hands = new Hands({ crisp, style: cfg.handStyle });
 hands.group.visible = false;
 room.scene.add(hands.group);
 const action = new MainAction(hands);
-room.scene.add(action.gift.root);
-if (crisp) adaptTree(action.gift.root, crisp, () => ({ band: 1, hueKeep: 0.4, outline: 1, detail: 1 }));
+room.scene.add(action.gift.root, action.seated.root);
+if (crisp) {
+  adaptTree(action.gift.root, crisp, () => ({ band: 1, hueKeep: 0.4, outline: 1, detail: 1 }));
+  adaptTree(action.seated.root, crisp, () => ({ band: 1, hueKeep: 0.4, outline: 1, detail: 1 }));
+}
 const marker = new ActionMarker({ ...DEFAULT_MARKER, x: action.cfg.seat.x, z: action.cfg.seat.z });
 room.scene.add(marker.group);
 const trigger = new ActionTrigger({ x: action.cfg.seat.x, z: action.cfg.seat.z, radius: DEFAULT_MARKER.radius });
@@ -220,11 +223,13 @@ start();
 // ------------------------------------------------------------------ development controls (?dev=1)
 /** Jump to an action time (development): skips the trigger and puts everything at that moment. */
 function jump(t: number): void {
+  // the marker is already gone, as it is a moment after a real trigger (the development clock does not run
+  // during a jump, so its fade is started in the past; set before the trigger, whose handler would start it now)
+  if (marker.active) marker.fadeOut(time - 10);
   if (phase === 'opening' || phase === 'explore') {
     overlays(false, 0); begin.hidden = true;
     trigger.start('development', [walker.pos[0], walker.pos[1]]);
   }
-  if (marker.active) marker.fadeOut(time - 10);   // already faded, as after a real trigger
   invitation.hide(); invitation.finish();
   action.closeT = null;
   hands.group.visible = true;

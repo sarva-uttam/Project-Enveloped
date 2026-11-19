@@ -1,58 +1,27 @@
-// Christmas main action (step 4): the explicit sequence controller. One function, sample(t), places the
-// camera (head), the body and arm frame, both hands, the gift, its lid and ribbon, the envelope and letter for
-// any time t, so playback, scrubbing, jumping between stages, pausing and resizing all stay synchronised.
+// Christmas main action (step 4): the explicit sequence controller. One function per object places the camera
+// (head), the torso and arm frame, both hands, the gift, its lid and ribbon, the envelope and the letter for any
+// time t, so playback, scrubbing, jumping between stages, pausing and resizing all stay synchronised.
 //
-// Frames: the BODY frame (the hands' group: seated torso position, torso yaw and lean) is separate from the
-// HEAD (camera yaw and pitch relative to the body), so turning the head to the gift does not swing the arms.
-// Reusable parts come from src/components/hands (rig, grip solve, attachment, poses); everything specific to
-// this Christmas scene is in ActionConfig (positions, timings, styling) and the props (gift, ribbon, envelope).
+// Frames: the SEAT frame is fixed on the floor at point 2 (the footstool and legs live there and the gift rests
+// on the lap in it). The BODY frame (the hands' group: seated torso with its turn and lean) moves on top of it,
+// and the HEAD (camera yaw and pitch) turns relative to the body, so a glance does not swing the arms.
+// Reusable parts come from src/components/hands (rig, grip solve, attachment, poses); everything specific to this
+// Christmas scene is in staging.ts (positions, timings, targets) and the props (gift, ribbon, envelope, seated).
 import * as THREE from 'three';
 import {
-  ArmSkeleton, Hands, INTERACTION_DEFAULT, SHAPES, attachedTarget, cloneConfig, lerpFrame, lerpPose, shape, solveGrip,
+  ArmSkeleton, Hands, INTERACTION_DEFAULT, attachedTarget, cloneConfig, lerpFrame, lerpPose, solveGrip,
   type ArmTarget, type GripSolution, type HandPose, type SceneFrame,
 } from '../../components/hands';
 import { Gift } from './gift';
 import { BOW_ANCHORED, SoftRibbon, bowKeys, ribbonMaterial } from './ribbon';
 import { Envelope } from './envelope';
+import { SEATED, SeatedBody, kneeTop, lapTop } from './seated';
+import {
+  CHRISTMAS_ACTION, HIDE_R, LID_HOLD, LID_OPEN, PINCH, PINCH_OPEN, REST_R, REST_SIDE_R, STAGES, WARM_LT, WARM_RT, mirror,
+  type ActionConfig, type StageName,
+} from './staging';
 
-// ------------------------------------------------------------------------------------------ configuration
-
-export interface ActionConfig {
-  /** Seat at point 2 (floor x, z), seated eye height, action field of view. */
-  seat: { x: number; z: number; eye: number; fov: number };
-  /** Gift on the floor: distance from the seat along the reaching direction, and that direction (torso yaw). */
-  gift: { reachYaw: number; dist: number };
-  /** Side grip on the gift: palm height on the side face (0..1) and finger lean from vertical (degrees). */
-  grip: { height: number; fingerTilt: number };
-  /** Torso yaw while working on the box in front, and where it is set down (distance ahead). */
-  work: { yaw: number; dist: number };
-  /** Lean forward / down (m) when reaching for the gift and while working. */
-  lean: { reach: [number, number]; work: [number, number] };
-  /** Stage durations (seconds). */
-  timing: Record<StageName, number>;
-  close: { fade: number; rest: number; turn: number; settle: number; dim: number };
-}
-
-export const STAGES = [
-  'takeover', 'sit', 'rise', 'warm', 'notice', 'look', 'withdraw', 'turn', 'reach', 'grip', 'lift', 'place',
-  'toTail', 'pinch', 'pull', 'clear', 'back', 'toLid', 'lidGrip', 'lidLift', 'lidPlace', 'lidBack',
-  'peer', 'tremble', 'flight', 'flap', 'slip', 'unfold', 'toScreen', 'handoff',
-] as const;
-export type StageName = typeof STAGES[number];
-
-export const CHRISTMAS_ACTION: ActionConfig = {
-  seat: { x: 0, z: -4.0, eye: 0.9, fov: 74 },
-  gift: { reachYaw: 1.22, dist: 0.42 },
-  grip: { height: 0.5, fingerTilt: 100 },
-  work: { yaw: 0.36, dist: 0.36 },
-  lean: { reach: [0.14, 0.14], work: [0.13, 0.1] },
-  timing: {
-    takeover: 1.8, sit: 1.4, rise: 1.3, warm: 2.4, notice: 1.6, look: 0.8, withdraw: 0.8, turn: 1.0, reach: 1.0, grip: 0.6, lift: 1.1, place: 1.3,
-    toTail: 0.8, pinch: 0.35, pull: 2.6, clear: 1.0, back: 0.5, toLid: 0.6, lidGrip: 0.3, lidLift: 0.6, lidPlace: 1.0, lidBack: 0.5,
-    peer: 0.6, tremble: 1.1, flight: 2.4, flap: 0.7, slip: 0.7, unfold: 1.2, toScreen: 0.9, handoff: 0.5,
-  },
-  close: { fade: 0.5, rest: 1.0, turn: 1.6, settle: 0.5, dim: 1.2 },
-};
+export { CHRISTMAS_ACTION, STAGES, type ActionConfig, type StageName };
 
 // ------------------------------------------------------------------------------------------ helpers
 
@@ -63,21 +32,22 @@ const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(
 const UP = V(0, 1, 0);
 const yawQ = (y: number): THREE.Quaternion => new THREE.Quaternion().setFromAxisAngle(UP, y);
 const wrapAngle = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+const dirOf = (yaw: number): THREE.Vector3 => V(-Math.sin(yaw), 0, -Math.cos(yaw));
 
-interface Pose { pos: THREE.Vector3; quat: THREE.Quaternion }
+export interface Pose { pos: THREE.Vector3; quat: THREE.Quaternion }
 const mat = (p: Pose): THREE.Matrix4 => new THREE.Matrix4().compose(p.pos, p.quat, V(1, 1, 1));
 const fromMat = (m: THREE.Matrix4): Pose => { const pos = V(0, 0, 0), quat = new THREE.Quaternion(), s = V(1, 1, 1); m.decompose(pos, quat, s); return { pos, quat }; };
 const lerpPoseQ = (a: Pose, b: Pose, k: number): Pose => ({ pos: a.pos.clone().lerp(b.pos, k), quat: a.quat.clone().slerp(b.quat, k) });
-
-/** A hand target in the body frame. */
-const tgt = (w: [number, number, number], f: [number, number, number], b: [number, number, number], pose: HandPose): ArmTarget => ({ wrist: V(...w), fingers: V(...f).normalize(), back: V(...b).normalize(), pose });
-const mirror = (t: ArmTarget): ArmTarget => ({ wrist: V(-t.wrist.x, t.wrist.y, t.wrist.z), fingers: V(-t.fingers.x, t.fingers.y, t.fingers.z), back: V(-t.back.x, t.back.y, t.back.z), pose: t.pose });
-
-/** Restrained, relaxed open hands for warming (slightly curved fingers; the left a little different). */
-const WARM_R = shape({ curl: [0.16, 0.2, 0.24, 0.3], spread: 0.25, thumbOpp: 0.15, thumbCurl: 0.15, thumbOpen: 0.4 });
-const WARM_L = shape({ curl: [0.2, 0.22, 0.27, 0.33], spread: 0.35, thumbOpp: 0.1, thumbCurl: 0.2, thumbOpen: 0.45 });
-const PINCH = shape({ curl: [0.42, 0.62, 0.7, 0.76], claw: 0.2, spread: -0.2, thumbOpp: 0.75, thumbCurl: 0.35, thumbOpen: 0.45 });
-const PINCH_OPEN = shape({ curl: [0.22, 0.45, 0.55, 0.62], spread: -0.1, thumbOpp: 0.5, thumbCurl: 0.15, thumbOpen: 0.7 });
+const NO_BOX = { pos: V(0, 0, 0), quat: new THREE.Quaternion() };
+/** Blend two arm targets (positions, directions and finger pose). */
+const blend = (A: ArmTarget, B: ArmTarget, k: number): ArmTarget => {
+  const out = lerpFrame({ L: A, R: A, box: NO_BOX }, { L: B, R: B, box: NO_BOX }, k).L;
+  // an explicit elbow direction on either side blends against the other side's (or the default it implies)
+  if (A.pole || B.pole) out.pole = (A.pole ?? B.pole!).clone().lerp(B.pole ?? A.pole!, k).normalize();
+  return out;
+};
+/** Elbows out and down while the hands hold or carry the box (keeps the upper arms outside the portrait view). */
+const BOX_POLE = (side: 1 | -1): THREE.Vector3 => V(0.68 * side, -0.7, 0.24).normalize();
 
 /** Pinch point (between index and thumb tips) in the right hand's bone frame, for the pinch pose. */
 function pinchOffset(h: Hands): THREE.Vector3 {
@@ -100,15 +70,22 @@ export class MainAction {
   readonly gift: Gift;
   readonly ribbon: SoftRibbon;
   readonly envelope: Envelope;
+  readonly seated: SeatedBody;
   /** Stage start times (s) and the total length to the reading handoff. */
   readonly at: Record<StageName, number> = {} as Record<StageName, number>;
   readonly duration: number;
   /** Where the camera was when the action took over. */
   private from: CameraState = initialFrom();
-  private grip!: { L: GripSolution; R: GripSolution };
+  /** Side grips solved for the box on the floor (reach) and on the lap (seated upright). */
+  private grips!: { floor: { L: GripSolution; R: GripSolution }; lap: { L: GripSolution; R: GripSolution } };
   private readonly pinchLocal: THREE.Vector3;
+  /** Seat origin on the floor (world). */
+  readonly seatOrigin: THREE.Vector3;
+  /** The gift waiting on the floor, and resting on the lap (base centre, world). */
   readonly giftPose: Pose;
-  readonly workPose: Pose;
+  readonly lapPose: Pose;
+  /** The lid set aside on the footstool (world). */
+  readonly lidRestPose: Pose;
   /** Close sequence progress (seconds since the guest closed the invitation; null until then). */
   closeT: number | null = null;
   readonly closeDuration: number;
@@ -117,59 +94,71 @@ export class MainAction {
     let acc = 0;
     for (const s of STAGES) { this.at[s] = acc; acc += cfg.timing[s]; }
     this.duration = acc;
-    this.closeDuration = cfg.close.fade + cfg.close.rest + cfg.close.turn + cfg.close.settle;
+    const c = cfg.close;
+    this.closeDuration = c.fade + c.lower + c.rest + c.turn + c.settle;
+    hands.body = cfg.body;
     this.gift = new Gift();
-    this.ribbon = new SoftRibbon(bowKeys(this.gift.s, 1), ribbonMaterial(), 0.022, 120, BOW_ANCHORED);
+    const s = cfg.seat, g = this.gift.s;
+    this.seatOrigin = V(s.x, 0, s.z);
+    this.giftPose = { pos: this.seatOrigin.clone().addScaledVector(dirOf(cfg.gift.yaw), cfg.gift.dist), quat: yawQ(cfg.gift.yaw) };
+    // on the lap: the base rests on the thighs' top (taken at its far edge, where the thighs are highest)
+    const lapY = lapTop(SEATED, cfg.lap.z - g.d / 2);
+    this.lapPose = { pos: this.seatOrigin.clone().add(V(cfg.lap.x, lapY, cfg.lap.z)), quat: yawQ(cfg.lap.yaw) };
+    this.lidRestPose = { pos: this.seatOrigin.clone().add(V(cfg.lidRest.x, SEATED.stool.top, cfg.lidRest.z)), quat: yawQ(cfg.lidRest.yaw) };
+    // the ribbon comes to rest over the outside of the right knee: express the knee in the box-on-lap frame
+    const toBox = mat(this.lapPose).invert();
+    const knee = kneeTop(SEATED, 1).add(this.seatOrigin).applyMatrix4(toBox);
+    const out = V(1, 0, 0).applyQuaternion(this.lapPose.quat.clone().invert());
+    this.ribbon = new SoftRibbon(bowKeys(g, { knee, out, floorY: -lapY }, 1), ribbonMaterial(), 0.027, 140, BOW_ANCHORED);
+    this.ribbon.floorY = -lapY;
     this.envelope = new Envelope();
+    this.seated = new SeatedBody();
+    this.seated.place(s.x, s.z);
+    this.seated.root.visible = false;
     this.gift.root.add(this.ribbon.mesh, this.envelope.root, this.gift.glow);
     this.pinchLocal = pinchOffset(hands);
-    const s = cfg.seat, dir = (y: number): THREE.Vector3 => V(-Math.sin(y), 0, -Math.cos(y));
-    // the gift waits on the floor along the reaching direction, its front (+z) facing the guest
-    this.giftPose = { pos: V(s.x, 0, s.z).addScaledVector(dir(cfg.gift.reachYaw), cfg.gift.dist), quat: yawQ(cfg.gift.reachYaw) };
-    this.workPose = { pos: V(s.x, 0, s.z).addScaledVector(dir(cfg.work.yaw), cfg.work.dist), quat: yawQ(cfg.work.yaw) };
     this.solveGrips();
   }
 
   // ---------------------------------------------------------------------------- body and head
 
-  /** The body frame (torso) at time t: seated position with lean, torso yaw. */
+  /** The body frame (torso) at time t: seated position with its turn and lean. */
   body(t: number): Pose {
     const c = this.cfg, a = this.at, T = c.timing;
-    let yaw = 0, lf = 0, ld = 0, eye = c.seat.eye;
-    const reachYaw = c.gift.reachYaw, workYaw = c.work.yaw;
     if (t < a.sit) {
       // standing: the body follows the camera during the takeover
       const k = ease(t / T.takeover);
       return { pos: this.from.pos.clone().lerp(V(c.seat.x, this.from.pos.y, c.seat.z), k), quat: yawQ(lerp(this.from.yaw, 0, k)) };
     }
-    if (t < a.rise) eye = lerp(this.from.pos.y, c.seat.eye, ease((t - a.sit) / T.sit));
-    const kTurn = ease((t - a.turn) / T.turn), kPlace = ease((t - a.lift) / (T.lift + T.place));
-    yaw = lerp(0, reachYaw, kTurn);
-    lf = lerp(0, c.lean.reach[0], kTurn); ld = lerp(0, c.lean.reach[1], kTurn);
-    if (t >= a.lift) { yaw = lerp(reachYaw, workYaw, kPlace); lf = lerp(c.lean.reach[0], c.lean.work[0], kPlace); ld = lerp(c.lean.reach[1], c.lean.work[1], kPlace); }
-    if (this.closeT !== null) {
-      const ct = this.closeT, cc = c.close, k = ease((ct - cc.fade - cc.rest * 0.4) / cc.turn);
-      yaw = lerp(workYaw, 0, k); lf = lerp(c.lean.work[0], 0, k); ld = lerp(c.lean.work[1], 0, k);
-    }
-    const d = V(-Math.sin(yaw), 0, -Math.cos(yaw));
-    return { pos: V(c.seat.x, eye - ld, c.seat.z).addScaledVector(d, lf), quat: yawQ(yaw) };
+    const eye = t < a.rise ? lerp(this.from.pos.y, c.seat.eye, ease((t - a.sit) / T.sit)) : c.seat.eye;
+    // turn and lean towards the gift for the reach; while it is carried the torso keeps facing it (so neither arm
+    // crosses in front of the face) and comes back upright as it reaches the lap
+    const kTurn = ease((t - a.turn) / T.turn), kBack = ease((t - a.lift - T.lift * 0.4) / (T.lift * 0.6 + T.place * 0.8));
+    let yaw = c.gift.yaw * c.reach.turn * kTurn;
+    if (t >= a.lift) { const bp = this.box(t).pos.clone().sub(this.seatOrigin); yaw = Math.atan2(-bp.x, -bp.z) * c.reach.turn; }
+    const k = kTurn * (1 - kBack), lf = c.reach.lean[0] * k, ld = c.reach.lean[1] * k;
+    return { pos: V(c.seat.x, eye - ld, c.seat.z).addScaledVector(dirOf(yaw), lf), quat: yawQ(yaw) };
   }
 
   /** Head (camera) yaw and pitch relative to the body at time t. */
   head(t: number): { yaw: number; pitch: number } {
     const a = this.at, T = this.cfg.timing;
+    if (this.closeT !== null) {
+      // after reading: from the letter, down to the box as the letter is put away, then up to the fire
+      const cc = this.cfg.close, ct = this.closeT;
+      const kDown = ease((ct - cc.fade * 0.5) / cc.lower), kUp = ease((ct - cc.fade - cc.lower - cc.rest * 0.5) / cc.turn);
+      return { yaw: 0, pitch: lerp(lerp(-0.25, -0.62, kDown), -0.3, kUp) };
+    }
     if (t < a.sit) { const k = ease(t / T.takeover); return { yaw: 0, pitch: lerp(this.from.pitch, -0.12, k) }; }
     const key: [number, number, number][] = [
       // [time, yaw, pitch] relative to the body
-      [a.sit, 0, -0.12], [a.rise, 0, -0.22], [a.warm + T.warm * 0.6, 0.06, -0.2], [a.notice, 0, -0.2],
-      [a.look, 1.18, -0.95], [a.withdraw, 1.18, -0.95], [a.turn + T.turn, 0.05, -1.0], [a.grip, 0.02, -1.05], [a.lift, 0.02, -1.0],
-      [a.place + T.place, 0, -0.95], [a.pull, 0.02, -0.85], [a.clear + T.clear, -0.22, -0.9], [a.toLid, 0.04, -0.95], [a.lidPlace + T.lidPlace * 0.5, 0.16, -0.95],
-      [a.peer + T.peer, 0, -1.1], [a.tremble + T.tremble, 0, -1.05], [a.flight + T.flight, 0, -0.32], [a.handoff + T.handoff, 0, -0.3],
+      [a.sit, 0, -0.12], [a.rise + T.rise, 0, -0.34], [a.warm + T.warm * 0.55, 0.035, -0.31], [a.notice, 0, -0.33],
+      [a.look, 0.47, -0.4], [a.withdraw, 0.49, -0.41], [a.withdraw + T.withdraw * 0.6, 0.44, -0.46], [a.turn + T.turn * 0.4, 0.3, -0.7],
+      [a.turn + T.turn, 0.05, -0.92], [a.grip, 0.02, -0.98], [a.lift, 0.02, -0.95], [a.lift + T.lift, 0.0, -0.66],
+      [a.place + T.place, 0, -0.46], [a.pinch, 0.02, -0.47], [a.pull + T.pull, 0.0, -0.36], [a.clear + T.clear, -0.22, -0.44],
+      [a.back + T.back, -0.08, -0.48], [a.lidGrip, 0.0, -0.48], [a.lidLift + T.lidLift, -0.1, -0.44], [a.lidPlace + T.lidPlace * 0.75, -0.8, -0.66],
+      [a.lidBack + T.lidBack, -0.04, -0.5], [a.peer + T.peer, 0, -0.62], [a.tremble + T.tremble, 0, -0.6], [a.flight + T.flight, 0, -0.34], [a.handoff + T.handoff, 0, -0.25],
     ];
-    if (this.closeT !== null) {
-      const cc = this.cfg.close, k = ease((this.closeT - cc.fade - cc.rest * 0.4) / cc.turn);
-      return { yaw: lerp(0, 0, k), pitch: lerp(-0.3, -0.16, k) };
-    }
     let i = 0;
     while (i < key.length - 2 && t > key[i + 1][0]) i++;
     const [t0, y0, p0] = key[i], [t1, y1, p1] = key[i + 1], k = ease((t - t0) / Math.max(1e-6, t1 - t0));
@@ -179,63 +168,83 @@ export class MainAction {
   /** Camera pose at time t (world). */
   camera(t: number): CameraState {
     const b = this.body(t), h = this.head(t), byaw = new THREE.Euler().setFromQuaternion(b.quat, 'YXZ').y;
-    const fov = t < a(this, 'sit') ? lerp(this.from.fov, this.cfg.seat.fov, ease(t / this.cfg.timing.takeover)) : this.cfg.seat.fov;
+    const fov = t < this.at.sit ? lerp(this.from.fov, this.cfg.seat.fov, ease(t / this.cfg.timing.takeover)) : this.cfg.seat.fov;
     return { pos: b.pos.clone(), yaw: byaw + h.yaw, pitch: h.pitch, fov };
   }
 
   // ---------------------------------------------------------------------------- objects
 
-  /** The gift base's world pose at time t (on the floor, lifted and carried, set down in front, rocking). */
+  /** Where the box base is lifted to before it swings over the knee to the lap. */
+  private liftPose(): Pose {
+    const toLap = this.lapPose.pos.clone().sub(this.giftPose.pos).setY(0).multiplyScalar(0.15);
+    return { pos: this.giftPose.pos.clone().add(toLap).setY(this.lapPose.pos.y + 0.05), quat: this.giftPose.quat.clone().slerp(this.lapPose.quat, 0.25) };
+  }
+
+  /** The gift base's world pose at time t: on the floor, lifted, carried over the knee, resting on the lap. */
   box(t: number): Pose {
     const a = this.at, T = this.cfg.timing;
     if (t < a.lift) return this.giftPose;
-    if (t < a.place + T.place) {
-      const k = ease((t - a.lift) / (T.lift + T.place));
-      const p = lerpPoseQ(this.giftPose, this.workPose, k);
-      p.pos.y = Math.sin(Math.PI * Math.min(1, (t - a.lift) / (T.lift + T.place * 0.9))) * 0.07;
-      return p;
+    const up = this.liftPose();
+    // carried, the box tilts back a little towards the body (its far edge up), as a held box does
+    const tilt = (q: THREE.Quaternion): THREE.Quaternion => q.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), this.cfg.carryTilt * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a.lift) / (T.lift + T.place * 0.85))))));
+    if (t < a.place) {
+      const k = ease((t - a.lift) / T.lift);
+      return { pos: this.giftPose.pos.clone().lerp(up.pos, k), quat: tilt(this.giftPose.quat.clone().slerp(up.quat, k)) };
     }
-    const p: Pose = { pos: this.workPose.pos.clone(), quat: this.workPose.quat.clone() };
-    // the envelope's tremble rocks the box a little on the floor
+    if (t < a.place + T.place) {
+      // a short arc across, high enough to clear the left knee, settling down onto the thighs
+      const k = ease((t - a.place) / T.place), p0 = up.pos, p3 = this.lapPose.pos;
+      const c1 = p0.clone().lerp(p3, 0.35).setY(p0.y + 0.045), c2 = p3.clone().add(V(0, 0.05, 0));
+      return { pos: new THREE.CubicBezierCurve3(p0, c1, c2, p3).getPoint(k), quat: tilt(up.quat.clone().slerp(this.lapPose.quat, k)) };
+    }
+    const p: Pose = { pos: this.lapPose.pos.clone(), quat: this.lapPose.quat.clone() };
+    // the envelope's tremble rocks the box a little on the lap
     const tr = (t - a.tremble) / T.tremble;
     if (tr > 0 && tr < 1.2) {
-      const amp = Math.sin(Math.PI * Math.min(1, tr)) * 0.025;
+      const amp = Math.sin(Math.PI * Math.min(1, tr)) * 0.022;
       p.quat.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(amp * Math.sin(t * 31), 0, amp * Math.sin(t * 23 + 1))));
-      p.pos.y += Math.abs(amp * Math.sin(t * 27)) * 0.06;
+      p.pos.y += Math.abs(amp * Math.sin(t * 27)) * 0.05;
     }
     return p;
   }
 
-  /** The lid's world pose (seated on the box, lifted by the right hand, resting on the floor to the right). */
+  /** The lid's world pose: seated on the box, lifted by the right hand, set aside on the footstool. */
   lid(t: number): Pose {
     const a = this.at, T = this.cfg.timing, b = this.box(t), s = this.gift.s;
     const seated = fromMat(mat(b).multiply(new THREE.Matrix4().makeTranslation(0, s.h - s.lidH, 0)));
-    const wp = this.workPose;
-    // resting on the floor to the right, towards the guest (clear of where the ribbon settles)
-    const rest: Pose = fromMat(mat(wp).multiply(new THREE.Matrix4().compose(V(s.w / 2 + 0.15, 0, 0.22), yawQ(-0.25), V(1, 1, 1))));
     if (t < a.lidLift) return seated;
-    if (t < a.lidPlace) { const k = ease((t - a.lidLift) / T.lidLift); const p = lerpPoseQ(seated, seated, 0); p.pos.y += 0.11 * k; p.pos.add(V(0, 0, 0)); return p; }
-    const lifted = { pos: seated.pos.clone().add(V(0, 0.11, 0)), quat: seated.quat.clone() };
+    const lifted = { pos: seated.pos.clone().add(V(0.02, 0.09, 0.01)), quat: seated.quat.clone() };
+    if (t < a.lidPlace) { const k = ease((t - a.lidLift) / T.lidLift); return lerpPoseQ(seated, lifted, k); }
+    if (t >= a.lidPlace + T.lidPlace) return this.lidRestPose;
     const k = ease((t - a.lidPlace) / T.lidPlace);
-    const p = lerpPoseQ(lifted, rest, k);
-    p.pos.y = lerp(lifted.pos.y, rest.pos.y, k) + Math.sin(Math.PI * k) * 0.05;
-    return t >= a.lidPlace + T.lidPlace ? rest : p;
+    const p = lerpPoseQ(lifted, this.lidRestPose, k);
+    p.pos.y = lerp(lifted.pos.y, this.lidRestPose.pos.y, k) + Math.sin(Math.PI * k) * 0.06;
+    return p;
   }
 
-  /** Ribbon key parameter (0 tied .. 5 settled). */
+  /** Ribbon key parameter (0 tied .. 3 sliding off .. 4 held above the knee .. 5 settled). */
   ribbonU(t: number): number {
     const a = this.at, T = this.cfg.timing;
     if (t < a.pull) return 0;
     if (t < a.clear) return 3 * ease((t - a.pull) / T.pull);
-    if (t < a.back) return 3 + 2 * ease((t - a.clear) / T.clear);
-    return 5;
+    if (t < a.back) return 3 + ease((t - a.clear) / T.clear);
+    return 4 + ease((t - a.back - T.back * 0.15) / (T.back * 0.7));
+  }
+
+  /** How firmly the fingers hold the ribbon's end (0 free .. 1 pinned). */
+  pinWeight(t: number): number {
+    const a = this.at, T = this.cfg.timing;
+    if (t < a.pinch || t > a.back + T.back * 0.3) return 0;
+    if (t < a.pull) return ease((t - a.pinch) / T.pinch);
+    if (t < a.back) return 1;
+    return 1 - ease((t - a.back) / (T.back * 0.3));
   }
 
   /** The envelope's world pose, flap opening and the letter's pose and unfolding. */
   paper(t: number, cam: CameraState): { env: Pose; flap: number; letter: Pose; unfold: number; letterVisible: boolean; letterOpacity: number } {
     const a = this.at, T = this.cfg.timing, b = this.box(t), s = this.gift.s;
-    // resting in the box: lying flat, front up
-    const inBox: Pose = fromMat(mat(b).multiply(new THREE.Matrix4().compose(V(0, s.wall + 0.004, 0.004), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.12)), V(1, 1, 1))));
+    // resting in the box: lying flat, flap side up
+    const inBox: Pose = fromMat(mat(b).multiply(new THREE.Matrix4().compose(V(0, s.insert + 0.0025, 0.004), new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.12)), V(1, 1, 1))));
     const camQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(cam.pitch, cam.yaw, 0, 'YXZ'));
     const front: Pose = { pos: cam.pos.clone().add(V(0, -0.035, -0.38).applyQuaternion(camQ)), quat: camQ.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0))) };
     let env = inBox;
@@ -247,9 +256,9 @@ export class MainAction {
     if (t >= a.flight && t < a.flap) {
       // a short graceful flight: up out of the box, out towards the fire, round and back to the front of the view
       const k = (t - a.flight) / T.flight, e = ease(k);
-      const p0 = inBox.pos, p3 = front.pos;
-      const c1 = p0.clone().add(V(0, 0.42, 0)).add(V(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)).multiplyScalar(0.3));
-      const c2 = p3.clone().add(V(0.18, 0.2, 0)).add(V(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw)).multiplyScalar(0.25));
+      const p0 = inBox.pos, p3 = front.pos, fwd = dirOf(cam.yaw);
+      const c1 = p0.clone().add(V(0, 0.3, 0)).addScaledVector(fwd, 0.28);
+      const c2 = p3.clone().add(V(0.14, 0.16, 0)).addScaledVector(fwd, 0.22);
       const pos = new THREE.CubicBezierCurve3(p0, c1, c2, p3).getPoint(e);
       const flip = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI * 2 * easeOut(k), Math.PI * 2 * ease(k), 0));
       env = { pos, quat: inBox.quat.clone().slerp(front.quat, e).multiply(flip) };
@@ -261,7 +270,8 @@ export class MainAction {
     const flap = t < a.flap ? 0 : ease((t - a.flap) / T.flap);
     // the letter: inside the envelope, slips up out of it, falls a little, then rises, unfolds and flies to the screen
     const inEnv: Pose = fromMat(mat(env).multiply(new THREE.Matrix4().makeTranslation(0, -0.006, 0.0005)));
-    let letter = inEnv, unfold = 0, visible = t >= a.flap - 0.01, opacity = 1;
+    let letter = inEnv, unfold = 0;
+    const visible = t >= a.flap - 0.01 && t < a.handoff + T.handoff;
     if (t >= a.slip) {
       const k = (t - a.slip) / T.slip;
       const out = fromMat(mat(front).multiply(new THREE.Matrix4().makeTranslation(0, 0.1 * ease(Math.min(1, k * 1.6)), 0.003)));
@@ -282,48 +292,54 @@ export class MainAction {
       letter = lerpPoseQ({ pos: cam.pos.clone().add(V(0, 0.01, -0.33).applyQuaternion(camQ)), quat: camQ.clone() }, near, k);
       unfold = 1;
     }
-    if (t >= a.handoff + T.handoff) visible = false;
-    return { env, flap, letter, unfold, letterVisible: visible, letterOpacity: opacity };
+    return { env, flap, letter, unfold, letterVisible: visible, letterOpacity: 1 };
   }
 
   // ---------------------------------------------------------------------------- hands
 
   private solveGrips(): void {
-    // the grip is solved once, in the body frame of the reaching pose, with the floor as the support surface
-    const tReach = this.at.reach;
-    const bodyR = this.body(tReach + 0.0001), inv = mat(bodyR).invert();
-    const g = fromMat(inv.clone().multiply(mat(this.giftPose)));
+    // each grip is solved once in the body frame where it is used, with the box's support as the surface
+    const a = this.at, T = this.cfg.timing;
+    this.grips = { floor: this.solveGripAt(a.reach + 0.0001, this.giftPose, this.cfg.grip.floor), lap: this.solveGripAt(a.place + T.place, this.lapPose, this.cfg.grip.lap) };
+  }
+
+  private solveGripAt(t: number, boxPose: Pose, grip: { height: number; fingerTilt: number }): { L: GripSolution; R: GripSolution } {
+    const g = fromMat(mat(this.body(t)).invert().multiply(mat(boxPose)));
     const yawDeg = (new THREE.Euler().setFromQuaternion(g.quat, 'YXZ').y * 180) / Math.PI;
     const c = cloneConfig(INTERACTION_DEFAULT);
     c.box = { size: [this.gift.s.w, this.gift.s.h, this.gift.s.d], position: [g.pos.x, g.pos.z], yaw: yawDeg };
     c.table = { y: g.pos.y, halfWidth: 4, front: 4, back: -4 };
-    c.grip.left = { ...c.grip.left, ...this.cfg.grip }; c.grip.right = { ...c.grip.right, ...this.cfg.grip };
+    c.grip.left = { ...c.grip.left, ...grip }; c.grip.right = { ...c.grip.right, ...grip };
     const saved = this.hands.group.matrix.clone();
     this.hands.group.position.set(0, 0, 0); this.hands.group.quaternion.identity(); this.hands.group.updateMatrixWorld(true);
-    this.grip = { L: solveGrip(this.hands, c, -1), R: solveGrip(this.hands, c, 1) };
+    const out = { L: solveGrip(this.hands, c, -1), R: solveGrip(this.hands, c, 1) };
     this.hands.group.matrix.copy(saved); this.hands.group.matrix.decompose(this.hands.group.position, this.hands.group.quaternion, this.hands.group.scale);
-    this.gripCfgBoxYaw = yawDeg;
+    return out;
   }
-  gripCfgBoxYaw = 0;
 
   /** A hand attached to the box (grip solution, box frame) expressed in the body frame at time t. */
   private onBox(side: 'L' | 'R', t: number, standoff: number, close: number): ArmTarget {
-    const body = this.body(t), boxW = this.box(t), s = this.grip[side];
-    // the grip solution's box frame is the box pose in the reach body frame; rebuild that relation now
-    const local = fromMat(mat(body).invert().multiply(mat(boxW)));
-    return attachedTarget(s, { pos: local.pos, quat: local.quat }, standoff, lerpPose(s.open, s.contact, close));
+    const a = this.at, T = this.cfg.timing, body = this.body(t), boxW = this.box(t);
+    const local = fromMat(mat(body).invert().multiply(mat(boxW))), box = { pos: local.pos, quat: local.quat };
+    const sgn = side === 'L' ? -1 : 1;
+    const on = (s: GripSolution): ArmTarget => ({ ...attachedTarget(s, box, standoff, lerpPose(s.open, s.contact, close)), pole: BOX_POLE(sgn) });
+    // while the box is carried from the floor to the lap the hands settle from the reaching grip into the seated one
+    const k = t < a.lift ? 0 : ease((t - a.lift) / (T.lift + T.place * 0.3));
+    if (k <= 0) return on(this.grips.floor[side]);
+    if (k >= 1) return on(this.grips.lap[side]);
+    return blend(on(this.grips.floor[side]), on(this.grips.lap[side]), k);
   }
 
-  /** The right hand pinching at a world point, fingers pointing down towards it (body frame). */
+  /** The right hand pinching at a world point (body frame). The hand continues the rising forearm, fingers up and a
+   *  little forward, thumb and index towards the guest, so the pinch stays visible while the ribbon is drawn up
+   *  towards the body and the wrist stays near neutral. Two passes, since the wrist depends on the orientation. */
   private pinchAt(t: number, pointW: THREE.Vector3, pose: HandPose): ArmTarget {
     const body = this.body(t), inv = mat(body).invert();
     const local = pointW.clone().applyMatrix4(inv), sh = this.hands.shoulder(1), arm = this.hands.right.skeleton;
-    // the hand continues the forearm (as solved for this pinch point) with the wrist flexed down towards the
-    // ribbon or lid and the back of the hand up: two passes, since the wrist position depends on the orientation
-    let fingers = local.clone().sub(sh).normalize().multiplyScalar(0.55).add(V(0, -0.45, 0)).normalize();
-    let target: ArmTarget = { wrist: local.clone(), fingers, back: V(0, 1, 0), pose };
-    for (let pass = 0; pass < 2; pass++) {
-      const back = V(0.25, 1, 0).projectOnPlane(fingers).normalize();
+    let fingers = V(-0.15, 0.75, -0.65).normalize();
+    let target: ArmTarget = { wrist: local.clone(), fingers, back: V(1, 0, 0.3), pose };
+    for (let pass = 0; pass < 3; pass++) {
+      const back = V(0.9, -0.1, 0.45).projectOnPlane(fingers).normalize();
       const x = new THREE.Vector3().crossVectors(fingers, back);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
       target = { wrist: local.clone().sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose };
@@ -331,67 +347,77 @@ export class MainAction {
       arm.root.updateMatrixWorld(true);
       const elbow = this.hands.right.group.worldToLocal(arm.bones.fore.getWorldPosition(V(0, 0, 0)));
       const wristNow = this.hands.right.group.worldToLocal(arm.bones.hand.getWorldPosition(V(0, 0, 0)));
-      const fore = wristNow.sub(elbow).normalize();
-      fingers = fore.clone().add(V(0, -0.75, 0).projectOnPlane(fore).normalize().multiplyScalar(0.6)).normalize();
+      fingers = wristNow.sub(elbow).normalize().add(V(0, 0.05, -0.3)).normalize();
     }
     return target;
+  }
+
+  /** The right hand gripping the lid's right edge (body frame): palm against the outer skirt, fingers along it
+   *  towards the far side, thumb over the top. `standoff` moves the hand clear of the skirt. */
+  private onLid(t: number, standoff: number, pose: HandPose): ArmTarget {
+    const s = this.gift.s, lw = s.w + 2 * (s.wall * 0.5 + s.overhang), ld = s.d + 2 * (s.wall * 0.5 + s.overhang);
+    const m = mat(this.body(t)).invert().multiply(mat(this.lid(t)));
+    const q = new THREE.Quaternion(); m.decompose(V(0, 0, 0), q, V(1, 1, 1));
+    const g = this.cfg.lidGrip;
+    const wrist = V(lw / 2 + g.out + standoff, s.lidH * 0.5 + g.up + standoff * 0.5, ld / 2 + g.back).applyMatrix4(m);
+    return { wrist, fingers: V(...g.fingers).normalize().applyQuaternion(q), back: V(...g.backDir).normalize().applyQuaternion(q), pose, pole: BOX_POLE(1) };
   }
 
   /** Both hand targets (body frame) at time t. */
   handsAt(t: number): { L: ArmTarget; R: ArmTarget } {
     const a = this.at, T = this.cfg.timing;
-    const HIDE_R = tgt([0.24, -0.66, 0.02], [0.05, -0.3, -1], [0.3, 0.95, 0], SHAPES.relaxed), HIDE_L = mirror(HIDE_R);
-    const sway = (k: number): number => Math.sin(t * 1.7 + k) * 0.006;
-    const WARM_RT = tgt([0.145 + sway(0), -0.31 + sway(1), -0.44], [-0.1, 0.8, -0.58], [0.05, 0.55, 0.83], WARM_R);
-    const WARM_LT = { ...mirror(tgt([0.15 + sway(2), -0.32 + sway(3), -0.43], [-0.14, 0.78, -0.6], [0.07, 0.56, 0.82], WARM_L)), pose: WARM_L };
-    const LOW_R = tgt([0.2, -0.5, -0.22], [0.0, -0.1, -1], [0.25, 0.95, 0.1], SHAPES.relaxed), LOW_L = mirror(LOW_R);
-    const REST_R = tgt([0.18, -0.6, -0.3], [-0.1, -0.35, -0.93], [0.15, 0.9, -0.35], lerpPose(SHAPES.relaxed, SHAPES.claw, 0.2)), REST_L = mirror(REST_R);
-    const blend = (A: ArmTarget, B: ArmTarget, k: number): ArmTarget => lerpFrame({ L: A, R: A, box: { pos: V(0, 0, 0), quat: new THREE.Quaternion() } }, { L: B, R: B, box: { pos: V(0, 0, 0), quat: new THREE.Quaternion() } }, k).L;
+    const sway = (k: number): number => Math.sin(t * 1.15 + k * 1.7) * 0.004 + Math.sin(t * 0.55 + k) * 0.003;
+    const HIDE_L = mirror(HIDE_R), REST_L = mirror(REST_R), WR = WARM_RT(sway), WL = WARM_LT(sway);
     if (this.closeT !== null) {
-      // the left hand eases off the box and both lower to rest (the box is already down on the floor)
-      const ct = this.closeT, cc = this.cfg.close, k = ease((ct - cc.fade * 0.5) / cc.rest);
+      // the left hand eases off the box and both relax beside it on the lap (the box stays on the lap)
+      const ct = this.closeT, cc = this.cfg.close, k = ease((ct - cc.fade - cc.lower * 0.5) / (cc.lower * 0.5 + cc.rest));
       const saved = this.closeT; this.closeT = null;
       const held = this.handsAt(this.duration), off = this.onBox('L', this.duration, 0.04, 0.2);
       this.closeT = saved;
-      const L = k < 0.35 ? blend(held.L, off, ease(k / 0.35)) : blend(off, REST_L, ease((k - 0.35) / 0.65));
-      return { L, R: blend(held.R, REST_R, k) };
+      const L = k < 0.4 ? blend(held.L, off, ease(k / 0.4)) : blend(off, mirror(REST_SIDE_R), ease((k - 0.4) / 0.6));
+      return { L, R: blend(held.R, REST_SIDE_R, k) };
     }
     if (t < a.rise) return { L: HIDE_L, R: HIDE_R };
-    if (t < a.warm) { const k = ease((t - a.rise) / T.rise); return { L: blend(HIDE_L, WARM_LT, k), R: blend(HIDE_R, WARM_RT, k) }; }
+    if (t < a.warm) { const k = ease((t - a.rise) / T.rise); return { L: blend(HIDE_L, WL, k), R: blend(HIDE_R, WR, k) }; }
     if (t < a.withdraw) {
-      // holding to the fire, with restrained breathing in the fingers; they settle a little lower as the head turns
-      const br = (x: HandPose, k: number): HandPose => lerpPose(x, lerpPose(x, SHAPES.relaxed, 0.35), 0.5 + 0.5 * Math.sin(t * 1.3 + k));
-      const sink = V(0, -0.1, 0.08).multiplyScalar(ease((t - a.notice) / (T.notice + T.look)));
-      return { L: { ...WARM_LT, wrist: WARM_LT.wrist.clone().add(sink), pose: br(WARM_L, 1) }, R: { ...WARM_RT, wrist: WARM_RT.wrist.clone().add(sink), pose: br(WARM_R, 0) } };
+      // a comfortable hold with restrained breathing in the fingers; the hands stay put while the head turns
+      const br = (x: HandPose, k: number): HandPose => lerpPose(x, lerpPose(x, REST_R.pose, 0.3), 0.5 + 0.5 * Math.sin(t * 1.3 + k));
+      return { L: { ...WL, pose: br(WL.pose, 1) }, R: { ...WR, pose: br(WR.pose, 0) } };
     }
-    if (t < a.reach) { const k = ease((t - a.withdraw) / (T.withdraw + T.turn * 0.4)), sink = V(0, -0.1, 0.08); return { L: blend({ ...WARM_LT, wrist: WARM_LT.wrist.clone().add(sink) }, LOW_L, k), R: blend({ ...WARM_RT, wrist: WARM_RT.wrist.clone().add(sink) }, LOW_R, k) }; }
-    if (t < a.grip) {
-      const k = ease((t - a.reach) / T.reach);
-      return { L: blend(LOW_L, this.onBox('L', t, 0.05, 0), k), R: blend(LOW_R, this.onBox('R', t, 0.05, 0), k) };
-    }
-    if (t < a.lift) { const k = ease((t - a.grip) / T.grip); const so = 0.05 * (1 - Math.min(1, k * 1.6)), cl = Math.max(0, k * 1.6 - 0.6); return { L: this.onBox('L', t, so, cl), R: this.onBox('R', t, so, cl) }; }
+    // withdraw the hands to the thighs before the torso turns; they lift off again as it turns to reach
+    if (t < a.turn) { const k = ease((t - a.withdraw) / T.withdraw); return { L: blend(WL, REST_L, k), R: blend(WR, REST_R, k) }; }
+    const ready = (side: 'L' | 'R', tt: number): ArmTarget => blend(side === 'L' ? REST_L : REST_R, this.onBox(side, tt, 0.12, 0), 0.6);
+    if (t < a.reach) { const k = ease((t - a.turn - T.turn * 0.35) / (T.turn * 0.65)); return { L: blend(REST_L, ready('L', t), k), R: blend(REST_R, ready('R', t), k) }; }
+    if (t < a.grip) { const k = ease((t - a.reach) / T.reach); return { L: blend(ready('L', t), this.onBox('L', t, 0.04, 0), k), R: blend(ready('R', t), this.onBox('R', t, 0.04, 0), k) }; }
+    // contact first, then the fingers close, then the box moves (lift starts after grip)
+    if (t < a.lift) { const k = ease((t - a.grip) / T.grip); const so = 0.04 * (1 - Math.min(1, k * 1.6)), cl = Math.max(0, k * 1.6 - 0.6); return { L: this.onBox('L', t, so, cl), R: this.onBox('R', t, so, cl) }; }
     const L = this.onBox('L', t, 0, 1);
     if (t < a.toTail) return { L, R: this.onBox('R', t, 0, 1) };
-    // the right hand lets go and works the ribbon, then the lid; the left keeps steadying the box
-    const boxW = this.box(t), boxM = mat(boxW);
-    const tailW = (u: number): THREE.Vector3 => { const r = this.ribbonEnd(u); return r.applyMatrix4(boxM); };
-    const rOff = this.onBox('R', t, 0.04, 0);
-    if (t < a.pinch) { const k = ease((t - a.toTail) / T.toTail); return { L, R: blend(rOff, this.pinchAt(t, tailW(0).add(V(0, 0.02, 0)), PINCH_OPEN), k) }; }
-    if (t < a.pull) { const k = ease((t - a.pinch) / T.pinch); return { L, R: this.pinchAt(t, tailW(0).add(V(0, 0.02 * (1 - k), 0)), lerpPose(PINCH_OPEN, PINCH, k)) }; }
-    if (t < a.back) { const u = this.ribbonU(Math.min(t, a.clear + T.clear * 0.6)); const rel = t > a.clear + T.clear * 0.6 ? ease((t - a.clear - T.clear * 0.6) / (T.clear * 0.4)) : 0; return { L, R: this.pinchAt(t, tailW(Math.min(u, 4)), lerpPose(PINCH, PINCH_OPEN, rel)) }; }
-    const lidEdge = (tt: number): THREE.Vector3 => { const lp = this.lid(tt), s = this.gift.s; return V(s.w / 2 + 0.004, s.lidH + 0.002, 0.02).applyMatrix4(mat(lp)); };
-    const afterRibbon = this.pinchAt(a.back, tailW(4), PINCH_OPEN);
-    if (t < a.toLid) { const k = ease((t - a.back) / T.back); return { L, R: blend(afterRibbon, blend(afterRibbon, this.pinchAt(t, lidEdge(t).add(V(0.02, 0.05, 0)), PINCH_OPEN), 0.5), k) }; }
-    if (t < a.lidGrip) { const k = ease((t - a.toLid) / T.toLid); return { L, R: blend(this.pinchAt(t, lidEdge(t).add(V(0.02, 0.025, 0)), PINCH_OPEN), this.pinchAt(t, lidEdge(t), PINCH_OPEN), k) }; }
-    if (t < a.lidBack) { const k = t < a.lidLift ? ease((t - a.lidGrip) / T.lidGrip) : 1; return { L, R: this.pinchAt(t, lidEdge(t), lerpPose(PINCH_OPEN, PINCH, k)) }; }
-    if (t < a.peer) { const k = ease((t - a.lidBack) / T.lidBack); return { L, R: blend(this.pinchAt(a.lidBack, lidEdge(a.lidBack), PINCH_OPEN), LOW_R, k) }; }
-    // the left hand stays on the box (it follows the box as the envelope rocks it); the right rests on the knee
-    // and starts a little when the envelope trembles
-    const KNEE_R = tgt([0.24, -0.62, -0.28], [0.05, -0.55, -0.83], [0.2, 0.83, -0.5], lerpPose(SHAPES.relaxed, SHAPES.claw, 0.15));
+    // the right hand lets go and works the ribbon, then the lid; the left keeps steadying the box on the lap
+    const boxM = mat(this.box(t));
+    const tailW = (u: number): THREE.Vector3 => this.ribbonEnd(u).applyMatrix4(boxM);
+    const rOff = this.onBox('R', t, 0.04, 0.3);
+    if (t < a.pinch) { const k = ease((t - a.toTail) / T.toTail); return { L, R: blend(rOff, this.pinchAt(t, tailW(0).add(V(0, 0.025, 0.01)), PINCH_OPEN), k) }; }
+    if (t < a.pull) { const k = ease((t - a.pinch) / T.pinch); return { L, R: this.pinchAt(t, tailW(0).add(V(0, 0.025 * (1 - k), 0.01 * (1 - k))), lerpPose(PINCH_OPEN, PINCH, k)) }; }
+    if (t < a.back) return { L, R: this.pinchAt(t, tailW(this.ribbonU(t)), PINCH) };
+    // let go above the knee, then reach for the lid
+    const heldAt = tailW(4);
+    if (t < a.toLid) {
+      const k = (t - a.back) / T.back;
+      const open = this.pinchAt(t, heldAt.clone().add(V(0, 0.02 * ease(k / 0.4), 0)), lerpPose(PINCH, PINCH_OPEN, ease(k / 0.3)));
+      return { L, R: k < 0.4 ? open : blend(open, this.onLid(t, 0.07, LID_OPEN), ease((k - 0.4) / 0.6)) };
+    }
+    if (t < a.lidGrip) { const k = ease((t - a.toLid) / T.toLid); return { L, R: this.onLid(t, 0.07 - 0.05 * k, LID_OPEN) }; }
+    if (t < a.lidLift) { const k = ease((t - a.lidGrip) / T.lidGrip); return { L, R: this.onLid(t, 0.02 * (1 - Math.min(1, k * 1.5)), lerpPose(LID_OPEN, LID_HOLD, Math.max(0, k * 1.5 - 0.5))) }; }
+    if (t < a.lidBack) return { L, R: this.onLid(t, 0, LID_HOLD) };
+    if (t < a.peer) {
+      const k = (t - a.lidBack) / T.lidBack;
+      const off = this.onLid(t, 0.05 * ease(k / 0.5), lerpPose(LID_HOLD, LID_OPEN, ease(k / 0.4)));
+      return { L, R: k < 0.5 ? off : blend(off, REST_SIDE_R, ease((k - 0.5) / 0.5)) };
+    }
+    // the right hand rests beside the box and starts a little when the envelope trembles
     const tr = Math.sin(Math.PI * Math.min(1, Math.max(0, (t - a.tremble) / T.tremble)));
-    const knee = { ...KNEE_R, wrist: KNEE_R.wrist.clone().add(V(0.01 * tr, 0.03 * tr, -0.015 * tr)) };
-    if (t < a.peer + T.peer) return { L, R: blend(blend(this.pinchAt(a.lidBack, lidEdge(a.lidBack), PINCH_OPEN), LOW_R, 1), knee, ease((t - a.peer) / T.peer)) };
-    return { L, R: knee };
+    return { L, R: { ...REST_SIDE_R, wrist: REST_SIDE_R.wrist.clone().add(V(0.008 * tr, 0.025 * tr, -0.012 * tr)) } };
   }
 
   /** The ribbon's pulled end in the box frame for key parameter u (before any pinning). */
@@ -402,7 +428,7 @@ export class MainAction {
 
   // ---------------------------------------------------------------------------- applying a time
 
-  /** Before the action: the gift waits on the floor, closed and glowing; the hands are hidden. */
+  /** Before the action: the gift waits on the floor, closed and glowing; the hands and seated body are hidden. */
   idle(time: number): void {
     this.closeT = null;
     const g = this.giftPose;
@@ -412,6 +438,8 @@ export class MainAction {
     this.ribbon.update(0);
     this.gift.glow.position.set(g.pos.x, 0.0015, g.pos.z);
     this.gift.setGlow(1, time);
+    this.gift.setInnerGlow(0);
+    this.seated.root.visible = false;
     const p = this.paper(0, { pos: V(0, 1.6, 0), yaw: 0, pitch: 0, fov: 84 });
     this.envelope.root.position.copy(p.env.pos); this.envelope.root.quaternion.copy(p.env.quat);
     this.envelope.setFlap(0);
@@ -430,33 +458,35 @@ export class MainAction {
   /** Place everything for time t (and the close sequence when closing). Returns the camera state. */
   apply(t: number, camera: THREE.PerspectiveCamera, time: number): CameraState {
     const tt = Math.min(t, this.duration);
+    const a = this.at, T = this.cfg.timing;
+    this.seated.root.visible = tt >= a.sit;
     const body = this.body(tt);
     this.hands.group.position.copy(body.pos);
     this.hands.group.quaternion.copy(body.quat);
     this.hands.group.updateMatrixWorld(true);
     const h = this.handsAt(tt);
-    const frame: SceneFrame = { L: h.L, R: h.R, box: { pos: V(0, 0, 0), quat: new THREE.Quaternion() } };
+    const frame: SceneFrame = { L: h.L, R: h.R, box: NO_BOX };
     this.hands.apply(frame);
-    // gift, lid, ribbon (its frame stays where the box was set down once the ribbon is off)
+    // gift, lid, ribbon (its frame stays on the lap once the box is down)
     const bw = this.box(tt);
     this.gift.base.position.copy(bw.pos); this.gift.base.quaternion.copy(bw.quat);
     const lw = this.lid(tt), inv = mat(bw).invert();
     const ll = fromMat(inv.multiply(mat(lw)));
     this.gift.lid.position.copy(ll.pos); this.gift.lid.quaternion.copy(ll.quat);
-    const rb = tt < this.at.place + this.cfg.timing.place ? bw : this.workPose;
+    const rb = tt < a.place + T.place ? bw : this.lapPose;
     this.ribbon.mesh.position.copy(rb.pos); this.ribbon.mesh.quaternion.copy(rb.quat);
-    // while pinched, the ribbon's end is held at the solved fingertips (closing the gap the arm limits leave)
-    const T = this.cfg.timing, a = this.at, relStart = a.clear + T.clear * 0.6;
-    const w = tt < a.pinch || tt > a.back ? 0 : tt < a.pull ? ease((tt - a.pinch) / T.pinch) : tt < relStart ? 1 : 1 - ease((tt - relStart) / (a.back - relStart));
+    // while pinched, the ribbon's end is held at the solved fingertips
+    const w = this.pinWeight(tt);
     if (w > 0) {
       this.ribbon.mesh.updateMatrixWorld(true);
       const pinW = this.pinchLocal.clone().applyMatrix4(this.hands.right.skeleton.bones.hand.matrixWorld);
       this.ribbon.update(this.ribbonU(tt), this.ribbon.mesh.worldToLocal(pinW), 0.15, w);
     } else this.ribbon.update(this.ribbonU(tt));
     this.gift.glow.position.set(this.giftPose.pos.x, 0.0015, this.giftPose.pos.z);
-    this.gift.setGlow(tt < this.at.reach ? 1 : 1 - ease((tt - this.at.reach) / this.cfg.timing.reach), time);
+    this.gift.setGlow(tt < a.reach ? 1 : 1 - ease((tt - a.reach) / T.reach), time);
+    const stir = Math.min(1, Math.max(0, (tt - a.peer) / T.peer)) * (1 - ease((tt - a.flight - T.flight * 0.5) / T.flight));
+    this.gift.setInnerGlow(stir * (0.75 + 0.25 * Math.sin(time * 5)));
     const cam = this.camera(tt);
-    if (this.closeT !== null) { const hh = this.head(tt); cam.yaw = new THREE.Euler().setFromQuaternion(body.quat, 'YXZ').y + hh.yaw; cam.pitch = hh.pitch; }
     camera.position.copy(cam.pos);
     camera.rotation.set(cam.pitch, cam.yaw, 0, 'YXZ');
     if (camera.fov !== cam.fov) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
@@ -469,7 +499,7 @@ export class MainAction {
     const lInv = mat(p.env).invert().multiply(mat(p.letter));
     lInv.decompose(L.root.position, L.root.quaternion, L.root.scale);
     L.setUnfold(p.unfold);
-    L.root.visible = p.letterVisible || tt < this.at.flap;
+    L.root.visible = p.letterVisible || tt < a.flap;
     L.material.opacity = p.letterOpacity; L.material.transparent = p.letterOpacity < 1;
     return cam;
   }
@@ -481,5 +511,3 @@ export class MainAction {
     return s;
   }
 }
-
-function a(m: MainAction, s: StageName): number { return m.at[s]; }
