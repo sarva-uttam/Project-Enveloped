@@ -124,7 +124,7 @@ Full suite: 132 tests pass. Typecheck and `build:review` pass. `index.html`, `ch
 **Visual review method:**
 - Deterministic contact stills at 384×832, captured with `e2e/christmas-action-shots.mjs`.
 - One full recording made by stepping the real page at 1/30 s, with `e2e/christmas-action-record.mjs`.
-- The recording is kept outside Git, in the `recordings/` folder beside the worktrees (`Big-Project-2026-experiments/recordings/christmas-main-action.webm`), with its `.json`. It is 52.7 s long, 720×1560 at 30 fps, VP9, 59 MB, SHA-256 `0a7ea17d7e3e04e49c4420f3339133e4b09dbe1dbed3ffd24dc2f1a60635f48b`, and took 16.6 min to render. Its contents:
+- The recording is kept outside Git, in the `recordings/` folder beside the worktrees (`Big-Project-2026-experiments/recordings/christmas-main-action.webm`), with its `.json`. It was re-recorded on the final code (frame removed, letter-to-panel blend, gentle close). It is 52.7 s long, 720×1560 at 30 fps, VP9, 58 MB, SHA-256 `0a44939fcdcebd9c5289e92c78e905798f0b0460b616eab9193b02b1b971f946`, took 14.1 min to render, and logged no page errors. Its contents:
   - opening, 0–2.2 s;
   - exploration, 2.2–8.9 s;
   - the action, 8.9–40.1 s;
