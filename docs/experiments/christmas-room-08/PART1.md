@@ -92,3 +92,5 @@ The poses are references for the directed journey, not automatic stops.
 ## Launch
 
 From `~/projects/Big-Project-2026-experiments/christmas-room-8ref`, run `npx vite --host 127.0.0.1 --port 5183 --strictPort`. Then open http://127.0.0.1:5183/christmas-room-08.html, adding `?panel=1` for the planning panel.
+
+**Step 4 (Part 2):** the placeholder response is replaced by the real main action in a separate review demo, `christmas-action.html` on `experiment/christmas-main-action`. See [the step-4 record](../christmas-action/README.md).

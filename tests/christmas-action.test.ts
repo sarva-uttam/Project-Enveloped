@@ -72,6 +72,24 @@ describe('sequence controller', () => {
     expect(span(yawsCam)).toBeGreaterThan(0.9);
   });
 
+  test('while pinched, the ribbon end stays at the fingertips', () => {
+    const pl = (action as unknown as { pinchLocal: THREE.Vector3 }).pinchLocal;
+    let gap = 0;
+    for (let t = action.at.pull; t < action.at.clear + action.cfg.timing.clear * 0.6; t += 0.05) {
+      action.apply(t, camera, t); action.gift.root.updateMatrixWorld(true);
+      const pinch = pl.clone().applyMatrix4(hands.right.skeleton.bones.hand.matrixWorld);
+      gap = Math.max(gap, pinch.distanceTo(action.ribbon.end.clone().applyMatrix4(action.ribbon.mesh.matrixWorld)));
+    }
+    expect(gap).toBeLessThan(0.01);
+  });
+
+  test('the settled ribbon does not lie under the placed lid', () => {
+    action.apply(action.duration, camera, 0); action.gift.root.updateMatrixWorld(true);
+    const inv = action.gift.lid.matrixWorld.clone().invert(), s = action.gift.s;
+    const inside = action.ribbon.points.filter((p) => { const q = p.clone().applyMatrix4(action.ribbon.mesh.matrixWorld).applyMatrix4(inv); return Math.abs(q.x) < s.w / 2 + 0.008 && Math.abs(q.z) < s.d / 2 + 0.008 && q.y < s.lidH + 0.005; });
+    expect(inside.length).toBe(0);
+  });
+
   test('closing returns the seated guest to face the fireplace with box and lid on the floor', () => {
     action.closeT = action.closeDuration;
     action.apply(action.duration, camera, 0);

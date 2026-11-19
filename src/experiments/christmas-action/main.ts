@@ -100,6 +100,7 @@ function drawFades(): void {
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
   invitation.root.style.opacity = String(iv);
+  if (!invitation.open && !invitation.root.hidden && iv <= 0) invitation.finish();
   invitation.root.style.setProperty('--rise', `${(1 - iv) * 12}px`);
 }
 
@@ -111,7 +112,7 @@ function opening(): void {
   hands.group.visible = false;
   action.closeT = null; actionT = 0;
   trigger.reset(); marker.reset();
-  invitation.hide();
+  invitation.hide(); invitation.finish();
   action.idle(time);
   overlays(true, 0);
   begin.hidden = false; begin.disabled = false;
@@ -151,13 +152,14 @@ function showInvitation(): void {
   if (phase === 'reading') return;
   actionT = action.duration;
   setPhase('reading');
-  invitation.show();
-  fadeTo(inviteFade, 1, reduced() ? 0.2 : 0.6);
+  if (!invitation.open) { invitation.show(); fadeTo(inviteFade, 1, reduced() ? 0.2 : 0.6); }
 }
 
 function closeInvitation(): void {
+  // closed while it was still blending in over the letter: finish the handoff first
+  if (phase === 'action' && actionT >= action.at.handoff) { actionT = action.duration; setPhase('reading'); }
   if (phase !== 'reading') return;
-  fadeTo(inviteFade, 0, 0);
+  fadeTo(inviteFade, 0, reduced() ? 0.2 : cfg.fade.close);
   setPhase('closing');
   action.closeT = 0;
   if (reduced()) reducedJump(actionT, () => { action.closeT = action.closeDuration; });
@@ -181,6 +183,8 @@ function advance(dt: number): void {
   else {
     if (phase === 'action' && !paused) {
       actionT = Math.min(action.duration, actionT + dt);
+      // the flying letter blends into the panel: it fades in over the paper during the handoff
+      if (actionT >= action.at.handoff && !invitation.open && !reduced()) { invitation.show(); fadeTo(inviteFade, 1, action.cfg.timing.handoff); }
       if (actionT >= action.duration) showInvitation();
     }
     if (phase === 'closing' && action.closeT !== null && !paused) {
@@ -222,7 +226,7 @@ function jump(t: number): void {
     trigger.start('development', [walker.pos[0], walker.pos[1]]);
   }
   if (marker.active) marker.fadeOut(time - 10);   // already faded, as after a real trigger
-  invitation.hide();
+  invitation.hide(); invitation.finish();
   action.closeT = null;
   hands.group.visible = true;
   actionT = Math.max(0, Math.min(action.duration, t));

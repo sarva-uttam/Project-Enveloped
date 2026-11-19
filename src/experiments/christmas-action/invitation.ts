@@ -86,18 +86,26 @@ export class InvitationPanel {
     this.open = true;
     this.lastFocus = document.activeElement;
     this.root.hidden = false;
+    this.root.style.pointerEvents = '';
+    this.root.removeAttribute('aria-hidden');
     this.scroller.scrollTop = 0;
     requestAnimationFrame(() => this.syncMore());
     this.close.focus({ preventScroll: true });
     this.syncMore();
   }
 
+  /** Close: stop taking input and return focus now; the page fades the panel out, then calls `finish()`. */
   hide(): void {
     if (!this.open) return;
     this.open = false;
-    this.root.hidden = true;
+    this.root.style.pointerEvents = 'none';
+    this.root.setAttribute('aria-hidden', 'true');
     if (this.lastFocus instanceof HTMLElement && document.contains(this.lastFocus)) this.lastFocus.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur?.();
   }
+
+  /** Fully removed (after the fade-out). */
+  finish(): void { this.root.hidden = true; }
 
   private requestClose(): void { if (this.open) { this.hide(); this.onClose(); } }
 

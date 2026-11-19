@@ -31,13 +31,14 @@ npm run dev -- --port 5185
 6. **Retrieval.** The guest withdraws, turns the torso, leans and reaches. The grip forms before the box moves. The box is pulled in, lifted slightly and set down low in front, where the left hand keeps steadying it.
 7. **Ribbon.** The right hand pinches and pulls the tail. The bow loosens, the loops collapse, the band slides over the back edge, and the ribbon hangs from the hand, then settles on the floor.
 8. **Lid.** The right hand lifts the separate lid and puts it down on the floor to the right. The envelope is visible inside the box.
-9. **Envelope reveal.** The envelope trembles for 1.1 s and rocks the box (the left hand follows; the right hand flinches slightly). It flies out with two flips and a turn and comes to rest in front of the view. The flap opens, and the letter slips out, drops a little, rises, turns and unfolds along its two folds, then flies at the screen.
+9. **Envelope reveal.** The envelope trembles for 1.1 s and rocks the box (the left hand follows; the right hand flinches slightly). It flies out with two flips and a turn and comes to rest in front of the view. The flap opens, and the letter slips out, drops a little, rises, turns and unfolds along its two folds, then flies at the screen, where the invitation panel fades in over it.
 10. **Invitation.** An HTML panel takes about 90% of the screen inside the safe areas.
     - Its text is real and selectable, with a more-below arrow while content remains.
     - The × button stays visible, its accessible name is "Close invitation", focus starts there and is trapped in the dialog, and Escape closes.
     - It never closes on its own and can be closed without scrolling to the bottom.
     - The content is the existing labelled sample (`SAMPLE_CONTENT`). No names, dates, venues or RSVP destinations were invented.
 11. **Ending.**
+    - The panel fades out over 0.45 s.
     - The left hand leaves the box, which is already resting on the floor. Both hands lower to rest.
     - The torso and head turn back to the fireplace, and the guest stays seated.
     - The border and the same dimming then return. That is the ending: there is no restart and no replay.
@@ -104,7 +105,7 @@ Full suite: 130 tests pass. Typecheck and `build:review` pass. `index.html`, `ch
 **Visual review method:**
 - Deterministic contact stills at 384×832, captured with `e2e/christmas-action-shots.mjs`.
 - One full recording made by stepping the real page at 1/30 s, with `e2e/christmas-action-record.mjs`.
-- The recording is kept outside Git, in `../recordings/christmas-main-action.webm`, with its `.json`. It is 52.7 s long, 720×1560 at 30 fps, VP9, 59 MB, SHA-256 `0a7ea17d7e3e04e49c4420f3339133e4b09dbe1dbed3ffd24dc2f1a60635f48b`, and took 16.6 min to render. Its contents:
+- The recording is kept outside Git, in the `recordings/` folder beside the worktrees (`Big-Project-2026-experiments/recordings/christmas-main-action.webm`), with its `.json`. It is 52.7 s long, 720×1560 at 30 fps, VP9, 59 MB, SHA-256 `0a7ea17d7e3e04e49c4420f3339133e4b09dbe1dbed3ffd24dc2f1a60635f48b`, and took 16.6 min to render. Its contents:
   - opening, 0–2.2 s;
   - exploration, 2.2–8.9 s;
   - the action, 8.9–40.1 s;
@@ -122,10 +123,10 @@ Full suite: 130 tests pass. Typecheck and `build:review` pass. `index.html`, `ch
 ## Limitations (owner judgement needed)
 
 - **Box support.** The box is steadied on the floor directly in front of the seated guest rather than on the lap. The floor is the support pose.
-- **Wrist clamping.** During the ribbon pull the right wrist reaches its limit (about 43° clamped away) for part of the stage. The contact is still visually on the ribbon end, but the hand orientation is approximate. The box grip itself has no clamping and all five digits are in contact.
-- **Warming hands.** While the head turns left, the left warming arm passes through the lower view. The gift remains visible below it.
-- **Ribbon.** The ribbon is authored keyframe deformation. It does not collide: its paths were authored to clear the box and fingers, and only key stills were inspected.
-- **Pinch and ribbon end.** The pinch pose is approximate, and the fingers do not wrap the ribbon end.
+- **Wrist clamping.** During the ribbon pull the right wrist reaches its limit (about 43° clamped away) for part of the stage, so the hand orientation is approximate. While pinched, the ribbon's end is pinned to the solved fingertips (measured gap 0 cm), so it never separates from the hand. The box grip itself has no clamping and all five digits are in contact.
+- **Brief point not met: upper arm in frame during the head turn.** The fireside warming frame keeps the upper arms out of view; measured during warming, neither elbow is in frame. During the head turn to the gift, however, the left elbow and upper arm enter the lower-centre of the view: looking down-left at a gift on the floor while the left hand is still held to the fire puts that arm on the line of sight. Lowering the hands as the head turns reduces this but does not remove it. Removing it would need either a different gift placement, or letting the hands withdraw before the look. Both are owner choices.
+- **Ribbon.** The ribbon is authored keyframe deformation plus the fingertip pin. It does not collide: its paths were authored to clear the box, and a unit test checks that the settled ribbon is clear of the placed lid. Other contacts were judged from key stills only.
+- **Pinch.** The pinch pose is approximate, and the fingers do not wrap the ribbon end.
 - **Border asset.** The border is derived from the owner's reference image: the cream was keyed out, the centre cleared, and the image halved with nearest sampling (`e2e/christmas-action-border.mjs`). It is committed at `public/christmas-action/border.png` because the demo needs it. On narrow screens the side garlands repeat.
 - **Reference fidelity.** The props were recreated in code from the reference rather than cut from it, so the star pattern, filigree and seal are pixel-art approximations.
 - **Physical phone.** Not tested on a physical phone.

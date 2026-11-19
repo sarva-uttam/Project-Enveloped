@@ -208,7 +208,8 @@ export class MainAction {
     const a = this.at, T = this.cfg.timing, b = this.box(t), s = this.gift.s;
     const seated = fromMat(mat(b).multiply(new THREE.Matrix4().makeTranslation(0, s.h - s.lidH, 0)));
     const wp = this.workPose;
-    const rest: Pose = fromMat(mat(wp).multiply(new THREE.Matrix4().compose(V(s.w / 2 + 0.17, 0, 0.05), yawQ(-0.35), V(1, 1, 1))));
+    // resting on the floor to the right, towards the guest (clear of where the ribbon settles)
+    const rest: Pose = fromMat(mat(wp).multiply(new THREE.Matrix4().compose(V(s.w / 2 + 0.15, 0, 0.22), yawQ(-0.25), V(1, 1, 1))));
     if (t < a.lidLift) return seated;
     if (t < a.lidPlace) { const k = ease((t - a.lidLift) / T.lidLift); const p = lerpPoseQ(seated, seated, 0); p.pos.y += 0.11 * k; p.pos.add(V(0, 0, 0)); return p; }
     const lifted = { pos: seated.pos.clone().add(V(0, 0.11, 0)), quat: seated.quat.clone() };
@@ -277,7 +278,6 @@ export class MainAction {
       const near: Pose = { pos: cam.pos.clone().add(V(0, 0, -0.14).applyQuaternion(camQ)), quat: camQ.clone() };
       letter = lerpPoseQ({ pos: cam.pos.clone().add(V(0, 0.01, -0.33).applyQuaternion(camQ)), quat: camQ.clone() }, near, k);
       unfold = 1;
-      opacity = 1 - ease((t - a.handoff) / T.handoff);
     }
     if (t >= a.handoff + T.handoff) visible = false;
     return { env, flap, letter, unfold, letterVisible: visible, letterOpacity: opacity };
@@ -358,10 +358,10 @@ export class MainAction {
     if (t < a.withdraw) {
       // holding to the fire, with restrained breathing in the fingers; they settle a little lower as the head turns
       const br = (x: HandPose, k: number): HandPose => lerpPose(x, lerpPose(x, SHAPES.relaxed, 0.35), 0.5 + 0.5 * Math.sin(t * 1.3 + k));
-      const sink = V(0, -0.06, 0.05).multiplyScalar(ease((t - a.notice) / (T.notice + T.look)));
+      const sink = V(0, -0.1, 0.08).multiplyScalar(ease((t - a.notice) / (T.notice + T.look)));
       return { L: { ...WARM_LT, wrist: WARM_LT.wrist.clone().add(sink), pose: br(WARM_L, 1) }, R: { ...WARM_RT, wrist: WARM_RT.wrist.clone().add(sink), pose: br(WARM_R, 0) } };
     }
-    if (t < a.reach) { const k = ease((t - a.withdraw) / (T.withdraw + T.turn * 0.4)), sink = V(0, -0.06, 0.05); return { L: blend({ ...WARM_LT, wrist: WARM_LT.wrist.clone().add(sink) }, LOW_L, k), R: blend({ ...WARM_RT, wrist: WARM_RT.wrist.clone().add(sink) }, LOW_R, k) }; }
+    if (t < a.reach) { const k = ease((t - a.withdraw) / (T.withdraw + T.turn * 0.4)), sink = V(0, -0.1, 0.08); return { L: blend({ ...WARM_LT, wrist: WARM_LT.wrist.clone().add(sink) }, LOW_L, k), R: blend({ ...WARM_RT, wrist: WARM_RT.wrist.clone().add(sink) }, LOW_R, k) }; }
     if (t < a.grip) {
       const k = ease((t - a.reach) / T.reach);
       return { L: blend(LOW_L, this.onBox('L', t, 0.05, 0), k), R: blend(LOW_R, this.onBox('R', t, 0.05, 0), k) };
@@ -436,7 +436,14 @@ export class MainAction {
     this.gift.lid.position.copy(ll.pos); this.gift.lid.quaternion.copy(ll.quat);
     const rb = tt < this.at.place + this.cfg.timing.place ? bw : this.workPose;
     this.ribbon.mesh.position.copy(rb.pos); this.ribbon.mesh.quaternion.copy(rb.quat);
-    this.ribbon.update(this.ribbonU(tt));
+    // while pinched, the ribbon's end is held at the solved fingertips (closing the gap the arm limits leave)
+    const T = this.cfg.timing, a = this.at, relStart = a.clear + T.clear * 0.6;
+    const w = tt < a.pinch || tt > a.back ? 0 : tt < a.pull ? ease((tt - a.pinch) / T.pinch) : tt < relStart ? 1 : 1 - ease((tt - relStart) / (a.back - relStart));
+    if (w > 0) {
+      this.ribbon.mesh.updateMatrixWorld(true);
+      const pinW = this.pinchLocal.clone().applyMatrix4(this.hands.right.skeleton.bones.hand.matrixWorld);
+      this.ribbon.update(this.ribbonU(tt), this.ribbon.mesh.worldToLocal(pinW), 0.15, w);
+    } else this.ribbon.update(this.ribbonU(tt));
     this.gift.glow.position.set(this.giftPose.pos.x, 0.0015, this.giftPose.pos.z);
     this.gift.setGlow(tt < this.at.reach ? 1 : 1 - ease((tt - this.at.reach) / this.cfg.timing.reach), time);
     const cam = this.camera(tt);

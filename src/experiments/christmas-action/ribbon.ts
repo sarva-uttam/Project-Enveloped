@@ -74,18 +74,19 @@ export class SoftRibbon {
   /**
    * Set the shape for a key parameter u (0 = key 0 .. keys-1 = last key; fractional values blend neighbours with
    * smoothstep). `pin` (optional) holds point 0 (the pulled end) at a position, blended along the ribbon over
-   * `pinReach` metres.
+   * `pinReach` metres, by `pinWeight` (0..1).
    */
-  update(u: number, pin?: THREE.Vector3, pinReach = 0.12): void {
+  update(u: number, pin?: THREE.Vector3, pinReach = 0.12, pinWeight = 1): void {
     const k = Math.min(this.keys.length - 1.0001, Math.max(0, u)), i = Math.floor(k), f = k - i, e = f * f * (3 - 2 * f);
     const A = this.keys[i], B = this.keys[Math.min(i + 1, this.keys.length - 1)];
     let p: Path = A.map((a, j) => a.clone().lerp(B[j], e));
     if (pin) {
-      const off = pin.clone().sub(p[0]);
+      const off = pin.clone().sub(p[0]).multiplyScalar(pinWeight);
       p = p.map((q, j) => { const s = (j / (this.n - 1)) * this.L, w = Math.max(0, 1 - s / pinReach); return q.clone().addScaledVector(off, w * w * (3 - 2 * w)); });
     }
     // between two anchored keys the far end stays fixed: measure from it, so the slack moves to the free tail
-    const anchored = !!this.anchoredAtEnd[i] && !!this.anchoredAtEnd[Math.min(i + 1, this.keys.length - 1)];
+    // (a pinned tail is measured from the fingers instead: the far end then slides as the ribbon is drawn)
+    const anchored = !(pin && pinWeight > 0.5) && !!this.anchoredAtEnd[i] && !!this.anchoredAtEnd[Math.min(i + 1, this.keys.length - 1)];
     this.points = anchored ? resample([...p].reverse(), this.n, this.L).reverse() : resample(p, this.n, this.L);
     this.rebuild();
   }

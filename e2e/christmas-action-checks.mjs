@@ -135,7 +135,13 @@ if (run(3)) {
 // ------------------------------------------------------------------ 4. invitation panel, close, ending, replay
 if (run(4)) {
   const p = await open();
-  await p.evaluate(() => { const a = window.__ca; a.begin(); a.step(1); a.jump(a.action.duration - 0.2); a.setPaused(false); a.step(0.4); a.step(0.7); });
+  const blend = await p.evaluate(() => {
+    const a = window.__ca, A = a.action; a.begin(); a.step(1); a.jump(A.at.handoff - 0.05); a.setPaused(false); a.step(0.3);
+    const L = A.envelope.letter;
+    return { phase: a.phase(), panel: +(+a.invitation.root.style.opacity).toFixed(2), letterVisible: L.root.visible, letterOpaque: L.material.opacity === 1 };
+  });
+  ok('the flying letter blends into the panel (panel fading in over the still-visible letter)', blend.panel > 0.2 && blend.panel < 0.9 && blend.letterVisible && blend.letterOpaque, blend);
+  await p.evaluate(() => { const a = window.__ca; a.step(0.4); a.step(0.7); });
   const inv = await p.evaluate(() => {
     const a = window.__ca, r = document.querySelector('.caInviteCard').getBoundingClientRect(), c = document.querySelector('.caInviteClose');
     return { phase: a.phase(), role: a.invitation.root.getAttribute('role'), modal: a.invitation.root.getAttribute('aria-modal'), closeName: c.getAttribute('aria-label'), focused: document.activeElement === c, wFrac: +(r.width / innerWidth).toFixed(2), hFrac: +(r.height / innerHeight).toFixed(2), more: a.invitation.moreBelow, selectable: getComputedStyle(a.invitation.scroller).userSelect, opacity: +a.invitation.root.style.opacity };
@@ -154,11 +160,11 @@ if (run(4)) {
   const trap = await p.evaluate(() => !!document.activeElement?.closest('.caInvite'));
   ok('keyboard focus stays inside the invitation', trap);
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
-  const cl = await p.evaluate(() => { const a = window.__ca; return { phase: a.phase(), hidden: a.invitation.root.hidden, closings: a.log.filter((l) => l.phase === 'closing').length }; });
-  ok('Escape closes the invitation (from the top); a second Escape does nothing extra', cl.phase === 'closing' && cl.hidden && cl.closings === 1, cl);
+  const cl = await p.evaluate(() => { const a = window.__ca; const at0 = +a.invitation.root.style.opacity; a.step(0.25); const mid = +a.invitation.root.style.opacity; a.step(0.4); return { phase: a.phase(), opacityAtClose: at0, opacityMid: +mid.toFixed(2), hidden: a.invitation.root.hidden, closings: a.log.filter((l) => l.phase === 'closing').length }; });
+  ok('Escape closes the invitation (from the top) with a gentle fade; a second Escape does nothing extra', cl.phase === 'closing' && cl.opacityMid > 0.05 && cl.opacityMid < 0.95 && cl.hidden && cl.closings === 1, cl);
   const end = await p.evaluate(() => {
     const a = window.__ca, H = window.__h; let prev = H.cam(), maxTurn = 0;
-    for (let i = 0; i < 60 * 6; i++) { a.step(1 / 60); const c = H.cam(); maxTurn = Math.max(maxTurn, H.angle(c.q, prev.q)); prev = c; }
+    for (let i = 0; i < 60 * 5.4; i++) { a.step(1 / 60); const c = H.cam(); maxTurn = Math.max(maxTurn, H.angle(c.q, prev.q)); prev = c; }
     const c = H.cam(), box = H.world(a.action.gift.base), lid = H.world(a.action.gift.lid);
     return { phase: a.phase(), border: +document.querySelector('.caBorder').style.opacity, dim: +document.querySelector('.caDim').style.opacity, eyeY: +c.p[1].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), boxY: +box[1].toFixed(4), lidY: +lid[1].toFixed(4) };
   });
@@ -168,11 +174,50 @@ if (run(4)) {
   ok('the ending holds: no restart or auto-replay after 10 s', still.phase === 'ending' && still.events === 1, still);
   const rep = await p.evaluate(() => {
     const a = window.__ca, H = window.__h, A = a.action; a.replay(); a.step(0.1);
-    const g = H.world(A.gift.base);
-    return { phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible, gift: g.map((v) => +v.toFixed(3)), giftPose: A.giftPose.pos.toArray().map((v) => +v.toFixed(3)), ribbonTied: Math.abs(H.ribbonLen() - A.ribbon.L) < 1e-3, border: +document.querySelector('.caBorder').style.opacity, invHidden: a.invitation.root.hidden, marker: a.marker.active };
+    const g = H.world(A.gift.base), lid = H.world(A.gift.lid), env = H.world(A.envelope.root), P = A.ribbon.points, K = A.ribbon.keys[0];
+    const ribbonEnds = Math.max(P[0].distanceTo(K[0]), P[P.length - 1].distanceTo(K[K.length - 1]));
+    const L = A.envelope.letter;
+    const cam = H.cam(), start = { pos: [a.walker.pos[0], a.walker.pos[1]] };
+    return {
+      phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible,
+      giftOnFloorAtStart: g.every((v, i) => Math.abs(v - A.giftPose.pos.toArray()[i]) < 1e-3),
+      lidSeated: Math.abs(lid[1] - (g[1] + A.gift.s.h - A.gift.s.lidH)) < 1e-4 && Math.hypot(lid[0] - g[0], lid[2] - g[2]) < 1e-4,
+      ribbonTiedMm: +(ribbonEnds * 1000).toFixed(2),
+      envelopeInBox: Math.hypot(env[0] - g[0], env[2] - g[2]) < 0.02 && env[1] < 0.03, flap: A.envelope.flapPivot.rotation.x,
+      letter: { visible: L.root.visible, opaque: L.material.opacity === 1 && !L.material.transparent },
+      camEye: +cam.p[1].toFixed(2), fov: a.room.camera.fov, walkerOff: !a.walker.enabled,
+      border: +document.querySelector('.caBorder').style.opacity, invHidden: a.invitation.root.hidden, marker: a.marker.active, closeT: A.closeT,
+    };
   });
-  ok('development replay restores the opening: trigger re-armed, gift closed on the floor, hands hidden', rep.phase === 'opening' && rep.armed && !rep.handsVisible && rep.gift.every((v, i) => Math.abs(v - rep.giftPose[i]) < 1e-3) && rep.border > 0.99 && rep.invHidden && rep.marker, rep);
+  ok('development replay restores everything: trigger, gift, lid, ribbon, envelope, letter, hands, camera and overlays', rep.phase === 'opening' && rep.armed && !rep.handsVisible && rep.giftOnFloorAtStart && rep.lidSeated && rep.ribbonTiedMm < 0.5 && rep.envelopeInBox && rep.flap === 0 && rep.letter.visible && rep.letter.opaque && rep.camEye === 1.6 && rep.fov === 84 && rep.walkerOff && rep.border > 0.99 && rep.invHidden && rep.marker && rep.closeT === null, rep);
+  const second = await p.evaluate(() => {
+    const a = window.__ca; a.begin(); a.step(1); a.walker.pos = [0, -3.7]; a.walker.apply();
+    for (let i = 0; i < 120 && a.phase() === 'explore'; i++) a.step(1 / 60, { forward: 1 });
+    return { phase: a.phase(), events: a.trigger.events.length, n: a.trigger.events.at(-1)?.n };
+  });
+  ok('after replay the action can be activated again (once)', second.phase === 'action' && second.events === 2, second);
   await p.close();
+}
+
+// touch: scroll the invitation with a touch gesture and close it with a tap
+if (run(4)) {
+  const ctx = await browser.newContext({ viewport: { width: 384, height: 832 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const p = await ctx.newPage(); p.setDefaultTimeout(120000);
+  p.on('pageerror', (e) => results.errors.push(String(e)));
+  await p.goto(`${URL}?frame=fill`, { waitUntil: 'load' });
+  await p.waitForFunction(() => window.__ca?.ready, null, { timeout: 120000 });
+  await p.evaluate(() => { const a = window.__ca; a.stop(); a.begin(); a.step(1); a.jump(a.action.duration); a.step(0.8); });
+  const cdp = await ctx.newCDPSession(p);
+  const before = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray() }));
+  await cdp.send('Input.synthesizeScrollGesture', { x: 192, y: 600, yDistance: -500, gestureSourceType: 'touch', speed: 1200 });
+  await p.waitForTimeout(500);
+  const after = await p.evaluate(() => ({ top: window.__ca.invitation.scroller.scrollTop, cam: window.__ca.room.camera.position.toArray(), phase: window.__ca.phase() }));
+  const box = await p.locator('.caInviteClose').boundingBox();
+  await p.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  const closed = await p.evaluate(() => { window.__ca.step(0.8); return { phase: window.__ca.phase(), hidden: window.__ca.invitation.root.hidden }; });
+  const camMoved = Math.hypot(...after.cam.map((v, i) => v - before.cam[i]));
+  ok('touch: a swipe scrolls the invitation (camera unchanged) and a tap on × closes it', after.top > before.top + 50 && after.phase === 'reading' && camMoved < 1e-6 && closed.phase === 'closing' && closed.hidden, { scrolled: [before.top, after.top], camMoved, closed });
+  await ctx.close();
 }
 
 // ------------------------------------------------------------------ 5. hidden tab, resize, reduced motion
