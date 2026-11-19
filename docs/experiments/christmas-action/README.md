@@ -104,7 +104,14 @@ Full suite: 130 tests pass. Typecheck and `build:review` pass. `index.html`, `ch
 **Visual review method:**
 - Deterministic contact stills at 384×832, captured with `e2e/christmas-action-shots.mjs`.
 - One full recording made by stepping the real page at 1/30 s, with `e2e/christmas-action-record.mjs`.
-- The recording is kept outside Git, in `../recordings/christmas-main-action.webm`, with its `.json`.
+- The recording is kept outside Git, in `../recordings/christmas-main-action.webm`, with its `.json`. It is 52.7 s long, 720×1560 at 30 fps, VP9, 59 MB, SHA-256 `0a7ea17d7e3e04e49c4420f3339133e4b09dbe1dbed3ffd24dc2f1a60635f48b`, and took 16.6 min to render. Its contents:
+  - opening, 0–2.2 s;
+  - exploration, 2.2–8.9 s;
+  - the action, 8.9–40.1 s;
+  - the invitation, scrolled slowly and closed with ×, 40.1–45.9 s;
+  - closing, 45.9–49.5 s;
+  - the ending, 49.5–52.7 s.
+- Key stills are in [stills/](stills/) and [the checks' screenshots](.), with a frame sheet of the recording in [recording-frames-every-2s.png](recording-frames-every-2s.png).
 
 **Timing:**
 - Chromium 156 headless, SwiftShader software WebGL, 384×832 CSS px at DPR 1.
