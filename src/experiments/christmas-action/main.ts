@@ -1,6 +1,7 @@
 // Christmas main action: review route (christmas-action.html; built only by `npm run build:review`).
 // Opening (light dimming, Begin) -> free exploration of room 08 -> entering point 2 starts the
-// directed action once -> the held letter is read -> close -> seated ending with the dimming back. No restart.
+// directed action once -> the floating letter is read -> close (it leaves diagonally left) -> the guest settles
+// deeper and gazes between the fireplace and the tree, with the light dimming back. No restart.
 //   ?dev=1   development controls: stage jumps, scrub, pause, replay, jump to the invitation
 //   ?w=270|360 art width     ?frame=fill fill the window     ?motion=reduce force reduced motion
 import * as THREE from 'three';
@@ -79,6 +80,8 @@ reducedQuery.addEventListener?.('change', () => { marker.reducedMotion = reduced
 
 const invitation = new LetterReader(SAMPLE_CONTENT, CHRISTMAS_READER_SECTIONS, () => closeInvitation());
 app.append(invitation.root);
+// the flying paper carries the same text, painted from the reader's layout
+action.envelope.letter.painter = (ctx, scale) => invitation.paintText(ctx, scale);
 
 // ------------------------------------------------------------------ the sequence state
 let phase: Phase = 'opening';
@@ -102,7 +105,7 @@ function drawFades(): void {
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
   invitation.root.style.opacity = String(iv);
-  if (!invitation.open && !invitation.hidden && iv <= 0) invitation.finish();
+  if (!invitation.open && !invitation.hidden && iv <= 0 && phase !== 'action') invitation.finish();
 }
 
 function opening(): void {
@@ -113,8 +116,7 @@ function opening(): void {
   hands.group.visible = false;
   action.closeT = null; actionT = 0;
   trigger.reset(); marker.reset();
-  invitation.hide(); invitation.finish();
-  handShift = 0;
+  invitation.hide(); invitation.finish(); invitation.reset();
   action.idle(time);
   overlays(true, 0);
   begin.hidden = false; begin.disabled = false;
@@ -141,7 +143,7 @@ trigger.onStart((e: ActionStartEvent) => {
   hands.group.visible = true;
   setPhase('action');
   log.push({ phase: 'action', t: e.n, time });
-  if (reduced()) reducedJump(action.at.handoff + action.cfg.timing.handoff);
+  if (reduced()) reducedJump(action.duration);
 });
 
 /** Reduced motion: a brief fade to the next restrained tableau instead of the moving sequence. */
@@ -150,21 +152,25 @@ function reducedJump(to: number, then?: () => void): void {
   pending = { at: time + cfg.fade.reduced, fn: () => { actionT = to; then?.(); fadeTo(veilFade, 0, cfg.fade.reduced); } };
 }
 
+/** The arriving letter: the HTML text rides the paper (no input yet) from the off-screen handover on. */
+function presentSheet(): void { invitation.present(); fadeTo(inviteFade, 1, 0); }
+
 function showInvitation(): void {
   if (phase === 'reading') return;
   actionT = action.duration;
   setPhase('reading');
-  if (!invitation.open) { invitation.show(); fadeTo(inviteFade, 1, reduced() ? 0.2 : 0.6); }
+  if (!invitation.open) { invitation.show(); fadeTo(inviteFade, 1, reduced() ? 0.2 : 0); }
 }
 
 function closeInvitation(): void {
-  // closed while it was still blending in over the letter: finish the handoff first
-  if (phase === 'action' && actionT >= action.at.handoff) { actionT = action.duration; setPhase('reading'); }
+  // closed while the letter was still sliding into place: finish the arrival first
+  if (phase === 'action' && actionT >= action.at.arrive) { actionT = action.duration; setPhase('reading'); }
   if (phase !== 'reading') return;
-  fadeTo(inviteFade, 0, reduced() ? 0.2 : cfg.fade.close);
   setPhase('closing');
+  action.reducedEnding = reduced();
   action.closeT = 0;
-  if (reduced()) reducedJump(actionT, () => { action.closeT = action.closeDuration; });
+  // reduced motion: a brief fade straight to the settled fireside view (no exit flight, no alternating views)
+  if (reduced()) { fadeTo(inviteFade, 0, 0.2); reducedJump(actionT, () => { action.closeT = action.closeDuration; }); }
 }
 
 function ending(): void {
@@ -175,17 +181,20 @@ function ending(): void {
 // ------------------------------------------------------------------ frame loop (pauses while the tab is hidden)
 let last = 0, raf = 0;
 const frameTimes: number[] = [];
-/** The letter drags the holding hand a little while it moves, and the hand settles back as it slides through. */
-let handShift = 0;
-function syncReading(dt: number): void {
-  invitation.update(dt);
-  const pull = Math.max(-24, Math.min(24, -invitation.velocity * 0.035));
-  handShift += (pull - handShift) * (1 - Math.exp(-dt * 8));
-  action.reading = { ...invitation.current, handShift };
+/** Place the reading sheet for the current moment (arrival slide or diagonal exit) and hand it to the action, so
+ *  the 3D paper lies exactly under the text. */
+function syncSheet(): void {
+  action.sheetBase = invitation.base;
+  if (phase === 'action' && actionT >= action.at.sweep && !reduced()) { const o = action.sheetOffset(actionT); invitation.setOffset(o.x, o.y, o.roll); }
+  else if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !action.reducedEnding) {
+    const o = action.exitOffset(action.closeT); invitation.setOffset(o.x, o.y, o.roll);
+    if (action.closeT >= action.cfg.close.exit && !invitation.hidden) { invitation.finish(); fadeTo(inviteFade, 0, 0); }
+  }
+  action.reading = invitation.current;
 }
 function advance(dt: number): void {
   time += dt;
-  syncReading(dt);
+  invitation.update(dt);
   if (pending && time >= pending.at) { const p = pending; pending = null; p.fn(); }
   if (phase === 'explore') { walker.update(dt); trigger.check(walker.pos[0], walker.pos[1]); }
   marker.update(time);
@@ -194,14 +203,16 @@ function advance(dt: number): void {
   else {
     if (phase === 'action' && !paused) {
       actionT = Math.min(action.duration, actionT + dt);
-      // the flying letter blends into the panel: it fades in over the paper during the handoff
-      if (actionT >= action.at.handoff && !invitation.open && !reduced()) { invitation.show(); fadeTo(inviteFade, 1, action.cfg.timing.handoff); }
+      // the paper is off-screen above the view: the live text takes over from the painted text here
+      if (actionT >= action.at.sweep && invitation.hidden && !reduced()) presentSheet();
       if (actionT >= action.duration) showInvitation();
     }
-    if (phase === 'closing' && action.closeT !== null && !paused) {
-      action.closeT = Math.min(action.closeDuration, action.closeT + dt);
-      if (action.closeT >= action.closeDuration) ending();
+    if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !paused) {
+      // the close clock keeps running through the ending: it drives the peaceful alternating views
+      action.closeT += dt;
+      if (phase === 'closing' && action.closeT >= action.closeDuration) ending();
     }
+    syncSheet();
     action.apply(actionT, room.camera, time);
   }
   drawFades();
@@ -220,12 +231,18 @@ document.addEventListener('visibilitychange', () => (document.hidden ? stop() : 
 const resize = (): void => {
   const scale = applyFrame(app, frameMode);
   room.resize(app.clientWidth, app.clientHeight, (window.devicePixelRatio || 1) * scale);
-  // the letter is sized from the reading layout (its border and ornaments sit where the text leaves room)
-  const sheet = invitation.layout(app.clientWidth, app.clientHeight);
-  action.envelope.letter.resize(sheet.width, sheet.height);
-  action.reading = { ...invitation.current, handShift };
+  measureSheet(false);
   room.render();
 };
+/** The letter is sized and inked from the reading layout (its border and ornaments sit where the text leaves room). */
+function measureSheet(reink: boolean): void {
+  const sheet = invitation.layout(app.clientWidth, app.clientHeight);
+  action.envelope.letter.resize(sheet.width, sheet.height, reink);
+  action.sheetBase = invitation.base;
+  action.reading = invitation.current;
+}
+// re-measure when the sheet's own layout changes (web fonts, content), not only on window resize
+invitation.onLayout = () => { measureSheet(true); room.render(); };
 window.addEventListener('resize', resize);
 room.camera.fov = DEFAULT_SETTINGS.fov; room.camera.updateProjectionMatrix();
 opening();
@@ -242,13 +259,16 @@ function jump(t: number): void {
     overlays(false, 0); begin.hidden = true;
     trigger.start('development', [walker.pos[0], walker.pos[1]]);
   }
-  invitation.hide(); invitation.finish();
-  action.closeT = null;
+  invitation.hide(); invitation.finish(); invitation.reset();
+  action.closeT = null; action.reducedEnding = false;
   hands.group.visible = true;
   actionT = Math.max(0, Math.min(action.duration, t));
   fadeTo(inviteFade, 0, 0);
-  if (actionT >= action.duration) { setPhase('action'); showInvitation(); } else setPhase('action');
+  setPhase('action');
+  if (actionT >= action.duration) showInvitation();
+  else if (actionT >= action.at.sweep) presentSheet();
   overlays(false, 0);
+  syncSheet();
   action.apply(actionT, room.camera, time);
   marker.update(time); drawFades();
   room.render();
@@ -281,6 +301,16 @@ const exp = {
   jump,
   setPaused: (p: boolean): void => { paused = p; },
   closeInvitation: (): void => invitation.close.click(),
+  /** Development: put the scene at a moment after closing (seconds since the close; ending once settled). */
+  jumpClose(ct: number): void {
+    jump(action.duration);
+    closeInvitation();
+    action.closeT = Math.max(0, ct);
+    if (action.closeT >= action.closeDuration) ending();
+    syncSheet();
+    action.apply(actionT, room.camera, time);
+    drawFades(); room.render();
+  },
   /** Advance by `seconds` in 1/60 s steps with an optional walking input (deterministic captures). */
   step(seconds: number, input: { forward?: number; strafe?: number; turn?: number } = {}): void {
     const n = Math.max(1, Math.round(seconds * 60));

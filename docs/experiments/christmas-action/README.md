@@ -1,5 +1,7 @@
 # Christmas main action (step 4), review demo
 
+> **Current: the owner's revised main scenario (22 November 2026)** is implemented for review. See [stage4-revised/REVIEW.md](stage4-revised/REVIEW.md) and the verbatim specification [stage4-revised/PROMPT.md](stage4-revised/PROMPT.md). It supersedes the sequence, holding hand, lap and ending described below, which are kept as the record of the earlier pass.
+
 **Status: for owner review. Not approved, not merged, not deployed.** The guest view, the one-image experiment and the production Christmas work are untouched. The exact brief is in [PART2-PROMPT.md](PART2-PROMPT.md).
 
 - **Branch:** `experiment/christmas-main-action`, started from Part 1 (`experiment/christmas-room-8ref` @ 9c72ff9).

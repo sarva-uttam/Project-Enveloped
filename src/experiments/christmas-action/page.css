@@ -36,6 +36,7 @@
   width: 44px; height: 44px; display: grid; place-items: center;
   border: 2px solid #d6a446; border-radius: 50%; background: #7c1424; color: #fff2d0; cursor: pointer;
 }
+.caPresent .caReadClose { visibility: hidden; }
 .caReadClose:focus-visible { outline: 3px solid #fff2d0; outline-offset: 3px; }
 
 .caDev { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; background: rgba(20, 10, 8, 0.88); color: #fff2d0; font: 12px/1.2 system-ui, sans-serif; border-radius: 6px; }

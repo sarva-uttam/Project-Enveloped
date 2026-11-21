@@ -1,8 +1,9 @@
-// Christmas main action: reading the held letter. Real, selectable HTML text in a transparent layer: there is no
-// panel background or border of its own. The paper, its border and ornaments are the 3D letter (letter.ts), which
-// the page places exactly under this text every frame. Swipes, the mouse wheel and the keyboard move the whole
-// sheet (the text column and so the paper) vertically through one scroll controller; nothing scrolls inside the
-// paper and nothing scrolls by itself. The close (x) stays at the upper right of the reading area whatever the
+// Christmas main action: reading the floating letter. Real, selectable HTML text in a transparent layer: there is
+// no panel background or border of its own. The paper, its border and ornaments are the 3D letter (letter.ts),
+// which the page places exactly under this text every frame; no hand holds it. Swipes, the mouse wheel and the
+// keyboard move the whole sheet (the text column and so the paper) vertically through one scroll controller;
+// nothing scrolls inside the paper and nothing scrolls by itself. A presentation offset (arrival slide, diagonal
+// exit) moves text and paper together. The close (x) stays at the upper right of the reading area whatever the
 // scroll, takes focus when reading starts, keeps keyboard focus inside the dialog, and Escape closes.
 // Content comes from src/config/invitation-content.ts (labelled sample content; nothing is invented).
 import { READER_LABELS, visibleSections, type InvitationContent, type ReaderSectionId } from '../../config/invitation-content';
@@ -12,7 +13,10 @@ const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;',
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
 /** Where the sheet is on screen (CSS pixels): the page turns this into the 3D letter's pose. */
-export interface SheetLayout { vw: number; vh: number; width: number; height: number; left: number; top: number }
+export interface SheetLayout { vw: number; vh: number; width: number; height: number; left: number; top: number; /** Screen roll (degrees, clockwise). */ roll?: number }
+
+/** A swipe released after holding still this long carries no momentum (ms). */
+const STILL_MS = 80;
 
 export class LetterReader {
   readonly root = document.createElement('div');
@@ -28,6 +32,10 @@ export class LetterReader {
   private fling = 0;
   private layoutCache: SheetLayout = { vw: 1, vh: 1, width: 1, height: 1, left: 0, top: 0 };
   private lastFocus: Element | null = null;
+  /** Presentation offset (CSS px) and roll (degrees): the arrival slide and the diagonal exit. */
+  private offset = { x: 0, y: 0, roll: 0 };
+  /** Called when the sheet's own layout changes (fonts, content), so the page can re-measure the paper. */
+  onLayout: (() => void) | null = null;
 
   constructor(content: InvitationContent, sections: readonly ReaderSectionId[], private readonly onClose: () => void) {
     this.root.className = 'caRead';
@@ -54,6 +62,14 @@ export class LetterReader {
     // nothing reaches the scene while reading
     for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchstart', 'touchmove', 'click']) this.root.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' && ev !== 'touchmove' });
     this.root.addEventListener('touchmove', (e) => { if (this.open) e.preventDefault(); }, { passive: false });
+    // a tap on empty space must not drop the dialog's keyboard context: focus returns to the text
+    this.root.addEventListener('focusout', (e) => {
+      const to = e.relatedTarget as Node | null;
+      if (this.open && !(to && this.root.contains(to))) setTimeout(() => { if (this.open && !this.root.contains(document.activeElement)) this.sheet.focus({ preventScroll: true }); }, 0);
+    });
+    // re-measure when the sheet's actual layout changes (web fonts arriving, content), not only on window resize
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => { if (Math.abs(this.sheet.offsetHeight - this.layoutCache.height) > 0.5) this.onLayout?.(); }).observe(this.sheet);
+    document.fonts?.ready.then(() => this.onLayout?.());
     this.root.style.visibility = 'hidden';
   }
 
@@ -96,12 +112,42 @@ export class LetterReader {
   get visible(): number { const l = this.layoutCache; return l.vh - l.top; }
   /** Furthest scroll: the letter's bottom edge rests a little above the bottom of the screen. */
   get max(): number { const l = this.layoutCache; return Math.max(0, l.height - (l.vh - l.top) + l.vh * 0.04); }
+  /** The sheet without scroll or presentation offset. */
+  get base(): SheetLayout { return { ...this.layoutCache, roll: 0 }; }
   /** The sheet as displayed now. */
-  get current(): SheetLayout { const l = this.layoutCache; return { ...l, top: l.top - this.scroll }; }
+  get current(): SheetLayout { const l = this.layoutCache, o = this.offset; return { ...l, left: l.left + o.x, top: l.top - this.scroll + o.y, roll: o.roll }; }
+
+  /** Move text and paper together by a presentation offset (CSS px) and roll (degrees). */
+  setOffset(x: number, y: number, roll = 0): void { this.offset = { x, y, roll }; this.place(); }
 
   private place(): void {
-    const l = this.layoutCache;
-    this.sheet.style.transform = `translate3d(${l.left}px, ${l.top - this.scroll}px, 0)`;
+    const c = this.current;
+    this.sheet.style.transform = `translate3d(${c.left}px, ${c.top}px, 0)${c.roll ? ` rotate(${c.roll}deg)` : ''}`;
+  }
+
+  /** Paint the text as laid out now into a 2D context at `scale` texels per CSS px (the flying paper's ink). */
+  paintText(ctx: CanvasRenderingContext2D, scale: number): void {
+    const origin = this.sheet.getBoundingClientRect(), rot = this.offset.roll;
+    if (rot) return; // only measured upright
+    ctx.save(); ctx.scale(scale, scale);
+    for (const el of Array.from(this.sheet.querySelectorAll<HTMLElement>('.caSample, .caRule'))) {
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+      ctx.fillStyle = el.classList.contains('caRule') ? '#d6a446' : cs.backgroundColor;
+      ctx.fillRect(r.left - origin.left, r.top - origin.top, r.width, r.height);
+    }
+    const walk = document.createTreeWalker(this.sheet, NodeFilter.SHOW_TEXT), range = document.createRange();
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const text = n.textContent ?? '', cs = getComputedStyle(n.parentElement!);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      ctx.fillStyle = cs.color; ctx.textBaseline = 'top';
+      const upper = cs.textTransform === 'uppercase';
+      for (const m of text.matchAll(/\S+/g)) {
+        range.setStart(n, m.index!); range.setEnd(n, m.index! + m[0].length);
+        const r = range.getClientRects()[0];
+        if (r) ctx.fillText(upper ? m[0].toUpperCase() : m[0], r.left - origin.left, r.top - origin.top + (r.height - parseFloat(cs.fontSize)) * 0.5, r.width + 1);
+      }
+    }
+    ctx.restore();
   }
 
   // ---------------------------------------------------------------------------- input
@@ -143,7 +189,9 @@ export class LetterReader {
     const d = this.drag;
     if (!d || e.pointerId !== d.id) return;
     this.drag = null;
-    this.fling = clamp(d.v, -3000, 3000);
+    // a finger held still before release keeps no stale momentum
+    const still = performance.now() - d.t;
+    this.fling = still > STILL_MS ? 0 : clamp(d.v * (1 - still / STILL_MS), -3000, 3000);
   }
 
   /** Per frame: momentum after a swipe, the displayed letter easing to the requested position. */
@@ -162,12 +210,28 @@ export class LetterReader {
 
   // ---------------------------------------------------------------------------- open / close
 
+  /** Back to the top with no motion and no offset (replay, development jumps). */
+  reset(): void {
+    this.scroll = this.target = 0; this.velocity = 0; this.fling = 0; this.drag = null;
+    this.offset = { x: 0, y: 0, roll: 0 };
+    this.place();
+  }
+
+  /** Visible on the arriving paper but not yet taking input (no close control, nothing focused). */
+  present(): void {
+    if (this.open) return;
+    this.root.style.visibility = ''; this.root.style.pointerEvents = 'none';
+    this.root.classList.add('caPresent');
+  }
+
   show(): void {
     if (this.open) return;
     this.open = true;
     this.lastFocus = document.activeElement;
     this.scroll = this.target = 0; this.velocity = 0; this.fling = 0; this.drag = null;
+    this.offset = { x: 0, y: 0, roll: 0 };
     this.place();
+    this.root.classList.remove('caPresent');
     this.root.style.visibility = '';
     this.root.style.pointerEvents = '';
     this.root.removeAttribute('aria-hidden');
@@ -185,7 +249,7 @@ export class LetterReader {
   }
 
   /** Fully hidden (after the fade-out), but still laid out so it can be measured. */
-  finish(): void { this.root.style.visibility = 'hidden'; this.root.style.pointerEvents = 'none'; }
+  finish(): void { this.root.style.visibility = 'hidden'; this.root.style.pointerEvents = 'none'; this.root.classList.remove('caPresent'); }
 
   get hidden(): boolean { return this.root.style.visibility === 'hidden'; }
 

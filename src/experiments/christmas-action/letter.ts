@@ -2,7 +2,9 @@
 // envelope, unfolds in the air, flies to the reader and is then held and moved while the guest reads, so its
 // paper, border and ornaments never change between the 3D flight and reading. The readable text is real HTML laid
 // over it (reader.ts); both are sized from READING, so the border and ornaments drawn here sit where the text
-// leaves room for them.
+// leaves room for them. While it flies, the paper carries the same text painted from the HTML layout ("inked"),
+// so it never reads as a blank sheet; the page swaps to the plain paper under the live HTML text while the letter
+// is off-screen.
 //
 // Geometry: a strip of constant length whose cross-section is integrated along its length from fold creases
 // (an accordion of N panels) and a gentle overall flex, so unfolding bends the paper instead of rotating rigid
@@ -11,13 +13,12 @@ import * as THREE from 'three';
 
 /** Reading layout shared by the HTML text and the paper texture (CSS pixels unless noted). */
 export const READING = {
-  /** Sheet width as a fraction of the viewport, its cap, and the left margin (a little wider than the right, so the
-   *  holding hand and wrist show beside the paper's left edge). */
-  widthFrac: 0.88, maxWidth: 560, leftFrac: 0.08,
+  /** Sheet width as a fraction of the viewport, its cap, and the left margin (centred). */
+  widthFrac: 0.88, maxWidth: 560, leftFrac: 0.06,
   /** Gap above the sheet when read from the top (fraction of the viewport height, at least the safe area). */
   topFrac: 0.05,
-  /** Text padding inside the sheet: sides wide enough that the holding thumb never covers text. */
-  padX: 44, padTop: 64, padBottom: 72,
+  /** Text padding inside the sheet (clear of the border and corner flourishes). */
+  padX: 36, padTop: 64, padBottom: 72,
   /** Border inset from the paper's edge, and the ornaments' centres from the top and bottom edges. */
   border: 9, ornamentTop: 30, ornamentBottom: 34,
   /** Physical width of the letter (m); its length follows the text's aspect. */
@@ -28,14 +29,14 @@ export const READING = {
 
 const CREAM = '#fbf1da', FIBRE = '#f1e3c2', GOLD = '#d6a446', GOLD_D = '#a87a2c', CRAN = '#7c1424', HOLLY = '#2e7a3a', HOLLY_D = '#1f5a2a', BERRY = '#c22a3a';
 
-/** The paper's texture for a sheet of cssW x cssH CSS pixels (2 CSS px per texel, nearest filtered). */
-function paperTexture(cssW: number, cssH: number): THREE.DataTexture {
+/** The paper drawn into a canvas for a sheet of cssW x cssH CSS pixels (2 CSS px per texel, rows top to bottom). */
+function paperPixels(cssW: number, cssH: number): { data: Uint8Array; tw: number; th: number } {
   const tw = Math.max(32, Math.round(cssW / 2)), th = Math.max(32, Math.round(cssH / 2)), px = (v: number): number => Math.round(v / 2);
   // drawn into a pixel buffer (no DOM needed), rows top to bottom
   const data = new Uint8Array(tw * th * 4), col = new THREE.Color();
   const fill = (x0: number, y0: number, w: number, h: number, c: string): void => {
     col.set(c); const r = Math.round(col.r * 255), gg = Math.round(col.g * 255), bb = Math.round(col.b * 255);
-    for (let y = Math.max(0, y0); y < Math.min(th, y0 + h); y++) for (let x = Math.max(0, x0); x < Math.min(tw, x0 + w); x++) data.set([r, gg, bb, 255], ((th - 1 - y) * tw + x) * 4);
+    for (let y = Math.max(0, y0); y < Math.min(th, y0 + h); y++) for (let x = Math.max(0, x0); x < Math.min(tw, x0 + w); x++) data.set([r, gg, bb, 255], (y * tw + x) * 4);
   };
   fill(0, 0, tw, th, CREAM);
   for (let y = 0; y < th; y++) for (let x = (y * 7) % 11; x < tw; x += 11 + ((x * 3 + y) % 5)) fill(x, y, 1, 1, FIBRE);
@@ -57,10 +58,21 @@ function paperTexture(cssW: number, cssH: number): THREE.DataTexture {
   const sy = th - px(READING.ornamentBottom), sx = Math.round(tw / 2);
   rect(sx, sy - 2, 1, 5, GOLD); rect(sx - 2, sy, 5, 1, GOLD); rect(sx, sy, 1, 1, '#fff0c0');
   for (const s of [-1, 1]) for (let k = 4; k < 14; k++) if (k % 3) rect(sx + s * k, sy, 1, 1, GOLD_D);
-  const t = new THREE.DataTexture(data, tw, th, THREE.RGBAFormat);
-  t.colorSpace = THREE.SRGBColorSpace; t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  return { data, tw, th };
+}
+
+/** Texels per CSS px of the inked paper (text needs more resolution than the pixel-art paper). */
+const INK_SCALE = 2;
+
+function canvasTex(c: HTMLCanvasElement, nearest: boolean): THREE.CanvasTexture {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = !nearest;
+  t.magFilter = nearest ? THREE.NearestFilter : THREE.LinearFilter; t.minFilter = nearest ? THREE.NearestFilter : THREE.LinearMipmapLinearFilter;
   return t;
 }
+
+/** Paints the letter's text into a context at a scale (texels per CSS px); see LetterReader.paintText. */
+export type InkPainter = (ctx: CanvasRenderingContext2D, scale: number) => void;
 
 export class Letter {
   readonly root = new THREE.Group();
@@ -75,6 +87,12 @@ export class Letter {
   private key = '';
   private unfold = 0;
   private flex = 0;
+  private plain: THREE.Texture | null = null;
+  private inkedTex: THREE.Texture | null = null;
+  /** Whether the paper shows its painted text (flight) or plain paper under the live HTML text (reading). */
+  inked = false;
+  /** Paints the text for the inked paper; set by the page once the reader exists. */
+  painter: InkPainter | null = null;
 
   constructor() {
     this.material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.42 });
@@ -82,20 +100,50 @@ export class Letter {
   }
 
   /** Size the paper to a reading sheet of cssW x cssH CSS pixels (same aspect, fixed physical width). */
-  resize(cssW: number, cssH: number): void {
+  resize(cssW: number, cssH: number, force = false): void {
     const key = `${Math.round(cssW)}x${Math.round(cssH)}`;
-    if (key === this.key) return;
+    if (key === this.key && !force) return;
     this.key = key;
     this.w = READING.paperWidth;
     this.h = this.w * (cssH / cssW);
     this.panels = Math.max(2, Math.ceil(this.h / READING.maxPanel));
     this.rows = this.panels * 10 + 1;
-    const old = this.material.map; this.material.map = paperTexture(cssW, cssH); this.material.emissiveMap = this.material.map; this.material.needsUpdate = true; old?.dispose();
+    this.plain?.dispose(); this.inkedTex?.dispose();
+    const { data, tw, th } = paperPixels(cssW, cssH);
+    if (typeof document === 'undefined') {
+      // no DOM (unit tests): the plain paper as a data texture, used for both states
+      const t = new THREE.DataTexture(data, tw, th, THREE.RGBAFormat); t.flipY = true; t.needsUpdate = true;
+      this.plain = this.inkedTex = t;
+      this.setInked(this.inked, true);
+      this.buildMesh();
+      return;
+    }
+    const paper = document.createElement('canvas'); paper.width = tw; paper.height = th;
+    paper.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(data), tw, th), 0, 0);
+    this.plain = canvasTex(paper, true);
+    const ink = document.createElement('canvas'); ink.width = Math.round(cssW * INK_SCALE); ink.height = Math.round(cssH * INK_SCALE);
+    const ctx = ink.getContext('2d')!;
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(paper, 0, 0, ink.width, ink.height);
+    this.painter?.(ctx, INK_SCALE);
+    this.inkedTex = canvasTex(ink, false);
+    this.setInked(this.inked, true);
+    this.buildMesh();
+  }
+
+  private buildMesh(): void {
     const geo = new THREE.PlaneGeometry(1, 1, this.cols - 1, this.rows - 1);
-    if (this.mesh) { this.root.remove(this.mesh); this.mesh.geometry.dispose(); }
-    this.mesh = new THREE.Mesh(geo, this.material); this.mesh.castShadow = true; this.mesh.name = 'letterSheet';
-    this.root.add(this.mesh);
+    // one sheet object for the letter's life: a re-measure swaps only its geometry
+    if (this.mesh) { this.mesh.geometry.dispose(); this.mesh.geometry = geo; }
+    else { this.mesh = new THREE.Mesh(geo, this.material); this.mesh.castShadow = true; this.mesh.name = 'letterSheet'; this.root.add(this.mesh); }
     this.shape(this.unfold, this.flex, true);
+  }
+
+  /** Show the painted text (flight) or the plain paper (reading, under the HTML text). */
+  setInked(on: boolean, force = false): void {
+    if (on === this.inked && !force) return;
+    this.inked = on;
+    this.material.map = this.material.emissiveMap = on ? this.inkedTex : this.plain;
+    this.material.needsUpdate = true;
   }
 
   /** Paper height of one folded panel (m). */

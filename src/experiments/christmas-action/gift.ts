@@ -1,14 +1,14 @@
-// Christmas main action: the special gift. A substantial deep-cranberry box with fine gold ornament (an inset gold
-// line and corner flourishes on every face, a small gold star on the front), a separate lid with gold piping on
-// its skirt, real wall thickness, and a lined interior that darkens with depth (quilted velvet floor, lighter rim)
+// Christmas main action: the special gift. A larger, elegant cranberry box with fine gold ornament (an inset gold
+// line and corner flourishes on every face, a small gold star on the front), a slim separate lid with a single
+// fine gold line on its skirt, real wall thickness, and a lined interior that darkens with depth (quilted velvet floor, lighter rim)
 // so the cream envelope reads clearly inside. It glows warmly but faintly while it waits; the interior can glow
 // softly during the reveal. The ribbon and envelope are separate objects (ribbon.ts, envelope.ts). Pixel textures
 // are drawn in code (nearest filtered). It is deliberately unlike the striped red and green presents under the tree.
 import * as THREE from 'three';
 
 export interface GiftSize { w: number; h: number; d: number; lidH: number; wall: number; overhang: number; /** Height of the padded insert the envelope lies on. */ insert: number }
-/** Substantial in both hands, still believable to lift and open on the lap. */
-export const GIFT_SIZE: GiftSize = { w: 0.22, h: 0.16, d: 0.18, lidH: 0.042, wall: 0.007, overhang: 0.004, insert: 0.07 };
+/** Larger than the presents under the tree, still believable to hold up and open in two hands. */
+export const GIFT_SIZE: GiftSize = { w: 0.22, h: 0.16, d: 0.18, lidH: 0.032, wall: 0.006, overhang: 0.004, insert: 0.07 };
 
 /** Pixel texture from a draw callback (nearest filtered, sRGB). */
 export function pixelTex(w: number, h: number, draw: (set: (x: number, y: number, c: string) => void) => void, repeat: [number, number] = [1, 1]): THREE.DataTexture {
@@ -20,15 +20,15 @@ export function pixelTex(w: number, h: number, draw: (set: (x: number, y: number
   return t;
 }
 
-const CRAN = '#6a0f1d', CRAN_D = '#580b18', CRAN_L = '#7a1626', GOLD = '#e0b04e', GOLD_D = '#b5852f', GOLD_L = '#ffe39a';
+const CRAN = '#8c1729', CRAN_D = '#7a1323', CRAN_L = '#981d31', GOLD = '#e0b04e', GOLD_D = '#b5852f', GOLD_L = '#ffe39a';
 
-/** Deep cranberry face with a faint damask lattice, an inset fine gold line, corner flourishes and (optionally)
+/** Cranberry face with a faint satin fleck, an inset fine gold line, corner flourishes and (optionally)
  *  a small four-point star at the centre. Mapped 0..1 over each box face. */
 function faceTex(w: number, h: number, star: boolean, seed = 0): THREE.DataTexture {
   return pixelTex(w, h, (set) => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const lattice = (x + y + seed) % 6 === 0 || (x - y + 600 + seed) % 6 === 0;
-      set(x, y, lattice ? CRAN_L : (x * 7 + y * 3) % 17 === 0 ? CRAN_D : CRAN);
+      const fleck = (x * 5 + y * 11 + seed) % 23 === 0;
+      set(x, y, fleck ? CRAN_L : (x * 7 + y * 3) % 29 === 0 ? CRAN_D : CRAN);
     }
     const i = 2;
     for (let x = i; x < w - i; x++) { set(x, i, GOLD); set(x, h - 1 - i, GOLD); }
@@ -46,12 +46,11 @@ function faceTex(w: number, h: number, star: boolean, seed = 0): THREE.DataTextu
   });
 }
 
-/** Lid skirt: cranberry with gold piping along its top and bottom edges. */
+/** Lid skirt: plain cranberry with one fine gold line near its lower edge. */
 function skirtTex(): THREE.DataTexture {
   return pixelTex(32, 8, (set) => {
-    for (let y = 0; y < 8; y++) for (let x = 0; x < 32; x++) set(x, y, (x * 5 + y) % 13 === 0 ? CRAN_D : CRAN);
-    for (let x = 0; x < 32; x++) { set(x, 0, GOLD_L); set(x, 1, GOLD_D); set(x, 7, GOLD); set(x, 6, GOLD_D); }
-    for (let x = 3; x < 32; x += 6) set(x, 4, GOLD_D);
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 32; x++) set(x, y, (x * 5 + y) % 23 === 0 ? CRAN_D : CRAN);
+    for (let x = 0; x < 32; x++) set(x, 6, GOLD);
   });
 }
 

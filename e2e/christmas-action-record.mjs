@@ -1,5 +1,5 @@
 // Christmas main action: one complete recording (opening, Begin, exploration to point 2, the action, invitation
-// moved by hand with the wheel in both directions and closed, the ending). The real page is driven in exact 1/30 s steps through window.__ca (fades run on
+// moved by hand with the wheel in both directions and closed (diagonal-left exit), the ending's fireplace/tree alternation). The real page is driven in exact 1/30 s steps through window.__ca (fades run on
 // the scene clock), at 384 x 832 CSS px with DPR 1.875 (720 x 1560 frames), Chromium headless with SwiftShader.
 // Frames are JPEG, concatenated as MJPEG and encoded to VP9 WebM by Playwright's bundled ffmpeg.
 //   URL (default http://127.0.0.1:5185/christmas-action.html)   OUT (default ../recordings/christmas-main-action.webm)
@@ -62,7 +62,8 @@ await wheel(1.0, 'scroll-up', -9); await hold(0.8, 'read');
 await wheel(0.8, 'scroll-down', 9); await hold(1.2, 'read-end');
 await page.click('.caReadClose'); await mark('close');
 for (let guard = 0; guard < 20 * FPS && (await page.evaluate(() => window.__ca.phase())) === 'closing'; guard++) await hold(DT, 'closing');
-await mark('ending'); await hold(3.2, 'ending');
+// the ending: settled at the fire, a long hold, a slow look to the tree, a hold, and the slow turn back
+await mark('ending'); await hold(22, 'ending');
 const code = await new Promise((r) => spawn(FFMPEG, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(FPS), '-i', MJPEG, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-deadline', 'good', '-cpu-used', '4', '-pix_fmt', 'yuv420p', OUT], { stdio: 'inherit' }).on('close', r));
 if (code !== 0) errors.push(`ffmpeg exited with ${code}`); else unlinkSync(MJPEG);
 const info = { out: OUT, frames: frame, fps: FPS, seconds: +(frame / FPS).toFixed(2), marks, viewport: '384x832 CSS px, DPR 1.875 (720x1560 frames)', browser: `Chromium ${browser.version()} headless, SwiftShader`, renderMinutes: +((Date.now() - t0) / 60000).toFixed(1), errors };

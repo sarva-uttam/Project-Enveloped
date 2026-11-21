@@ -39,7 +39,7 @@
       "detail": {
         "phase": "action",
         "startedAt": {
-          "t": 7.07,
+          "t": 7.03,
           "pos": [
             -0.14,
             1.6,
@@ -62,7 +62,7 @@
         "ring": false,
         "sparks": false,
         "t": 4.5,
-        "stage": "rise"
+        "stage": "raise"
       }
     },
     "takeover from the walk is smooth (no snapping) and stays clear of the hearth": {
@@ -141,30 +141,30 @@
       "pass": true,
       "detail": {
         "forearmEntries": {
-          "bottom": 156
+          "bottom": 144
         }
       }
     },
     "arms stay within reach (no clamped targets) through the whole action": {
       "pass": true,
       "detail": {
-        "reachMax": 0.92,
-        "at": "pull 17.93 R",
-        "wristClampDeg": 19.4,
-        "twistClampDeg": 0
+        "reachMax": 0.965,
+        "at": "shake 24.00 L",
+        "wristClampDeg": 38.5,
+        "twistClampDeg": 6.5
       }
     },
     "head turns left while the body (arm frame) stays still": {
       "pass": true,
       "detail": {
-        "camYawSpanDeg": 28,
+        "camYawSpanDeg": 49.8,
         "bodyYawSpanDeg": 0
       }
     },
     "warming hands stay outside the fire (wrist + 20 cm still in front of the hearth)": {
       "pass": true,
       "detail": {
-        "minFingertipZ": -4.5,
+        "minFingertipZ": -4.57,
         "hearthFront": -4.93
       }
     },
@@ -174,31 +174,126 @@
         "maxLengthDeviation": "0.69%"
       }
     },
-    "lid never floats: seated on the box before the lift, on the footstool beside the seat after placing": {
+    "lid never floats: seated on the box before the lift, on the bench beside the seat after it is put away": {
       "pass": true,
       "detail": {
         "maxGapMm": 0
       }
     },
-    "envelope stays in the box until the tremble": {
+    "ribbon: let go at the end of one continuous pull and fallen to the floor": {
       "pass": true,
       "detail": {
-        "maxOffsetM": 0.035
+        "pin": 0,
+        "minY": 0.003,
+        "maxY": 0.003
       }
     },
-    "envelope flight stays visible in portrait": {
+    "lid put away on the bench; the envelope shows inside the open box": {
       "pass": true,
       "detail": {
-        "samples": 114,
+        "envelopeNdc": [
+          0,
+          -0.19,
+          0.83
+        ],
+        "lidAtRest": true
+      }
+    },
+    "no leg or lap geometry: nothing of the seat rises above its cushion": {
+      "pass": true,
+      "detail": {
+        "seatTopM": 0.361
+      }
+    },
+    "envelope stays in the box until it jumps out at the peak of the shaking": {
+      "pass": true,
+      "detail": {
+        "maxOffsetM": 0.01
+      }
+    },
+    "envelope flight and diagonal pause stay visible in portrait": {
+      "pass": true,
+      "detail": {
+        "samples": 111,
         "offscreen": 0
       }
     },
-    "the writing appears on the arriving letter: the HTML text fades in over the same 3D sheet that flew from the envelope": {
+    "magical shaking grows from subtle to vigorous; the camera does not shake; the supporting hand moves with the box": {
       "pass": true,
       "detail": {
-        "phase": "action",
-        "text": 0.47,
-        "letterVisible": true
+        "earlyDeg": 0.56,
+        "lateDeg": 5.27,
+        "cameraChange": 0,
+        "supportSlipMm": 0
+      }
+    },
+    "the letter stays visible from leaving the envelope to the reading position": {
+      "pass": true,
+      "detail": {
+        "hiddenSamples": 0
+      }
+    },
+    "no hand or thumb holds the letter: both hands are out of view from its arrival on": {
+      "pass": true,
+      "detail": {
+        "handSamplesInView": 0
+      }
+    },
+    "arrival: the flying paper carries the painted text; from the off-screen handover the live text rides the plain paper (edges within 3 px) down past the view and back up into place": {
+      "pass": true,
+      "detail": {
+        "flyingInked": true,
+        "flyingText": false,
+        "samples": [
+          {
+            "t": 29.77,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          },
+          {
+            "t": 30.07,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          },
+          {
+            "t": 30.37,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          },
+          {
+            "t": 30.67,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          },
+          {
+            "t": 30.97,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          },
+          {
+            "t": 31.27,
+            "on": true,
+            "text": true,
+            "inked": false,
+            "dTop": -0.23,
+            "dLeft": 0
+          }
+        ]
       }
     },
     "reading: dialog, accessible × with focus, selectable text about 90% wide; no panel background or border, nothing scrolls inside it": {
@@ -223,39 +318,16 @@
       "pass": true,
       "detail": {
         "sheet": {
-          "left": 31,
-          "right": 369,
+          "left": 23,
+          "right": 361,
           "top": 41.599998474121094,
           "width": 338
         },
         "paper": {
-          "left": 30.999999999999773,
-          "right": 369.0000000000004,
-          "top": 41.599999999999525
+          "left": 23.000000000001016,
+          "right": 360.9999999999996,
+          "top": 41.6000000000011
         }
-      }
-    },
-    "holding hand: thumb over the paper's front margin and clear of the text, fingers behind the paper, wrist coming up from below": {
-      "pass": true,
-      "detail": {
-        "thumb": {
-          "x": 48.899034756190716,
-          "y": 612.0165733781118,
-          "z": 0.007739254209329083
-        },
-        "textLeft": 75,
-        "fingersZ": [
-          -0.0386,
-          -0.0295,
-          -0.0202,
-          -0.0128
-        ],
-        "wrist": [
-          27.1,
-          786.4,
-          0.7
-        ],
-        "clamp": 0
       }
     },
     "no automatic scrolling: the letter stays put without input": {
@@ -268,9 +340,9 @@
     "wheel moves the whole letter: text and paper together (also while moving), × fixed at the upper right, camera unchanged": {
       "pass": true,
       "detail": {
-        "scroll": 219.88000000000002,
-        "maxScroll": 219.88000000000002,
-        "sheetMoved": 219.9,
+        "scroll": 187.88000000000002,
+        "maxScroll": 187.88000000000002,
+        "sheetMoved": 187.9,
         "paperVsText": 0,
         "whileMoving": 0,
         "close": {
@@ -283,70 +355,140 @@
         "camChange": 0
       }
     },
-    "the holding hand follows the moving letter a little and stays in reach; the paper slides through the grip": {
+    "the whole letter moves back up too (both directions), paper still under the text": {
       "pass": true,
       "detail": {
-        "handShiftWhileMoving": -10.3,
-        "thumb": {
-          "x": 48.89903475619146,
-          "y": 612.0155712078994,
-          "z": 0.0077392542093277505
-        },
-        "textLeft": 75
+        "down": 187.9,
+        "backUp": 0
+      }
+    },
+    "a tap on empty space keeps the reading dialog's keyboard context (End still moves the letter)": {
+      "pass": true,
+      "detail": {
+        "inside": true,
+        "active": "caSheet",
+        "scroll": 187.88000000000002,
+        "max": 187.88000000000002
+      }
+    },
+    "the paper is re-measured when the sheet's own layout changes (font size), not only on window resize": {
+      "pass": true,
+      "detail": {
+        "h0": 945,
+        "h1": 983,
+        "offsetHeight": 983,
+        "letterAspect": 2.9083,
+        "sheetAspect": 2.9083,
+        "paperVsText": 0,
+        "restored": true
       }
     },
     "keyboard moves the whole letter (Home, PageDown, End, ArrowUp)": {
       "pass": true,
       "detail": {
         "Home": 0,
-        "PageDown": 220,
-        "End": 220,
-        "ArrowUp": 172,
-        "max": 220
+        "PageDown": 188,
+        "End": 188,
+        "ArrowUp": 140,
+        "max": 188
       }
     },
     "keyboard focus stays inside the reading dialog": {
       "pass": true
     },
-    "Escape closes (from the top of the letter) with a gentle fade of the text; a second Escape does nothing extra": {
+    "Escape closes: the letter leaves diagonally to the left with its text (no blank sheet on screen, paper under text); a second Escape does nothing extra": {
       "pass": true,
       "detail": {
+        "blankWhileOnScreen": 0,
+        "samples": [
+          {
+            "dx": -17.4,
+            "dy": -13.3,
+            "dTop": 0.23
+          },
+          {
+            "dx": -94.6,
+            "dy": -70.4,
+            "dTop": 0.23
+          },
+          {
+            "dx": -144.4,
+            "dy": -100.9,
+            "dTop": 0.23
+          },
+          {
+            "dx": -149.1,
+            "dy": -97.5,
+            "dTop": 0.23
+          },
+          {
+            "dx": -98.2,
+            "dy": -61,
+            "dTop": null
+          }
+        ],
         "phase": "closing",
-        "opacityAtClose": 1,
-        "opacityMid": 0.44,
+        "offScreen": true,
         "hidden": true,
         "closings": 1
       }
     },
-    "close: the letter is lowered with its hand and settles in the box; box on the lap, lid on the footstool; seated, facing the fire; the dimming returns": {
+    "after the exit: the guest settles a little deeper, turns gently to the fireplace, hands and props out of view; the dimming returns": {
       "pass": true,
       "detail": {
         "phase": "ending",
         "noFrame": true,
-        "dim": 0.3,
-        "eyeY": 0.9,
+        "dim": 0.277778,
+        "readEye": 0.899,
+        "eyeY": 0.83,
         "eyeZ": -4,
         "yawDeg": 0,
-        "maxTurnDeg": 0.41,
-        "boxOnLap": 0,
-        "lidY": 0.36,
-        "lidRestY": 0.36,
-        "letterInBox": true,
-        "envInBox": true,
-        "lowered": {
-          "thumbZ": 0.0077,
-          "reach": 0.64
-        }
+        "maxTurnDegPerFrame": 0.52,
+        "propsInView": 0,
+        "handsInView": 0
       }
     },
-    "the ending holds: no restart or auto-replay after 10 s": {
+    "the ending alternates between the fireplace and the tree: long holds, slow turns, no abrupt reversals, no further lowering, props out of view, no restart": {
       "pass": true,
       "detail": {
         "phase": "ending",
-        "events": 1
+        "events": 1,
+        "atTree": 30,
+        "atFire": 48,
+        "reversals": 0,
+        "maxRateDegPerS": 29.5,
+        "eyeSpan": 0,
+        "props": 0,
+        "yaws": [
+          0,
+          0,
+          0,
+          0,
+          32.5,
+          63,
+          63,
+          63,
+          63,
+          30.5,
+          0,
+          0,
+          0,
+          0,
+          7.1,
+          57,
+          63,
+          63,
+          63,
+          55.9,
+          6,
+          0,
+          0,
+          0,
+          0
+        ]
       }
     },
-    "development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, seated body, camera and overlays (every evaluated value within 1e-6)": {
+    "development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, seat, camera, overlays and the reading position (every evaluated value within 1e-6)": {
       "pass": true,
       "detail": {
         "phase": "opening",
@@ -362,11 +504,13 @@
         "noFrame": true,
         "invHidden": true,
         "scroll": 0,
+        "target": 0,
+        "scrolledBefore": 187.88000000000002,
         "marker": true,
         "closeT": null,
-        "comparedValues": 118,
+        "comparedValues": 101,
         "worstDifference": {
-          "key": "envelope/Group#14[9]",
+          "key": "envelope/Group#14[8]",
           "value": 2.220446049250313e-16
         },
         "missing": []
@@ -380,12 +524,19 @@
         "n": 2
       }
     },
+    "touch: a swipe held still before release carries no stale momentum": {
+      "pass": true,
+      "detail": {
+        "atRelease": 187.9,
+        "oneSecondLater": 187.9
+      }
+    },
     "touch (emulated, CDP touch events in a mobile context): swipes move the whole letter up and back down with momentum, paper under the text, camera unchanged; a tap on × closes": {
       "pass": true,
       "detail": {
         "scrolled": [
           0,
-          219.9,
+          187.9,
           0
         ],
         "paperVsText": 0,
@@ -400,15 +551,15 @@
       "pass": true,
       "detail": {
         "before": {
-          "t": 12.449911999999998,
+          "t": 12.499976000000002,
           "runningBefore": true
         },
         "hidden": {
-          "t": 12.449911999999998,
+          "t": 12.499976000000002,
           "running": false
         },
         "after": {
-          "t": 12.533211999999997,
+          "t": 12.899976000000008,
           "sync": 0
         }
       }
@@ -416,33 +567,35 @@
     "resize during the action keeps the timeline and camera (new aspect applied)": {
       "pass": true,
       "detail": {
-        "t": 12.533211999999997,
-        "t2": 13.033212000000022,
+        "t": 12.899976000000008,
+        "t2": 13.399976000000033,
         "phase": "action",
         "aspect": 0.45,
         "sync": 0,
         "render": "206x458"
       }
     },
-    "reduced motion: brief fades to the invitation and to the ending (both kept)": {
+    "reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views)": {
       "pass": true,
       "detail": {
         "reading": "reading",
         "ending": "ending",
         "dim": 0.3,
         "noFrame": true,
-        "framesToInvitation": 29
+        "framesToInvitation": 29,
+        "yawSpanDeg": 0,
+        "yawDeg": 0
       }
     },
     "timing sample recorded (software renderer, not phone performance)": {
       "pass": true,
       "detail": {
         "method": "step(1/30)+render per sample, 40 samples during the reach",
-        "p50ms": 19.5,
-        "p90ms": 505,
+        "p50ms": 17.1,
+        "p90ms": 206.8,
         "render": "192x416 x2",
-        "calls": 300,
-        "triangles": 537375,
+        "calls": 273,
+        "triangles": 533857,
         "handTriangles": 73176
       }
     },
@@ -454,11 +607,11 @@
   "errors": [],
   "performance": {
     "method": "step(1/30)+render per sample, 40 samples during the reach",
-    "p50ms": 19.5,
-    "p90ms": 505,
+    "p50ms": 17.1,
+    "p90ms": 206.8,
     "render": "192x416 x2",
-    "calls": 300,
-    "triangles": 537375,
+    "calls": 273,
+    "triangles": 533857,
     "handTriangles": 73176
   }
 }

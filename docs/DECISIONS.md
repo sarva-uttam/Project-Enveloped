@@ -300,3 +300,14 @@ Part 1 status: step-2 camera-planning controls, the point-2 marker and the one-s
 Part 2 status (19 November 2026): step 4, the Christmas main action, is implemented for owner review on `experiment/christmas-main-action` (route `christmas-action.html`, review build only). See [the step-4 record](experiments/christmas-action/README.md) and the verbatim brief in [PART2-PROMPT.md](experiments/christmas-action/PART2-PROMPT.md). The demo runs the opening dimming and Begin, then exploration, the point-2 trigger, the seated warming and gift retrieval, the ribbon, the lid, the envelope reveal, the HTML invitation and the seated ending. Only the hand component from 7ec7b9e was brought in. Not approved, not merged, not deployed; the guest view and production work are unchanged.
 
 Owner direction (19 November 2026, recorded as given): remove the full-screen decorative garland frame from the opening and the seated ending, with no replacement frame, corner decoration, generated image, title or control redesign; keep Begin, the light dimming, the action, the invitation and the seated fireplace ending. Done on the same branch; the room's own decorations, the props and the invitation styling are unchanged.
+
+Owner's revised main scenario (22 November 2026): implemented for owner review on `experiment/christmas-main-action`. It removes the leg/lap geometry and the letter-holding hand, and covers:
+- the gift farther away near the tree, retrieved with a seated lean and held up for opening;
+- one-action ribbon removal with a gravity fall;
+- the lid put aside;
+- the increasing shake, then the envelope's diagonal pause;
+- the letter arriving from above and below;
+- whole-letter reading with the four reading defects fixed;
+- the diagonal-left exit, then a deeper settle with alternating fireplace and tree views.
+
+Record: [REVIEW.md](experiments/christmas-action/stage4-revised/REVIEW.md); verbatim specification: [PROMPT.md](experiments/christmas-action/stage4-revised/PROMPT.md). Not approved, not merged, not deployed.

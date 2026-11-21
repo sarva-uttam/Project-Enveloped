@@ -41,10 +41,12 @@ export class Envelope {
 
   constructor() {
     const { w, h, t } = ENV;
-    const front = new THREE.MeshStandardMaterial({ map: envelopeFront(), roughness: 0.9 });
-    const plain = new THREE.MeshStandardMaterial({ color: cream2, roughness: 0.92 });
-    const liner = new THREE.MeshStandardMaterial({ map: linerTex(), roughness: 0.85, side: THREE.DoubleSide });
-    const flapM = new THREE.MeshStandardMaterial({ map: flapTex(), roughness: 0.9, side: THREE.DoubleSide });
+    // paper glows faintly (like the letter) so it reads as cream from any side of the firelight
+    const glow = (m: THREE.MeshStandardMaterial, k = 0.32): THREE.MeshStandardMaterial => { m.emissive = new THREE.Color('#ffffff'); m.emissiveMap = m.map; m.emissiveIntensity = m.map ? k : k * 0.8; if (!m.map) m.emissive.set(cream2); return m; };
+    const front = glow(new THREE.MeshStandardMaterial({ map: envelopeFront(), roughness: 0.9 }));
+    const plain = glow(new THREE.MeshStandardMaterial({ color: cream2, roughness: 0.92 }));
+    const liner = glow(new THREE.MeshStandardMaterial({ map: linerTex(), roughness: 0.85, side: THREE.DoubleSide }), 0.18);
+    const flapM = glow(new THREE.MeshStandardMaterial({ map: flapTex(), roughness: 0.9, side: THREE.DoubleSide }));
     const wax = new THREE.MeshStandardMaterial({ color: '#a8182c', roughness: 0.45, metalness: 0.05 });
     const waxGold = new THREE.MeshStandardMaterial({ color: '#e9b84f', roughness: 0.4, metalness: 0.4 });
     const holly = new THREE.MeshStandardMaterial({ color: '#2f7a3c', roughness: 0.7 });

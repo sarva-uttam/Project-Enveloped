@@ -1,0 +1,173 @@
+{
+  "info": {
+    "A-warming": {
+      "phase": "action",
+      "t": 6,
+      "stage": "warm",
+      "reach": {
+        "L": 0.835,
+        "R": 0.852
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "A2-notice": {
+      "phase": "action",
+      "t": 8.6,
+      "stage": "look",
+      "reach": {
+        "L": 0.831,
+        "R": 0.855
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "B-lifted": {
+      "phase": "action",
+      "t": 15,
+      "stage": "settle",
+      "reach": {
+        "L": 0.951,
+        "R": 0.888
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "C1-ribbon-pinch": {
+      "phase": "action",
+      "t": 15.9,
+      "stage": "pinch",
+      "reach": {
+        "L": 0.951,
+        "R": 0.709
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "C2-ribbon-pull": {
+      "phase": "action",
+      "t": 16.8,
+      "stage": "tug",
+      "reach": {
+        "L": 0.951,
+        "R": 0.639
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "C3-lid-lift": {
+      "phase": "action",
+      "t": 19.45,
+      "stage": "lidLift",
+      "reach": {
+        "L": 0.951,
+        "R": 0.806
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "C4-envelope-revealed": {
+      "phase": "action",
+      "t": 21,
+      "stage": "regrip",
+      "reach": {
+        "L": 0.951,
+        "R": 0.533
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "D1-reading": {
+      "phase": "reading",
+      "t": 31.500000000000007,
+      "stage": "arrive",
+      "reach": {
+        "L": 0.71,
+        "R": 0.71
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "D2-exit": {
+      "phase": "closing",
+      "t": 31.500000000000007,
+      "stage": "arrive",
+      "reach": {
+        "L": 0.71,
+        "R": 0.71
+      },
+      "cam": [
+        0,
+        0.9,
+        -4
+      ]
+    },
+    "D3-settled-fire": {
+      "phase": "ending",
+      "t": 31.500000000000007,
+      "stage": "arrive",
+      "reach": {
+        "L": 0.71,
+        "R": 0.71
+      },
+      "cam": [
+        0,
+        0.83,
+        -4
+      ]
+    },
+    "D4-turning": {
+      "phase": "ending",
+      "t": 31.500000000000007,
+      "stage": "arrive",
+      "reach": {
+        "L": 0.71,
+        "R": 0.71
+      },
+      "cam": [
+        0,
+        0.83,
+        -4
+      ]
+    },
+    "D5-tree": {
+      "phase": "ending",
+      "t": 31.500000000000007,
+      "stage": "arrive",
+      "reach": {
+        "L": 0.71,
+        "R": 0.71
+      },
+      "cam": [
+        0,
+        0.83,
+        -4
+      ]
+    }
+  },
+  "errors": []
+}

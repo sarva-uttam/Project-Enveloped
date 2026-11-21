@@ -8,10 +8,9 @@
 // soft folds while a ribbon lying flat on the lid stays flat. One end can be pinned to a moving point (the
 // fingers) with a smooth falloff along the ribbon.
 //
-// Christmas configuration (bowKeys): the gold bow on the lid and the stages of pulling it undone, drawn upwards
-// and towards the guest so the pinching hand stays in the portrait frame: tied, loosened, loops collapsed,
-// sliding over the lid's back edge, held clear above the right knee, and let go so it drapes over the outside of
-// the knee and lies on the floor beside the foot.
+// Christmas configuration (bowKeys): a simple releasable bow on the lid, pulled undone in one action drawn
+// upwards and towards the guest so the pinching hand stays in the portrait frame: tied, loosened, loops
+// collapsed, slipping off over the lid's back edge, then let go to fall under gravity and lie on the floor.
 import * as THREE from 'three';
 import type { GiftSize } from './gift';
 
@@ -59,6 +58,8 @@ export class SoftRibbon {
   fold = 0;
   /** Floor height in the ribbon's frame (the strip lies on it rather than passing through), if any. */
   floorY: number | null = null;
+  /** Blends from this key on are linear in u (the caller supplies the timing, e.g. a gravity fall). */
+  linearFrom = Infinity;
   private readonly geo: THREE.BufferGeometry;
 
   /**
@@ -90,7 +91,7 @@ export class SoftRibbon {
    * `pinReach` metres, by `pinWeight` (0..1).
    */
   update(u: number, pin?: THREE.Vector3, pinReach = 0.12, pinWeight = 1): void {
-    const k = Math.min(this.keys.length - 1.0001, Math.max(0, u)), i = Math.floor(k), f = k - i, e = f * f * (3 - 2 * f);
+    const k = Math.min(this.keys.length - 1.0001, Math.max(0, u)), i = Math.floor(k), f = k - i, e = i >= this.linearFrom ? f : f * f * (3 - 2 * f);
     const j = Math.min(i + 1, this.keys.length - 1);
     const A = this.keys[i], B = this.keys[j];
     this.fold = this.folds[i] + (this.folds[j] - this.folds[i]) * e;
@@ -138,12 +139,20 @@ export class SoftRibbon {
 
   /** The pulled end (point 0). */
   get end(): THREE.Vector3 { return this.points[0]; }
+
+  /** The authored pulled-end position for key parameter u (the keys' point 0 blended, without resampling): a
+   *  smooth path for the fingers to follow, which a pinned update then holds the ribbon to. */
+  endAt(u: number): THREE.Vector3 {
+    const k = Math.min(this.keys.length - 1.0001, Math.max(0, u)), i = Math.floor(k), f = k - i, e = i >= this.linearFrom ? f : f * f * (3 - 2 * f);
+    return this.keys[i][0].clone().lerp(this.keys[Math.min(i + 1, this.keys.length - 1)][0], e);
+  }
 }
 
 /** Gold satin: soft two-tone sheen across the width with darker selvedges (pixel texture). */
 export function ribbonMaterial(): THREE.MeshStandardMaterial {
   const W = 8, H = 8, data = new Uint8Array(W * H * 4), col = new THREE.Color();
-  const across = ['#8f6119', '#c89436', '#e8b955', '#f8d988', '#f1cb6c', '#dcaa48', '#c08a30', '#8f6119'];
+  // flat satin: an even face with a faint sheen and darker woven edges (no rounded, pipe-like highlight)
+  const across = ['#9a6c1e', '#d6a446', '#dcab4c', '#e2b456', '#dfb050', '#d9a748', '#d3a143', '#9a6c1e'];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { col.set((x + y) % 7 === 0 && x > 0 && x < W - 1 ? '#fbe3a0' : across[x]); data.set([col.r * 255, col.g * 255, col.b * 255, 255], (y * W + x) * 4); }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true;
@@ -152,13 +161,11 @@ export function ribbonMaterial(): THREE.MeshStandardMaterial {
 
 const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
 
-/** Where the ribbon comes to rest, in the box base's frame once the box is on the lap. */
+/** Where the ribbon falls, in the box base's frame while the box is held up. */
 export interface RibbonRest {
-  /** Top of the knee it is held above and then drapes over (box frame). */
-  knee: THREE.Vector3;
-  /** Outward direction (box frame, horizontal) along which it falls and lies on the floor. */
+  /** Horizontal direction (box frame) along which the fallen ribbon lies on the floor. */
   out: THREE.Vector3;
-  /** Floor height in the box frame (negative: the box sits on the lap above the floor). */
+  /** Floor height in the box frame (negative: the box is held above the floor). */
   floorY: number;
 }
 
@@ -169,42 +176,52 @@ export interface RibbonRest {
  *                band across the lid and down its back
  *   1 loosened   the tail drawn up and towards the guest, loops shrinking as their length feeds the tail
  *   2 collapsed  no loops left; the ribbon runs from the raised tail over the front edge, the knot and the band
- *   3 sliding    the band slips up over the back edge; the ribbon curves over the lid from the hand
- *   4 held       hanging from the hand above the outside of the right knee, clear of the box
- *   5 settled    let go: draped over the outside of the knee, down the shin, lying in soft curves on the floor
+ *   3 sliding    the band slips off over the back edge; the ribbon curves over the lid from the hand
+ *   4 fallen     let go: lying in soft curves on the floor below the box (reached by a gravity fall)
  */
 export function bowKeys(s: GiftSize, rest: RibbonRest, side = 1): RibbonKey[] {
   const top = s.h + 0.004, hd = s.d / 2 + 0.006, k = V(0, top + 0.014, 0.012), x = side * 0.012;
   // upright loops in the plane facing the guest: out from the knot, up and over, down and back in
-  const loop = (dir: number, r = 1): THREE.Vector3[] => [V(dir * 0.022 * r, top + 0.034 * r, 0.012), V(dir * 0.048 * r, top + 0.064 * r, 0.008), V(dir * 0.074 * r, top + 0.05 * r, 0.004), V(dir * 0.07 * r, top + 0.018 * r, 0.006), V(dir * 0.032 * r, top + 0.01, 0.01)];
+  // (the loops lean back over the lid, so from the guest's raised view they show their face, not their edge)
+  const lean = (p: THREE.Vector3): THREE.Vector3 => { const dy = p.y - top; return V(p.x, top + dy * 0.75, p.z - dy * 0.75); };
+  const loop = (dir: number, r = 1): THREE.Vector3[] => [V(dir * 0.022 * r, top + 0.034 * r, 0.012), V(dir * 0.048 * r, top + 0.064 * r, 0.008), V(dir * 0.074 * r, top + 0.05 * r, 0.004), V(dir * 0.07 * r, top + 0.018 * r, 0.006), V(dir * 0.032 * r, top + 0.01, 0.01)].map(lean);
   const band = [V(0, top + 0.004, -0.045), V(0, top + 0.002, -hd + 0.012), V(0, top - 0.004, -hd - 0.002), V(0, top - 0.02, -hd - 0.003), V(0, s.h - s.lidH + 0.004, -hd + 0.004)];
   const toKnot = [V(x, top + 0.004, hd - 0.008), V(x * 0.5, top + 0.008, 0.045)];
   const tied = smooth([V(x, top - 0.036, hd + 0.004), V(x, top - 0.012, hd + 0.003), ...toKnot, k, ...loop(-1), k.clone().add(V(0, 0.002, 0)), ...loop(1), k.clone().add(V(0, -0.002, -0.014)), ...band], 6);
   const L = pathLength(tied);
-  const loosened = smooth([V(x, top + 0.06, hd + 0.016), V(x, top + 0.022, hd + 0.006), ...toKnot, k, ...loop(-1, 0.6), k.clone().add(V(0, 0, -0.004)), ...loop(1, 0.55), k.clone().add(V(0, -0.002, -0.014)), ...band], 6);
-  const collapsed = smooth([V(x, top + 0.095, hd + 0.02), V(x, top + 0.052, hd + 0.012), V(x, top + 0.012, hd - 0.01), V(x * 0.5, top + 0.01, 0.03), V(0, top + 0.01, -0.012), ...band], 6);
-  // from here the far end is free: it slides over the back edge and drops away
-  const sliding = smooth([V(x, top + 0.125, hd + 0.012), V(x, top + 0.07, hd + 0.004), V(x * 0.5, top + 0.022, 0.02), V(0, top + 0.012, -hd + 0.015), V(0, top - 0.006, -hd - 0.012), V(0, top - 0.05, -hd - 0.022), V(0, top - 0.12, -hd - 0.03)], 6);
-  // held clear above the outside of the right knee, hanging straight down from the fingers
-  const o = rest.out.clone().setY(0).normalize(), kn = rest.knee;
-  const hand = kn.clone().addScaledVector(o, 0.07).add(V(0, 0.2, 0.03));
-  const held = smooth([hand, hand.clone().add(V(0, -0.1, 0.004)), hand.clone().add(V(0.004, -0.22, 0)), hand.clone().add(V(0.006, -0.36, -0.004)), hand.clone().add(V(0.006, -0.5, -0.006))], 6);
-  // let go: the end falls on the outside of the knee, the ribbon runs down beside the shin and lies on the floor
-  const settled = onFloor(smooth([
-    kn.clone().addScaledVector(o, 0.02).add(V(0, 0.004, 0.02)),
-    kn.clone().addScaledVector(o, 0.06).add(V(0, -0.025, 0.0)),
-    kn.clone().addScaledVector(o, 0.08).add(V(0, -0.12, -0.02)),
-    kn.clone().addScaledVector(o, 0.1).add(V(0, -0.3, -0.04)),
-    V(kn.x, rest.floorY + 0.003, kn.z - 0.06).addScaledVector(o, 0.13),
-  ], 8), L, o.clone().add(V(0, 0, 0.6)), rest.floorY + 0.003);
+  // pulled up and out to the right; the slack the undone loops release droops down the box's front (constant length)
+  const edge = V(x, top + 0.002, hd + 0.004);
+  const drawn = (hand: THREE.Vector3, rest: THREE.Vector3[]): Path => { const r = smooth(rest, 6); return [...drape(hand, edge, L - pathLength(r) - edge.distanceTo(r[0]), hd + 0.008), ...r]; };
+  const loosened = drawn(V(x + 0.02, top + 0.05, hd + 0.03), [V(x * 0.5, top + 0.008, 0.045), k, ...loop(-1, 0.6), k.clone().add(V(0, 0, -0.004)), ...loop(1, 0.55), k.clone().add(V(0, -0.002, -0.014)), ...band]);
+  const collapsed = drawn(V(x + 0.035, top + 0.08, hd + 0.05), [V(x, top + 0.012, hd - 0.01), V(x * 0.5, top + 0.01, 0.03), V(0, top + 0.01, -0.012), ...band]);
+  // from here the far end is free: it slips off over the back edge and hangs behind the box
+  const sliding = smooth([V(x + 0.05, top + 0.1, hd + 0.065), V(x + 0.03, top + 0.05, hd + 0.03), V(x * 0.5, top + 0.014, 0.02), V(0, top + 0.012, -hd + 0.015), V(0, top - 0.006, -hd - 0.012), V(0, top - 0.05, -hd - 0.022), V(0, top - 0.12, -hd - 0.03)], 6);
+  // let go: it falls and lies in loose curves on the floor, drifting a little towards the guest's feet (below
+  // the view, so the fallen ribbon does not sit in the working composition)
+  const o = rest.out.clone().setY(0).normalize(), fy = rest.floorY + 0.003;
+  const fallen = onFloor(smooth([V(x + 0.1, fy, hd + 0.17), V(0.1, fy, hd + 0.13), V(0.06, fy, hd + 0.08), V(0.02, fy, hd + 0.04)], 8), L, o, fy);
   return [
     { path: tied, fold: 0 }, { path: loosened, fold: 0.18 }, { path: collapsed, fold: 0.3 },
-    { path: sliding, fold: 0.34 }, { path: held, fold: 0.4 }, { path: settled, fold: 0.22 },
+    { path: sliding, fold: 0.34 }, { path: fallen, fold: 0.22 },
   ];
 }
 
+/** A drooping run from `a` to `b` whose length is `extra` beyond the straight distance (a parabolic sag down,
+ *  kept in front of the plane z = zMin so it never passes into the box's front face). */
+export function drape(a: THREE.Vector3, b: THREE.Vector3, length: number, zMin: number): Path {
+  const make = (depth: number): Path => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) { const s = i / 8, p = a.clone().lerp(b, s); p.y -= depth * 4 * s * (1 - s); p.z = Math.max(p.z, zMin + 0.012 * Math.sin(Math.PI * s)); pts.push(p); }
+    return smooth(pts, 6).slice(0, -1);
+  };
+  let lo = 0, hi = 0.4;
+  if (pathLength(make(0)) >= length) return make(0);
+  for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (pathLength(make(m)) + 0 < length) lo = m; else hi = m; }
+  return make((lo + hi) / 2);
+}
+
 /** Keys 0-2 are anchored at the far end (tucked under the lid's back skirt). */
-export const BOW_ANCHORED = [true, true, true, false, false, false];
+export const BOW_ANCHORED = [true, true, true, false, false];
 
 /** Continue a path that reaches the floor with soft S-curves lying on it until it is at least L long. */
 export function onFloor(path: Path, L: number, dir: THREE.Vector3, y = 0.003): Path {

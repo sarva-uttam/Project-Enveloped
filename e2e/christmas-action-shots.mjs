@@ -1,5 +1,5 @@
 // Christmas main action: contact-pose stills at 384x832 (deterministic: jumps to action times).
-//   SHOTS="name:t,name:t"  OUT=dir  URL=base   (t in seconds; 'open' = opening frame)
+//   SHOTS="name:t,name:t"  OUT=dir  URL=base   (t in seconds; 'open' = opening frame; 'end@s' = s seconds after closing)
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const base = process.env.URL ?? 'http://127.0.0.1:5185/christmas-action.html';
@@ -17,6 +17,7 @@ const info = {};
 for (const [name, t] of shots) {
   if (t === 'open') { await p.evaluate(() => { window.__ca.replay(); window.__ca.step(0.1); }); }
   else if (t.startsWith('close+')) await p.evaluate((x) => { const a = window.__ca; a.setPaused(false); a.jump(a.action.duration); a.closeInvitation(); a.step(x); }, Number(t.slice(6)));
+  else if (t.startsWith('end@')) await p.evaluate((x) => { const a = window.__ca; a.setPaused(false); a.jumpClose(x); }, Number(t.slice(4)));
   else if (t === 'reading') await p.evaluate(() => { const a = window.__ca; a.jump(a.action.duration); a.step(0.6); });
   else await p.evaluate((x) => { window.__ca.jump(x); window.__ca.setPaused(true); window.__ca.step(1 / 60); }, Number(t));
   await p.waitForTimeout(t === 'open' || /^[0-9.]+$/.test(t) ? 150 : t === 'close+5' ? 1600 : 800);

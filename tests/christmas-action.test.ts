@@ -1,17 +1,17 @@
-// Christmas main action: the soft ribbon's constant length and the sequence controller's continuity, contact,
-// support and joint-limit behaviour.
+// Christmas main action (owner's revised scenario): the soft ribbon's constant length and fall, the letter sheet,
+// and the sequence controller's continuity, contact, support, steadiness, arrival/exit offsets and ending.
 import { describe, expect, test } from 'vitest';
 import * as THREE from 'three';
 import { BOW_ANCHORED, SoftRibbon, bowKeys, pathLength, resample, type RibbonRest } from '../src/experiments/christmas-action/ribbon';
 import { GIFT_SIZE } from '../src/experiments/christmas-action/gift';
 import { MainAction, STAGES } from '../src/experiments/christmas-action/action';
-import { SEATED, lapTop } from '../src/experiments/christmas-action/seated';
+import { SEATED } from '../src/experiments/christmas-action/seated';
 import { BODY_DEFAULT, Hands } from '../src/components/hands';
 import { Letter, READING } from '../src/experiments/christmas-action/letter';
 import { ENV } from '../src/experiments/christmas-action/envelope';
 
-/** A plausible resting place for unit tests of the ribbon alone (box frame: knee beyond the box's right side). */
-const REST: RibbonRest = { knee: new THREE.Vector3(0.115, -0.01, -0.06), out: new THREE.Vector3(1, 0, 0), floorY: -0.54 };
+/** Where the ribbon falls for unit tests of the ribbon alone (box frame: the box held about half a metre up). */
+const REST: RibbonRest = { out: new THREE.Vector3(1, 0, 0.4), floorY: -0.5 };
 
 describe('soft ribbon (controlled deformation)', () => {
   test('resampling keeps the requested length with equal spacing', () => {
@@ -22,9 +22,9 @@ describe('soft ribbon (controlled deformation)', () => {
     expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1e-3);
   });
 
-  test('the bow keeps one length through every blend from tied to settled', () => {
+  test('the bow keeps one length through every blend from tied to fallen', () => {
     const rb = new SoftRibbon(bowKeys(GIFT_SIZE, REST, 1), new THREE.MeshBasicMaterial(), 0.027, 140, BOW_ANCHORED);
-    for (let u = 0; u <= 5; u += 0.05) {
+    for (let u = 0; u <= 4; u += 0.05) {
       rb.update(u);
       expect(Math.abs(pathLength(rb.points) - rb.L) / rb.L).toBeLessThan(0.01);
     }
@@ -39,13 +39,19 @@ describe('soft ribbon (controlled deformation)', () => {
   test('loose fabric folds softly; the tied bow lies flat', () => {
     const rb = new SoftRibbon(bowKeys(GIFT_SIZE, REST, 1), new THREE.MeshBasicMaterial(), 0.027, 140, BOW_ANCHORED);
     rb.update(0); expect(rb.fold).toBe(0);
-    rb.update(4); expect(rb.fold).toBeGreaterThan(0.2);
+    rb.update(3.9); expect(rb.fold).toBeGreaterThan(0.2);
   });
 
-  test('once off the box the ribbon lies on or above the floor', () => {
+  test('let go, it falls onto the floor and lies there (never through it)', () => {
     const rb = new SoftRibbon(bowKeys(GIFT_SIZE, REST, 1), new THREE.MeshBasicMaterial(), 0.027, 140, BOW_ANCHORED);
     rb.floorY = REST.floorY;
-    for (const u of [3, 4, 4.5, 5]) { rb.update(u); expect(Math.min(...rb.points.map((p) => p.y))).toBeGreaterThan(REST.floorY - 0.001); }
+    for (const u of [3, 3.3, 3.7, 4]) { rb.update(u); expect(Math.min(...rb.points.map((p) => p.y))).toBeGreaterThan(REST.floorY - 0.001); }
+    rb.update(4); expect(Math.max(...rb.points.map((p) => p.y))).toBeLessThan(REST.floorY + 0.01);
+  });
+
+  test('the pulled tail stays within a comfortable reach of the box (the slack droops instead of extending)', () => {
+    const rb = new SoftRibbon(bowKeys(GIFT_SIZE, REST, 1), new THREE.MeshBasicMaterial(), 0.027, 140, BOW_ANCHORED);
+    for (let u = 0; u <= 3; u += 0.1) { const e = rb.endAt(u); expect(e.y).toBeLessThan(GIFT_SIZE.h + 0.15); expect(Math.abs(e.x)).toBeLessThan(0.1); expect(e.z).toBeGreaterThan(GIFT_SIZE.d / 2); }
   });
 });
 
@@ -111,7 +117,7 @@ describe('sequence controller', () => {
   });
 
   test('the seated eye stays at the close fireside seat (no retreat from the fireplace)', () => {
-    for (const t of [at.warm, at.notice, at.place + T.place, at.pull, at.tremble, at.handoff]) {
+    for (const t of [at.warm, at.notice, at.settle + T.settle, at.tug, at.shake, at.arrive]) {
       action.apply(t, camera, t);
       expect(camera.position.z).toBeCloseTo(action.cfg.seat.z, 6);
       expect(camera.position.y).toBeCloseTo(action.cfg.seat.eye, 6);
@@ -130,59 +136,111 @@ describe('sequence controller', () => {
     expect(span(yawsCam)).toBeGreaterThan(0.4);
   });
 
+  test('the gift waits meaningfully farther away, reached by the seated lean (arms within reach)', () => {
+    expect(action.cfg.gift.dist).toBeGreaterThan(0.7);
+    let reach = 0;
+    for (let t = at.lean; t < at.settle; t += 1 / 30) { action.apply(t, camera, 0); reach = Math.max(reach, hands.reports!.L.reach, hands.reports!.R.reach); }
+    expect(reach).toBeLessThan(1);
+  });
+
   test('contact precedes movement: the box stays on the floor until both hands have closed on it', () => {
-    action.apply(at.lift - 1e-3, camera, 0);
+    action.apply(at.draw - 1e-3, camera, 0);
     expect(world(action.gift.base).distanceTo(action.giftPose.pos)).toBeLessThan(1e-6);
     expect(hands.reports!.L.reach).toBeLessThan(1); expect(hands.reports!.R.reach).toBeLessThan(1);
     action.apply(at.grip - 1e-3, camera, 0);
     expect(world(action.gift.base).distanceTo(action.giftPose.pos)).toBeLessThan(1e-6);
   });
 
-  test('after the carry the gift is supported on the lap, at thigh height, until the close', () => {
-    const lapY = lapTop(SEATED, action.cfg.lap.z - action.gift.s.d / 2);
-    for (const t of [at.place + T.place, at.pull, at.lidPlace, at.peer, at.handoff]) {
+  test('the working view settles between the tree and the fireplace, the gift held up in front of the body', () => {
+    action.apply(at.settle + T.settle, camera, 0);
+    expect(camera.rotation.y).toBeCloseTo(action.cfg.viewYaw, 6);
+    for (const t of [at.settle + T.settle, at.tug, at.lidAway, at.regrip, at.shake + T.shake * 0.5]) {
       action.apply(t, camera, 0);
-      const b = world(action.gift.base);
-      expect(b.y).toBeCloseTo(lapY, 3);
+      const b = world(action.gift.base), local = action.gift.base.position.clone().applyMatrix4(hands.group.matrixWorld.clone().invert());
       expect(b.y).toBeGreaterThan(0.4);
+      expect(local.z).toBeLessThan(-0.35);
     }
   });
 
   test('the ribbon pinch and the lid grip keep the right wrist within its limits', () => {
     let clamp = 0;
-    for (let t = at.toTail; t < at.peer; t += 1 / 30) { action.apply(t, camera, 0); clamp = Math.max(clamp, hands.reports!.R.wristClamp); }
+    for (let t = at.toTail; t < at.shake; t += 1 / 30) { action.apply(t, camera, 0); clamp = Math.max(clamp, hands.reports!.R.wristClamp); }
     expect(clamp).toBeLessThan(25);
     let pull = 0;
-    for (let t = at.pinch; t < at.back; t += 1 / 30) { action.apply(t, camera, 0); pull = Math.max(pull, hands.reports!.R.wristClamp); }
+    for (let t = at.pinch; t < at.drop; t += 1 / 30) { action.apply(t, camera, 0); pull = Math.max(pull, hands.reports!.R.wristClamp); }
     expect(pull).toBeLessThan(3);
   });
 
-  test('while pinched, the ribbon end stays at the fingertips', () => {
+  test('while pinched, the ribbon end stays at the fingertips; then it is let go', () => {
     const pl = (action as unknown as { pinchLocal: THREE.Vector3 }).pinchLocal;
     let gap = 0;
-    for (let t = at.pull; t < at.back; t += 0.05) {
+    for (let t = at.tug; t < at.drop; t += 0.05) {
       action.apply(t, camera, t); action.gift.root.updateMatrixWorld(true);
       const pinch = pl.clone().applyMatrix4(hands.right.skeleton.bones.hand.matrixWorld);
       gap = Math.max(gap, pinch.distanceTo(action.ribbon.end.clone().applyMatrix4(action.ribbon.mesh.matrixWorld)));
     }
     expect(gap).toBeLessThan(0.01);
+    expect(action.pinWeight(at.drop + 0.1)).toBe(0);
   });
 
-  test('the lid rests on the footstool beside the seat, and the settled ribbon is not under it', () => {
-    action.apply(action.duration, camera, 0); action.gift.root.updateMatrixWorld(true);
+  test('the camera never shakes with the box, while the shaking grows', () => {
+    action.apply(at.shake, camera, 0);
+    const p0 = camera.position.clone(), y0 = camera.rotation.y;
+    let early = 0, late = 0;
+    for (let t = at.shake; t < at.flight; t += 1 / 60) {
+      action.apply(t, camera, 0);
+      expect(camera.position.distanceTo(p0)).toBeLessThan(1e-9);
+      expect(Math.abs(camera.rotation.y - y0)).toBeLessThan(1e-9);
+      const ang = action.gift.base.quaternion.angleTo(action.holdPose.quat);
+      if (t < at.shake + T.shake / 3) early = Math.max(early, ang); else if (t > at.shake + (2 * T.shake) / 3) late = Math.max(late, ang);
+    }
+    expect(late).toBeGreaterThan(3 * early);
+  });
+
+  test('the letter arrives from above, passes below the view and slides into place; it leaves diagonally left', () => {
+    const L = action.sheetBase;
+    const o0 = action.sheetOffset(at.sweep);
+    expect(L.top + o0.y + L.height).toBeLessThan(0);
+    const o1 = action.sheetOffset(at.arrive);
+    expect(L.top + o1.y).toBeGreaterThan(L.vh);
+    const o2 = action.sheetOffset(action.duration);
+    expect([o2.x, o2.y, o2.roll]).toEqual([0, 0, 0]);
+    const e = action.exitOffset(action.cfg.close.exit);
+    expect(L.left + e.x + L.width).toBeLessThan(0);
+    expect(e.y).toBeLessThan(0);
+  });
+
+  test('lid and box rest on the bench beside the seat; the fallen ribbon lies on the floor clear of the bench', () => {
+    action.apply(action.duration, camera, 0); action.gift.root.updateMatrixWorld(true); action.seated.root.updateMatrixWorld(true);
     expect(world(action.gift.lid).y).toBeCloseTo(SEATED.stool.top, 4);
-    const inv = action.gift.lid.matrixWorld.clone().invert(), s = action.gift.s;
-    const inside = action.ribbon.points.filter((p) => { const q = p.clone().applyMatrix4(action.ribbon.mesh.matrixWorld).applyMatrix4(inv); return Math.abs(q.x) < s.w / 2 + 0.008 && Math.abs(q.z) < s.d / 2 + 0.008 && q.y < s.lidH + 0.005; });
-    expect(inside.length).toBe(0);
+    const toSeat = action.seated.root.matrixWorld.clone().invert(), b = SEATED.stool;
+    const onBench = (w: THREE.Vector3): boolean => { const q = w.clone().applyMatrix4(toSeat); return Math.abs(q.x - b.x) < b.w / 2 && Math.abs(q.z - b.z) < b.d / 2; };
+    expect(onBench(world(action.gift.lid))).toBe(true);
+    expect(onBench(world(action.gift.base))).toBe(true);
+    const under = action.ribbon.points.filter((p) => onBench(p.clone().applyMatrix4(action.ribbon.mesh.matrixWorld)));
+    expect(under.length).toBe(0);
   });
 
-  test('closing returns the seated guest to face the fireplace with the box still on the lap', () => {
+  test('after closing: settled deeper, facing the fireplace; box and lid put down beside the seat; hands out of view', () => {
     action.closeT = action.closeDuration;
     action.apply(action.duration, camera, 0);
-    expect(Math.abs(camera.rotation.y)).toBeLessThan(0.05);
-    expect(camera.position.y).toBeLessThan(1);
-    expect(world(action.gift.base).distanceTo(action.lapPose.pos)).toBeLessThan(1e-6);
+    expect(Math.abs(camera.rotation.y)).toBeLessThan(0.02);
+    expect(camera.position.y).toBeLessThan(action.cfg.seat.eye - 0.05);
+    expect(world(action.gift.base).distanceTo(action.boxRestPose.pos)).toBeLessThan(1e-6);
     expect(world(action.gift.lid).y).toBeCloseTo(SEATED.stool.top, 4);
+    expect(action.envelope.letter.root.visible).toBe(false);
     action.closeT = null;
+  });
+
+  test('the ending alternates fireplace and tree with long holds and slow turns, and stays put for reduced motion', () => {
+    const cc = action.cfg.close, start = cc.exit + cc.settle;
+    expect(action.endingHead(start + cc.holdFire * 0.5).yaw).toBe(0);
+    expect(action.endingHead(start + cc.holdFire + cc.look + cc.holdTree * 0.5).yaw).toBeCloseTo(cc.treeYaw, 6);
+    let maxStep = 0, prev = action.endingHead(start).yaw;
+    for (let ct = start; ct < start + 80; ct += 1 / 60) { const y = action.endingHead(ct).yaw; maxStep = Math.max(maxStep, Math.abs(y - prev)); prev = y; }
+    expect(maxStep * 60).toBeLessThan(0.6); // rad/s
+    action.reducedEnding = true;
+    for (let ct = start; ct < start + 80; ct += 0.5) expect(action.endingHead(ct).yaw).toBe(0);
+    action.reducedEnding = false;
   });
 });
