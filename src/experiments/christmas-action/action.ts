@@ -138,7 +138,7 @@ export class MainAction {
       [a.sit, 0, -0.12], [a.raise + T.raise, 0, -0.3], [a.warm + T.warm * 0.6, 0.03, -0.28], [a.notice, 0, -0.3],
       [a.notice + T.notice, 0.86, -0.38], [a.withdraw, 0.87, -0.38], [a.withdraw + T.withdraw, 0.85, -0.55],
       [a.lean + T.lean, 0.12, -0.82], [a.grip + T.grip, 0.1, -0.86], [a.draw + T.draw, 0.08, -0.85], [a.lift + T.lift, 0.04, -0.72],
-      [a.settle + T.settle, 0, -0.55], [a.tug + T.tug * 0.6, 0, -0.5], [a.drop + T.drop, 0, -0.55], [a.shake + T.shake, 0, -0.57],
+      [a.settle + T.settle, 0, -0.55], [a.tug + T.tug * 0.6, 0, -0.5], [a.drop + T.drop, 0, -0.5], [a.toLid + T.toLid, 0, -0.55], [a.shake + T.shake, 0, -0.57],
       [a.flight + T.flight * 0.85, 0, -0.16], [a.unfold, 0, -0.12], [a.up + T.up, 0, -0.07], [a.arrive, 0, -0.1], [a.arrive + T.arrive, 0, -0.1],
     ];
     this.gift = new Gift();
@@ -152,7 +152,7 @@ export class MainAction {
     this.lidRestPose = onStool(local(this.viewBody, V(...cfg.lidRest.at), yawQ(cfg.lidRest.yaw)));
     // the ribbon falls in the frame of the held box: express the floor and a sideways direction there
     const out = V(1, 0, -0.6).normalize();
-    this.ribbon = new SoftRibbon(bowKeys(g, { out, floorY: -this.holdPose.pos.y }, 1), ribbonMaterial(), 0.027, 140, BOW_ANCHORED);
+    this.ribbon = new SoftRibbon(bowKeys(g, { out, floorY: -this.holdPose.pos.y }, 1), ribbonMaterial(), 0.024, 140, BOW_ANCHORED);
     this.ribbon.floorY = -this.holdPose.pos.y;
     this.ribbon.linearFrom = 3;
     this.envelope = new Envelope();

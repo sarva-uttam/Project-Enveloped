@@ -170,7 +170,8 @@ function closeInvitation(): void {
   action.reducedEnding = reduced();
   action.closeT = 0;
   // reduced motion: a brief fade straight to the settled fireside view (no exit flight, no alternating views)
-  if (reduced()) { fadeTo(inviteFade, 0, 0.2); reducedJump(actionT, () => { action.closeT = action.closeDuration; }); }
+  // (the text stays on its paper until the veil is opaque, so no blank sheet ever shows)
+  if (reduced()) reducedJump(actionT, () => { action.closeT = action.closeDuration; invitation.finish(); fadeTo(inviteFade, 0, 0); });
 }
 
 function ending(): void {

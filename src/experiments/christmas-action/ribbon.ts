@@ -151,12 +151,14 @@ export class SoftRibbon {
 /** Gold satin: soft two-tone sheen across the width with darker selvedges (pixel texture). */
 export function ribbonMaterial(): THREE.MeshStandardMaterial {
   const W = 8, H = 8, data = new Uint8Array(W * H * 4), col = new THREE.Color();
-  // flat satin: an even face with a faint sheen and darker woven edges (no rounded, pipe-like highlight)
-  const across = ['#9a6c1e', '#d6a446', '#dcab4c', '#e2b456', '#dfb050', '#d9a748', '#d3a143', '#9a6c1e'];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { col.set((x + y) % 7 === 0 && x > 0 && x < W - 1 ? '#fbe3a0' : across[x]); data.set([col.r * 255, col.g * 255, col.b * 255, 255], (y * W + x) * 4); }
+  // flat satin: an even face, a faint sheen running lengthwise and darker woven edges (no diagonal marks or
+  // rounded highlight, which read as a twisted cord or a pipe)
+  const across = ['#c4923a', '#dcac4e', '#dfb052', '#e6bb5e', '#e4b85a', '#ddad4f', '#d9a94b', '#c4923a'];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { col.set(across[x]); data.set([col.r * 255, col.g * 255, col.b * 255, 255], (y * W + x) * 4); }
   const tex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
   tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0.12, emissive: new THREE.Color('#5a3a08'), emissiveIntensity: 0.3, side: THREE.DoubleSide });
+  // matte and partly self-lit, so the strip's lighting stays even across its width (a flat band, not a tube)
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.35, side: THREE.DoubleSide });
 }
 
 const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);

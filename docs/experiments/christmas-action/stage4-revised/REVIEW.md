@@ -27,7 +27,7 @@
    - As the loops collapse, the ribbon length they release droops down the box front, so the ribbon keeps a constant length (0.69% maximum deviation).
    - The band slips off over the back edge. Released, the ribbon falls with a gravity timing (displacement ∝ t², about 0.36 s to the floor) and lies on the floor in front of the bench.
    - The camera does not follow it, and there is no pause.
-   - The ribbon now shades as flat satin. The old cylindrical highlight made it read as a pipe. The bow loops lean back so they show their face to the raised view.
+   - The ribbon now shades as matte, partly self-lit satin with only a lengthwise sheen. The old cylindrical highlight read as a pipe, and a diagonal sheen read as a twisted cord. The band is 24 mm wide, and the bow loops lean back so they show their face to the raised view.
 5. **Lid.** The right hand grips the lid's edge, lifts it and puts it down on the bench beside the right hip, out of view, turning it towards the forearm on the way.
    - The envelope is visible in the open box.
    - The box is restyled: brighter cranberry with a faint fleck instead of the damask lattice, a slimmer lid (42 → 32 mm) and one fine gold line on the skirt instead of the banding.
@@ -74,7 +74,7 @@ The scrolled reading view is [06-invitation-scrolled.png](../06-invitation-scrol
 
 ## Validation
 
-- **Browser checks:** `node e2e/christmas-action-checks.mjs`, 44/44 pass in one clean run on the final code ([results.json](../results.json); Chromium headless, SwiftShader, 384×832). They cover:
+- **Browser checks:** `node e2e/christmas-action-checks.mjs`, 46/46 pass on the final code (a full run, then sections 3–5 rerun after the last ribbon, framing and reduced-motion changes; [results.json](../results.json); Chromium headless, SwiftShader, 384×832). They cover:
   - the one-shot trigger and a clean exploration handoff;
   - the marker gone at activation;
   - no upper arms in view after the hands rise;
@@ -93,8 +93,8 @@ The scrolled reading view is [06-invitation-scrolled.png](../06-invitation-scrol
   - the deeper settle and the alternating ending;
   - replay to the page-load state, including the reading position (largest difference 2×10⁻¹⁶);
   - hidden-tab pause and resume;
-  - resize;
-  - reduced motion;
+  - resize during the action, and portrait-to-landscape while reading;
+  - reduced motion, including no blank sheet while closing;
   - no page errors.
 - **Superseded checks** were replaced, not loosened:
 
@@ -114,8 +114,8 @@ The scrolled reading view is [06-invitation-scrolled.png](../06-invitation-scrol
 
 **Final recording.** One full run on the final code, made by stepping the real page at 1/30 s with `e2e/christmas-action-record.mjs`.
 - **Where:** kept outside Git at `Big-Project-2026-experiments/recordings/christmas-main-action-stage4-revised.webm`, with its `.json`.
-- **Format:** 73.8 s, 720×1560 at 30 fps, VP9, 73 MB, SHA-256 `e755f75904d2255cf2efc32cec0db3544be9eb88d6dc59ad6be19fe0236edb85`.
-- **Run:** rendered in 14.9 min; no page errors.
+- **Format:** 73.8 s, 720×1560 at 30 fps, VP9, 72 MB, SHA-256 `4249b213290e09f05cd1777bcc861ddcda2ee00707de21ec2b629401144fd5d5`.
+- **Run:** rendered in 14.7 min; no page errors.
 - **Contents:**
   - opening, 0–2.2 s;
   - exploration, 2.2–8.9 s;
@@ -127,11 +127,18 @@ The scrolled reading view is [06-invitation-scrolled.png](../06-invitation-scrol
 
 ## Limitations
 
-- **Left wrist while setting the box down.** The left wrist clamps 38° while it puts the box down on the bench, which is out of view. The right wrist clamps 20° while it puts the lid down, also mostly out of view. Every visible working stage has no wrist clamp.
+- **Wrist clamping (measured by the frame probe at 1/15 s).**
+  - No clamp while warming, reaching, gripping, lifting, pulling the ribbon, gripping and lifting the lid, or shaking.
+  - The right wrist clamps up to 20° while it carries the lid down beside the hip (`lidAway`, partly in view), and up to 7° while it comes back to the box (`regrip`, in view).
+  - The left wrist clamps up to 38° while it puts the box down on the bench (`slip`, out of view).
+  - Clamped amounts are taken out of the hand's orientation, so those poses are approximate.
 - **Support hand.** The left support is a palm-up hand under the box's left half. From the guest's raised view the box hides most of it: the forearm reads clearly, the fingers do not.
+- **Owner judgement: the ribbon's look.** Pulled, it reads as a flat strip. From the raised view, the tied bow's loops still have a fairly rounded silhouette at this resolution.
 - **Fallen ribbon.** It shows briefly at the bottom-right edge during the lid and shake stages. It is out of the ending composition (checked).
 - **Ribbon geometry.** It is authored deformation with a fingertip pin, not cloth. There is no collision; its paths were authored to clear the box.
 - **Painted text on the flying letter.** It is drawn by canvas from the HTML layout, so the glyphs closely match but are not identical to the live text. The swap happens off-screen.
 - **Envelope back.** It is a plain cream face; only the flap side carries the gold border and seal.
+- **Owner judgement: the letter's proportions.** The flying letter keeps the reading sheet's proportions (about 1 : 3 at 384 px wide), so even inked it is a long sheet. Shortening it would need shorter or paginated content, or a smaller text size.
+- **Owner judgement: framing while the ribbon falls.** The head is held level through the ribbon's fall and only eases back down afterwards, so it does not follow the ribbon.
 - **Open choice for the owner: ending dimming.** The 30% dimming from the earlier approved design still returns at the ending. Removing it is a one-line change if the owner prefers the room undimmed.
 - **Not tested on a physical phone.**

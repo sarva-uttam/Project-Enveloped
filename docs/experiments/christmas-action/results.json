@@ -551,15 +551,15 @@
       "pass": true,
       "detail": {
         "before": {
-          "t": 12.499976000000002,
+          "t": 12.466642000000004,
           "runningBefore": true
         },
         "hidden": {
-          "t": 12.499976000000002,
+          "t": 12.466642000000004,
           "running": false
         },
         "after": {
-          "t": 12.899976000000008,
+          "t": 12.850042000000007,
           "sync": 0
         }
       }
@@ -567,8 +567,8 @@
     "resize during the action keeps the timeline and camera (new aspect applied)": {
       "pass": true,
       "detail": {
-        "t": 12.899976000000008,
-        "t2": 13.399976000000033,
+        "t": 12.850042000000007,
+        "t2": 13.350042000000032,
         "phase": "action",
         "aspect": 0.45,
         "sync": 0,
@@ -602,6 +602,37 @@
     "no page errors": {
       "pass": true,
       "detail": []
+    },
+    "resize while reading (portrait to landscape): paper re-measured and still under the text, × reachable": {
+      "pass": true,
+      "detail": {
+        "phase": "reading",
+        "width": 832,
+        "dx": 0,
+        "dy": 0.05,
+        "scroll": 112.3,
+        "max": 540.6,
+        "close": {
+          "top": 10,
+          "right": 822,
+          "bottom": 54,
+          "left": 778,
+          "visible": true
+        }
+      }
+    },
+    "reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views, no blank sheet while closing)": {
+      "pass": true,
+      "detail": {
+        "reading": "reading",
+        "blank": 0,
+        "ending": "ending",
+        "dim": 0.3,
+        "noFrame": true,
+        "framesToInvitation": 29,
+        "yawSpanDeg": 0,
+        "yawDeg": 0
+      }
     }
   },
   "errors": [],

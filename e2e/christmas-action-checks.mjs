@@ -418,6 +418,13 @@ if (run(5)) {
   await p.waitForFunction(() => Math.abs(window.__ca.room.camera.aspect - 412 / 915) < 0.005, null, { timeout: 60000 }).catch(() => {});
   const rs = await p.evaluate(() => { const a = window.__ca, H = window.__h; a.setPaused(false); const t = a.t(); a.step(0.5); const c1 = H.cam(); const t2 = a.t(); a.jump(t2); const c2 = H.cam(); const s = a.room.stats(); return { t, t2, phase: a.phase(), aspect: +a.room.camera.aspect.toFixed(3), sync: Math.hypot(...c1.p.map((v, i) => v - c2.p[i])), render: `${s.renderW}x${s.renderH}` }; });
   ok('resize during the action keeps the timeline and camera (new aspect applied)', rs.phase === 'action' && rs.t2 > rs.t && Math.abs(rs.aspect - 412 / 915) < 0.01 && rs.sync < 1e-6, rs);
+  // resize while reading (e.g. rotating the phone): the paper is re-measured and stays under the text
+  await p.evaluate(READ.toString().replace(/^function READ\(\)/, 'window.__read = function ()'));
+  await p.evaluate(() => { const a = window.__ca; a.stop(); a.jump(a.action.duration); a.step(0.5); a.invitation.nudge(120); a.step(1); });
+  await p.setViewportSize({ width: 832, height: 384 });
+  await p.waitForFunction(() => Math.abs(window.__ca.room.camera.aspect - 832 / 384) < 0.01, null, { timeout: 60000 }).catch(() => {});
+  const rr = await p.evaluate(() => { const a = window.__ca; a.step(0.5); const r = window.__read(); return { phase: a.phase(), width: innerWidth, dx: +(r.paperCentre[0] - r.sheetCentre[0]).toFixed(2), dy: +(r.paperCentre[1] - r.sheetCentre[1]).toFixed(2), scroll: +r.scroll.toFixed(1), max: +r.max.toFixed(1), close: r.close }; });
+  ok('resize while reading (portrait to landscape): paper re-measured and still under the text, × reachable', rr.phase === 'reading' && rr.width === 832 && Math.abs(rr.dx) < 3 && Math.abs(rr.dy) < 3 && rr.scroll <= rr.max + 0.5 && rr.close.top >= 0 && rr.close.right <= 832, rr);
   await p.close();
 }
 if (run(5)) {
@@ -429,12 +436,18 @@ if (run(5)) {
     for (let i = 0; i < 60 * 3 && a.phase() !== 'reading'; i++) { a.step(1 / 60, { forward: 1 }); frames++; }
     const reading = a.phase();
     a.closeInvitation();
-    for (let i = 0; i < 60 * 3 && a.phase() !== 'ending'; i++) a.step(1 / 60);
+    // no blank sheet: whenever the paper is visible and not yet under an opaque veil, its text is still on it
+    let blank = 0;
+    for (let i = 0; i < 60 * 3 && a.phase() !== 'ending'; i++) {
+      a.step(1 / 60);
+      const veil = +document.querySelector('.caVeil').style.opacity, textOn = !a.invitation.hidden && +a.invitation.root.style.opacity > 0.99;
+      if (a.action.envelope.letter.root.visible && veil < 0.99 && !textOn) blank++;
+    }
     a.step(2);
     const yaws = []; for (let i = 0; i < 40; i++) { a.step(1); yaws.push(window.__h.cam().yaw); }
-    return { reading, ending: a.phase(), dim: +document.querySelector('.caDim').style.opacity, noFrame: window.__h.noFrame(), framesToInvitation: frames, yawSpanDeg: +((Math.max(...yaws) - Math.min(...yaws)) * 57.3).toFixed(3), yawDeg: +(yaws[0] * 57.3).toFixed(2) };
+    return { reading, blank, ending: a.phase(), dim: +document.querySelector('.caDim').style.opacity, noFrame: window.__h.noFrame(), framesToInvitation: frames, yawSpanDeg: +((Math.max(...yaws) - Math.min(...yaws)) * 57.3).toFixed(3), yawDeg: +(yaws[0] * 57.3).toFixed(2) };
   });
-  ok('reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views)', r.reading === 'reading' && r.ending === 'ending' && r.dim > 0.2 && r.noFrame && r.framesToInvitation < 90 && r.yawSpanDeg < 0.01 && Math.abs(r.yawDeg) < 1, r);
+  ok('reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views, no blank sheet while closing)', r.reading === 'reading' && r.blank === 0 && r.ending === 'ending' && r.dim > 0.2 && r.noFrame && r.framesToInvitation < 90 && r.yawSpanDeg < 0.01 && Math.abs(r.yawDeg) < 1, r);
   await p.close();
 }
 
