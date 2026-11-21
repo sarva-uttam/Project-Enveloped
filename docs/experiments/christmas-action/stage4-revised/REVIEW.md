@@ -112,7 +112,18 @@ The scrolled reading view is [06-invitation-scrolled.png](../06-invitation-scrol
 - **Timing (software renderer, not a phone):** 17 ms p50 and 207 ms p90 per step-and-render during the reach; 273 draw calls; about 534k triangles. Physical-phone testing is still pending.
 - **Recording:** see below.
 
-RECORDING_PLACEHOLDER
+**Final recording.** One full run on the final code, made by stepping the real page at 1/30 s with `e2e/christmas-action-record.mjs`.
+- **Where:** kept outside Git at `Big-Project-2026-experiments/recordings/christmas-main-action-stage4-revised.webm`, with its `.json`.
+- **Format:** 73.8 s, 720×1560 at 30 fps, VP9, 73 MB, SHA-256 `e755f75904d2255cf2efc32cec0db3544be9eb88d6dc59ad6be19fe0236edb85`.
+- **Run:** rendered in 14.9 min; no page errors.
+- **Contents:**
+  - opening, 0–2.2 s;
+  - exploration, 2.2–8.9 s;
+  - the action, 8.9–40.2 s;
+  - reading, with the wheel in both directions, 40.2–48.4 s;
+  - closing, with the diagonal exit and settle, 48.4–51.8 s;
+  - the ending, 51.8–73.8 s: fire hold, turn to the tree, tree hold, turn back.
+- **Frame sheet** (one frame every 2 s): [recording-frames-every-2s.png](recording-frames-every-2s.png).
 
 ## Limitations
 
