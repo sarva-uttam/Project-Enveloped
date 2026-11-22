@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import type { Registry } from '../../render/registry';
 import { KitLighting } from '../../christmas/lighting';
-import { FIREPLACE, ROOM, WINDOW, FLOOR_LAMP, PORCH, BREAST_FRONT } from './plan';
+import { FIREPLACE, ROOM, WINDOW, FLOOR_LAMP, PORCH, BREAST_FRONT, CHANDELIER } from './plan';
 
 export class TemplateLighting {
   readonly kit: KitLighting;
@@ -18,6 +18,9 @@ export class TemplateLighting {
   readonly window = new THREE.PointLight(0x8aa8ff, 1.2, 4.2, 2);
   readonly porch: THREE.PointLight[] = [];
   readonly mantel = new THREE.PointLight(0xffc070, 0.6, 2.2, 2);
+  /** The brass chandelier's warm light (visual refinement): lifts the ceiling boards, the upper walls and the
+   *  hanging decoration from a plausible source instead of a global exposure change. Unshadowed. */
+  readonly chandelier = new THREE.PointLight(0xffc27a, 1.5, 5.2, 1.8);
   private treeLights: THREE.PointLight[] = [];
   /** Base intensity of the shadow-casting fire spot (scaled by the flicker). */
   private spotBase = 9;
@@ -43,8 +46,9 @@ export class TemplateLighting {
     this.lamp.position.set(FLOOR_LAMP.x, 1.42, FLOOR_LAMP.z);
     this.window.position.set(ROOM.x0 + 0.35, 1.45, WINDOW.z);
     this.mantel.position.set(0, FIREPLACE.mantel.y + 0.25, BREAST_FRONT + 0.25);
+    this.chandelier.position.set(CHANDELIER.x, ROOM.h - CHANDELIER.drop + 0.05, CHANDELIER.z);
     for (const p of porchLanterns) { const l = new THREE.PointLight(0xffb868, 1.4, 2.6, 2); l.position.copy(p); l.position.z += 0.15; this.porch.push(l); }
-    for (const l of [this.fire, this.lamp, this.window, this.mantel, ...this.porch]) { l.name = 'templateLight'; scene.add(l); }
+    for (const l of [this.fire, this.lamp, this.window, this.mantel, this.chandelier, ...this.porch]) { l.name = 'templateLight'; scene.add(l); }
   }
 
   /** After dressScene (environment reflections, tree glow lights, halo): set this template's levels. */

@@ -22,7 +22,7 @@ import * as THREE from 'three';
 import { Timeline, BEAT_ORDER, MERRY_BEATS, TAP_BEATS, atOrAfter, type Beat } from '../src/templates/merry-christmas/timeline';
 import { cameraFor, WALK, walkOffset, MERRY_WALK, ENTRANCE, ENTRANCE_DURATION, entranceTime } from '../src/templates/merry-christmas/camera';
 import { SHOULDER } from '../src/hands/arms';
-import { ROOM, WALL_T, DOOR, CUSHION, SEAT_EYE, POKER, HEARTH_FRONT, STOOL, TREE, SOFA, ARMCHAIR, TABLE, EYE, DOOR_SWING, doorState, knobWorld } from '../src/templates/merry-christmas/plan';
+import { ROOM, WALL_T, DOOR, CUSHION, SEAT_EYE, POKER, HEARTH_FRONT, STOOL, TREE, SOFA, ARMCHAIR, TABLE, EYE, DOOR_SWING, doorState, knobWorld, RUG, ENTRY_RUG } from '../src/templates/merry-christmas/plan';
 import { Ribbon, RIBBON, RIBBON_FALL } from '../src/templates/merry-christmas/ribbon';
 import { DemoRsvpStore } from '../src/templates/merry-christmas/rsvp-demo';
 import type { Kit } from '../src/scene/kit';
@@ -288,5 +288,22 @@ describe('Merry Christmas attendance demonstration', () => {
     s.choose('not-attending'); expect(s.choice).toBe('not-attending');
     s.reset(); expect(s.choice).toBeNull();
     expect(Object.keys(s)).toEqual(['choice']); // no endpoint, no identity, nothing else held
+  });
+});
+
+describe('Merry Christmas visual refinement: the second rug', () => {
+  // added 17 November 2026 with the entry-side rug: it must stay clear of the door's swing (a leaf brushing a
+  // rug edge would read as a collision), of the main rug (no overlapping layers) and of the tree skirt
+  const r = { x0: ENTRY_RUG.x - ENTRY_RUG.w / 2, x1: ENTRY_RUG.x + ENTRY_RUG.w / 2, z0: ENTRY_RUG.z - ENTRY_RUG.d / 2, z1: ENTRY_RUG.z + ENTRY_RUG.d / 2 };
+  it('lies outside the door leaf\'s swept quarter circle', () => {
+    const hx = DOOR.x + DOOR.w / 2, hz = ROOM.z1; // hinge at the right jamb, leaf sweeps toward +x into the room
+    const cx = Math.min(Math.max(hx, r.x0), r.x1), cz = Math.min(Math.max(hz, r.z0), r.z1); // nearest rug point to the hinge
+    expect(Math.hypot(cx - hx, cz - hz)).toBeGreaterThan(DOOR.w + 0.02);
+  });
+  it('does not overlap the main rug, and stays off the tree skirt and inside the room', () => {
+    expect(r.x1).toBeLessThanOrEqual(RUG.x - RUG.w / 2);
+    const nx = Math.min(Math.max(TREE.x, r.x0), r.x1), nz = Math.min(Math.max(TREE.z, r.z0), r.z1);
+    expect(Math.hypot(nx - TREE.x, nz - TREE.z)).toBeGreaterThan(TREE.r + 0.2);
+    expect(r.x0).toBeGreaterThan(ROOM.x0); expect(r.z0).toBeGreaterThan(HEARTH_FRONT);
   });
 });

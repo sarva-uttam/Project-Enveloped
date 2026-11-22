@@ -19,11 +19,6 @@ const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
 const group = (name: string): THREE.Group => { const g = new THREE.Group(); g.name = name; return g; };
 const nearest = <T extends THREE.Texture>(t: T): T => { t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t; };
 
-/** Warm plank wall boarding (the reference room's wood walls), per wall size; palette-bound walnut slot. */
-export function plankWall(kit: Kit, w: number, h: number): THREE.Material {
-  return kit.mat({ slot: 'tableWood', pattern: 'planks', repeat: [Math.max(0.5, w / 1.1), Math.max(0.5, h / 0.55)], tint: 1.55, roughness: 0.7, bump: 0.7, close: 2 });
-}
-
 /** A fixed-colour lit material (small accents). */
 const solid = (kit: Kit, color: number, rough = 0.6, metal = 0, emissive?: number): THREE.MeshStandardMaterial => fixedMat(kit, null, { color, rough, metal, emissive });
 
@@ -288,4 +283,80 @@ export function hollyPillow(kit: Kit, s = 0.36): THREE.Mesh {
   const mesh = new THREE.Mesh(geo, mat); mesh.name = 'hollyPillow';
   mesh.castShadow = mesh.receiveShadow = kit.t.renderer.shadows;
   return mesh;
+}
+
+// ------------------------------------------------------------------ garland accents
+/** Readable clusters along a garland (visual refinement: the garlands read as smooth green ropes): every
+ *  `every` metres a group sits on the rope's room side, in a repeating order of a pinecone with three
+ *  berries, a gold bauble with berries, and a small cranberry bow. Built from a few shared geometries and
+ *  materials (merged by the static batch). `pts` must be the points the garland was built from (the same
+ *  centripetal curve), `out` the direction into the room. */
+export function garlandAccents(kit: Kit, pts: THREE.Vector3[], out: THREE.Vector3, every = 0.34, s = 1): THREE.Group {
+  const g = group('garlandAccents');
+  const m = kitMaterials(kit);
+  const curve = pts.length === 2 ? new THREE.LineCurve3(pts[0], pts[1]) : new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const len = curve.getLength(), n = Math.max(1, Math.floor(len / every));
+  const berry = kit.mat({ slot: 'berry', pattern: 'paint', roughness: 0.32 }), gold = m.brass(0.3);
+  const cone = solid(kit, 0x6b4126, 0.9), coneDark = solid(kit, 0x4a2a18, 0.9);
+  const berryG = kit.sphere(0.013 * s, 0.35), baubleG = kit.sphere(0.026 * s, 0.45);
+  const tierG = [kit.cyl(0.024 * s, 0.018 * s, 0.024 * s, 0.4), kit.cyl(0.02 * s, 0.015 * s, 0.022 * s, 0.4), kit.cyl(0.013 * s, 0.004 * s, 0.022 * s, 0.4)]; // widest at the stem, tip down
+  const o = out.clone().normalize();
+  for (let i = 0; i < n; i++) {
+    const u = (i + 0.5) / n, at = curve.getPointAt(u), t = curve.getTangentAt(u).normalize();
+    const side = new THREE.Vector3().crossVectors(o, t).normalize(); // across the rope
+    if (side.y < 0) side.negate(); // always the upward side
+    const base = at.clone().addScaledVector(o, 0.03 * s);
+    const at2 = (dx: number, dy: number): THREE.Vector3 => base.clone().addScaledVector(t, dx * s).addScaledVector(side, dy * s);
+    const place = (geo: THREE.BufferGeometry, mat: THREE.Material, p: THREE.Vector3, name: string): THREE.Mesh => { const me = kit.mesh(geo, mat, p.x, p.y, p.z, g, name); me.castShadow = false; return me; };
+    const kind = i % 3;
+    if (kind === 0) {
+      // pinecone: three stepped tiers hanging below the rope (the darker middle tier suggests the scales)
+      [[0, cone], [-0.022, coneDark], [-0.043, cone]].forEach(([dy, mat], k) => place(tierG[k], mat as THREE.Material, at2(0.01, (dy as number) - 0.012), 'pinecone'));
+      for (const [dx, dy] of [[-0.03, 0.006], [-0.042, -0.012], [-0.022, -0.016]]) place(berryG, berry, at2(dx, dy), 'berry');
+    } else if (kind === 1) {
+      place(baubleG, gold, at2(0, -0.03), 'goldBauble');
+      for (const [dx, dy] of [[0.032, 0.004], [0.04, -0.014], [0.026, -0.02]]) place(berryG, berry, at2(dx, dy), 'berry');
+    } else {
+      const b = bigBow(kit, 0.42 * s); b.position.copy(base); b.lookAt(base.clone().add(o)); g.add(b);
+    }
+  }
+  return g;
+}
+
+// ------------------------------------------------------------------ window seat
+/** Cushioned window seat under the large window (visual refinement: the entrance view's window wall was a
+ *  dark, empty surface): a panelled walnut base with a lip, a deep cranberry cushion with a piped edge,
+ *  three coordinated pillows leaning on the wall (given materials), and a cream knitted throw folded over
+ *  the front edge with a fringe. `len` along local x, depth 0.46 m, seat 0.47 m high. Origin at the floor,
+ *  centre of the back (against the wall), front +z. */
+export function windowSeat(kit: Kit, len: number, pillows: THREE.Material[], cushionMat: THREE.Material): THREE.Group {
+  const g = group('windowSeat');
+  const m = kitMaterials(kit), d = 0.46, h = 0.38;
+  const wood = m.walnut(len, h), dark = m.walnut(0.4, 0.3, 1);
+  kit.mesh(kit.box(len, h, d, 0.01), wood, 0, h / 2, d / 2, g, 'seatBase');
+  kit.mesh(kit.box(len + 0.04, 0.03, d + 0.03, 0.008), wood, 0, h + 0.015, d / 2 + 0.01, g, 'seatLip');
+  kit.mesh(kit.box(len + 0.02, 0.05, 0.02, 0.006), dark, 0, 0.025, d + 0.005, g, 'seatPlinth');
+  const nP = Math.max(2, Math.round(len / 0.42)), pw = (len - 0.08) / nP;
+  for (let i = 0; i < nP; i++) { // recessed panels on the front: a darker field inside a raised frame
+    const x = -len / 2 + 0.04 + pw * (i + 0.5);
+    kit.mesh(kit.box(pw - 0.06, h - 0.13, 0.012, 0.004), dark, x, h / 2 + 0.01, d + 0.002, g, 'seatPanel');
+    kit.mesh(kit.box(pw - 0.1, h - 0.17, 0.012, 0.004), wood, x, h / 2 + 0.01, d + 0.008, g, 'seatPanelField');
+  }
+  // the cushion and its piping
+  kit.mesh(kit.box(len - 0.02, 0.09, d - 0.02, 0.035), cushionMat, 0, h + 0.075, d / 2 + 0.01, g, 'seatCushion');
+  kit.mesh(kit.box(len - 0.03, 0.012, 0.012, 0.004), m.ribbon('metal'), 0, h + 0.075, d + 0.0, g, 'seatPiping');
+  // pillows leaning back against the wall, slightly turned (the outer two larger)
+  const sizes = [0.34, 0.3, 0.34], xs = [-len * 0.3, 0.02, len * 0.3];
+  pillows.slice(0, 3).forEach((mat, i) => {
+    const s = sizes[i], p = new THREE.Mesh(kit.box(s, s, 0.12, 0.05), mat);
+    p.position.set(xs[i], h + 0.12 + s / 2, 0.24); // in front of the sill and its candles and Santa p.rotation.set(-0.28, (i - 1) * 0.12, (i - 1) * -0.1);
+    p.name = 'seatPillow'; p.castShadow = p.receiveShadow = kit.t.renderer.shadows; g.add(p);
+  });
+  // cream knitted throw folded over the front edge near one end, with a fringe
+  const knit = kit.mat({ slot: 'card', pattern: 'fabric', repeat: [2, 2], tint: 0.95, roughness: 0.97, bump: 1.2, close: 2 });
+  const tx = len * 0.32;
+  kit.mesh(kit.box(0.36, 0.028, d * 0.7, 0.012), knit, tx, h + 0.13, d * 0.55, g, 'throwTop');
+  const fall = kit.mesh(kit.box(0.34, 0.3, 0.028, 0.012), knit, tx + 0.01, h + 0.0, d + 0.035, g, 'throwFall'); fall.rotation.x = 0.06;
+  for (let i = 0; i < 12; i++) kit.mesh(kit.box(0.008, 0.05, 0.008, 0), knit, tx - 0.15 + i * 0.028, h - 0.17, d + 0.045, g, 'throwFringe');
+  return g;
 }

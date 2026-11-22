@@ -1,0 +1,268 @@
+{
+  "date": "2026-11-17T10:56:29.994Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [],
+  "sheets": [],
+  "measurements": {},
+  "checks": [
+    {
+      "name": "internal resolution 270 x 585 on the 1080 x 2340 buffer, exact x4 enlargement (offset 0)",
+      "pass": true,
+      "detail": {
+        "device": [
+          1080,
+          2340
+        ],
+        "internal": [
+          270,
+          585
+        ],
+        "scale": 4,
+        "offset": [
+          0,
+          0
+        ],
+        "blocks": 157950,
+        "mixedBlocks": 0,
+        "antialias": false,
+        "css": "pixelated",
+        "offGrid": 0,
+        "targetFilter": [
+          1003,
+          1003
+        ]
+      }
+    },
+    {
+      "name": "no smoothing: every 4 x 4 block of the canvas is one colour (nearest neighbour), canvas antialias off, CSS image-rendering pixelated, colours on the 32-level grid",
+      "pass": true,
+      "detail": {
+        "device": [
+          1080,
+          2340
+        ],
+        "internal": [
+          270,
+          585
+        ],
+        "scale": 4,
+        "offset": [
+          0,
+          0
+        ],
+        "blocks": 157950,
+        "mixedBlocks": 0,
+        "antialias": false,
+        "css": "pixelated",
+        "offGrid": 0,
+        "targetFilter": [
+          1003,
+          1003
+        ]
+      }
+    },
+    {
+      "name": "paused frames are identical render to render (no temporal dithering or noise) at the walk and the reveal",
+      "pass": true,
+      "detail": {
+        "approach": 0,
+        "reveal": 0
+      }
+    },
+    {
+      "name": "invitation lettering at full device resolution: drawn only inside the card where it settles before the reading view (>= 4000 device px, none outside), texture texels >= device pixels across the card, hidden while the box is closed",
+      "pass": true,
+      "detail": {
+        "reveal": {
+          "changed": 45605,
+          "outside": 0,
+          "cardWidthDevicePx": 982
+        },
+        "contact": {
+          "changed": 0,
+          "outside": 0,
+          "cardWidthDevicePx": 387
+        },
+        "placement": {
+          "changed": 0,
+          "outside": 0,
+          "cardWidthDevicePx": 392
+        },
+        "inkTextureWidth": 1024
+      }
+    },
+    {
+      "name": "stepped halos: max blending (no additive build-up), size cap odd and <= 2% of the internal height",
+      "pass": true,
+      "detail": {
+        "style": "stepped",
+        "count": 445,
+        "equation": 104,
+        "maxPx": 11,
+        "internalH": 585
+      }
+    },
+    {
+      "name": "switching Detailed 3D -> Crisp Pixel at the paused reveal keeps phase, time, pause, camera, box and both hands (< 1e-6); previous WebGL context released; one canvas",
+      "pass": true,
+      "detail": {
+        "a": {
+          "phase": "awaitPlace",
+          "t": 0.6
+        },
+        "b": {
+          "phase": "awaitPlace",
+          "t": 0.6,
+          "paused": true
+        },
+        "maxDelta": 0,
+        "lost": true,
+        "canvases": 1
+      }
+    },
+    {
+      "name": "switching Crisp Pixel -> Detailed 3D mid-walk keeps the same moment, camera and box (< 1e-6), hands hidden in both",
+      "pass": true,
+      "detail": {
+        "c": {
+          "phase": "approach",
+          "t": 1.3837000000000002,
+          "cam": [
+            -0.9769312446725614,
+            1.55,
+            -0.29318214590139346
+          ]
+        },
+        "d": {
+          "phase": "approach",
+          "t": 1.3837000000000002,
+          "cam": [
+            -0.9769312446725614,
+            1.55,
+            -0.29318214590139346
+          ]
+        },
+        "maxDelta": 0
+      }
+    },
+    {
+      "name": "repeated switching: GPU geometry/texture counts identical on each visit to a treatment; one canvas",
+      "pass": true,
+      "detail": {
+        "mem": [
+          [
+            254,
+            33
+          ],
+          [
+            255,
+            46
+          ],
+          [
+            254,
+            33
+          ],
+          [
+            255,
+            46
+          ]
+        ],
+        "heapMB": 48
+      }
+    },
+    {
+      "name": "treatment switch in the topbar shows \"Detailed 3D\" and \"Crisp Pixel\", the active one pressed",
+      "pass": true,
+      "detail": [
+        {
+          "label": "Detailed 3D",
+          "pressed": "false",
+          "visible": true
+        },
+        {
+          "label": "Crisp Pixel",
+          "pressed": "true",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "name": "desktop 1440x900 at DPR 1: portrait frame with the panel beside it; Crisp Pixel at a whole-number enlargement (x2 here: 197 x 426 art pixels) and pixelated CSS; active treatment named in the panel; resizing the window keeps a whole-number enlargement of at least x2",
+      "pass": true,
+      "detail": {
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 197,
+          "renderH": 426,
+          "scale": 2
+        },
+        "sizes": [
+          {
+            "win": [
+              1600,
+              1000
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.1442307692307692,
+            "deviceW": 439,
+            "deviceH": 952,
+            "renderW": 220,
+            "renderH": 476,
+            "scale": 2
+          },
+          {
+            "win": [
+              1280,
+              760
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 0.8557692307692307,
+            "deviceW": 329,
+            "deviceH": 712,
+            "renderW": 165,
+            "renderH": 356,
+            "scale": 2
+          },
+          {
+            "win": [
+              1440,
+              900
+            ],
+            "cssW": 384,
+            "cssH": 832,
+            "dpr": 1.0240384615384615,
+            "deviceW": 393,
+            "deviceH": 852,
+            "renderW": 197,
+            "renderH": 426,
+            "scale": 2
+          }
+        ],
+        "active": "Crisp Pixel · 197×426 art pixels, ×2 · Cranberry & gold evening · evening light · halo glow"
+      }
+    }
+  ],
+  "pageErrors": []
+}

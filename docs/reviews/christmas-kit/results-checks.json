@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-13T19:35:01.459Z",
+  "date": "2026-11-17T10:58:33.555Z",
   "base": "http://127.0.0.1:4173/",
   "browser": "156.0.8078.4",
   "captureViewport": {
@@ -740,40 +740,64 @@
   "pageErrors": [],
   "buildKitAssets": [
     {
-      "f": "OrbitControls-CbJJ_m-7.js",
+      "f": "OrbitControls-DHpVd28u.js",
       "bytes": 20068
     },
     {
-      "f": "app-BpAs0UwY.js",
-      "bytes": 32587
+      "f": "app-BpYNp00b.js",
+      "bytes": 47220
     },
     {
-      "f": "christmas-Cg-6QPvr.js",
-      "bytes": 3522
+      "f": "box-BiqBAd2X.js",
+      "bytes": 12706
     },
     {
-      "f": "dev-CVM9PnVH.js",
-      "bytes": 3786
+      "f": "christmas-BiCE8dKx.js",
+      "bytes": 4229
     },
     {
-      "f": "frame-BKVz7QG4.js",
-      "bytes": 728480
+      "f": "dev-C-uF27k2.js",
+      "bytes": 3812
     },
     {
-      "f": "frame-BLto62_Y.css",
-      "bytes": 8154
+      "f": "dress-Bc4Z2enF.js",
+      "bytes": 77204
     },
     {
-      "f": "index-D2RsOhpp.js",
+      "f": "frame--jAn9Vw7.css",
+      "bytes": 15187
+    },
+    {
+      "f": "frame-DP9NywMq.js",
+      "bytes": 860815
+    },
+    {
+      "f": "index-8ThojAs1.js",
       "bytes": 82
     },
     {
-      "f": "journey-b-D6na5v.js",
-      "bytes": 94170
+      "f": "journey-Bpf9JlvX.js",
+      "bytes": 21799
     },
     {
-      "f": "kit-Djcdakfe.js",
-      "bytes": 16921
+      "f": "kit-DWyx7yxB.js",
+      "bytes": 17144
+    },
+    {
+      "f": "merry-christmas-B1sclMuy.js",
+      "bytes": 164269
+    },
+    {
+      "f": "merry-christmas-BGCuDH8H.css",
+      "bytes": 11688
+    },
+    {
+      "f": "merry-stops-BIwS8tuK.js",
+      "bytes": 2409
+    },
+    {
+      "f": "preload-helper-DDR6Z6tA.js",
+      "bytes": 5780
     }
   ]
 }

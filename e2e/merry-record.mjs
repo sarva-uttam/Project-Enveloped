@@ -5,11 +5,12 @@
 //
 //   node e2e/merry-record.mjs [outDir]          (default docs/reviews/merry-christmas/media; dev server running)
 // Env: BASE (http://127.0.0.1:5173)  FPS (20)  SCALE (1.40625: 540 x 1170 device px = the 270 x 585 art px x2)
-//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  CLIP=door|gift|letter|poker|replay|tree  FFMPEG=path
+//      READ (6 s on the invitation, with a slow scroll)  ONLY=journey|slow  CLIP=door|gift|letter|poker|replay|tree|three  FFMPEG=path
 // Output: merry-journey.webm (normal speed; taps 1.5 s after each prompt; Close after READ s of reading)
 //         merry-door-slow.webm, merry-gift-slow.webm (grip, lift, ribbon), merry-letter-slow.webm (envelope to
 //         reading), merry-poker-slow.webm (0.25x); merry-replay.webm (normal speed: Replay waits for a fresh tap);
 //         merry-tree-pass.webm (normal speed walk past the tree: run against two revisions for matched footage)
+//         merry-three-views.webm (normal speed: the entrance and tree views in one take, then the settled ending)
 import { chromium } from 'playwright-core';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readdirSync, existsSync, statSync } from 'node:fs';
@@ -82,6 +83,9 @@ if (ONLY !== 'journey') {
     ['merry-letter-slow.webm', [['flight', 2.6, 'reading', 0.5]], 0.25],
     ['merry-poker-slow.webm', [['pokerReach', 1.0, 'pokerLower', 1.0]], 0.25],
     ['merry-tree-pass.webm', [['walk', 7, 'walk', 14.5]], 1],
+    // the three art-review views on the existing route, normal speed: entering (view A) and walking past the
+    // tree (view B) in one take, then the letter lowered into the settled seated ending (view C)
+    ['merry-three-views.webm', [['openDoor', 0.9, 'walk', 13.2], ['lower', 0, 'ending', 5]], 1],
   ];
   for (const [name, segs, speed] of clips) {
     if (CLIP && !name.includes(CLIP)) continue;

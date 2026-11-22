@@ -1,6 +1,6 @@
 // Merry Christmas template: artwork drawn in code at load time (canvas 2D, no image files). Fixed design
 // colours, not palette slots: rough fireplace stone, the checked shirt sleeve the questionnaire specifies
-// (Q72), the snowy night outside (Q32-Q34), the snowflake rug (Q36), knitted stockings, the wall painting.
+// (Q72), the snowy night outside (Q32-Q34), knitted stockings, the wall painting.
 // Every texture is tracked by the scene's Registry and released with the scene.
 import * as THREE from 'three';
 import type { Kit } from '../../scene/kit';
@@ -74,29 +74,6 @@ export function ginghamTexture(kit: Kit): THREE.CanvasTexture {
     c.fillStyle = '#7e1f30';
     for (let i = 0; i < 4; i += 2) for (let j = 0; j < 4; j += 2) c.fillRect(i * s, j * s, s, s);
   }, { repeat: [5, 5] });
-}
-
-/** Snowflake rug: cranberry field, cream and gold snowflakes, evergreen and gold border (restrained). */
-export function rugTexture(kit: Kit, aspect: number): THREE.CanvasTexture {
-  const W = 256, H = Math.round(256 * aspect);
-  return canvasTexture(kit, W, H, (c) => {
-    c.fillStyle = '#8a1a2a'; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#1d4a33'; c.fillRect(0, 0, W, 18); c.fillRect(0, H - 18, W, 18); c.fillRect(0, 0, 18, H); c.fillRect(W - 18, 0, 18, H);
-    c.strokeStyle = '#d8a94a'; c.lineWidth = 2; c.strokeRect(20, 20, W - 40, H - 40); c.strokeRect(6, 6, W - 12, H - 12);
-    const flake = (x: number, y: number, s: number, col: string): void => {
-      c.strokeStyle = col; c.lineWidth = 2;
-      for (let k = 0; k < 3; k++) {
-        const a = (k * Math.PI) / 3;
-        c.beginPath(); c.moveTo(x - Math.cos(a) * s, y - Math.sin(a) * s); c.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); c.stroke();
-      }
-      c.fillStyle = col; c.fillRect(x - 2, y - 2, 4, 4);
-    };
-    const r = seeded(7);
-    for (let y = 48; y < H - 30; y += 52) for (let x = 46 + ((y / 52) % 2) * 26; x < W - 30; x += 52) flake(x, y, 9 + r() * 3, r() > 0.5 ? '#e8d6b0' : '#d8a94a');
-    // evergreen sprigs along the inner border
-    c.fillStyle = '#2c6a44';
-    for (let x = 30; x < W - 30; x += 16) { c.fillRect(x, 26, 8, 3); c.fillRect(x, H - 29, 8, 3); }
-  });
 }
 
 /** Knitted stocking: red knit with a cream cuff band and a cream snowflake (front face). */

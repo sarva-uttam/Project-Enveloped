@@ -56,7 +56,7 @@ export const MERRY_CAMERA = {
   reading: { pos: SEAT, look: [SEAT[0] - 0.06, 1.22, BREAST_FRONT] } as CamKey,
   /** Seated fireside ending: the fire with the mantel garland, stockings and hearth decoration above it. */
   /** (sitting back a little: a wider, calmer fireside composition than the working views) */
-  ending: { pos: [SEAT[0] - 0.02, SEAT[1] + 0.01, SEAT[2] + 0.12], look: [-0.1, 0.74, BREAST_FRONT] } as CamKey,
+  ending: { pos: [SEAT[0] - 0.02, SEAT[1] + 0.01, SEAT[2] + 0.12], look: [-0.1, 0.8, BREAST_FRONT] } as CamKey, // look raised 6 cm from 0.74 (visual refinement): more of the mantel garland, less bare hearth, controls still below the fire
 };
 
 /** The continuous walk: route points, gaze keys (time fraction -> target), speed profile and walking offset. */

@@ -1,0 +1,1146 @@
+{
+  "date": "2026-11-17T10:53:24.177Z",
+  "base": "http://127.0.0.1:4173/",
+  "device": {
+    "viewport": {
+      "width": 384,
+      "height": 832
+    },
+    "deviceScaleFactor": 2.8125,
+    "isMobile": true,
+    "hasTouch": true
+  },
+  "browser": "156.0.8078.4",
+  "args": [
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--autoplay-policy=no-user-gesture-required"
+  ],
+  "captures": [
+    {
+      "view": "opening",
+      "file": "beat-1-opening.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 259,
+        "triangles": 322920,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "intro",
+        "t": 0,
+        "cam": [
+          -4.15,
+          1.45,
+          -0.25
+        ]
+      }
+    },
+    {
+      "view": "arrival",
+      "file": "beat-2-arrival.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 173,
+        "triangles": 314248,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "arrive",
+        "t": 3.6,
+        "cam": [
+          -2.335,
+          1.503,
+          -0.257
+        ]
+      }
+    },
+    {
+      "view": "lookaround",
+      "file": "beat-3-lookaround.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 116,
+        "triangles": 295056,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 1.7,
+        "cam": [
+          -0.965,
+          1.55,
+          -0.3
+        ]
+      }
+    },
+    {
+      "view": "approach",
+      "file": "beat-4-approach.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 103,
+        "triangles": 294216,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 30,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "approach",
+        "t": 4.6,
+        "cam": [
+          -0.609,
+          1.44,
+          -0.571
+        ]
+      }
+    },
+    {
+      "view": "reach",
+      "file": "beat-5-reach.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 498058,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": -15.51,
+        "penL": -15.51,
+        "reachR": 0.84,
+        "reachL": 0.841,
+        "phase": "reach",
+        "t": 0.72,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "contact",
+      "file": "beat-6-contact.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 498058,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.28,
+        "penL": 0.28,
+        "reachR": 0.886,
+        "reachL": 0.886,
+        "phase": "grip",
+        "t": 0.69,
+        "cam": [
+          -0.15,
+          1.22,
+          -0.976
+        ]
+      }
+    },
+    {
+      "view": "hold",
+      "file": "beat-7-hold.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 187,
+        "triangles": 499502,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 0.02,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "emerging",
+      "file": "beat-8-emerging.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 187,
+        "triangles": 499502,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.937,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 0.918,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "midflip",
+      "file": "beat-9-midflip.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 186,
+        "triangles": 499500,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.938,
+        "reachL": 0.946,
+        "phase": "reveal",
+        "t": 1.428,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "reading",
+      "file": "beat-10-reading.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 182,
+        "triangles": 499492,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.25,
+        "penL": 0.29,
+        "reachR": 0.661,
+        "reachL": 0.67,
+        "phase": "awaitPlace",
+        "t": 0.6,
+        "cam": [
+          -0.15,
+          1.234,
+          -0.816
+        ]
+      }
+    },
+    {
+      "view": "placement",
+      "file": "beat-11-placement.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 180,
+        "triangles": 498058,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "place",
+        "t": 1.312,
+        "cam": [
+          -0.15,
+          1.221,
+          -0.962
+        ]
+      }
+    },
+    {
+      "view": "closing",
+      "file": "beat-12-closing.jpg",
+      "stats": {
+        "treatment": "crisp",
+        "style": "crisp",
+        "calls": 119,
+        "triangles": 296796,
+        "geometries": 254,
+        "textures": 33,
+        "trackedMaterials": 139,
+        "programs": 34,
+        "handTriangles": 35608,
+        "renderW": 270,
+        "renderH": 585,
+        "scale": 4,
+        "penR": 0.3,
+        "penL": 0.3,
+        "reachR": 0.911,
+        "reachL": 0.911,
+        "phase": "done",
+        "t": 1,
+        "cam": [
+          0.05,
+          1.524,
+          0.62
+        ]
+      }
+    }
+  ],
+  "measurements": {
+    "load": {
+      "navigationToFirstFrameSeconds": 3.5,
+      "warmUpMs": 1265,
+      "programs": 30,
+      "resources": [
+        {
+          "name": "frame-DP9NywMq.js",
+          "kB": 220
+        },
+        {
+          "name": "dress-Bc4Z2enF.js",
+          "kB": 25
+        },
+        {
+          "name": "bloo-arms-v1.glb",
+          "kB": 1259
+        }
+      ]
+    },
+    "beats": {
+      "opening": {
+        "phase": "intro",
+        "mainCalls": 259,
+        "mainTris": 322920,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 317
+      },
+      "arrival": {
+        "phase": "arrive",
+        "mainCalls": 173,
+        "mainTris": 314248,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 296
+      },
+      "lookaround": {
+        "phase": "approach",
+        "mainCalls": 116,
+        "mainTris": 295056,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 535
+      },
+      "approach": {
+        "phase": "approach",
+        "mainCalls": 103,
+        "mainTris": 294216,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 176
+      },
+      "reach": {
+        "phase": "reach",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 271
+      },
+      "contact": {
+        "phase": "grip",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 235
+      },
+      "hold": {
+        "phase": "reveal",
+        "mainCalls": 79,
+        "mainTris": 301058,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 292
+      },
+      "emerging": {
+        "phase": "reveal",
+        "mainCalls": 79,
+        "mainTris": 301058,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 359
+      },
+      "midflip": {
+        "phase": "reveal",
+        "mainCalls": 78,
+        "mainTris": 301056,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 326
+      },
+      "reading": {
+        "phase": "awaitPlace",
+        "mainCalls": 76,
+        "mainTris": 301052,
+        "shadowCalls": 106,
+        "shadowTris": 198440,
+        "softwareMsPerFrame": 301
+      },
+      "placement": {
+        "phase": "place",
+        "mainCalls": 72,
+        "mainTris": 299614,
+        "shadowCalls": 108,
+        "shadowTris": 198444,
+        "softwareMsPerFrame": 271
+      },
+      "closing": {
+        "phase": "done",
+        "mainCalls": 119,
+        "mainTris": 296796,
+        "shadowCalls": 0,
+        "shadowTris": 0,
+        "softwareMsPerFrame": 199
+      }
+    },
+    "textures": {
+      "images": 25,
+      "totalMB": 20.1,
+      "materialMB": 15.6,
+      "environmentMB": 0.5,
+      "shadowMB": 4,
+      "rendererTextureCount": 33,
+      "geometries": 254
+    }
+  },
+  "checks": [
+    {
+      "name": "camera route (entrance -> look-around -> console, the held beat, and the closing move) keeps >= 0.2 m from every component, wall piece and the swinging door; near plane 0.02 m",
+      "pass": true,
+      "detail": {
+        "minClearance": 0.263,
+        "at": "tree @ withdraw 1.83",
+        "minDoorClearance": 0.288,
+        "atDoor": "arrive 4.27",
+        "near": 0.02,
+        "boxes": 86,
+        "samples": 713
+      }
+    },
+    {
+      "name": "the box rests on the runner anchor (exact), door closed at the opening and fully open (90 deg) before the camera is within 0.25 m of the doorway",
+      "pass": true,
+      "detail": {
+        "restDelta": 0,
+        "support": {
+          "gap": 0,
+          "onTable": true,
+          "tilt": 0
+        },
+        "closed": 0,
+        "atCross": {
+          "angle": 90,
+          "phase": "arrive",
+          "t": 3.87
+        }
+      }
+    },
+    {
+      "name": "console: one box instance; world transform preserved at the table->hands transfer",
+      "pass": true,
+      "detail": {
+        "ownerBefore": "table",
+        "ownerAfter": "hands",
+        "maxDelta": 5.742835518240952e-8,
+        "parent": "carrier"
+      }
+    },
+    {
+      "name": "console: box resting on the runner (gap < 1 mm, on the console, upright) at the hands->table transfer",
+      "pass": true,
+      "detail": {
+        "ownerAfter": "table",
+        "maxDelta": 0.00008926148070620421,
+        "parent": "tableAnchor",
+        "support": {
+          "gap": 0,
+          "onTable": true,
+          "tilt": 0
+        }
+      }
+    },
+    {
+      "name": "console: hand contact while holding < 2 mm; reach <= 1",
+      "pass": true,
+      "detail": {
+        "attach": {
+          "ownerBefore": "table",
+          "ownerAfter": "hands",
+          "maxDelta": 5.742835518240952e-8,
+          "parent": "carrier"
+        },
+        "detach": {
+          "ownerAfter": "table",
+          "maxDelta": 0.00008926148070620421,
+          "parent": "tableAnchor",
+          "support": {
+            "gap": 0,
+            "onTable": true,
+            "tilt": 0
+          }
+        },
+        "sameInstance": true,
+        "maxPenetrationMm": 0.3,
+        "maxReach": 0.954
+      }
+    },
+    {
+      "name": "console: hand motion continuous from pickup to withdraw; hands clear of the console and box outside the grip",
+      "pass": true,
+      "detail": {
+        "maxBoneDegPerStep": 1.2,
+        "maxWristMmPerStep": 7.59,
+        "maxBoxMmPerStep": 2.54,
+        "maxPenetrationFreeMm": -1,
+        "firstVisibleIn": false,
+        "lastVisibleIn": false,
+        "rows": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 53.8
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 45.8
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 75.5
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 62.1
+          },
+          {
+            "beat": "hold",
+            "upper": 0.2,
+            "foreMin": 81.9
+          },
+          {
+            "beat": "reading",
+            "upper": 0,
+            "foreMin": 57.1
+          },
+          {
+            "beat": "carry",
+            "upper": 0.2,
+            "foreMin": 81.9
+          },
+          {
+            "beat": "placement",
+            "upper": 0.2,
+            "foreMin": 75.1
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 57
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "console: hands enter and leave outside the frame (no pop-in)",
+      "pass": true,
+      "detail": {
+        "first": false,
+        "last": false
+      }
+    },
+    {
+      "name": "console: arm framing at every beat: upper arm/shoulder <= 1% of its mesh in frame; forearm >= 25% while its hand is in view",
+      "pass": true,
+      "detail": {
+        "upperMax": 0.2,
+        "foreMin": 45.8,
+        "rows": [
+          {
+            "beat": "awaitPickup",
+            "upper": 0,
+            "foreMin": 53.8
+          },
+          {
+            "beat": "reach",
+            "upper": 0,
+            "foreMin": 45.8
+          },
+          {
+            "beat": "contact",
+            "upper": 0,
+            "foreMin": 75.5
+          },
+          {
+            "beat": "lift",
+            "upper": 0,
+            "foreMin": 62.1
+          },
+          {
+            "beat": "hold",
+            "upper": 0.2,
+            "foreMin": 81.9
+          },
+          {
+            "beat": "reading",
+            "upper": 0,
+            "foreMin": 57.1
+          },
+          {
+            "beat": "carry",
+            "upper": 0.2,
+            "foreMin": 81.9
+          },
+          {
+            "beat": "placement",
+            "upper": 0.2,
+            "foreMin": 75.1
+          },
+          {
+            "beat": "release",
+            "upper": 0,
+            "foreMin": 57
+          },
+          {
+            "beat": "handsIn",
+            "upper": 0,
+            "foreMin": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "palm hold: both palms under the base inside the footprint, palm contact within 4 mm of it and no penetration, fingertips curled up past the back edge; box clear of the console, drawn toward the viewer, tilt <= 25 deg",
+      "pass": true,
+      "detail": {
+        "R": {
+          "palm": [
+            0.047,
+            -0.0086,
+            -0.0201
+          ],
+          "palmGapMm": 3.37,
+          "tipsZ": [
+            -0.0552,
+            -0.0555,
+            -0.0635
+          ],
+          "tipsY": [
+            0.0148,
+            0.0183,
+            0.0162
+          ],
+          "pen": 0.25
+        },
+        "L": {
+          "palm": [
+            -0.047,
+            -0.0086,
+            -0.0201
+          ],
+          "palmGapMm": 3.37,
+          "tipsZ": [
+            -0.0552,
+            -0.0555,
+            -0.0635
+          ],
+          "tipsY": [
+            0.0148,
+            0.0183,
+            0.0162
+          ],
+          "pen": 0.29
+        },
+        "boxAboveConsole": 0.125,
+        "towardViewer": 0.195,
+        "tiltDeg": 17.3,
+        "W": 0.15,
+        "D": 0.105
+      }
+    },
+    {
+      "name": "reveal: the card rises out of the open box unobstructed (every sampled point visible where it settles), makes exactly one turn (its back faces the camera mid-flight: face more than 90 deg away), and the HTML panel takes over on the same rectangle (< 2 px)",
+      "pass": true,
+      "detail": {
+        "occl": {
+          "ok": 20,
+          "total": 20,
+          "blockers": {}
+        },
+        "turns": 1,
+        "maxAwayDeg": 109,
+        "gapPx": 0,
+        "r3": {
+          "x0": 16.999435701570206,
+          "x1": 366.00055638644835,
+          "y0": 283.31877380355616,
+          "y1": 506.67948604552157
+        },
+        "rd": {
+          "x0": 17,
+          "x1": 366,
+          "y0": 283.32,
+          "y1": 506.68
+        }
+      }
+    },
+    {
+      "name": "hand-over: panel rectangle changes smoothly (<= 40 px per 60 fps frame), never two opaque cards and never no card",
+      "pass": true,
+      "detail": {
+        "maxStepPx": 24,
+        "both": 0,
+        "none": 0,
+        "frames": 48
+      }
+    },
+    {
+      "name": "reading view: live HTML text (sample label, RSVP placeholder), 72-88% of the portrait with the room visible around it (margins >= 12 px), scrolls, one card (3D card hidden), scene inert, focus inside, camera still",
+      "pass": true,
+      "detail": {
+        "area": 0.815,
+        "margins": [
+          17,
+          22,
+          18,
+          64
+        ],
+        "scrollable": true,
+        "scrolled": 200,
+        "hasHosts": true,
+        "hasRsvpNote": true,
+        "sample": true,
+        "images": 0,
+        "card3d": false,
+        "stageInert": true,
+        "focusInside": true,
+        "bodyFont": "17px",
+        "reading": true,
+        "still": [
+          [
+            -0.15,
+            1.234,
+            -0.816
+          ],
+          [
+            -0.15,
+            1.234,
+            -0.816
+          ],
+          [
+            -0.15,
+            1.234,
+            -0.816
+          ]
+        ]
+      }
+    },
+    {
+      "name": "6 rapid taps at the opening start the arrival exactly once; 8 at the pickup give one pickup and one reveal; taps on the scene while reading do nothing; 8 rapid Close clicks give one placement",
+      "pass": true,
+      "detail": {
+        "a": {
+          "phase": "arrive",
+          "pickups": 0,
+          "reveals": 0,
+          "places": 0,
+          "taps": 6,
+          "ignoredTaps": 5,
+          "starts": 1
+        },
+        "rdPhase": "awaitPlace",
+        "b": {
+          "phase": "done",
+          "pickups": 1,
+          "reveals": 1,
+          "places": 1,
+          "taps": 18,
+          "ignoredTaps": 14,
+          "starts": 2
+        }
+      }
+    },
+    {
+      "name": "closing offers Replay; replay returns to the entrance: door closed, box on the runner with the lid shut, hands hidden",
+      "pass": true,
+      "detail": {
+        "prompt": "Replay",
+        "rp": {
+          "phase": "intro",
+          "owner": "table",
+          "parent": "tableAnchor",
+          "lid": 0,
+          "hands": false,
+          "door": 0,
+          "box": [
+            -0.15,
+            0.804,
+            -1.276
+          ],
+          "camX": -4.15,
+          "gap": 0
+        }
+      }
+    },
+    {
+      "name": "audio starts from the start tap; pause freezes the journey and suspends audio; resume continues",
+      "pass": true,
+      "detail": {
+        "au": {
+          "state": "running",
+          "track": "bells-loop",
+          "phase": "arrive"
+        },
+        "t1": 0.2,
+        "t2": {
+          "t": 0.2,
+          "audio": "suspended"
+        },
+        "t3": 0.21669999999999984
+      }
+    },
+    {
+      "name": "hidden tab pauses and visible resumes; mute toggles",
+      "pass": true,
+      "detail": {
+        "h1": {
+          "paused": true,
+          "reasons": [
+            "hidden"
+          ],
+          "t": 0.2333000000000002
+        },
+        "h2": 0.2333000000000002,
+        "h3": {
+          "paused": false,
+          "t": 0.3499999999999991
+        },
+        "muted": true
+      }
+    },
+    {
+      "name": "reduced motion: the camera holds shots (two cuts, each through a fade) instead of travelling; the door still opens",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "a": {
+          "x": -4.15,
+          "z": -0.25,
+          "fade": 0
+        },
+        "b": {
+          "x": -4.15,
+          "z": -0.25,
+          "fade": 0
+        },
+        "doorOpen": true,
+        "peaks": 2,
+        "cameraChanges": 2
+      }
+    },
+    {
+      "name": "no WebGL: error shown and the complete invitation is reachable in the reading view (all 7 sections), focus moves in; Escape returns to the error",
+      "pass": true,
+      "detail": {
+        "kind": "webgl",
+        "shown": {
+          "hidden": false,
+          "sections": 7,
+          "text": true,
+          "focus": true
+        },
+        "back": {
+          "readerHidden": true,
+          "errorShown": true
+        }
+      }
+    },
+    {
+      "name": "asset failure shows an actionable error; retry recovers the Christmas scene",
+      "pass": true,
+      "detail": {
+        "msg": "A file needed for the room did not load. Check the connection and try again."
+      }
+    },
+    {
+      "name": "repeated replays and palette/lighting changes keep one scene and stable GPU geometry/texture counts",
+      "pass": true,
+      "detail": {
+        "a": [
+          254,
+          33
+        ],
+        "b": [
+          254,
+          33
+        ],
+        "c": [
+          254,
+          33
+        ],
+        "same": true,
+        "programs": 34
+      }
+    },
+    {
+      "name": "desktop: centred 384x832 portrait stage, review panel beside it (not over it)",
+      "pass": true,
+      "detail": {
+        "win": [
+          1440,
+          900
+        ],
+        "framed": true,
+        "app": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "canvas": {
+          "x": 523.3846435546875,
+          "y": 24,
+          "w": 393.23077392578125,
+          "h": 852
+        },
+        "panel": {
+          "x": 12,
+          "y": 12,
+          "w": 360,
+          "h": 876
+        },
+        "view": {
+          "cssW": 384,
+          "cssH": 832,
+          "dpr": 1.0240384615384615,
+          "deviceW": 393,
+          "deviceH": 852,
+          "renderW": 197,
+          "renderH": 426,
+          "scale": 2
+        }
+      }
+    },
+    {
+      "name": "phone 412x915 (emulated): stage fills the viewport; review panel is a collapsed drawer; prompt and controls inside",
+      "pass": true,
+      "detail": {
+        "framed": false,
+        "win": [
+          412,
+          915
+        ],
+        "app": {
+          "x": 0,
+          "y": 0,
+          "w": 412,
+          "h": 915
+        },
+        "drawer": true,
+        "open": false,
+        "inStage": true,
+        "prompt": {
+          "x": 104.3125,
+          "y": 787,
+          "w": 203.375,
+          "h": 52
+        },
+        "controls": {
+          "x": 174.40625,
+          "y": 861,
+          "w": 229.59375,
+          "h": 44
+        }
+      }
+    },
+    {
+      "name": "reading view keyboard: focus moves in; Tab cycles scroll region <-> Close; Space never acts on the scene; Escape closes (card returns); focus returns to the stage",
+      "pass": true,
+      "detail": {
+        "focus0": true,
+        "tab1": "readerClose",
+        "tab2": "readerScroll",
+        "afterSpace": "awaitPlace",
+        "afterEsc": "carry",
+        "focusBack": "stage"
+      }
+    },
+    {
+      "name": "open/close 3 times plus reading again at the end: one panel, same content and node count each time, opens = closes, focus returns to the button",
+      "pass": true,
+      "detail": {
+        "before": {
+          "opens": 1,
+          "closes": 1
+        },
+        "after": {
+          "opens": 4,
+          "closes": 4
+        },
+        "d0": {
+          "readers": 1,
+          "sections": 7,
+          "buttons": 1,
+          "nodes": 39
+        },
+        "d1": {
+          "readers": 1,
+          "sections": 7,
+          "buttons": 1,
+          "nodes": 39
+        },
+        "btnShown": true,
+        "staticOpen": true,
+        "staticClosed": true,
+        "focusBack": true
+      }
+    },
+    {
+      "name": "pause during the card turn freezes it exactly; resume continues from the same point",
+      "pass": true,
+      "detail": {
+        "same": true,
+        "resumedFrom": 1.428,
+        "after": 1.4445999999999986,
+        "phase": "reveal"
+      }
+    },
+    {
+      "name": "switching treatment mid-turn keeps the card exactly (< 1e-6) and one canvas",
+      "pass": true,
+      "detail": {
+        "a": "crisp",
+        "b": "detailed",
+        "dt": 0,
+        "maxDelta": 0,
+        "canvases": 1
+      }
+    },
+    {
+      "name": "long content: wraps without horizontal overflow, body text stays 17 px, the long title wraps to several lines, the view scrolls, the full address is present",
+      "pass": true,
+      "detail": {
+        "scrollW": 304,
+        "clientW": 304,
+        "scrollH": 1632,
+        "clientH": 637,
+        "titleLines": 5,
+        "bodyFont": "17px",
+        "over": 0,
+        "address": true
+      }
+    },
+    {
+      "name": "reduced motion: the card stays in the box (no flight, no turn) and the same reading view opens",
+      "pass": true,
+      "detail": {
+        "reduced": true,
+        "maxCardOffset": 0,
+        "maxTurn": 0,
+        "flight": 0,
+        "reading": true,
+        "card3d": false
+      }
+    }
+  ],
+  "pageErrors": []
+}

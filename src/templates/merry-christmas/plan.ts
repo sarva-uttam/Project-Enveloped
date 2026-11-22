@@ -48,6 +48,8 @@
 // coffee table      | 0.70 x 0.44 x 1.50       | x +0.85, z +1.10, long axis z      | floor            | centrepiece
 // sofa              | 2.40 x 0.95              | x +2.15, z +0.75, faces -x         | floor (right wall) | plan seating
 // rug               | 2.60 x 3.20              | x +1.20, z +0.60                   | floor            | seating group
+// window seat       | 1.30 x 0.47 x 0.46       | left wall under the window, z +0.25 | floor + wall    | textiles in the entrance view
+// rug (entry side)  | 1.60 x 2.25              | x -0.92, z +0.375                  | floor            | fills the open floor seen on entering
 // chandelier        | r 0.42, drop 0.80        | x 0.00, z -0.20, from the ceiling  | ceiling chain    | overhead light
 // floor lamp        | r 0.16 x 1.62            | x +2.35, z -0.75                   | floor            | warm corner light
 // bookshelf         | 0.90 x 1.90 x 0.32       | x +1.62, back wall, faces +z       | floor + wall     | books, snow globe, nutcracker, houses, carousel
@@ -120,6 +122,12 @@ export const SOFA = { x: 2.15, z: 0.75, len: 2.4, d: 0.95, rot: -Math.PI / 2 } a
 export const ARMCHAIR = { x: 0.85, z: -0.4, w: 0.9, d: 0.86, rot: 0 } as const; // faces the table (+z), back to the fire
 export const TABLE = { x: 0.85, z: 1.1, w: 0.7, d: 1.5, h: 0.44 } as const; // long axis along z, in front of the armchair
 export const RUG = { x: 1.2, z: 0.6, w: 2.6, d: 3.2 } as const; // under the seating group
+/** Second festive rug on the open floor left of the seating group (visual refinement): x -1.72..-0.12, z -0.75..1.5,
+ *  clear of the main rug, the tree skirt and the door's swing (which reaches z 1.58). */
+export const ENTRY_RUG = { x: -0.92, z: 0.375, w: 1.6, d: 2.25 } as const;
+/** Cushioned window seat under the window (visual refinement): 1.3 m along the left wall, 0.46 m deep, seat
+ *  0.47 m (below the 0.55 m sill); z -0.4..0.9, x -2.70..-2.24 (the rocking horse starts at z -0.37 further in). */
+export const WINDOW_SEAT = { z: 0.25, len: 1.3, d: 0.46 } as const;
 export const FLOOR_LAMP = { x: 2.35, z: -0.75 } as const; // beside the sofa's back end
 export const BASKET = { x: 1.0, z: -2.2 } as const; // firewood basket right of the fireplace
 /** Walnut bookshelf of Christmas objects against the back wall, right of the fireplace (art pass, 17 November). */

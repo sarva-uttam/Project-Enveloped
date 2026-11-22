@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-17T00:50:57.952Z",
+  "date": "2026-11-17T10:44:36.853Z",
   "browser": "156.0.8078.4",
   "base": "http://127.0.0.1:5173",
   "args": [
@@ -37,7 +37,7 @@
     {
       "name": "audio: starts from the start tap (context running, music fading up)",
       "pass": true,
-      "detail": "running music 0.258"
+      "detail": "running music 0.263"
     },
     {
       "name": "controls: still hidden 1 s after the start tap",
@@ -222,7 +222,7 @@
     {
       "name": "extract: a separate folded letter has slid out of the open envelope",
       "pass": true,
-      "detail": "{\"separation\":0.12785281538446364,\"envelopeShown\":true,\"letterShown\":true,\"fold\":0,\"letterNdcY\":0,\"letterRect\":[0,0,0,0]}"
+      "detail": "{\"separation\":0.1272010872508003,\"envelopeShown\":true,\"letterShown\":true,\"fold\":0,\"letterNdcY\":0,\"letterRect\":[0,0,0,0]}"
     },
     {
       "name": "extract: the envelope has gone below the frame",
@@ -237,7 +237,7 @@
     {
       "name": "unfold: the letter glides toward the reading place and stays in the frame (no exit and re-entry)",
       "pass": true,
-      "detail": "[-0.54,-1.03,0.94,0.8]"
+      "detail": "[-0.53,-1.02,0.94,0.8]"
     },
     {
       "name": "handover: never a blank gap (the 3D letter or the live paper is always shown)",
@@ -322,12 +322,12 @@
     {
       "name": "ending frame: a Christmas border fades in once the ending has settled",
       "pass": true,
-      "detail": "{\"on\":true,\"opacity\":0.999764,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
+      "detail": "{\"on\":true,\"opacity\":1,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
     },
     {
       "name": "ending frame: restrained (side garland under 6 % of the width) and clear of every control (no overlap, no pointer capture)",
       "pass": true,
-      "detail": "{\"on\":true,\"opacity\":0.999764,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
+      "detail": "{\"on\":true,\"opacity\":1,\"clash\":false,\"sideFrac\":0.055,\"pointer\":\"none\"}"
     },
     {
       "name": "ending: controls in the reference style (pixel button face with holly), Eye larger and balanced",

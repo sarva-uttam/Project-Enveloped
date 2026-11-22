@@ -1,8 +1,90 @@
-# Stage 2 — "Merry Christmas" template (owner design): art and interaction pass
+# Stage 2 — "Merry Christmas" template (owner design): focused visual refinement
 
-Status: **the reference-led art and interaction pass is implemented, inspected and checked on desktop headless Chromium (emulated phone screens, software WebGL). It awaits the owner's visual review; nothing here is visually approved. Physical phone testing remains deferred by the owner. Stage 2 is not complete: see [completion criteria](#remaining-stage-2-work-and-completion-criteria). Not merged, not deployed.**
+Status: **a focused art pass on three guest-camera views (entrance, tree, seated ending) is implemented and checked on desktop headless Chromium (emulated portrait phone screen, software WebGL). It awaits the owner's visual review; the artwork is not approved. Physical phone testing remains deferred by the owner. Stage 2 is not complete: see [completion criteria](#remaining-stage-2-work-and-completion-criteria). Not merged, not deployed.**
 
-Branch `feature/merry-christmas-art-pass`, from `feature/merry-christmas-refinement` @ `d1ebe6e` (the refinement of 17 November 2026; summary in [History](#history)).
+Branch `feature/merry-christmas-visual-refinement`, from `feature/merry-christmas-art-pass` @ `7a23214` (the art and interaction pass, kept below as the previous pass).
+
+## Focused visual refinement (17 November 2026)
+
+The owner judged the environment still much simpler than the full-room reference, beyond its object count: richly layered decoration, strong materials, substantial furniture, balanced cranberry, evergreen, ivory and gold, warm luminous light, detailed textiles and depth. This pass improves the environment from three guest views. **The journey is frozen.** The taps, door, walk route and look directions, the seated poker and gift, the ribbon, envelope, letter and reading view, Replay, attendance, audio, controls, reduced motion and accessibility are unchanged. The one exception is a 6 cm change to the ending's look target, described below.
+
+### Reference hierarchy used
+
+1. The owner's brief for this pass and earlier explicit decisions (no neighbouring houses outside the window; snowy garden, fence, bushes, frost and night sky kept).
+2. The approved floor plan and camera route (`plan.ts`, `camera.ts`).
+3. `Pixel-art Christmas wonderland living room.png`: art direction only, not the layout.
+4. The prop, material and icon sheets of `Christmas magic.zip`: component appearance.
+5. The three current screenshots (`screenshots.zip`: `room entrance.png`, `tree.png`, `fireplace.png`, about 270 × 595 each). They show the shortcomings; they are not the target. The ZIP held only these three screenshots, so the reference images came from the earlier `Christmas magic.zip`. All were inspected.
+
+### The three review views
+
+Each screenshot was matched to the journey by rendering the route densely and comparing frames.
+
+| View | Screenshot | Timeline position | Review link (dev server) |
+|---|---|---|---|
+| A — Room entrance | `room entrance.png` | `openDoor`, t = 1.4 s (just through the door, the tree straight ahead, the window on the left) | http://127.0.0.1:5173/merry-christmas.html?panel=0&view=openDoor&t=1.4 |
+| B — Tree | `tree.png` | `walk`, t = 12.0 s (star to gifts, still walking) | http://127.0.0.1:5173/merry-christmas.html?panel=0&view=walk&t=12 |
+| B2 — Tree and fireplace together (supplementary) | — | `walk`, t = 13.5 s (the gaze moves from the gifts toward the fire) | http://127.0.0.1:5173/merry-christmas.html?panel=0&view=walk&t=13.5 |
+| C — Seated ending | `fireplace.png` | `ending`, t = 4 s (settled, frame faded in, before the first fire-tending gesture at 6 s) | http://127.0.0.1:5173/merry-christmas.html?panel=0&view=ending&t=4 |
+
+Remove `panel=0` to keep the review panel. The links also work on the review build at port 4173.
+
+The owner's tree screenshot shows only the tree. At walk t = 12 the fireplace is outside the portrait frame. It first appears beside the tree at about t = 13.5, so that moment is added as B2 rather than changing the route.
+
+### Gap assessment of the current views (before, written first and used as the checklist)
+
+| | A — entrance | B — tree | C — seated ending |
+|---|---|---|---|
+| Weakest shapes | Window wall and corner: flat, with only a small plant stool and the rocking horse | Gifts at the base: pale boxes; skirt reads as thin gold rings | Fireplace: large, regular, soft-edged blocks, like cartoon brick |
+| Plain or poorly scaled surfaces | Bottom 40 % bare dark floor. Walls one even orange-brown: the plank pattern dissolves at 270 art pixels. Ceiling a flat lavender-grey band between the beams | Walls and ceiling behind the tree plain | The hearth: a broad pale cream slab right under the controls |
+| Missing material character | No visible wood grain, joints or boards. Floor without boards | Same walls and ceiling | Stone without irregularity; hearth without slabs |
+| Lighting | Dim; ceiling cool and lavender (moonlight and ambient on pale plaster); left floor near black | Tree well lit, room behind dull | Fire luminous; hearth over-lit and flat |
+| Decoration gaps | No textiles. Garlands are smooth ropes with lights only. Little overhead | Gifts mostly ivory | Mantel garland a plain green band. The shelf's decoration is out of sight from the seated eye |
+| Clutter | None | None | None |
+| Framing | Dominated by bare floor | Good: the tree fills the frame | Low; much of the frame is hearth |
+
+### Environmental changes
+
+All new pieces are template-local (`src/templates/merry-christmas/`). The shared Christmas kit, the renderer, the Crisp Pixel pipeline and the other templates are unchanged.
+
+- **Large surfaces** (new `parts-surfaces.ts`). Every texture is drawn in code with tiles sized in metres, detail in clusters of two or more texels, mipmapped minification and nearest magnification under Crisp Pixel:
+  - **Wall boarding:** 12 cm horizontal boards with staggered butt joints, nail pairs, long grain streaks, the odd knot and a lit and shaded bevel per board. Replaces the faint plank pattern. Still bound to the walnut palette slot, a step lighter so the room stays luminous.
+  - **Ceiling:** darker 13 cm boards running across the beams. Replaces the plaster that read as lavender-grey.
+  - **Floor:** 18 cm wide floorboards with long joints, bound to the floor slot.
+  - **Fireplace:** irregular rounded fieldstone (several warm greys, ochres and rosy stones, deep mortar, lit top faces, shaded edges, smaller courses) replaces the soft regular blocks.
+  - **Hearth:** dark warm slate flagstones with lit front edges, toned down so the fire light no longer turns them cream.
+- **Rugs:** a new festive rug design: fringed ends; a gold-ruled evergreen border with a running holly-and-diamond band; a field of cream and gold snowflakes; a large gold medallion snowflake. It replaces the earlier rug under the seating group. A second rug (1.6 × 2.25 m) covers the open floor between the doorway, the tree and the fire, which View A showed bare. It stays outside the door's swing, the main rug and the tree skirt; a unit test checks all three.
+- **Textiles and furniture:** a cushioned window seat under the large window: a panelled walnut base with a lip and plinth, a deep cranberry cushion with gold piping, tartan and evergreen pillows matching the sofa's, and a cream knitted throw with a fringe. It is 1.3 × 0.46 m at seat height 0.47 m, below the sill, 1 m from the walking route and clear of the rocking horse, the sill candles and the Santa figure.
+- **Greenery:** every garland (along the walls, over the window, on the mantel) now carries readable clusters on its room side. A pinecone with three berries, a gold bauble with berries and a small cranberry bow repeat every 0.24 to 0.36 m. They are built from a few shared geometries and materials and merged by the static batch.
+- **Tree and gifts:** the two front stacks' ivory papers are now cranberry with ivory diamonds and evergreen with gold stars; ivory remains on a few boxes as the accent. There are still about ten gifts in three stacks and three singles.
+- **Decoration groups in the views:** a second brass lantern on the hearth's right end mirrors the left one. Three more hanging snowflakes and stars sit over the entrance side; the lowest point is about 2.1 m, half a metre above the eye.
+- **Lighting:** the brass chandelier now gives a warm, unshadowed light (1.5, range 5.2 m) that lifts the ceiling boards, upper walls and hanging decoration from a plausible source. Global exposure, saturation and the other light levels are unchanged.
+
+### Camera composition adjustments
+
+- **Ending look target:** height raised from 0.74 m to 0.80 m on the breast face (`camera.ts`, `MERRY_CAMERA.ending.look`). The seat position is unchanged. The mantel garland and its clusters move into the frame and less bare hearth shows, while the controls stay below the fire. A first try at 0.88 m put the controls over the flames and was reverted.
+- **Tried and reverted:** moving the walk's tree gaze key (`f = 0.65`) toward the mantel. It showed more empty wall and ceiling without bringing the fireplace in. The original key is kept.
+- No other route, gaze key, field of view or speed change. No pauses were added.
+
+### Validation of the three views
+
+REFINE_VALIDATION
+
+### Rendering cost of the three views (desktop software renderer, comparative only)
+
+REFINE_COSTS
+
+### Remaining visual gaps (honest list)
+
+REFINE_GAPS
+
+### Evidence
+
+REFINE_EVIDENCE
+
+---
+
+# Previous pass: art and interaction pass (17 November 2026, `7a23214`)
 
 ## Sources and reference map
 

@@ -1,6 +1,6 @@
 # Building a catalogue template: the working method
 
-A practical checklist drawn from the Merry Christmas template (first implementation 16 November 2026, refinement 17 November 2026, art and interaction pass 17 November 2026). Use it for the next owner design. It is a method, not a framework: each template keeps its own geometry, choreography and decoration, and shares only proven mechanisms. Examples from the Christmas template are labelled as such; they are not universal rules.
+A practical checklist drawn from the Merry Christmas template (first implementation 16 November 2026, refinement 17 November 2026, art and interaction pass 17 November 2026, focused visual refinement 17 November 2026). Use it for the next owner design. It is a method, not a framework: each template keeps its own geometry, choreography and decoration, and shares only proven mechanisms. Examples from the Christmas template are labelled as such; they are not universal rules.
 
 ## 1. Brief and references
 
@@ -67,7 +67,19 @@ For each hand action write down the start state, the contact (what touches what,
 - **Replay returns to the idle start:** close any open panel; reset the journey, camera, hands, props and transient effects (including any sound still playing); bring the music back to its pre-start level; restore the start prompt; wait for a fresh tap; then start the journey, the audio and the controls delay exactly as on first load. Repeated Replay must be harmless.
 - A template may close with its own **ending decoration** as a light overlay: restrained, clear of the centre and of every control, inside the safe areas, no constant sparkle, faded in once the ending settles, aside while a panel is open, gone on replay. Its content belongs to the template.
 
-## 8. Internal visual checks
+## 8. Establish visual quality from the guest's own views
+
+**Establish the environment's visual quality from actual guest-camera views before combining further art changes with interaction redesigns.** An object inventory, an orbit view or a passing test says little about what the guest sees. A practical sequence (Christmas example: the focused visual refinement of 17 November 2026):
+
+- Freeze the working journey: taps, door, route, look directions, handled props, reading view, replay, audio, controls, reduced motion. Change only environmental geometry, materials, decoration and lighting.
+- Pick a few guest views the owner names (match supplied screenshots to exact `beat` and `t` positions) and give each a deterministic development link.
+- Capture them before changing anything and write a short gap list per view: weakest shapes, plain or badly scaled surfaces, missing material character, lighting, decoration gaps, clutter, framing. Work from that list.
+- Fix the largest surfaces first. Walls, ceiling, floor and stone fill most of a portrait frame; their material, at the scale it renders (Christmas example: 270 art pixels across, about 0.8 cm per art pixel at 3 m), sets the room's quality before any ornament does. Size texture tiles in metres, draw detail in clusters of two or more texels, and use mipmapped minification so patterns stay stable in motion.
+- Add decoration where those views look, in groups (greenery with cones, berries and bows; a textile corner), and keep it out of the route, the door swing and every reach.
+- Add light only from plausible sources in the room. Never change the global exposure or saturation.
+- Compare matched before and after captures with a labelled reference crop. Record the costs of the same views. Check that the journey still passes. A camera look target may change only where a view needs it; record the old and new value. Revert a change that makes the view worse.
+
+## 9. Internal visual checks
 
 Passing tests is not the finish line. Render paused frames at every checkpoint at the real portrait size (`e2e/merry-beats.mjs`, contact sheets), then slow-motion contact sequences and a normal-speed journey (`e2e/merry-record.mjs`). Judge smoothness from the normal-speed footage, not only from slow motion. At each checkpoint ask:
 
@@ -79,7 +91,7 @@ Passing tests is not the finish line. Render paused frames at every checkpoint a
 
 Distinguish, in the review, what was watched from what was only checked programmatically.
 
-## 9. Regression and cost validation
+## 10. Regression and cost validation
 
 - Typecheck, both builds, unit tests and the template's browser checks.
 - Rerun the earlier suites before recommending a merge, pointed at a scratch output folder so committed evidence is not overwritten.
@@ -88,7 +100,7 @@ Distinguish, in the review, what was watched from what was only checked programm
 - **Shimmer:** measure it, do not guess. A useful metric is the mean luminance change inside the object's screen box when the camera yaws by a quarter of an art pixel (aliased detail flips; stable detail barely changes). Compare matched views before and after a change, keep what measurably helps, and report what remains.
 - When an intended behaviour changes, update the old expectation, say why in the test file, and keep the unrelated assertions. Never loosen a threshold to pass.
 
-## 10. Owner review
+## 11. Owner review
 
 Report what changed against each requested correction, how to run it, the exact review views, the evidence, the checks, the costs, the limitations and decisions still open, the branch and commit, and whether the work was pushed or deployed. Visual acceptance and stage completion are the owner's decisions; performance validation (on a physical phone) is a separate step.
 

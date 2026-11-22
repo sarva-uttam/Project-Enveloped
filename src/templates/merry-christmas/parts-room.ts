@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import type { Kit } from '../../scene/kit';
 import { kitMaterials } from '../../christmas/materials';
-import { canvasTexture, fixedMat, seeded, stoneTexture, stockingTexture, paintingTexture } from './paint';
+import { canvasTexture, fixedMat, seeded, stockingTexture, paintingTexture } from './paint';
+import { fieldstoneTexture, hearthTexture } from './parts-surfaces';
 import { FIREPLACE, POKER } from './plan';
 
 const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
@@ -23,10 +24,10 @@ export function upholstery(kit: Kit, slot: 'berry' | 'velvet' | 'giftA' = 'berry
   return m;
 }
 
-function stoneMat(kit: Kit, base: THREE.Texture, w: number, h: number): THREE.MeshStandardMaterial {
+function stoneMat(kit: Kit, base: THREE.Texture, w: number, h: number, tile = 0.9, color = 0xffffff): THREE.MeshStandardMaterial {
   const t = base.clone(); t.needsUpdate = true; kit.reg.texture(t);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(0.3, w / 0.9), Math.max(0.3, h / 0.9));
-  return fixedMat(kit, t, { rough: 0.95 });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(0.3, w / tile), Math.max(0.3, h / tile));
+  return fixedMat(kit, t, { rough: 0.95, color });
 }
 
 // ------------------------------------------------------------------ fireplace
@@ -34,7 +35,8 @@ function stoneMat(kit: Kit, base: THREE.Texture, w: number, h: number): THREE.Me
  *  Origin: floor, centre of the breast's back face (on the back wall's room face); front +z. */
 export function fireplace(kit: Kit, ceilingH: number): Piece & { fire: Fire; mantelTop: number; front: number } {
   const F = FIREPLACE, g = group('fireplace'), m = kitMaterials(kit);
-  const stoneTex = stoneTexture(kit);
+  const stoneTex = fieldstoneTexture(kit);
+  const flags = hearthTexture(kit);
   const bw = F.breastW, bd = F.breastD, fb = F.firebox;
   const sideW = (bw - fb.w) / 2;
   for (const s of [-1, 1]) kit.mesh(kit.box(sideW, ceilingH, bd, 0.01), stoneMat(kit, stoneTex, sideW, ceilingH), s * (fb.w / 2 + sideW / 2), ceilingH / 2, bd / 2, g, 'breastSide');
@@ -53,8 +55,8 @@ export function fireplace(kit: Kit, ceilingH: number): Piece & { fire: Fire; man
   kit.mesh(kit.box(fb.w + 0.24, 0.17, 0.05, 0.008), lintel, 0, fb.h + 0.085, bd + 0.025, g, 'lintel');
   // hearth slab (raised stone), in front of the breast
   const H = F.hearth;
-  kit.mesh(kit.box(H.w, H.h, H.d, 0.01), stoneMat(kit, stoneTex, H.w, H.d), 0, H.h / 2, bd + H.d / 2, g, 'hearth');
-  kit.mesh(kit.box(fb.w - 0.04, H.h, bd - back - 0.01), stoneMat(kit, stoneTex, fb.w, 0.3), 0, H.h / 2, back + (bd - back) / 2, g, 'hearthInner');
+  kit.mesh(kit.box(H.w, H.h, H.d, 0.01), stoneMat(kit, flags, H.w, H.d, 0.6, 0x9a8c84), 0, H.h / 2, bd + H.d / 2, g, 'hearth');
+  kit.mesh(kit.box(fb.w - 0.04, H.h, bd - back - 0.01), stoneMat(kit, flags, fb.w, 0.3, 0.6, 0x7a6e68), 0, H.h / 2, back + (bd - back) / 2, g, 'hearthInner');
   // iron grate holding the logs
   const iron = fixedMat(kit, null, { color: 0x1c1a1c, rough: 0.6, metal: 0.6 });
   for (const s of [-1, 1]) { kit.mesh(kit.box(0.03, 0.16, 0.03, 0.004), iron, s * 0.28, H.h + 0.08, bd - 0.05, g, 'grateDog'); kit.mesh(kit.sphere(0.025, 0.5), iron, s * 0.28, H.h + 0.18, bd - 0.05, g, 'grateFinial'); }

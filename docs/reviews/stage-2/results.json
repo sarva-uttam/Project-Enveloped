@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-12T22:53:41.732Z",
+  "date": "2026-11-17T11:05:57.923Z",
   "base": "http://127.0.0.1:4173/",
   "device": {
     "viewport": {
@@ -36,12 +36,13 @@
       "file": "box-detailed-opening.jpg",
       "stats": {
         "treatment": "detailed",
-        "calls": 108,
-        "triangles": 15370,
-        "geometries": 95,
+        "style": "",
+        "calls": 110,
+        "triangles": 15970,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -62,12 +63,13 @@
       "file": "box-detailed-reach.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 82,
         "triangles": 80530,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -88,12 +90,13 @@
       "file": "box-detailed-contact.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 82,
         "triangles": 80530,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -114,12 +117,13 @@
       "file": "box-detailed-lift.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 83,
         "triangles": 80542,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -140,12 +144,13 @@
       "file": "box-detailed-hold.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 84,
         "triangles": 80842,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -166,12 +171,13 @@
       "file": "box-detailed-place.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 82,
         "triangles": 80530,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -192,12 +198,13 @@
       "file": "box-detailed-release.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 82,
         "triangles": 80530,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -218,12 +225,13 @@
       "file": "box-detailed-hold-ivory.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 84,
         "triangles": 80842,
-        "geometries": 95,
+        "geometries": 94,
         "textures": 41,
         "trackedMaterials": 32,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -244,6 +252,7 @@
       "file": "box-pixel-contact.jpg",
       "stats": {
         "treatment": "pixel",
+        "style": "",
         "calls": 35,
         "triangles": 35958,
         "geometries": 69,
@@ -270,6 +279,7 @@
       "file": "box-pixel-hold.jpg",
       "stats": {
         "treatment": "pixel",
+        "style": "",
         "calls": 36,
         "triangles": 35970,
         "geometries": 69,
@@ -296,6 +306,7 @@
       "file": "box-soft-contact.jpg",
       "stats": {
         "treatment": "soft",
+        "style": "",
         "calls": 34,
         "triangles": 40212,
         "geometries": 68,
@@ -322,6 +333,7 @@
       "file": "box-soft-hold.jpg",
       "stats": {
         "treatment": "soft",
+        "style": "",
         "calls": 35,
         "triangles": 40800,
         "geometries": 68,
@@ -348,12 +360,13 @@
       "file": "lantern-detailed-opening.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 113,
         "triangles": 17018,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -374,12 +387,13 @@
       "file": "lantern-detailed-reach.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 90,
         "triangles": 82454,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -400,12 +414,13 @@
       "file": "lantern-detailed-contact.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 90,
         "triangles": 82454,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -426,12 +441,13 @@
       "file": "lantern-detailed-lift.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 92,
         "triangles": 82478,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -452,12 +468,13 @@
       "file": "lantern-detailed-hold.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 95,
         "triangles": 83274,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -478,12 +495,13 @@
       "file": "lantern-detailed-place.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 91,
         "triangles": 82306,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -504,12 +522,13 @@
       "file": "lantern-detailed-release.jpg",
       "stats": {
         "treatment": "detailed",
+        "style": "",
         "calls": 91,
         "triangles": 82306,
-        "geometries": 100,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
@@ -530,20 +549,21 @@
       "file": "lantern-detailed-hold-ivory.jpg",
       "stats": {
         "treatment": "detailed",
-        "calls": 95,
-        "triangles": 83274,
-        "geometries": 100,
+        "style": "",
+        "calls": 115,
+        "triangles": 17618,
+        "geometries": 99,
         "textures": 42,
         "trackedMaterials": 30,
-        "programs": 15,
+        "programs": 12,
         "handTriangles": 35608,
         "renderW": 768,
         "renderH": 1664,
         "scale": 1,
         "penR": 0.23,
-        "penL": -251.51,
-        "reachR": 0.946,
-        "reachL": 0.536,
+        "penL": -1000,
+        "reachR": 0.722,
+        "reachL": 0,
         "phase": "awaitPlace",
         "t": 0.6
       }
@@ -556,6 +576,7 @@
       "file": "lantern-pixel-contact.jpg",
       "stats": {
         "treatment": "pixel",
+        "style": "",
         "calls": 41,
         "triangles": 37204,
         "geometries": 74,
@@ -582,6 +603,7 @@
       "file": "lantern-pixel-hold.jpg",
       "stats": {
         "treatment": "pixel",
+        "style": "",
         "calls": 43,
         "triangles": 37228,
         "geometries": 74,
@@ -608,6 +630,7 @@
       "file": "lantern-soft-contact.jpg",
       "stats": {
         "treatment": "soft",
+        "style": "",
         "calls": 40,
         "triangles": 41802,
         "geometries": 73,
@@ -634,6 +657,7 @@
       "file": "lantern-soft-hold.jpg",
       "stats": {
         "treatment": "soft",
+        "style": "",
         "calls": 42,
         "triangles": 42402,
         "geometries": 73,
@@ -658,13 +682,13 @@
       "treatment": "pixel",
       "prop": "box",
       "segment": "approach",
-      "wallSeconds": 9.98,
+      "wallSeconds": 11.17,
       "frames": {
-        "n": 333,
-        "p50": 33.3,
-        "p95": 50,
-        "max": 166.7,
-        "fps": 33.4
+        "n": 180,
+        "p50": 50,
+        "p95": 133.3,
+        "max": 866.6,
+        "fps": 16.1
       },
       "peak": {
         "calls": 61,
@@ -683,19 +707,39 @@
       },
       "resources": [
         {
-          "name": "dev-DuojiWpN.js",
-          "bytes": 5960,
-          "transfer": 6260
+          "name": "dev-C-uF27k2.js",
+          "bytes": 1664,
+          "transfer": 1964
         },
         {
-          "name": "app-CF7Mhiur.js",
-          "bytes": 186015,
-          "transfer": 186315
+          "name": "frame-DP9NywMq.js",
+          "bytes": 225486,
+          "transfer": 225786
         },
         {
-          "name": "app-BnQlFbwb.css",
-          "bytes": 1848,
-          "transfer": 2148
+          "name": "OrbitControls-DHpVd28u.js",
+          "bytes": 4428,
+          "transfer": 4728
+        },
+        {
+          "name": "box-BiqBAd2X.js",
+          "bytes": 4843,
+          "transfer": 5143
+        },
+        {
+          "name": "preload-helper-DDR6Z6tA.js",
+          "bytes": 2702,
+          "transfer": 3002
+        },
+        {
+          "name": "app-BpYNp00b.js",
+          "bytes": 16045,
+          "transfer": 16345
+        },
+        {
+          "name": "frame--jAn9Vw7.css",
+          "bytes": 3807,
+          "transfer": 4107
         },
         {
           "name": "bloo-arms-v1.glb",
@@ -708,13 +752,13 @@
       "treatment": "pixel",
       "prop": "box",
       "segment": "pickup-to-reveal",
-      "wallSeconds": 5.08,
+      "wallSeconds": 5.84,
       "frames": {
-        "n": 129,
-        "p50": 33.4,
-        "p95": 66.7,
-        "max": 116.8,
-        "fps": 25.5
+        "n": 70,
+        "p50": 66.8,
+        "p95": 166.7,
+        "max": 200,
+        "fps": 12
       },
       "peak": {
         "calls": 36,
@@ -736,13 +780,13 @@
       "treatment": "soft",
       "prop": "box",
       "segment": "approach",
-      "wallSeconds": 10.45,
+      "wallSeconds": 14.96,
       "frames": {
-        "n": 195,
-        "p50": 50,
-        "p95": 100,
-        "max": 366.6,
-        "fps": 18.7
+        "n": 121,
+        "p50": 116.6,
+        "p95": 266.7,
+        "max": 933.3,
+        "fps": 8.1
       },
       "peak": {
         "calls": 60,
@@ -761,19 +805,39 @@
       },
       "resources": [
         {
-          "name": "dev-DuojiWpN.js",
-          "bytes": 5960,
-          "transfer": 6260
+          "name": "dev-C-uF27k2.js",
+          "bytes": 1664,
+          "transfer": 1964
         },
         {
-          "name": "app-CF7Mhiur.js",
-          "bytes": 186015,
-          "transfer": 186315
+          "name": "frame-DP9NywMq.js",
+          "bytes": 225486,
+          "transfer": 225786
         },
         {
-          "name": "app-BnQlFbwb.css",
-          "bytes": 1848,
-          "transfer": 2148
+          "name": "OrbitControls-DHpVd28u.js",
+          "bytes": 4428,
+          "transfer": 4728
+        },
+        {
+          "name": "box-BiqBAd2X.js",
+          "bytes": 4843,
+          "transfer": 5143
+        },
+        {
+          "name": "preload-helper-DDR6Z6tA.js",
+          "bytes": 2702,
+          "transfer": 3002
+        },
+        {
+          "name": "app-BpYNp00b.js",
+          "bytes": 16045,
+          "transfer": 16345
+        },
+        {
+          "name": "frame--jAn9Vw7.css",
+          "bytes": 3807,
+          "transfer": 4107
         },
         {
           "name": "bloo-arms-v1.glb",
@@ -786,13 +850,13 @@
       "treatment": "soft",
       "prop": "box",
       "segment": "pickup-to-reveal",
-      "wallSeconds": 5.63,
+      "wallSeconds": 12.46,
       "frames": {
-        "n": 58,
-        "p50": 100,
-        "p95": 183.3,
-        "max": 250,
-        "fps": 10.3
+        "n": 56,
+        "p50": 216.6,
+        "p95": 449.9,
+        "max": 749.8,
+        "fps": 4.5
       },
       "peak": {
         "calls": 35,
@@ -814,13 +878,13 @@
       "treatment": "detailed",
       "prop": "box",
       "segment": "approach",
-      "wallSeconds": 43.23,
+      "wallSeconds": 76.92,
       "frames": {
-        "n": 108,
-        "p50": 350,
-        "p95": 700,
-        "max": 1300,
-        "fps": 2.5
+        "n": 104,
+        "p50": 666.7,
+        "p95": 1183.2,
+        "max": 3049.8,
+        "fps": 1.4
       },
       "peak": {
         "calls": 110,
@@ -839,19 +903,39 @@
       },
       "resources": [
         {
-          "name": "dev-DuojiWpN.js",
-          "bytes": 5960,
-          "transfer": 6260
+          "name": "dev-C-uF27k2.js",
+          "bytes": 1664,
+          "transfer": 1964
         },
         {
-          "name": "app-CF7Mhiur.js",
-          "bytes": 186015,
-          "transfer": 186315
+          "name": "frame-DP9NywMq.js",
+          "bytes": 225486,
+          "transfer": 225786
         },
         {
-          "name": "app-BnQlFbwb.css",
-          "bytes": 1848,
-          "transfer": 2148
+          "name": "OrbitControls-DHpVd28u.js",
+          "bytes": 4428,
+          "transfer": 4728
+        },
+        {
+          "name": "box-BiqBAd2X.js",
+          "bytes": 4843,
+          "transfer": 5143
+        },
+        {
+          "name": "preload-helper-DDR6Z6tA.js",
+          "bytes": 2702,
+          "transfer": 3002
+        },
+        {
+          "name": "app-BpYNp00b.js",
+          "bytes": 16045,
+          "transfer": 16345
+        },
+        {
+          "name": "frame--jAn9Vw7.css",
+          "bytes": 3807,
+          "transfer": 4107
         },
         {
           "name": "bloo-arms-v1.glb",
@@ -864,13 +948,13 @@
       "treatment": "detailed",
       "prop": "box",
       "segment": "pickup-to-reveal",
-      "wallSeconds": 36.03,
+      "wallSeconds": 67.94,
       "frames": {
-        "n": 54,
-        "p50": 666.6,
-        "p95": 1349.9,
-        "max": 1400,
-        "fps": 1.5
+        "n": 57,
+        "p50": 1183.2,
+        "p95": 2533.2,
+        "max": 3733.2,
+        "fps": 0.8
       },
       "peak": {
         "calls": 84,
@@ -892,13 +976,13 @@
       "treatment": "detailed",
       "prop": "lantern",
       "segment": "approach",
-      "wallSeconds": 46.57,
+      "wallSeconds": 82.9,
       "frames": {
-        "n": 102,
-        "p50": 416.7,
-        "p95": 699.9,
-        "max": 1666.6,
-        "fps": 2.2
+        "n": 115,
+        "p50": 633.4,
+        "p95": 1649.9,
+        "max": 3299.8,
+        "fps": 1.4
       },
       "peak": {
         "calls": 115,
@@ -917,19 +1001,39 @@
       },
       "resources": [
         {
-          "name": "dev-DuojiWpN.js",
-          "bytes": 5960,
-          "transfer": 6260
+          "name": "dev-C-uF27k2.js",
+          "bytes": 1664,
+          "transfer": 1964
         },
         {
-          "name": "app-CF7Mhiur.js",
-          "bytes": 186015,
-          "transfer": 186315
+          "name": "frame-DP9NywMq.js",
+          "bytes": 225486,
+          "transfer": 225786
         },
         {
-          "name": "app-BnQlFbwb.css",
-          "bytes": 1848,
-          "transfer": 2148
+          "name": "OrbitControls-DHpVd28u.js",
+          "bytes": 4428,
+          "transfer": 4728
+        },
+        {
+          "name": "preload-helper-DDR6Z6tA.js",
+          "bytes": 2702,
+          "transfer": 3002
+        },
+        {
+          "name": "box-BiqBAd2X.js",
+          "bytes": 4843,
+          "transfer": 5143
+        },
+        {
+          "name": "app-BpYNp00b.js",
+          "bytes": 16045,
+          "transfer": 16345
+        },
+        {
+          "name": "frame--jAn9Vw7.css",
+          "bytes": 3807,
+          "transfer": 4107
         },
         {
           "name": "bloo-arms-v1.glb",
@@ -942,13 +1046,13 @@
       "treatment": "detailed",
       "prop": "lantern",
       "segment": "pickup-to-reveal",
-      "wallSeconds": 31.47,
+      "wallSeconds": 61.43,
       "frames": {
-        "n": 50,
-        "p50": 633.3,
-        "p95": 683.4,
-        "max": 916.6,
-        "fps": 1.6
+        "n": 51,
+        "p50": 1149.9,
+        "p95": 2033.3,
+        "max": 3266.5,
+        "fps": 0.8
       },
       "peak": {
         "calls": 95,
@@ -973,14 +1077,14 @@
       "pass": true,
       "detail": {
         "before": {
-          "box": "8343dda5-dbf0-433a-9444-dd56ddf8d089",
+          "box": "20934ec6-7c0d-4344-a321-ec8ba1cf5c08",
           "bound": 29,
           "wall": "e9d3b4",
           "geos": 68
         },
         "after": {
           "same": true,
-          "box": "8343dda5-dbf0-433a-9444-dd56ddf8d089",
+          "box": "20934ec6-7c0d-4344-a321-ec8ba1cf5c08",
           "bound": 29,
           "wall": "eee3cf",
           "geos": 68,
@@ -1122,9 +1226,9 @@
       "name": "pause freezes the journey; resume continues it",
       "pass": true,
       "detail": {
-        "t1": 2.1834000000000002,
-        "t2": 2.1834000000000002,
-        "t3": 3.3832999999999984
+        "t1": 2.2,
+        "t2": 2.2,
+        "t3": 3.299700000000002
       }
     },
     {
@@ -1136,12 +1240,12 @@
           "reasons": [
             "hidden"
           ],
-          "t": 3.3832999999999984
+          "t": 3.299700000000002
         },
-        "h2": 3.3832999999999984,
+        "h2": 3.299700000000002,
         "h3": {
           "paused": false,
-          "t": 4.166599999999997
+          "t": 3.9663000000000013
         }
       }
     },
@@ -1235,7 +1339,7 @@
           "t": "detailed",
           "phase": "awaitPlace",
           "canvases": 1,
-          "geos": 95,
+          "geos": 94,
           "tex": 41
         },
         {
@@ -1249,7 +1353,7 @@
           "t": "detailed",
           "phase": "awaitPlace",
           "canvases": 1,
-          "geos": 95,
+          "geos": 94,
           "tex": 41
         },
         {
@@ -1552,7 +1656,7 @@
     },
     {
       "name": "desktop: centred 384x832 portrait stage scaled to fit (1440x900, 1920x1080, 900x600); canvas, controls and prompt aligned inside it; same camera aspect as the phone",
-      "pass": true,
+      "pass": false,
       "detail": {
         "a": {
           "win": [
@@ -1657,43 +1761,43 @@
           ],
           "framed": true,
           "app": {
-            "x": 322.6153869628906,
-            "y": 24,
-            "w": 254.76925659179688,
-            "h": 552
+            "x": 211.84616088867188,
+            "y": -216,
+            "w": 476.3076477050781,
+            "h": 1032
           },
           "canvas": {
-            "x": 322.6153869628906,
-            "y": 24,
-            "w": 254.76925659179688,
-            "h": 552
+            "x": 211.84616088867188,
+            "y": -216,
+            "w": 476.3076477050781,
+            "h": 1032
           },
           "controls": {
-            "x": 419.75030517578125,
-            "y": 540.173095703125,
-            "w": 152.32659912109375,
-            "h": 29.19232177734375
+            "x": 393.44622802734375,
+            "y": 749.0192260742188,
+            "w": 284.7845458984375,
+            "h": 54.576904296875
           },
           "prompt": {
-            "x": 386.3077087402344,
-            "y": 491.0769348144531,
-            "w": 127.38461303710938,
-            "h": 34.499969482421875
+            "x": 330.923095703125,
+            "y": 657.230712890625,
+            "w": 238.15380859375,
+            "h": 64.5
           },
           "topbar": {
-            "x": 327.9230651855469,
-            "y": 29.307693481445312,
-            "w": 244.15383911132812,
-            "h": 66.34615325927734
+            "x": 221.7692413330078,
+            "y": -206.07691955566406,
+            "w": 456.4615478515625,
+            "h": 124.0384521484375
           },
           "view": {
             "cssW": 384,
             "cssH": 832,
-            "dpr": 0.6634615384615384,
-            "deviceW": 255,
-            "deviceH": 552,
-            "renderW": 254,
-            "renderH": 552,
+            "dpr": 1.2403846153846154,
+            "deviceW": 476,
+            "deviceH": 1032,
+            "renderW": 476,
+            "renderH": 1032,
             "scale": 1
           },
           "aspect": 0.46153846153846156
@@ -1832,7 +1936,7 @@
           "phase": "awaitPlace",
           "owner": "hands",
           "canvases": 1,
-          "geos": 100,
+          "geos": 99,
           "tex": 42,
           "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop&prop=lantern"
         },
@@ -1841,7 +1945,7 @@
           "phase": "awaitPlace",
           "owner": "hands",
           "canvases": 1,
-          "geos": 95,
+          "geos": 94,
           "tex": 41,
           "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop"
         },
@@ -1850,7 +1954,7 @@
           "phase": "awaitPlace",
           "owner": "hands",
           "canvases": 1,
-          "geos": 100,
+          "geos": 99,
           "tex": 42,
           "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop&prop=lantern"
         },
@@ -1859,7 +1963,7 @@
           "phase": "awaitPlace",
           "owner": "hands",
           "canvases": 1,
-          "geos": 95,
+          "geos": 94,
           "tex": 41,
           "url": "?t=detailed&hud=0&palette=marigold-dusk&music=bells-loop"
         }
@@ -1882,12 +1986,24 @@
   "pageErrors": [],
   "build_dist": [
     {
-      "file": "assets/index-kwxNhELB.js",
-      "bytes": 701540
+      "file": "assets/index--jAn9Vw7.css",
+      "bytes": 15187
     },
     {
-      "file": "assets/index-sLwWYzC3.css",
-      "bytes": 5548
+      "file": "assets/index-BzHUuiuK.js",
+      "bytes": 791418
+    },
+    {
+      "file": "assets/journey-QS5bP2fD.js",
+      "bytes": 68519
+    },
+    {
+      "file": "audio/merry-christmas/campfire.mp3",
+      "bytes": 242993
+    },
+    {
+      "file": "audio/merry-christmas/christmas-magic.mp3",
+      "bytes": 2885696
     },
     {
       "file": "index.html",
@@ -1900,28 +2016,92 @@
   ],
   "build_dist-review": [
     {
-      "file": "assets/app-BnQlFbwb.css",
-      "bytes": 5986
+      "file": "assets/OrbitControls-DHpVd28u.js",
+      "bytes": 20068
     },
     {
-      "file": "assets/app-CF7Mhiur.js",
-      "bytes": 713589
+      "file": "assets/app-BpYNp00b.js",
+      "bytes": 47220
     },
     {
-      "file": "assets/dev-DuojiWpN.js",
-      "bytes": 23724
+      "file": "assets/box-BiqBAd2X.js",
+      "bytes": 12706
     },
     {
-      "file": "assets/index-DVRTillq.js",
-      "bytes": 54
+      "file": "assets/christmas-BiCE8dKx.js",
+      "bytes": 4229
+    },
+    {
+      "file": "assets/dev-C-uF27k2.js",
+      "bytes": 3812
+    },
+    {
+      "file": "assets/dress-Bc4Z2enF.js",
+      "bytes": 77204
+    },
+    {
+      "file": "assets/frame--jAn9Vw7.css",
+      "bytes": 15187
+    },
+    {
+      "file": "assets/frame-DP9NywMq.js",
+      "bytes": 860815
+    },
+    {
+      "file": "assets/index-8ThojAs1.js",
+      "bytes": 82
+    },
+    {
+      "file": "assets/journey-Bpf9JlvX.js",
+      "bytes": 21799
+    },
+    {
+      "file": "assets/kit-DWyx7yxB.js",
+      "bytes": 17144
+    },
+    {
+      "file": "assets/merry-christmas-B1sclMuy.js",
+      "bytes": 164269
+    },
+    {
+      "file": "assets/merry-christmas-BGCuDH8H.css",
+      "bytes": 11688
+    },
+    {
+      "file": "assets/merry-stops-BIwS8tuK.js",
+      "bytes": 2409
+    },
+    {
+      "file": "assets/preload-helper-DDR6Z6tA.js",
+      "bytes": 5780
+    },
+    {
+      "file": "audio/merry-christmas/campfire.mp3",
+      "bytes": 242993
+    },
+    {
+      "file": "audio/merry-christmas/christmas-magic.mp3",
+      "bytes": 2885696
+    },
+    {
+      "file": "christmas.html",
+      "bytes": 1237
     },
     {
       "file": "dev.html",
-      "bytes": 740
+      "bytes": 1057
     },
     {
       "file": "index.html",
-      "bytes": 776
+      "bytes": 1010
+    },
+    {
+      "file": "kit.html",
+      "bytes": 1053
+    },
+    {
+      "file": "merry-christmas.html",
+      "bytes": 918
     },
     {
       "file": "models/reference-hands/bloo-arms-v1.glb",

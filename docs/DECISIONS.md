@@ -223,3 +223,14 @@ Factual status, branch `feature/merry-christmas-art-pass` (from `feature/merry-c
 - The attendance panel remains a local demonstration only.
 - Checks on desktop headless Chromium with emulated phone screens (software WebGL); counts in the review. Rendering costs are desktop software-renderer findings, comparative only. Physical phone testing remains pending. Production hands, the lettering font and the commercial rights of the supplied music and campfire recording remain unresolved.
 - **The pass awaits owner visual review. Stage 2 is not complete.** Not merged, not deployed.
+
+## 17 November 2026 — "Merry Christmas" template: focused visual refinement implemented, awaiting owner visual review
+
+Owner direction (recorded as given; still Stage 2): a focused art pass improving the environment from three existing guest-camera views (room entrance, tree and fireplace, seated ending) toward the richness, materials, light and abundance of the full-room reference. The working journey stays frozen. Small look-target or field-of-view adjustments are allowed only where a view needs them and must be documented. No animation redesign, no business features.
+
+Factual status, branch `feature/merry-christmas-visual-refinement` (from `feature/merry-christmas-art-pass` @ `7a23214`). No other product rule is approved by this entry.
+
+- Implemented as described in [the Merry Christmas review](reviews/MERRY-CHRISTMAS.md#focused-visual-refinement-17-november-2026): the three timeline positions and links, the before-state gap assessment, environmental changes, validation, costs and remaining gaps. The reusable principle is added to [the template workflow](templates/TEMPLATE-WORKFLOW.md) (section 8).
+- Local, reversible choices: the ending's look target is raised from 0.74 to 0.80 m (seat unchanged); a second festive rug and a cushioned window seat are added within the approved plan (clear of the route, the door swing and the tree skirt); the chandelier now emits a warm light; the tree gifts' papers are rebalanced toward cranberry and evergreen.
+- Checks on desktop headless Chromium with an emulated phone screen (software WebGL). Rendering costs are desktop software-renderer findings, comparative only. Physical phone testing remains pending.
+- **The artwork is not approved; the pass awaits owner visual review. Stage 2 is not complete.** Not merged, not deployed.

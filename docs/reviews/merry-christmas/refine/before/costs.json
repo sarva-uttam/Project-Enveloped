@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-17T10:39:21.445Z",
+  "tag": "before",
+  "browser": "156.0.8078.4",
+  "method": "SwiftShader software rendering, 384x832 CSS px, DPR 2.8125; frame ms = median of 12 synchronous paused-frame renders (comparative only); texture MB estimated from image sizes",
+  "readyMs": 6423,
+  "texMem": {
+    "textures": 108,
+    "mb": 24.16
+  },
+  "errors": [],
+  "out": [
+    {
+      "label": "A-entrance",
+      "beat": "openDoor",
+      "t": 1.4,
+      "calls": 457,
+      "triangles": 872782,
+      "frameMsP50": 7.2,
+      "geometries": 346,
+      "textures": 38,
+      "programs": 46
+    },
+    {
+      "label": "B-tree",
+      "beat": "walk",
+      "t": 12,
+      "calls": 93,
+      "triangles": 370014,
+      "frameMsP50": 7.3,
+      "geometries": 346,
+      "textures": 38,
+      "programs": 46
+    },
+    {
+      "label": "B2-tree-and-fire",
+      "beat": "walk",
+      "t": 13.5,
+      "calls": 124,
+      "triangles": 375836,
+      "frameMsP50": 7.2,
+      "geometries": 349,
+      "textures": 43,
+      "programs": 48
+    },
+    {
+      "label": "C-ending",
+      "beat": "ending",
+      "t": 6,
+      "calls": 410,
+      "triangles": 795787,
+      "frameMsP50": 9,
+      "geometries": 364,
+      "textures": 46,
+      "programs": 50
+    }
+  ]
+}
