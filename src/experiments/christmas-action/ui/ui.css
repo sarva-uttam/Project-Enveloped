@@ -1,0 +1,74 @@
+/* Christmas review demo: decorative frame, screen controls and the RSVP sample (Step 5).
+   Palette from the supplied sheets: evergreen #0B3D1C, cranberry #B30D2E, antique gold #D4A552, ivory #F8F1E3. */
+.xcUi, .xcFrame { --xc-ever: #0b3d1c; --xc-cran: #b30d2e; --xc-gold: #d4a552; --xc-ivory: #f8f1e3; }
+
+/* ---------------------------------------------------------------- frame (decorative, never takes input) */
+.xcFrame { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.xcFrameBase {
+  /* border-image-width (not border-width, which browsers snap to whole pixels) keeps one exact scale for all corners */
+  position: absolute; inset: 0; border: 0 solid transparent;
+  border-image-width: calc(200 * var(--fu)) calc(230 * var(--fu)) calc(220 * var(--fu)) calc(230 * var(--fu));
+  border-image-repeat: round;
+}
+.xcFrameStar, .xcFrameHolly { position: absolute; height: auto; display: block; user-select: none; -webkit-user-drag: none; }
+
+/* ---------------------------------------------------------------- control layout (anchored to screen regions) */
+.xcUi { position: absolute; inset: 0; z-index: 8; pointer-events: none; }
+.xcRow, .xcTop { position: absolute; display: flex; align-items: center; pointer-events: none; }
+.xcRow > *, .xcTop > * { pointer-events: auto; }
+/* lower-middle row, as on the Before Play and Finale sheets (row centre about two thirds down the screen) */
+.xcRow { left: 50%; top: 66%; transform: translate(-50%, -50%); gap: 14px; }
+.xcTop { top: calc(14px + var(--safe-top)); gap: 10px; }
+.xcTopL { left: calc(14px + var(--safe-left)); }
+.xcTopR { right: calc(14px + var(--safe-right)); }
+/* finale: the frame is back, so Sound and Share sit inside its opening, clear of the ornament */
+.xcUi[data-mode='finale'] .xcTopR { top: max(calc(var(--fo-top) + 8px), calc(14px + var(--safe-top))); right: max(calc(var(--fo-side) + 8px), calc(14px + var(--safe-right))); }
+
+/* ---------------------------------------------------------------- buttons */
+.xcBtn {
+  --b-out: #3a2208; --b-gold: var(--xc-gold); --b-hi: #f3d88e; --b-lo: #9a6a1e; --b-cran: var(--xc-cran); --b-fill: var(--xc-ever); --b-icon: var(--xc-ivory);
+  display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
+  filter: drop-shadow(0 2px 0 rgba(20, 8, 4, 0.55));
+}
+.xcBtn svg { display: block; width: 100%; height: 100%; }
+.xcBtn--main { width: 74px; height: 74px; }
+.xcBtn--side { width: 54px; height: 54px; }
+.xcBtn--top { width: 46px; height: 46px; }
+.xcBtn .bOut { fill: var(--b-out); } .xcBtn .bGold { fill: var(--b-gold); } .xcBtn .bHi { fill: var(--b-hi); } .xcBtn .bLo { fill: var(--b-lo); }
+.xcBtn .bCran { fill: var(--b-cran); } .xcBtn .bFill, .xcBtn .bIcon .bCut { fill: var(--b-fill); } .xcBtn .bIcon { fill: var(--b-icon); }
+@media (hover: hover) { .xcBtn:not(:disabled):hover { filter: drop-shadow(0 2px 0 rgba(20, 8, 4, 0.55)) brightness(1.1); } }
+.xcBtn:not(:disabled):active { transform: translateY(2px); filter: drop-shadow(0 0 0 rgba(20, 8, 4, 0.55)) brightness(0.9); }
+.xcBtn[aria-pressed='true'] { --b-fill: #155c2c; --b-icon: #f3d88e; }
+.xcBtn:focus-visible { outline: 3px solid var(--xc-ivory); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(11, 61, 28, 0.9); border-radius: 6px; }
+.xcBtn:disabled { --b-out: #4a4a4a; --b-gold: #c6c6c6; --b-hi: #ececec; --b-lo: #8c8c8c; --b-cran: #9c9c9c; --b-fill: #dadada; --b-icon: #6b6b6b; cursor: default; }
+.xcBtn[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- share/copy status */
+.xcToast {
+  position: absolute; left: 50%; top: calc(72px + var(--safe-top)); transform: translateX(-50%); max-width: 82%; margin: 0;
+  padding: 8px 14px; background: var(--xc-ever); color: var(--xc-ivory); border: 2px solid var(--xc-gold);
+  font: 14px/1.35 Georgia, 'Times New Roman', serif; text-align: center; overflow-wrap: anywhere;
+  opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; pointer-events: none; user-select: text;
+}
+.xcToast--on { opacity: 1; visibility: visible; pointer-events: auto; }
+
+/* ---------------------------------------------------------------- RSVP development sample (in-page dialog) */
+.xcRsvp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(12, 6, 4, 0.55); --xc-ever: #0b3d1c; --xc-cran: #b30d2e; --xc-gold: #d4a552; --xc-ivory: #f8f1e3; }
+.xcRsvp[hidden] { display: none; }
+.xcRsvpPanel {
+  position: relative; width: min(320px, 100%); padding: 22px 20px 18px; background: var(--xc-ivory); color: var(--xc-ever);
+  border: 3px solid var(--xc-gold); box-shadow: 0 0 0 3px var(--xc-ever); font: 15px/1.45 Georgia, 'Times New Roman', serif; text-align: center;
+}
+.xcRsvpPanel:focus { outline: none; }
+.xcRsvpPanel h2 { margin: 2px 0 8px; font-size: 24px; color: var(--xc-cran); }
+.xcRsvpPanel p { margin: 0 0 12px; }
+.xcRsvpTag { display: inline-block; padding: 2px 8px; background: var(--xc-cran); color: var(--xc-ivory); font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
+.xcRsvpChoices { display: grid; gap: 10px; }
+.xcRsvpChoices button { min-height: 44px; border: 2px solid var(--xc-ever); background: transparent; color: var(--xc-ever); font: 600 15px/1.2 Georgia, serif; }
+.xcRsvpChoices button[aria-pressed='true'] { background: var(--xc-ever); color: var(--xc-ivory); }
+.xcRsvpStatus { min-height: 1.45em; margin-top: 10px !important; font-size: 13px; }
+.xcRsvpClose { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--xc-cran); }
+.xcRsvpPanel button:focus-visible { outline: 3px solid var(--xc-cran); outline-offset: 2px; }
+
+/* The exploration joystick toggle keeps its behaviour but moves below Pause, clear of the top control zones. */
+#app .c8Toggle { top: calc(14px + 46px + 14px + var(--safe-top)); left: calc(14px + var(--safe-left)); }

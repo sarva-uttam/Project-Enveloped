@@ -1,7 +1,8 @@
 // Christmas main action: review route (christmas-action.html; built only by `npm run build:review`).
-// Opening (light dimming, Begin) -> free exploration of room 08 -> entering point 2 starts the
+// Opening (frame, light dimming, Play) -> free exploration of room 08 -> entering point 2 starts the
 // directed action once -> the floating letter is read -> close (it leaves diagonally left) -> the guest settles
-// deeper and gazes between the fireplace and the tree, with the light dimming back. No restart.
+// deeper and gazes between the fireplace and the tree, with the light dimming back and the frame returning.
+// Step 5 screen controls (ui/): Play, Pause, Sound, Share; in the finale Eye (re-read), Replay and RSVP.
 //   ?dev=1   development controls: stage jumps, scrub, pause, replay, jump to the invitation
 //   ?w=270|360 art width     ?frame=fill fill the window     ?motion=reduce force reduced motion
 import * as THREE from 'three';
@@ -17,9 +18,14 @@ import { adaptTree, crispMaterialUniforms } from '../../render/crisp';
 import { CHRISTMAS_READER_SECTIONS, SAMPLE_CONTENT } from '../../config/invitation-content';
 import { MainAction, STAGES, type StageName } from './action';
 import { LetterReader } from './reader';
-import { CHRISTMAS_SCENE } from './config';
+import { CHRISTMAS_SCENE, CHRISTMAS_UI } from './config';
+import { DecorativeFrame } from './ui/frame';
+import { ScreenControls } from './ui/controls';
+import { SampleRsvpDialog } from './ui/rsvp';
+import { shareLink, shareTarget } from './ui/share';
 import '../christmas-room-08/page.css';
 import './page.css';
+import './ui/ui.css';
 
 type Phase = 'opening' | 'explore' | 'action' | 'reading' | 'closing' | 'ending';
 
@@ -27,7 +33,7 @@ const q = new URLSearchParams(location.search);
 const app = document.getElementById('app')!;
 const frameMode = detectFrameMode(true);
 const artWidth = ART_WIDTHS.includes(Number(q.get('w')) as 270 | 360) ? Number(q.get('w')) : DEFAULT_ART_WIDTH;
-const cfg = CHRISTMAS_SCENE;
+const cfg = CHRISTMAS_SCENE, ui = CHRISTMAS_UI;
 
 // ------------------------------------------------------------------ page structure
 const canvas = document.createElement('canvas'); canvas.className = 'c8Canvas';
@@ -37,10 +43,15 @@ toggle.innerHTML = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden=
 const joystick = document.createElement('div'); joystick.className = 'c8Joy';
 const knob = document.createElement('div'); knob.className = 'c8Knob'; joystick.append(knob);
 const dim = document.createElement('div'); dim.className = 'caDim';
-const begin = document.createElement('button'); begin.type = 'button'; begin.className = 'caBegin'; begin.textContent = 'Begin';
 const veil = document.createElement('div'); veil.className = 'caVeil';
 const err = document.createElement('div'); err.className = 'c8Error'; err.hidden = true;
-app.append(canvas, joystick, toggle, veil, dim, begin, err);
+const frame = new DecorativeFrame(app);
+const controls = new ScreenControls({
+  play: () => beginExploring(), replay: () => replayFromFinale(), eye: () => reread(), rsvp: () => openRsvp(),
+  pause: () => togglePause(), share: () => void shareInvitation(), sound: () => {},
+}, null); // this review demo has no audio: Sound shows an honest disabled state
+const rsvpDialog = new SampleRsvpDialog();
+app.append(canvas, joystick, toggle, veil, dim, frame.root, controls.root, err, rsvpDialog.root);
 
 let room: RoomScene8;
 try { room = new RoomScene8(canvas, artWidth); }
@@ -87,7 +98,11 @@ action.envelope.letter.painter = (ctx, scale) => invitation.paintText(ctx, scale
 let phase: Phase = 'opening';
 let time = 0;          // ambient clock (fire, snow, glow)
 let actionT = 0;       // action clock (seconds since the trigger)
-let paused = false;    // development pause
+let paused = false;    // development pause (the action clock only)
+let userPaused = false; // the guest's Pause: every scene timeline and exploration input stops
+let rereading = false;  // the finale's Eye: the letter reopened over the reading view
+let replaying = false;  // a Replay is under way (repeated taps are ignored)
+let savedCloseT = 0;    // the finale's place in its peaceful cycle while the letter is reopened
 const log: { phase: Phase; t: number; time: number }[] = [];
 const setPhase = (p: Phase): void => { phase = p; log.push({ phase: p, t: actionT, time }); syncToggle(); app.dataset.phase = p; };
 
@@ -95,13 +110,16 @@ const setPhase = (p: Phase): void => { phase = p; log.push({ phase: p, t: action
 interface Fade { from: number; to: number; t0: number; dur: number }
 const fadeValue = (f: Fade): number => (f.dur <= 0 ? f.to : f.from + (f.to - f.from) * Math.min(1, Math.max(0, (time - f.t0) / f.dur)));
 const fadeTo = (f: Fade, to: number, dur: number): void => { f.from = fadeValue(f); f.to = to; f.t0 = time; f.dur = dur; };
+const uiFade: Fade = { from: 1, to: 1, t0: 0, dur: 0 }, topFade: Fade = { from: 0, to: 0, t0: 0, dur: 0 };
 const overlayFade: Fade = { from: 1, to: 1, t0: 0, dur: 0 }, veilFade: Fade = { from: 0, to: 0, t0: 0, dur: 0 }, inviteFade: Fade = { from: 0, to: 0, t0: 0, dur: 0 };
 let pending: { at: number; fn: () => void } | null = null;
 const overlays = (on: boolean, seconds: number): void => fadeTo(overlayFade, on ? 1 : 0, seconds);
 function drawFades(): void {
   const o = fadeValue(overlayFade), e = o * o * (3 - 2 * o);
   dim.style.opacity = String(e * cfg.dim);
-  begin.style.opacity = String(phase === 'opening' ? e : 0);
+  const u = fadeValue(uiFade), ue = u * u * (3 - 2 * u);
+  frame.opacity = ue;
+  controls.setOpacity(ue, fadeValue(topFade));
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
   invitation.root.style.opacity = String(iv);
@@ -119,20 +137,103 @@ function opening(): void {
   invitation.hide(); invitation.finish(); invitation.reset();
   action.idle(time);
   overlays(true, 0);
-  begin.hidden = false; begin.disabled = false;
+  userPaused = false; rereading = false; paused = false;
+  if (rsvpDialog.open) rsvpDialog.close();
+  controls.setPaused(false); controls.setMode('opening');
+  fadeTo(uiFade, 1, 0); fadeTo(topFade, 0, 0);
   fadeTo(veilFade, 0, 0); fadeTo(inviteFade, 0, 0); pending = null;
 }
 
+const uiSeconds = (s: number): number => (reduced() ? Math.min(s, ui.fade.reduced) : s);
+
 function beginExploring(): void {
   if (phase !== 'opening') return;
-  begin.disabled = true;
   overlays(false, cfg.fade.opening);
+  controls.setMode('interaction');
+  fadeTo(uiFade, 0, uiSeconds(ui.fade.frameOut));
+  fadeTo(topFade, 1, uiSeconds(ui.fade.top));
   setPhase('explore');
-  pending = { at: time + cfg.fade.opening, fn: () => { begin.hidden = true; } };
   walker.enabled = true;
   canvas.focus?.();
 }
-begin.addEventListener('click', beginExploring);
+
+/** Pause/resume everything that moves (action, closing, ending clocks, fades, exploration). Resuming continues
+ *  from the same state: the frame loop drops the paused time, it never accumulates. */
+function togglePause(): void {
+  if (!(phase === 'explore' || phase === 'action' || phase === 'closing')) return;
+  userPaused = !userPaused;
+  walker.enabled = !userPaused && phase === 'explore'; // disabling clears held keys, joystick and look drags
+  controls.setPaused(userPaused);
+}
+
+/** Finale Eye: reopen the letter directly (no gift action, no sitting or settling); closing returns to the finale. */
+function reread(): void {
+  if (phase !== 'ending' || rereading || replaying) return;
+  rereading = true;
+  controls.setMode('reading');
+  fadeTo(uiFade, 0, uiSeconds(ui.fade.reread)); fadeTo(topFade, 0, uiSeconds(ui.fade.reread));
+  const d = uiSeconds(ui.fade.reread);
+  fadeTo(veilFade, 1, d);
+  pending = { at: time + d, fn: () => {
+    savedCloseT = action.closeT ?? action.closeDuration;
+    action.closeT = null; actionT = action.duration;   // the approved reading view, hands and props at rest
+    overlays(false, 0);
+    invitation.reset();                                  // each reopening starts at the top of the letter
+    setPhase('reading');
+    invitation.show(); fadeTo(inviteFade, 1, 0);
+    fadeTo(veilFade, 0, d);
+  } };
+}
+
+function closeReread(): void {
+  setPhase('closing');
+  const d = uiSeconds(ui.fade.reread);
+  fadeTo(veilFade, 1, d);
+  pending = { at: time + d, fn: () => {
+    invitation.finish(); fadeTo(inviteFade, 0, 0);
+    action.closeT = savedCloseT; rereading = false;     // back to the finale's cycle where it was, no re-settling
+    setPhase('ending');
+    overlays(true, d); fadeTo(veilFade, 0, d);
+    controls.setMode('finale'); fadeTo(uiFade, 1, d); fadeTo(topFade, 1, d);
+    controls.eye.el.focus({ preventScroll: true });
+  } };
+}
+
+/** Finale Replay: a complete reset (props, hands, camera, trigger, scroll, timelines) and a fresh start, no reload. */
+function replayFromFinale(): void {
+  if (phase !== 'ending' || rereading || replaying) return;
+  replaying = true;
+  controls.lockRow();
+  const d = uiSeconds(ui.fade.reread);
+  fadeTo(veilFade, 1, d);
+  pending = { at: time + d, fn: () => {
+    opening();
+    beginExploring();
+    veilFade.from = 1; veilFade.to = 0; veilFade.t0 = time; veilFade.dur = d;
+    replaying = false;
+  } };
+}
+
+let sharing = false;
+async function shareInvitation(): Promise<void> {
+  if (sharing) return;
+  sharing = true;
+  const url = shareTarget(ui.shareUrl);
+  try {
+    const outcome = await shareLink(url, ui.shareTitle);
+    if (outcome === 'copied') controls.notify('Invitation link copied.');
+    else if (outcome === 'copy-failed') controls.notify(`The link could not be copied. Copy it here: ${url}`, 8);
+    // 'shared' needs no message; 'cancelled' is quiet
+  } finally { sharing = false; }
+}
+
+function openRsvp(): void {
+  if (phase !== 'ending' || rereading) return;
+  if (ui.rsvp.kind === 'link') { window.open(ui.rsvp.url, '_blank', 'noopener,noreferrer'); return; }
+  controls.blocked = true;
+  rsvpDialog.show(controls.rsvp.el);
+}
+rsvpDialog.onClose = () => { controls.blocked = false; };
 
 trigger.onStart((e: ActionStartEvent) => {
   if (phase !== 'explore') return;
@@ -153,12 +254,23 @@ function reducedJump(to: number, then?: () => void): void {
 }
 
 /** The arriving letter: the HTML text rides the paper (no input yet) from the off-screen handover on. */
-function presentSheet(): void { invitation.present(); fadeTo(inviteFade, 1, 0); }
+function presentSheet(): void {
+  invitation.present(); fadeTo(inviteFade, 1, 0);
+  // the letter is arriving: the scene controls step aside so they never sit over it
+  controls.setMode('reading'); fadeTo(topFade, 0, uiSeconds(ui.fade.top));
+}
+
+/** The letter has left the screen after closing: the interaction controls come back (Pause until the finale). */
+function restoreAfterClose(): void {
+  if (phase !== 'closing' || controls.current !== 'reading') return;
+  controls.setMode('interaction'); fadeTo(topFade, 1, uiSeconds(ui.fade.top));
+}
 
 function showInvitation(): void {
   if (phase === 'reading') return;
   actionT = action.duration;
   setPhase('reading');
+  controls.setMode('reading'); fadeTo(topFade, 0, uiSeconds(ui.fade.top));
   if (!invitation.open) { invitation.show(); fadeTo(inviteFade, 1, reduced() ? 0.2 : 0); }
 }
 
@@ -166,17 +278,22 @@ function closeInvitation(): void {
   // closed while the letter was still sliding into place: finish the arrival first
   if (phase === 'action' && actionT >= action.at.arrive) { actionT = action.duration; setPhase('reading'); }
   if (phase !== 'reading') return;
+  if (rereading) { closeReread(); return; }
   setPhase('closing');
   action.reducedEnding = reduced();
   action.closeT = 0;
   // reduced motion: a brief fade straight to the settled fireside view (no exit flight, no alternating views)
   // (the text stays on its paper until the veil is opaque, so no blank sheet ever shows)
-  if (reduced()) reducedJump(actionT, () => { action.closeT = action.closeDuration; invitation.finish(); fadeTo(inviteFade, 0, 0); });
+  if (reduced()) reducedJump(actionT, () => { action.closeT = action.closeDuration; invitation.finish(); fadeTo(inviteFade, 0, 0); restoreAfterClose(); });
 }
 
 function ending(): void {
   setPhase('ending');
+  userPaused = false; controls.setPaused(false);
   overlays(true, action.cfg.close.dim);
+  // the frame returns with the dimming; Pause goes, Sound and Share stay, the finale row appears
+  controls.setMode('finale');
+  fadeTo(uiFade, 1, uiSeconds(action.cfg.close.dim)); fadeTo(topFade, 1, uiSeconds(ui.fade.top));
 }
 
 // ------------------------------------------------------------------ frame loop (pauses while the tab is hidden)
@@ -189,11 +306,12 @@ function syncSheet(): void {
   if (phase === 'action' && actionT >= action.at.sweep && !reduced()) { const o = action.sheetOffset(actionT); invitation.setOffset(o.x, o.y, o.roll); }
   else if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !action.reducedEnding) {
     const o = action.exitOffset(action.closeT); invitation.setOffset(o.x, o.y, o.roll);
-    if (action.closeT >= action.cfg.close.exit && !invitation.hidden) { invitation.finish(); fadeTo(inviteFade, 0, 0); }
+    if (action.closeT >= action.cfg.close.exit && !invitation.hidden) { invitation.finish(); fadeTo(inviteFade, 0, 0); restoreAfterClose(); }
   }
   action.reading = invitation.current;
 }
 function advance(dt: number): void {
+  if (userPaused) dt = 0;
   time += dt;
   invitation.update(dt);
   if (pending && time >= pending.at) { const p = pending; pending = null; p.fn(); }
@@ -231,6 +349,7 @@ function stop(): void { cancelAnimationFrame(raf); raf = 0; }
 document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
 const resize = (): void => {
   const scale = applyFrame(app, frameMode);
+  frame.resize(app.clientWidth, app.clientHeight);
   room.resize(app.clientWidth, app.clientHeight, (window.devicePixelRatio || 1) * scale);
   measureSheet(false);
   room.render();
@@ -257,7 +376,7 @@ function jump(t: number): void {
   // during a jump, so its fade is started in the past; set before the trigger, whose handler would start it now)
   if (marker.active) marker.fadeOut(time - 10);
   if (phase === 'opening' || phase === 'explore') {
-    overlays(false, 0); begin.hidden = true;
+    overlays(false, 0);
     trigger.start('development', [walker.pos[0], walker.pos[1]]);
   }
   invitation.hide(); invitation.finish(); invitation.reset();
@@ -265,6 +384,8 @@ function jump(t: number): void {
   hands.group.visible = true;
   actionT = Math.max(0, Math.min(action.duration, t));
   fadeTo(inviteFade, 0, 0);
+  userPaused = false; rereading = false; replaying = false; pending = null; fadeTo(veilFade, 0, 0);
+  controls.setPaused(false); controls.setMode('interaction'); fadeTo(uiFade, 0, 0); fadeTo(topFade, 1, 0);
   setPhase('action');
   if (actionT >= action.duration) showInvitation();
   else if (actionT >= action.at.sweep) presentSheet();
@@ -292,7 +413,7 @@ if (q.get('dev') === '1') {
 
 // ------------------------------------------------------------------ hooks for scripted checks and captures
 const exp = {
-  room, walker, hands, action, marker, trigger, invitation, frameTimes, log,
+  room, walker, hands, action, marker, trigger, invitation, frameTimes, log, controls, frame, rsvpDialog,
   phase: (): Phase => phase,
   t: (): number => actionT,
   clock: (): number => time,
@@ -301,6 +422,8 @@ const exp = {
   replay: opening,
   jump,
   setPaused: (p: boolean): void => { paused = p; },
+  userPaused: (): boolean => userPaused,
+  rereading: (): boolean => rereading,
   closeInvitation: (): void => invitation.close.click(),
   /** Development: put the scene at a moment after closing (seconds since the close; ending once settled). */
   jumpClose(ct: number): void {
@@ -316,7 +439,7 @@ const exp = {
   step(seconds: number, input: { forward?: number; strafe?: number; turn?: number } = {}): void {
     const n = Math.max(1, Math.round(seconds * 60));
     for (let i = 0; i < n; i++) {
-      if (phase === 'explore') walker.step({ forward: input.forward ?? 0, strafe: input.strafe ?? 0, turn: input.turn ?? 0 }, 1 / 60);
+      if (phase === 'explore' && !userPaused) walker.step({ forward: input.forward ?? 0, strafe: input.strafe ?? 0, turn: input.turn ?? 0 }, 1 / 60);
       advance(1 / 60);
     }
     room.render();

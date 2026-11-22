@@ -34,8 +34,12 @@ function HELPERS() {
     world: (o) => { o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; return [e[12], e[13], e[14]]; },
     ndc: (o) => { const c = a.room.camera; o.updateWorldMatrix(true, false); const e = o.matrixWorld.elements; const v = c.position.clone().set(e[12], e[13], e[14]).project(c); return [v.x, v.y, v.z]; },
     angle: (q1, q2) => { const d = Math.abs(q1[0] * q2[0] + q1[1] * q2[1] + q1[2] * q2[2] + q1[3] * q2[3]); return 2 * Math.acos(Math.min(1, d)); },
-    // the decorative screen frame was removed: no element in the page may draw a border image or carry .caBorder
-    noFrame: () => !document.querySelector('.caBorder') && ![...document.querySelectorAll('#app *')].some((el) => getComputedStyle(el).borderImageSource !== 'none'),
+    // Step 5: the supplied frame is shown at the opening and the finale only (it supersedes the earlier "no frame"
+    // check): absent = not rendered at all; on = fully faded in
+    noFrame: () => getComputedStyle(document.querySelector('.xcFrame')).visibility === 'hidden',
+    frameOn: () => { const f = document.querySelector('.xcFrame'); return getComputedStyle(f).visibility === 'visible' && +f.style.opacity > 0.95; },
+    // the frame returns on the same eased curve as the ending dimming (0.3): shown and in step with it
+    frameWithDim: () => { const f = document.querySelector('.xcFrame'), d = +document.querySelector('.caDim').style.opacity; return getComputedStyle(f).visibility === 'visible' && Math.abs(+f.style.opacity - d / 0.3) < 0.02; },
     // everything replay must restore, as evaluated (not as authored): transforms of every node under the props and
     // the hands, the ribbon's resampled points, the camera, overlays, trigger, marker and walker
     state: () => {
@@ -47,7 +51,7 @@ function HELPERS() {
       out.ribbonMesh = [...A.ribbon.mesh.position.toArray(), ...A.ribbon.mesh.quaternion.toArray()];
       const c = a.room.camera; out.camera = [...c.position.toArray(), ...c.quaternion.toArray(), c.fov];
       const op = (sel) => +(document.querySelector(sel).style.opacity || 1);
-      out.overlays = [op('.caDim'), op('.caBegin'), op('.caVeil'), document.querySelector('.caBegin').hidden ? 1 : 0, a.invitation.hidden ? 1 : 0, +(a.invitation.root.style.opacity || 0), a.invitation.scroll];
+      out.overlays = [op('.caDim'), op('.xcRow'), op('.caVeil'), document.querySelector('.xcUi').dataset.mode, a.invitation.hidden ? 1 : 0, +(a.invitation.root.style.opacity || 0), a.invitation.scroll];
       const cur = a.invitation.current; out.reading = [cur.left, cur.top, cur.roll ?? 0, a.invitation.target, a.invitation.velocity, A.envelope.letter.inked ? 1 : 0, A.reducedEnding ? 1 : 0];
       out.flags = [a.trigger.armed ? 1 : 0, a.marker.active ? 1 : 0, a.walker.enabled ? 1 : 0, a.hands.group.visible ? 1 : 0, A.closeT === null ? 1 : 0, a.t()];
       out.walker = [...a.walker.pos];
@@ -72,12 +76,12 @@ function HELPERS() {
 // ------------------------------------------------------------------ 1. opening, Begin, exploration, trigger
 if (run(1)) {
   const p = await open();
-  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const d = document.querySelector('.caDim'), btn = document.querySelector('.caBegin'); return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +d.style.opacity, begin: btn.textContent, beginVisible: !btn.hidden, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
-  ok('opening: light dimming and Begin shown, no decorative frame; exploration disabled', o.phase === 'opening' && o.noFrame && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
+  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const d = document.querySelector('.caDim'), btn = document.querySelector('[data-control="play"]'); return { phase: a.phase(), frameOn: window.__h.frameOn(), dim: +d.style.opacity, begin: btn.getAttribute('aria-label'), beginVisible: getComputedStyle(btn.parentElement).visibility === 'visible' && !btn.disabled, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
+  ok('opening: light dimming, frame and Play shown; exploration disabled', o.phase === 'opening' && o.frameOn && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
   await p.screenshot({ path: `${OUT}/01-opening.png` });
-  await p.focus('.caBegin'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
-  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); const hit = (x, y) => document.elementFromPoint(x, y); const pts = [[192, 120], [192, 416], [60, 700], [330, 700]]; return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, beginHidden: document.querySelector('.caBegin').hidden, hits: pts.map(([x, y]) => hit(x, y)?.className), log: a.log.map((l) => l.phase) }; });
-  ok('Begin (keyboard, pressed twice) fades the dimming once and enables exploration; nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
+  await p.focus('[data-control="play"]'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
+  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); const hit = (x, y) => document.elementFromPoint(x, y); const pts = [[192, 120], [192, 416], [60, 700], [330, 700]]; return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, beginHidden: getComputedStyle(document.querySelector('.xcRow')).visibility === 'hidden', hits: pts.map(([x, y]) => hit(x, y)?.className), log: a.log.map((l) => l.phase) }; });
+  ok('Play (keyboard, pressed twice) fades the frame and the dimming once and enables exploration; nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
   await p.screenshot({ path: `${OUT}/02-exploring.png` });
   // walk to point 2 with the Part 1 route (forward from the door, a small right turn, forward)
   p.__noticeAt = await p.evaluate(() => window.__ca.action.at.notice);
@@ -321,9 +325,9 @@ if (run(4)) {
     const props = () => [A.gift.base, A.gift.lid, A.envelope.root, A.ribbon.mesh].map((o) => H.ndc(o)).filter((n) => n[2] < 1 && Math.abs(n[0]) < 1 && Math.abs(n[1]) < 1).length;
     const hands = () => [a.hands.left, a.hands.right].map((arm) => H.ndc(arm.skeleton.bones.hand)).filter((n) => n[2] < 1 && Math.abs(n[0]) < 1.1 && Math.abs(n[1]) < 1.1).length;
     const c = H.cam();
-    return { phase: a.phase(), noFrame: H.noFrame(), dim: +document.querySelector('.caDim').style.opacity, readEye: +readEye.toFixed(3), eyeY: +c.p[1].toFixed(3), eyeZ: +c.p[2].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDegPerFrame: +(maxTurn * 57.3).toFixed(2), propsInView: props(), handsInView: hands() };
+    return { phase: a.phase(), frameOn: H.frameWithDim(), dim: +document.querySelector('.caDim').style.opacity, readEye: +readEye.toFixed(3), eyeY: +c.p[1].toFixed(3), eyeZ: +c.p[2].toFixed(3), yawDeg: +(c.yaw * 57.3).toFixed(1), maxTurnDegPerFrame: +(maxTurn * 57.3).toFixed(2), propsInView: props(), handsInView: hands() };
   });
-  ok('after the exit: the guest settles a little deeper, turns gently to the fireplace, hands and props out of view; the dimming returns', end.phase === 'ending' && end.noFrame && end.dim > 0.2 && end.eyeY < end.readEye - 0.05 && Math.abs(end.eyeZ + 4) < 1e-3 && Math.abs(end.yawDeg) < 3 && end.maxTurnDegPerFrame < 1 && end.propsInView === 0 && end.handsInView === 0, end);
+  ok('after the exit: the guest settles a little deeper, turns gently to the fireplace, hands and props out of view; the dimming and the frame return together', end.phase === 'ending' && end.frameOn && end.dim > 0.2 && end.eyeY < end.readEye - 0.05 && Math.abs(end.eyeZ + 4) < 1e-3 && Math.abs(end.yawDeg) < 3 && end.maxTurnDegPerFrame < 1 && end.propsInView === 0 && end.handsInView === 0, end);
   await p.screenshot({ path: `${OUT}/07-ending.png` });
   const alt = await p.evaluate(() => {
     const a = window.__ca, H = window.__h, A = a.action, cc = A.cfg.close, out = { yaws: [], eyes: [], maxRate: 0, props: 0 };
@@ -348,12 +352,12 @@ if (run(4)) {
     return { now: H.state(), phase: a.phase(), armed: a.trigger.armed, handsVisible: a.hands.group.visible, seated: A.seated.root.visible,
       lidSeated: Math.abs(lid[1] - (g[1] + A.gift.s.h - A.gift.s.lidH)) < 1e-4 && Math.hypot(lid[0] - g[0], lid[2] - g[2]) < 1e-4,
       envelopeInBox: Math.hypot(env[0] - g[0], env[2] - g[2]) < 0.02 && env[1] < 0.1, flap: A.envelope.flapPivot.rotation.x, letterVisible: A.envelope.letter.root.visible,
-      walkerOff: !a.walker.enabled, dim: +document.querySelector('.caDim').style.opacity, noFrame: H.noFrame(), invHidden: a.invitation.hidden, scroll: a.invitation.scroll, target: a.invitation.target, scrolledBefore: window.__scrolledBeforeReplay, marker: a.marker.active, closeT: A.closeT };
+      walkerOff: !a.walker.enabled, dim: +document.querySelector('.caDim').style.opacity, frameOn: H.frameOn(), invHidden: a.invitation.hidden, scroll: a.invitation.scroll, target: a.invitation.target, scrolledBefore: window.__scrolledBeforeReplay, marker: a.marker.active, closeT: A.closeT };
   });
   const d = await p.evaluate(([s0, s1]) => window.__h.diff(s0, s1), [initial, rep.now]);
   delete rep.now;
   ok('development replay restores the page-load state: trigger, gift, lid, ribbon, envelope, letter, hands, seat, camera, overlays and the reading position (every evaluated value within 1e-6)',
-    d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && !rep.seated && rep.lidSeated && rep.envelopeInBox && Math.abs(rep.flap) < 1e-9 && rep.letterVisible && rep.walkerOff && rep.dim > 0.2 && rep.noFrame && rep.invHidden && rep.scroll === 0 && rep.target === 0 && rep.scrolledBefore > 100 && rep.marker && rep.closeT === null,
+    d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && !rep.seated && rep.lidSeated && rep.envelopeInBox && Math.abs(rep.flap) < 1e-9 && rep.letterVisible && rep.walkerOff && rep.dim > 0.2 && rep.frameOn && rep.invHidden && rep.scroll === 0 && rep.target === 0 && rep.scrolledBefore > 100 && rep.marker && rep.closeT === null,
     { ...rep, comparedValues: d.keys, worstDifference: { key: d.worst.key, value: d.worst.d }, missing: d.missing });
   const second = await p.evaluate(() => {
     const a = window.__ca; a.begin(); a.step(1); a.walker.pos = [0, -3.7]; a.walker.apply();
@@ -445,9 +449,9 @@ if (run(5)) {
     }
     a.step(2);
     const yaws = []; for (let i = 0; i < 40; i++) { a.step(1); yaws.push(window.__h.cam().yaw); }
-    return { reading, blank, ending: a.phase(), dim: +document.querySelector('.caDim').style.opacity, noFrame: window.__h.noFrame(), framesToInvitation: frames, yawSpanDeg: +((Math.max(...yaws) - Math.min(...yaws)) * 57.3).toFixed(3), yawDeg: +(yaws[0] * 57.3).toFixed(2) };
+    return { reading, blank, ending: a.phase(), dim: +document.querySelector('.caDim').style.opacity, frameOn: window.__h.frameOn(), framesToInvitation: frames, yawSpanDeg: +((Math.max(...yaws) - Math.min(...yaws)) * 57.3).toFixed(3), yawDeg: +(yaws[0] * 57.3).toFixed(2) };
   });
-  ok('reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views, no blank sheet while closing)', r.reading === 'reading' && r.blank === 0 && r.ending === 'ending' && r.dim > 0.2 && r.noFrame && r.framesToInvitation < 90 && r.yawSpanDeg < 0.01 && Math.abs(r.yawDeg) < 1, r);
+  ok('reduced motion: brief fades to the invitation and to a stable fireside ending (no alternating views, no blank sheet while closing)', r.reading === 'reading' && r.blank === 0 && r.ending === 'ending' && r.dim > 0.2 && r.frameOn && r.framesToInvitation < 90 && r.yawSpanDeg < 0.01 && Math.abs(r.yawDeg) < 1, r);
   await p.close();
 }
 

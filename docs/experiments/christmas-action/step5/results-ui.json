@@ -1,0 +1,721 @@
+{
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "checks": {
+    "frame: opening genuinely transparent (alpha 0 throughout), border solid": {
+      "pass": true,
+      "detail": {
+        "bwRaw": "86.7797px 99.7966px 95.4576px",
+        "bw": [
+          86.7797,
+          99.7966,
+          95.4576,
+          99.7966
+        ],
+        "image": [
+          885,
+          1778
+        ],
+        "openingNonZeroAlpha": 0,
+        "borderSolidPx": 60,
+        "starAspect": 1.0002,
+        "hollyAspect": 1.0001,
+        "u": 0.43389830508474575,
+        "scaleErr": 1.949152542701782e-7,
+        "pointerEvents": "none",
+        "hit": "c8Canvas",
+        "repeat": "round",
+        "canvasFull": true
+      }
+    },
+    "frame: ornaments undistorted (corners at one uniform scale, star and holly at natural aspect, edges tile)": {
+      "pass": true,
+      "detail": {
+        "bwRaw": "86.7797px 99.7966px 95.4576px",
+        "bw": [
+          86.7797,
+          99.7966,
+          95.4576,
+          99.7966
+        ],
+        "image": [
+          885,
+          1778
+        ],
+        "openingNonZeroAlpha": 0,
+        "borderSolidPx": 60,
+        "starAspect": 1.0002,
+        "hollyAspect": 1.0001,
+        "u": 0.43389830508474575,
+        "scaleErr": 1.949152542701782e-7,
+        "pointerEvents": "none",
+        "hit": "c8Canvas",
+        "repeat": "round",
+        "canvasFull": true
+      }
+    },
+    "frame: never takes input; the 3D scene stays full size underneath": {
+      "pass": true,
+      "detail": {
+        "bwRaw": "86.7797px 99.7966px 95.4576px",
+        "bw": [
+          86.7797,
+          99.7966,
+          95.4576,
+          99.7966
+        ],
+        "image": [
+          885,
+          1778
+        ],
+        "openingNonZeroAlpha": 0,
+        "borderSolidPx": 60,
+        "starAspect": 1.0002,
+        "hollyAspect": 1.0001,
+        "u": 0.43389830508474575,
+        "scaleErr": 1.949152542701782e-7,
+        "pointerEvents": "none",
+        "hit": "c8Canvas",
+        "repeat": "round",
+        "canvasFull": true
+      }
+    },
+    "opening: frame, mild dimming, Eye (disabled) / Play (larger) / RSVP (disabled) in that order, no top controls": {
+      "pass": true,
+      "detail": {
+        "mode": "opening",
+        "frame": true,
+        "row": true,
+        "topHidden": true,
+        "buttons": [
+          {
+            "id": "eye",
+            "disabled": true,
+            "label": "View the invitation",
+            "text": "",
+            "x": 87,
+            "y": 522.109375,
+            "w": 54,
+            "h": 54,
+            "r": 141,
+            "b": 576.109375
+          },
+          {
+            "id": "play",
+            "disabled": false,
+            "label": "Play",
+            "text": "",
+            "x": 155,
+            "y": 512.109375,
+            "w": 74,
+            "h": 74,
+            "r": 229,
+            "b": 586.109375
+          },
+          {
+            "id": "rsvp",
+            "disabled": true,
+            "label": "RSVP",
+            "text": "",
+            "x": 243,
+            "y": 522.109375,
+            "w": 54,
+            "h": 54,
+            "r": 297,
+            "b": 576.109375
+          }
+        ],
+        "dim": 0.3,
+        "focusables": [
+          "play"
+        ]
+      }
+    },
+    "opening: symbols only (no words), accessible names, touch targets >= 44 px, only Play focusable": {
+      "pass": true,
+      "detail": [
+        "play"
+      ]
+    },
+    "opening: disabled Eye and RSVP ignore touch and keyboard, expose disabled, open nothing": {
+      "pass": true,
+      "detail": {
+        "phase": "opening",
+        "dialog": false,
+        "ax": [
+          true,
+          true
+        ],
+        "focusOnEye": false
+      }
+    },
+    "keyboard: Tab focuses Play with a visible focus ring": {
+      "pass": true,
+      "detail": {
+        "id": "play",
+        "outline": "solid",
+        "ow": "3px"
+      }
+    },
+    "Play (Enter twice): one start; frame and row fade swiftly, dimming removed, Pause / Sound / Share shown; no Begin control left": {
+      "pass": true,
+      "detail": {
+        "phase": "explore",
+        "frameGone": true,
+        "rowGone": true,
+        "top": [
+          "pause",
+          "sound",
+          "share"
+        ],
+        "walker": true,
+        "explores": 1,
+        "noBegin": true,
+        "dim": 0
+      }
+    },
+    "interaction: Pause top left; Sound then Share side by side top right; inside the margins; joystick toggle clear of them": {
+      "pass": true,
+      "detail": {
+        "by": {
+          "pause": {
+            "id": "pause",
+            "disabled": false,
+            "label": "Pause",
+            "text": "",
+            "x": 14,
+            "y": 14,
+            "w": 46,
+            "h": 46,
+            "r": 60,
+            "b": 60
+          },
+          "sound": {
+            "id": "sound",
+            "disabled": true,
+            "label": "Sound unavailable: this demo has no audio",
+            "text": "",
+            "x": 268,
+            "y": 14,
+            "w": 46,
+            "h": 46,
+            "r": 314,
+            "b": 60
+          },
+          "share": {
+            "id": "share",
+            "disabled": false,
+            "label": "Share the invitation link",
+            "text": "",
+            "x": 324,
+            "y": 14,
+            "w": 46,
+            "h": 46,
+            "r": 370,
+            "b": 60
+          }
+        },
+        "tog": {
+          "x": 14,
+          "y": 74,
+          "w": 44,
+          "h": 44,
+          "r": 58,
+          "b": 118
+        },
+        "vw": 384
+      }
+    },
+    "Sound: honest disabled state (this demo has no audio system)": {
+      "pass": true,
+      "detail": {
+        "id": "sound",
+        "disabled": true,
+        "label": "Sound unavailable: this demo has no audio",
+        "text": "",
+        "x": 268,
+        "y": 14,
+        "w": 46,
+        "h": 46,
+        "r": 314,
+        "b": 60
+      }
+    },
+    "Pause (exploration): held input cleared, camera and clocks frozen, symbol changes to resume": {
+      "pass": true,
+      "detail": {
+        "dCam": 0,
+        "before": 1.366716,
+        "paused": {
+          "cam": [
+            -1,
+            1.6,
+            2.160000000000002,
+            -0.1328015322914657,
+            0
+          ],
+          "clock": 1.366716,
+          "moving": false,
+          "walker": false,
+          "label": "Resume",
+          "icon": "play",
+          "pressed": "true"
+        }
+      }
+    },
+    "Resume (exploration): continues with no accumulated time; walking input re-enabled": {
+      "pass": true,
+      "detail": {
+        "walker": true,
+        "dClock": 0.9833999999999989,
+        "label": "Pause"
+      }
+    },
+    "Pause (action) with a hidden tab: action clock frozen, stays paused when the tab returns, resumes without a jump": {
+      "pass": true,
+      "detail": {
+        "t0": 12,
+        "tPaused": 12,
+        "runningHidden": false,
+        "tAfterShow": 12,
+        "stillPaused": true,
+        "t1": 12.100000000000001,
+        "t2": 12.533300000000006
+      }
+    },
+    "a drag that starts on a control does not move the camera": {
+      "pass": true,
+      "detail": {
+        "c0": [
+          -1,
+          1.6,
+          2.42,
+          -0.1328015322914657,
+          0
+        ],
+        "c1": {
+          "cam": [
+            -1,
+            1.6,
+            2.42,
+            -0.1328015322914657,
+            0
+          ],
+          "paused": false
+        }
+      }
+    },
+    "Share: native share sheet with the invitation URL (no development parameters), no message": {
+      "pass": true,
+      "detail": {
+        "data": {
+          "title": "A Christmas invitation",
+          "url": "http://127.0.0.1:5186/christmas-action.html"
+        },
+        "toast": false
+      }
+    },
+    "Share: a cancelled share sheet is quiet": {
+      "pass": true,
+      "detail": {
+        "toast": false
+      }
+    },
+    "Share: copy-link fallback when native sharing is unavailable, reported": {
+      "pass": true,
+      "detail": {
+        "copied": "http://127.0.0.1:5186/christmas-action.html",
+        "toast": true,
+        "text": "Invitation link copied."
+      }
+    },
+    "Share: a failed copy is reported accurately, with the link to copy by hand": {
+      "pass": true,
+      "detail": {
+        "toast": true,
+        "text": "The link could not be copied. Copy it here: http://127.0.0.1:5186/christmas-action.html"
+      }
+    },
+    "reading: Pause and the other controls are hidden (a tap there reaches the letter); the letter keeps its close control": {
+      "pass": true,
+      "detail": {
+        "mode": "reading",
+        "phase": "reading",
+        "topGone": true,
+        "frameGone": true,
+        "tapAtPause": true,
+        "closeBtn": true
+      }
+    },
+    "closing the letter: controls stay away while it leaves (no overlap with its close control), then Pause, Sound and Share return until the finale": {
+      "pass": true,
+      "detail": {
+        "during": {
+          "mode": "reading",
+          "topGone": true
+        },
+        "phase": "closing",
+        "mode": "interaction",
+        "top": [
+          "pause",
+          "sound",
+          "share"
+        ]
+      }
+    },
+    "arriving letter: the scene controls step aside before reading opens": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "mode": "reading",
+        "topGone": true
+      }
+    },
+    "finale: frame returns; Eye / Replay (larger) / RSVP active in the lower-middle row; Sound and Share top right; Pause gone": {
+      "pass": true,
+      "detail": {
+        "phase": "ending",
+        "mode": "finale",
+        "frame": true,
+        "buttons": [
+          {
+            "id": "eye",
+            "disabled": false,
+            "label": "View the invitation",
+            "text": "",
+            "x": 87,
+            "y": 522.109375,
+            "w": 54,
+            "h": 54,
+            "r": 141,
+            "b": 576.109375
+          },
+          {
+            "id": "replay",
+            "disabled": false,
+            "label": "Replay",
+            "text": "",
+            "x": 155,
+            "y": 512.109375,
+            "w": 74,
+            "h": 74,
+            "r": 229,
+            "b": 586.109375
+          },
+          {
+            "id": "rsvp",
+            "disabled": false,
+            "label": "RSVP",
+            "text": "",
+            "x": 243,
+            "y": 522.109375,
+            "w": 54,
+            "h": 54,
+            "r": 297,
+            "b": 576.109375
+          },
+          {
+            "id": "sound",
+            "disabled": true,
+            "label": "Sound unavailable: this demo has no audio",
+            "text": "",
+            "x": 237.125,
+            "y": 63.53125,
+            "w": 46,
+            "h": 46,
+            "r": 283.125,
+            "b": 109.53125
+          },
+          {
+            "id": "share",
+            "disabled": false,
+            "label": "Share the invitation link",
+            "text": "",
+            "x": 293.125,
+            "y": 63.53125,
+            "w": 46,
+            "h": 46,
+            "r": 339.125,
+            "b": 109.53125
+          }
+        ],
+        "pauseHidden": true,
+        "foTop": 55.538983050847456,
+        "foSide": 36.88135593220339,
+        "vw": 384,
+        "hits": [
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    },
+    "finale: Sound and Share sit inside the frame opening, clear of the ornament": {
+      "pass": true,
+      "detail": {
+        "share": {
+          "id": "share",
+          "disabled": false,
+          "label": "Share the invitation link",
+          "text": "",
+          "x": 293.125,
+          "y": 63.53125,
+          "w": 46,
+          "h": 46,
+          "r": 339.125,
+          "b": 109.53125
+        },
+        "foTop": 55.538983050847456,
+        "foSide": 36.88135593220339
+      }
+    },
+    "finale: the frame and controls stay fixed while the view keeps its peaceful cycle": {
+      "pass": true,
+      "detail": {
+        "moved": 0,
+        "yawChange": 0.3103146169110364
+      }
+    },
+    "Eye: reopens the invitation directly at its top (no gift action), hiding the frame and finale controls": {
+      "pass": true,
+      "detail": {
+        "phase": "reading",
+        "open": true,
+        "scroll": 0,
+        "mode": "reading",
+        "frameGone": true,
+        "rowGone": true,
+        "topGone": true,
+        "t": 31.500000000000007,
+        "duration": 31.500000000000007
+      }
+    },
+    "Eye: closing returns to the finale where its cycle was, without re-settling; reopening starts at the top again": {
+      "pass": true,
+      "detail": {
+        "phase": "ending",
+        "mode": "finale",
+        "frame": true,
+        "closeT": 12.716666666666878,
+        "closeT0": 11.916666666666838,
+        "eyeY": 0.8300000000000001,
+        "settledEye": 0.8300000000000001,
+        "phases": [
+          "reading",
+          "closing",
+          "ending"
+        ],
+        "focus": "eye",
+        "scrolled": 187.88000000000002,
+        "open2": {
+          "phase": "reading",
+          "scroll": 0
+        }
+      }
+    },
+    "RSVP: no destination configured -> clearly labelled development sample (nothing sent or saved); modal; Escape returns to the finale": {
+      "pass": true,
+      "detail": {
+        "rs": {
+          "open": true,
+          "label": "Development sampleRSVPNo RSVP destination is configured for this demo. This samp",
+          "modal": "true",
+          "blocked": true,
+          "focusIn": true
+        },
+        "choice": "\"I will attend\" is selected on this page only. It was not sent.",
+        "rs2": {
+          "open": false,
+          "phase": "ending",
+          "blocked": false,
+          "focus": "rsvp"
+        }
+      }
+    },
+    "Replay (three taps): one fresh run without a reload; trigger, scroll, hands, clocks reset; frame and row gone; interaction controls back": {
+      "pass": true,
+      "detail": {
+        "phase": "explore",
+        "explores": 1,
+        "armed": true,
+        "scroll": 0,
+        "hands": false,
+        "closeT": null,
+        "t": 0,
+        "mode": "interaction",
+        "frameGone": true,
+        "rowGone": true,
+        "top": [
+          "pause",
+          "sound",
+          "share"
+        ],
+        "walker": true
+      }
+    },
+    "layout 384x832: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows": {
+      "pass": true,
+      "detail": {
+        "a": {
+          "W": 384,
+          "H": 832,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 54,
+          "framed": false
+        },
+        "b": {
+          "W": 384,
+          "H": 832,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        },
+        "c": {
+          "W": 384,
+          "H": 832,
+          "n": 5,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        }
+      }
+    },
+    "layout 360x740-narrow: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows": {
+      "pass": true,
+      "detail": {
+        "a": {
+          "W": 360,
+          "H": 740,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 54,
+          "framed": false
+        },
+        "b": {
+          "W": 360,
+          "H": 740,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        },
+        "c": {
+          "W": 360,
+          "H": 740,
+          "n": 5,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        }
+      }
+    },
+    "layout 412x915-tall: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows": {
+      "pass": true,
+      "detail": {
+        "a": {
+          "W": 412,
+          "H": 915,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 54,
+          "framed": false
+        },
+        "b": {
+          "W": 412,
+          "H": 915,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        },
+        "c": {
+          "W": 412,
+          "H": 915,
+          "n": 5,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46,
+          "framed": false
+        }
+      }
+    },
+    "layout 1440x900-desktop: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows": {
+      "pass": true,
+      "detail": {
+        "a": {
+          "W": 384,
+          "H": 832,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 53.999958092058705,
+          "framed": true
+        },
+        "b": {
+          "W": 384,
+          "H": 832,
+          "n": 3,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 45.99999658527886,
+          "framed": true
+        },
+        "c": {
+          "W": 384,
+          "H": 832,
+          "n": 5,
+          "inside": true,
+          "overlap": false,
+          "inOpening": true,
+          "min": 46.00000403557953,
+          "framed": true
+        }
+      }
+    },
+    "resize during the finale: the frame rescales from the narrower dimension and the controls stay": {
+      "pass": true,
+      "detail": {
+        "ls": {
+          "fu": 0.21597300337457817,
+          "buttons": 5,
+          "frame": true
+        },
+        "pt": 0.43389830508474575
+      }
+    },
+    "reduced motion: the interface uses brief fades (frame, row and top controls settled within 0.2 s)": {
+      "pass": true,
+      "detail": {
+        "frameGone": true,
+        "rowGone": true,
+        "top": true
+      }
+    },
+    "no page errors": {
+      "pass": true,
+      "detail": []
+    }
+  },
+  "errors": []
+}

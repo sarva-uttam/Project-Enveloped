@@ -43,7 +43,7 @@ async function hold(secs, label, input = {}, each) {
 const mark = async (label) => marks.push({ label, t: +(frame / FPS).toFixed(2), state: await page.evaluate(() => ({ phase: window.__ca.phase(), actionT: +window.__ca.t().toFixed(2) })) });
 
 await mark('opening'); await hold(2.2, 'opening');
-await page.click('.caBegin'); await mark('begin');
+await page.click('[data-control="play"]'); await mark('begin');
 await hold(1.0, 'begin');
 // exploration: the Part 1 route from the door to the marker at point 2
 for (const [secs, f, s, turn] of [[0.4, 0, 0, 0], [2.6, 1, 0, 0], [0.34, 0, 0, 0.5], [2.4, 1, 0, 0]]) {

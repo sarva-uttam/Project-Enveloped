@@ -311,3 +311,23 @@ Owner's revised main scenario (22 November 2026): implemented for owner review o
 - the diagonal-left exit, then a deeper settle with alternating fireplace and tree views.
 
 Record: [REVIEW.md](experiments/christmas-action/stage4-revised/REVIEW.md); verbatim specification: [PROMPT.md](experiments/christmas-action/stage4-revised/PROMPT.md). Not approved, not merged, not deployed.
+
+Owner review of step 4 (22 November 2026, recorded as given): the following step-4 issues are **unresolved**, and step 4 is not visually approved.
+- The wrists are excessively thin and pinched.
+- The hands visibly pass through some objects.
+- The gift's current brown appearance does not communicate Christmas.
+
+Step 5, frame and functional screen controls (22 November 2026): implemented for owner review on `experiment/christmas-main-action`.
+- It supersedes the 19 November "no replacement frame" direction for this demo. The owner-supplied Christmas stationery frame now shows at the opening and the finale, as a separate decorative layer with its opening cleaned to full transparency.
+- Three control layouts follow the owner's reference sheets:
+  - Before Play: Eye and RSVP disabled, Play larger.
+  - During interaction: Pause; Sound and Share.
+  - Finale: Eye, Replay larger, RSVP; Sound and Share.
+- Play replaces Begin.
+- Local, reversible choices:
+  - Sound is shown disabled because the demo has no audio.
+  - With no RSVP configuration, RSVP opens a labelled development sample that sends and saves nothing.
+  - Share uses the page address without its query until an invitation URL is configured.
+  - The joystick toggle moves below Pause.
+
+Record: [step5/REVIEW.md](experiments/christmas-action/step5/REVIEW.md); verbatim brief: [step5/PROMPT.md](experiments/christmas-action/step5/PROMPT.md). Checks ran on desktop headless Chromium with software WebGL; physical phone testing is pending. Not approved, not merged, not deployed.

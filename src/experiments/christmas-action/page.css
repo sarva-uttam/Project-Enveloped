@@ -1,16 +1,8 @@
-/* Christmas main action: opening/ending dimming, Begin, the invitation panel and development controls. */
+/* Christmas main action: opening/ending dimming, the invitation panel and development controls. */
 #app[data-phase='action'] .c8Canvas, #app[data-phase='reading'] .c8Canvas, #app[data-phase='closing'] .c8Canvas, #app[data-phase='ending'] .c8Canvas { cursor: default; }
 .caDim, .caVeil { position: absolute; inset: 0; pointer-events: none; }
 .caDim { background: #0c0604; opacity: 0.3; }
 .caVeil { background: #0c0604; opacity: 0; }
-.caBegin {
-  position: absolute; left: 50%; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 22%); transform: translateX(-50%);
-  min-width: 148px; min-height: 48px; padding: 10px 28px; border: 3px solid #e2ae46; border-radius: 4px;
-  background: #7c1424; color: #fff2d0; font: 600 19px/1.1 Georgia, 'Times New Roman', serif; letter-spacing: 0.06em;
-  box-shadow: 0 0 0 3px #3a0910, 0 6px 0 #3a0910; cursor: pointer;
-}
-.caBegin:focus-visible { outline: 3px solid #fff2d0; outline-offset: 4px; }
-.caBegin[hidden] { display: none; }
 
 /* Reading: a transparent layer over the 3D letter. No panel background or border: the paper is the letter. */
 .caRead { position: absolute; inset: 0; z-index: 20; opacity: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; }
