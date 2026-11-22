@@ -149,15 +149,20 @@ export class Letter {
   /** Paper height of one folded panel (m). */
   get panel(): number { return this.h / this.panels; }
 
-  /** 0 = folded into its panels (an accordion) .. 1 = flat. `flex` adds a gentle bend along its length. */
-  setUnfold(k: number, flex = 0): void { this.shape(k, flex, false); }
+  /** 0 = folded into its panels (an accordion) .. 1 = flat. `flex` adds a gentle bend along its length; `wave`
+   *  (radians of heading) travels down the sheet with `phase`, so flying paper ripples without stretching. */
+  setUnfold(k: number, flex = 0, wave = 0, phase = 0): void { this.shape(k, flex, false, wave, phase); }
 
-  private shape(k: number, flex: number, force: boolean): void {
+  private wave = 0;
+  private phase = 0;
+
+  private shape(k: number, flex: number, force: boolean, wave = this.wave, phase = this.phase): void {
     const e = Math.min(1, Math.max(0, k));
-    if (!force && e === this.unfold && flex === this.flex) return;
-    this.unfold = e; this.flex = flex;
+    if (!force && e === this.unfold && flex === this.flex && wave === this.wave && phase === this.phase) return;
+    this.unfold = e; this.flex = flex; this.wave = wave; this.phase = phase;
     const pos = this.mesh!.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const n = this.rows, ph = this.panel, crease = Math.min(0.006, ph * 0.08);
+    // tight creases (as folded paper): the folded stack stays thin enough for the envelope's pocket
+    const n = this.rows, ph = this.panel, crease = Math.min(0.0024, ph * 0.03);
     // integrate the strip's cross-section from the top edge down: heading changes at each crease (alternating
     // directions, staggered so the top folds open first) plus a gentle flex along the whole length
     const ys: number[] = [0], zs: number[] = [0];
@@ -165,10 +170,10 @@ export class Letter {
     const ds = this.h / (n - 1);
     for (let i = 1; i < n; i++) {
       const s = (i - 0.5) * ds;
-      let theta = -Math.PI / 2 + flex * (s / this.h - 0.5) * 0.5;
+      let theta = -Math.PI / 2 + flex * (s / this.h - 0.5) * 0.5 + wave * Math.sin(2 * Math.PI * 1.3 * (s / this.h) - phase);
       for (let f = 1; f < this.panels; f++) {
         const open = Math.min(1, Math.max(0, e * 1.35 - (f - 1) * (0.35 / Math.max(1, this.panels - 1))));
-        const fold = (1 - open) * (Math.PI - 0.06) * (f % 2 ? 1 : -1);
+        const fold = (1 - open) * (Math.PI - 0.016) * (f % 2 ? 1 : -1); // panels lie almost flat when folded
         const w = Math.min(1, Math.max(0, (s - (f * ph - crease / 2)) / crease));
         theta += fold * w * w * (3 - 2 * w);
       }

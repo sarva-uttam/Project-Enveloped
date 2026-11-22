@@ -16,7 +16,7 @@ import {
 } from '../../components/hands';
 import { Gift } from './gift';
 import { BOW_ANCHORED, SoftRibbon, bowKeys, ribbonMaterial } from './ribbon';
-import { Envelope } from './envelope';
+import { ENV, ENV_T, Envelope } from './envelope';
 import type { SheetLayout } from './reader';
 import { SEATED, SeatedBody } from './seated';
 import {
@@ -52,6 +52,8 @@ const blend = (A: ArmTarget, B: ArmTarget, k: number): ArmTarget => {
   if (A.pole || B.pole) out.pole = (A.pole ?? B.pole!).clone().lerp(B.pole ?? A.pole!, k).normalize();
   return out;
 };
+const smooth01 = (x: number): number => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+
 /** Piecewise smoothstep through keyframes [time, ...values]; holds the first / last values outside them. */
 function keyed(keys: readonly number[][], t: number): number[] {
   let i = 0;
@@ -315,11 +317,12 @@ export class MainAction {
   /** The sheet's presentation offset while it arrives: in from above, down past the view, back up into place. */
   sheetOffset(t: number): SheetOffset {
     const a = this.at, T = this.cfg.timing, L = this.sheetBase;
-    const above = -(L.top + L.height) - 40, below = L.vh - L.top + 12;
-    if (t < a.sweep) return { x: 0, y: above, roll: -6 };
-    if (t < a.arrive) { const k = ease((t - a.sweep) / T.sweep); return { x: 16 * Math.sin(Math.PI * k), y: lerp(above, below, k), roll: lerp(-6, 4, k) }; }
+    // one entry: the sheet waits just below the view (where the flying letter hands over to it, out of sight)
+    // and slides up into the reading position once
+    const below = L.vh - L.top + 12;
+    if (t < a.arrive) return { x: 0, y: below, roll: 3 };
     const k = ease((t - a.arrive) / T.arrive);
-    return { x: 0, y: lerp(below, 0, k), roll: lerp(4, 0, k) };
+    return { x: 0, y: lerp(below, 0, k), roll: lerp(3, 0, k) };
   }
 
   /** The diagonal exit to the left after closing (text and paper together), from the reading position. */
@@ -333,10 +336,10 @@ export class MainAction {
   sheetMode(t: number): boolean { return this.closeT !== null || t >= this.at.sweep; }
 
   /** The envelope's world pose and flap, and the letter's pose, unfolding, flex, visibility and ink. */
-  paper(t: number, cam: CameraState): { env: Pose; flap: number; letter: Pose; unfold: number; flex: number; letterVisible: boolean; inked: boolean } {
+  paper(t: number, cam: CameraState): { env: Pose; flap: number; letter: Pose; unfold: number; flex: number; wave: number; phase: number; letterVisible: boolean; inked: boolean } {
     const a = this.at, T = this.cfg.timing, s = this.gift.s;
     // resting in the box on the insert: lying flat, flap side up
-    const inBox = (b: Pose): Pose => local(b, V(0, s.insert + 0.0025, 0.004), eulerQ(Math.PI / 2, 0, 0.12));
+    const inBox = (b: Pose): Pose => local(b, V(0, s.insert + ENV_T / 2 + 0.0006, 0.004), eulerQ(Math.PI / 2, 0, 0.12));
     const hoverCam = this.camAt(a.hover), hq = this.camQ(hoverCam);
     const front: Pose = { pos: hoverCam.pos.clone().add(V(...this.cfg.hover.at).applyQuaternion(hq)), quat: hq.clone().multiply(eulerQ(0, Math.PI, this.cfg.hover.roll)) };
     let env = inBox(this.box(t));
@@ -356,29 +359,39 @@ export class MainAction {
     const back = this.closeT !== null ? 1 : ease((t - a.unfold - T.unfold * 0.3) / (T.unfold * 0.7 + T.up));
     if (back > 0) env = lerpPoseQ(front, inBox(this.box(t)), back);
     const flap = t < a.flap ? 0 : ease((t - a.flap) / T.flap) * (1 - 0.92 * back);
-    if (this.sheetMode(t)) return { env, flap, letter: this.readingPose(cam), unfold: 1, flex: 0, letterVisible: this.closeT === null || this.closeT < this.cfg.close.exit, inked: false };
+    if (this.sheetMode(t)) return { env, flap, letter: this.readingPose(cam), unfold: 1, flex: 0, wave: 0, phase: 0, letterVisible: this.closeT === null || this.closeT < this.cfg.close.exit, inked: false };
     // the letter: folded in the envelope, slips out of its open top, unfolds in front of the view (inked: it
     // already carries the invitation's text) and flies up out of the view; the reading sheet takes over off-screen
     const panel = this.envelope.letter.panel;
-    const slipped = (k: number): Pose => local(front, V(0, panel * 0.95 * ease(Math.min(1, k * 1.4)), 0.004));
+    // inside the pocket's gap, it slides up through the opening until its folded stack is clear of the top edge
+    const rest = -0.006, out = ENV.h / 2 - rest + panel / 2 + 0.005;
+    // printed side towards the flap (the side the guest sees), so the text never reads mirrored
+    const slipped = (k: number): Pose => local(front, V(0, rest + out * ease(Math.min(1, k * 1.25)), 0), eulerQ(0, Math.PI, 0));
     const ucam = this.camAt(a.unfold), uq = this.camQ(ucam);
     const unfolded: Pose = { pos: ucam.pos.clone().add(V(...this.cfg.unfoldAt).applyQuaternion(uq)), quat: uq.clone().multiply(eulerQ(0, 0, 0.12)) };
-    let letter = local(env, V(0, -0.004, 0.0005)), unfold = 0, flex = 0;
+    let letter = local(env, V(0, rest, 0), eulerQ(0, Math.PI, 0)), unfold = 0, flex = 0, wave = 0, wph = 0;
     if (t >= a.slip) letter = slipped((t - a.slip) / T.slip);
     if (t >= a.unfold) {
       const k = (t - a.unfold) / T.unfold;
       letter = lerpPoseQ(slipped(1), unfolded, ease(k));
       letter.quat.multiply(eulerQ(Math.sin(Math.PI * k) * 0.2, 0, Math.sin(Math.PI * k) * 0.1));
       unfold = ease(k * 1.1); flex = Math.sin(Math.PI * clamp01(k)) * 1.2;
+      wave = 0.1 * Math.sin(Math.PI * clamp01(k)); wph = k * Math.PI * 2.4;
     }
     if (t >= a.up) {
-      const k = ease((t - a.up) / T.up), off = this.sheetOffset(a.sweep);
-      const above = this.readingPose(this.camAt(a.sweep), { ...this.sheetBase, left: this.sheetBase.left + off.x, top: this.sheetBase.top + off.y, roll: off.roll });
-      letter = lerpPoseQ(unfolded, above, k);
-      letter.pos.addScaledVector(V(0, 0, -1).applyQuaternion(uq), Math.sin(Math.PI * k) * 0.08);
-      unfold = 1; flex = Math.sin(Math.PI * k) * 0.35;
+      // a brief magical flight: it lifts and swirls aside with travelling ripples, then glides down past the bottom
+      // edge, ending exactly where the waiting reading sheet lies (out of sight), which then slides up once
+      const kk = clamp01((t - a.up) / T.up), k = ease(kk), off = this.sheetOffset(a.sweep);
+      const below = this.readingPose(this.camAt(a.sweep), { ...this.sheetBase, left: this.sheetBase.left + off.x, top: this.sheetBase.top + off.y, roll: off.roll });
+      const up = V(0, 1, 0).applyQuaternion(uq), right = V(1, 0, 0).applyQuaternion(uq), back = V(0, 0, 1).applyQuaternion(uq);
+      const c1 = unfolded.pos.clone().addScaledVector(up, 0.09).addScaledVector(right, 0.08).addScaledVector(back, -0.03);
+      const c2 = below.pos.clone().addScaledVector(up, 0.12).addScaledVector(right, -0.1);
+      letter = { pos: new THREE.CubicBezierCurve3(unfolded.pos, c1, c2, below.pos).getPoint(k),
+        quat: unfolded.quat.clone().slerp(below.quat, k).multiply(eulerQ(Math.sin(Math.PI * k) * 0.28, Math.sin(2 * Math.PI * k) * 0.14, -Math.sin(Math.PI * k) * 0.2)) };
+      unfold = 1; flex = Math.sin(Math.PI * kk) * 0.45;
+      wave = 0.2 * Math.sin(Math.PI * kk); wph = kk * Math.PI * 4.5;
     }
-    return { env, flap, letter, unfold, flex, letterVisible: t >= a.slip, inked: true };
+    return { env, flap, letter, unfold, flex, wave, phase: wph, letterVisible: t >= a.slip, inked: true };
   }
 
   // ---------------------------------------------------------------------------- hands
@@ -387,7 +400,10 @@ export class MainAction {
     const g = fromMat(mat(this.body(t)).invert().multiply(mat(boxPose)));
     const yawDeg = (new THREE.Euler().setFromQuaternion(g.quat, 'YXZ').y * 180) / Math.PI;
     const c = cloneConfig(INTERACTION_DEFAULT);
-    c.box = { size: [this.gift.s.w, this.gift.s.h, this.gift.s.d], position: [g.pos.x, g.pos.z], yaw: yawDeg };
+    // solved against the lid's outer size: the lid's skirt overhangs the walls, so a grip solved on the walls alone
+    // pushed the upper fingers and thumb through the skirt (clearance pass, Step 6)
+    const s = this.gift.s, ow = s.w + 2 * (s.wall * 0.5 + s.overhang), od = s.d + 2 * (s.wall * 0.5 + s.overhang);
+    c.box = { size: [ow, s.h, od], position: [g.pos.x, g.pos.z], yaw: yawDeg };
     c.table = { y: g.pos.y, halfWidth: 4, front: 4, back: -4 };
     c.grip.left = { ...c.grip.left, ...grip }; c.grip.right = { ...c.grip.right, ...grip };
     const saved = this.hands.group.matrix.clone();
@@ -416,7 +432,17 @@ export class MainAction {
     const k = t < a.lift ? 0 : ease((t - a.lift) / (T.lift + T.settle * 0.8));
     const floor = on(this.grips.floor[side]);
     const held = side === 'R' ? on(this.grips.hold.R) : this.support(t, standoff, close);
-    return k <= 0 ? floor : k >= 1 ? held : blend(floor, held, k);
+    if (k <= 0) return floor;
+    if (k >= 1) return held;
+    const mid = blend(floor, held, k);
+    return this.arc(mid, t, side === 'L' ? 'support' : 'hold', k);
+  }
+
+  /** Bow a moving hand out around the gift (authored clearance arc, peak at mid-move, in the box frame). */
+  private arc(target: ArmTarget, t: number, name: 'support' | 'hold' | 'toTail' | 'toLid' | 'regrip', k: number): ArmTarget {
+    const c = this.cfg.arcs[name], amt = Math.sin(Math.PI * clamp01(k)) * c.peak;
+    if (amt <= 0) return target;
+    return { ...target, wrist: target.wrist.clone().add(V(...c.dir).normalize().applyQuaternion(this.boxLocal(t).quat).multiplyScalar(amt)) };
   }
 
   /** The right hand pinching at a world point (body frame): fingers up and a little forward, thumb and index
@@ -424,10 +450,10 @@ export class MainAction {
   private pinchAt(t: number, pointW: THREE.Vector3, pose: HandPose): ArmTarget {
     const inv = mat(this.body(t)).invert();
     const at = pointW.clone().applyMatrix4(inv), sh = this.hands.shoulder(1), arm = this.hands.right.skeleton;
-    let fingers = V(-0.15, 0.75, -0.65).normalize();
+    let fingers = V(...this.cfg.pinch.fingers).normalize();
     let target: ArmTarget = { wrist: at.clone(), fingers, back: V(1, 0, 0.3), pose };
     for (let pass = 0; pass < 3; pass++) {
-      const back = V(0.9, -0.1, 0.45).projectOnPlane(fingers).normalize();
+      const back = V(...this.cfg.pinch.back).projectOnPlane(fingers).normalize();
       const x = new THREE.Vector3().crossVectors(fingers, back);
       const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, fingers, back));
       target = { wrist: at.clone().sub(this.pinchLocal.clone().applyQuaternion(q)), fingers, back, pose, pole: PINCH_POLE };
@@ -454,8 +480,19 @@ export class MainAction {
   /** The ribbon's pulled end in the box frame for key parameter u (the authored path the fingers follow). */
   private ribbonEnd(u: number): THREE.Vector3 { return this.ribbon.endAt(u); }
 
-  /** Both hand targets (body frame) at time t. */
+  /** Both hand targets (body frame) at time t, with the floor guard: while the hands come down to the gift on the
+   *  floor, no wrist goes lower than the floor plus a hand's clearance (they used to dip through the boards). */
   handsAt(t: number): { L: ArmTarget; R: ArmTarget } {
+    const h = this.handsRaw(t), a = this.at, T = this.cfg.timing;
+    if (t < a.lean || t >= a.grip) return h;
+    // full clearance on the way down, released over the end of the approach so the grip itself is unchanged
+    const min = this.cfg.floorClear * (1 - smooth01((t - a.lean - T.lean * 0.7) / (T.lean * 0.3)));
+    const m = mat(this.body(t)), inv = m.clone().invert();
+    const guard = (x: ArmTarget): ArmTarget => { const w = x.wrist.clone().applyMatrix4(m); if (w.y >= min) return x; w.y = min; return { ...x, wrist: w.applyMatrix4(inv) }; };
+    return { L: guard(h.L), R: guard(h.R) };
+  }
+
+  private handsRaw(t: number): { L: ArmTarget; R: ArmTarget } {
     const a = this.at, T = this.cfg.timing;
     const HIDE_L = mirror(HIDE_R);
     const lowerAt = a.hover, lowerDur = T.hover + T.flap + T.slip;
@@ -489,21 +526,23 @@ export class MainAction {
     if (t < a.toTail) return { L, R: this.onBox('R', t, 0, 1) };
     // the right hand works the ribbon, then the lid, then takes the box again; the left keeps supporting it
     const boxM = mat(this.box(t));
-    const tailW = (u: number): THREE.Vector3 => this.ribbonEnd(u).applyMatrix4(boxM);
-    if (t < a.pinch) { const k = ease((t - a.toTail) / T.toTail); return { L, R: blend(this.onBox('R', t, 0.04 * Math.min(1, k * 3), 1 - k), this.pinchAt(t, tailW(0).add(V(0, 0.025, 0.01)), PINCH_OPEN), k) }; }
+    const tailW = (u: number): THREE.Vector3 => this.ribbonEnd(u).add(V(...this.cfg.pinch.out)).applyMatrix4(boxM);
+    // the hand steps out from the side grip before its fingers open, so they never sweep through the lid's skirt
+    if (t < a.pinch) { const k = ease((t - a.toTail) / T.toTail); return { L, R: this.arc(blend(this.onBox('R', t, 0.05 * Math.min(1, k * 4), 1 - clamp01((k - 0.2) / 0.5)), this.pinchAt(t, tailW(0).add(V(0, 0.025, 0.01)), PINCH_OPEN), ease(clamp01((k - 0.15) / 0.85))), t, 'toTail', k) }; }
     if (t < a.tug) { const k = ease((t - a.pinch) / T.pinch); return { L, R: this.pinchAt(t, tailW(0).add(V(0, 0.025 * (1 - k), 0.01 * (1 - k))), lerpPose(PINCH_OPEN, PINCH, k)) }; }
     if (t < a.drop) return { L, R: this.pinchAt(t, tailW(this.ribbonU(t)), PINCH) };
     // let go: the fingers open and the hand follows through a little as the ribbon falls away
     const released = (tt: number): ArmTarget => { const k = clamp01((tt - a.drop) / T.drop); return this.pinchAt(tt, tailW(3).add(V(0.012, 0.03, 0.01).multiplyScalar(ease(k))), lerpPose(PINCH, PINCH_OPEN, ease(k / 0.3))); };
     if (t < a.toLid) return { L, R: released(t) };
-    if (t < a.lidGrip) { const k = ease((t - a.toLid) / T.toLid); return { L, R: blend(released(a.toLid), this.onLid(t, 0.06, LID_OPEN), k) }; }
+    if (t < a.lidGrip) { const k = ease((t - a.toLid) / T.toLid); return { L, R: this.arc(blend(released(a.toLid), this.onLid(t, 0.06, LID_OPEN), k), t, 'toLid', k) }; }
     if (t < a.lidLift) { const k = ease((t - a.lidGrip) / T.lidGrip); return { L, R: this.onLid(t, 0.06 * (1 - Math.min(1, k * 1.5)), lerpPose(LID_OPEN, LID_HOLD, Math.max(0, k * 1.5 - 0.5))) }; }
     if (t < a.regrip) return { L, R: this.onLid(t, 0, LID_HOLD) };
     if (t < a.shake) {
       const k = (t - a.regrip) / T.regrip;
       const off = this.onLid(t, 0.05 * ease(k / 0.4), lerpPose(LID_HOLD, LID_OPEN, ease(k / 0.3)));
       const back = this.onBox('R', t, 0.05 * (1 - ease((k - 0.55) / 0.3)), ease((k - 0.75) / 0.25));
-      return { L, R: k < 0.4 ? off : blend(off, back, ease((k - 0.4) / 0.45)) };
+      const kb = ease((k - 0.4) / 0.45);
+      return { L, R: k < 0.4 ? off : this.arc(blend(off, back, kb), t, 'regrip', kb) };
     }
     // both hands hold the box through the shaking (attached, so they move with it)
     return { L, R: this.onBox('R', t, 0, 1) };
@@ -526,7 +565,7 @@ export class MainAction {
     const env = local(g, V(0, this.gift.s.insert + 0.0025, 0.004), eulerQ(Math.PI / 2, 0, 0.12));
     this.envelope.root.position.copy(env.pos); this.envelope.root.quaternion.copy(env.quat);
     this.envelope.setFlap(0);
-    const L = this.envelope.letter; L.root.position.set(0, -0.004, 0.0005); L.root.quaternion.identity(); L.setUnfold(0, 0); L.setInked(true); L.root.visible = true;
+    const L = this.envelope.letter; L.root.position.set(0, -0.006, 0); L.root.quaternion.identity(); L.setUnfold(0, 0, 0, 0); L.setInked(true); L.root.visible = true;
     // hands back to their (hidden) starting pose, so a replay leaves no pose from the previous run
     this.from = initialFrom();
     const body = this.body(0);
@@ -576,7 +615,7 @@ export class MainAction {
     const L = this.envelope.letter;
     // the letter flies free of the envelope once it slips out: place it in the envelope's frame from the world pose
     mat(p.env).invert().multiply(mat(p.letter)).decompose(L.root.position, L.root.quaternion, L.root.scale);
-    L.setUnfold(p.unfold, p.flex);
+    L.setUnfold(p.unfold, p.flex, p.wave, p.phase);
     L.setInked(p.inked);
     L.root.visible = p.letterVisible;
     return cam;

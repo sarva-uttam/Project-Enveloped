@@ -13,12 +13,14 @@ import {
 } from '../src/components/hands';
 
 describe('hands rig and anatomy', () => {
-  it('has two arms of 19 bones: five digits of three joints, forearm twist and wrist', () => {
-    expect(BONE_NAMES).toHaveLength(19);
+  // Step 6: a half-swing wrist helper between the forearm twist and the hand keeps the wrist's volume (20 bones)
+  it('has two arms of 20 bones: five digits of three joints, forearm twist, wrist helper and hand', () => {
+    expect(BONE_NAMES).toHaveLength(20);
     const r = new ArmSkeleton(1), l = new ArmSkeleton(-1);
     for (const sk of [r, l]) {
       for (const f of [...FINGERS, 'thumb']) for (const j of [1, 2, 3]) expect(sk.bones[`${f}${j}` as 'hand'].parent).toBeTruthy();
-      expect(sk.bones.hand.parent).toBe(sk.bones.twist);
+      expect(sk.bones.hand.parent).toBe(sk.bones.wrist);
+      expect(sk.bones.wrist.parent).toBe(sk.bones.twist);
     }
     expect(r.bones.hand.name.endsWith('.R') && l.bones.hand.name.endsWith('.L')).toBe(true);
   });

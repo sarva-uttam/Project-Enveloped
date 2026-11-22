@@ -331,3 +331,19 @@ Step 5, frame and functional screen controls (22 November 2026): implemented for
   - The joystick toggle moves below Pause.
 
 Record: [step5/REVIEW.md](experiments/christmas-action/step5/REVIEW.md); verbatim brief: [step5/PROMPT.md](experiments/christmas-action/step5/PROMPT.md). Checks ran on desktop headless Chromium with software WebGL; physical phone testing is pending. Not approved, not merged, not deployed.
+
+Step 6, focused refinement of Steps 4 and 5 (owner brief of 22 November 2026; implemented 23 November 2026): for owner review on `experiment/christmas-main-action`.
+- **Buttons.** The owner's circular medallion sheets supersede the Step 5 rounded-square pixel buttons. The buttons are smooth medallions; disabled controls are silver. Fine gold flourishes sit around the opening/finale row.
+- **Wrists.** The pinch is fixed in the hand rig with one wrist helper bone (20 bones per arm). The hand's world transform is unchanged.
+  - The warming pose's hands are angled slightly so the forearm turns 149° instead of 185°.
+  - The wrist is moderately broader.
+- **Intersections.** The hand/gift/lid/floor intersections are corrected with measured, authored clearance (support, grips, pinch, arcs, floor guard). One 6 mm overlap with the lid remains while it is put down off screen.
+- **Navigation.** The navigation button switches between a guided walk (the default after Play) and exploring freely. The walk reuses room 01's route and viewing plan, re-fitted to room 08's coordinates and colliders.
+- **Envelope and letter.** The envelope is a real pocket with seams, a lined flap and a modelled wax seal. The letter flies with travelling ripples, finishes below the view and enters the reading position from the bottom once.
+- **Local, reversible choices:** the guided walk as the default; the ornament and medallion sizes; the clearance values in `staging.ts`.
+
+Still unresolved:
+- the gift's brown appearance (Step 4);
+- music, real RSVP delivery and the public share URL.
+
+Record: [step6/REVIEW.md](experiments/christmas-action/step6/REVIEW.md); verbatim brief: [step6/PROMPT.md](experiments/christmas-action/step6/PROMPT.md). Checks ran on desktop headless Chromium with software WebGL; physical phone testing is pending. Not approved, not merged, not deployed.

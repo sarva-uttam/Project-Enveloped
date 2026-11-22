@@ -1,9 +1,11 @@
 // Hands component: the articulated skeleton of one arm, its bind layout, inverse kinematics and pose
 // application. Independent of mesh and styling (tests run it without WebGL).
 //
-// Bones (19 per arm): upper (shoulder) > fore (elbow hinge) > twist (mid-forearm, half the forearm rotation)
-// > hand (wrist: the other half of the rotation plus flexion/deviation) > index1..3, middle1..3, ring1..3,
-// little1..3 (MCP, PIP, DIP) and thumb1..3 (CMC, MCP, IP).
+// Bones (20 per arm): upper (shoulder) > fore (elbow hinge) > twist (mid-forearm, a third of the forearm rotation)
+// > wrist (a helper at the wrist joint: a third of the rotation and half the flexion/deviation) > hand (the last
+// third of the rotation and the other half of the flexion/deviation) > index1..3, middle1..3, ring1..3, little1..3 (MCP, PIP, DIP) and
+// thumb1..3 (CMC, MCP, IP). Spreading the rotation over three skin blends keeps linear blending from pinching
+// the wrist or collapsing the forearm. The hand's world transform is unchanged.
 //
 // Local axes of every bone: +Y along the bone, +Z the back (dorsal) side, +X = Y x Z. Flexion is a rotation
 // about -X (bends towards the palm side); rotations about Y and Z are mirrored for the left arm (side = -1).
@@ -12,10 +14,10 @@ import { ADULT_MALE, FINGERS, LIMITS, type Anatomy, type Finger, type V3 } from 
 import type { HandPose } from './pose';
 
 export type Side = 1 | -1; // +1 right arm, -1 left arm
-export type BoneName = 'upper' | 'fore' | 'twist' | 'hand' | `${Finger | 'thumb'}${1 | 2 | 3}`;
+export type BoneName = 'upper' | 'fore' | 'twist' | 'wrist' | 'hand' | `${Finger | 'thumb'}${1 | 2 | 3}`;
 
 export const BONE_NAMES: readonly BoneName[] = [
-  'upper', 'fore', 'twist', 'hand',
+  'upper', 'fore', 'twist', 'wrist', 'hand',
   ...FINGERS.flatMap((f) => [`${f}1`, `${f}2`, `${f}3`] as BoneName[]),
   'thumb1', 'thumb2', 'thumb3',
 ];
@@ -44,7 +46,8 @@ export function bindLayout(a: Anatomy = ADULT_MALE, side: Side = 1): BindBone[] 
     { name: 'upper', parent: null, pos: new THREE.Vector3(0, -a.upper, 0), rest: new THREE.Quaternion() },
     { name: 'fore', parent: 'upper', pos: new THREE.Vector3(0, a.upper, 0), rest: new THREE.Quaternion() },
     { name: 'twist', parent: 'fore', pos: new THREE.Vector3(0, a.fore / 2, 0), rest: new THREE.Quaternion() },
-    { name: 'hand', parent: 'twist', pos: new THREE.Vector3(0, a.fore / 2, 0), rest: new THREE.Quaternion() },
+    { name: 'wrist', parent: 'twist', pos: new THREE.Vector3(0, a.fore / 2, 0), rest: new THREE.Quaternion() },
+    { name: 'hand', parent: 'wrist', pos: new THREE.Vector3(0, 0, 0), rest: new THREE.Quaternion() },
   ];
   for (const f of FINGERS) {
     const s = a.fingers[f];
@@ -195,7 +198,7 @@ export class ArmSkeleton {
     const twistRad = 2 * Math.atan2(tw.y, tw.w);
     const twistDeg = wrapDeg((twistRad / D2R) * PRONATION_SIGN * s);
     const twistC = Math.min(LIMITS.twist[1], Math.max(LIMITS.twist[0], twistDeg));
-    const half = qAxis(Y, (twistC * PRONATION_SIGN * s) / 2);
+    const third = qAxis(Y, (twistC * PRONATION_SIGN * s) / 3);
     // wrist swing as flexion / deviation of the fingers' direction, clamped
     const y1 = Y.clone().applyQuaternion(swing);
     const flex = Math.atan2(-y1.z, y1.y) / D2R;
@@ -207,8 +210,13 @@ export class ArmSkeleton {
       const yc = new THREE.Vector3(-s * Math.tan(devC * D2R), 1, -Math.tan(flexC * D2R)).normalize();
       swingC = new THREE.Quaternion().setFromUnitVectors(Y, yc);
     }
-    this.bones.twist.quaternion.copy(half);
-    this.bones.hand.quaternion.copy(half).multiply(swingC);
+    // linear blending contracts the surface by cos(angle / 2) across each blend, so the forearm rotation is spread
+    // over three blends: a third at mid-forearm, a third plus half the swing at the wrist helper, the last third
+    // plus the other half swing at the hand. World result: twist * wrist * hand = fullTwist * swing (unchanged).
+    const halfSwing = new THREE.Quaternion().slerp(swingC, 0.5);
+    this.bones.twist.quaternion.copy(third);
+    this.bones.wrist.quaternion.copy(third.clone().multiply(halfSwing));
+    this.bones.hand.quaternion.copy(halfSwing.clone().invert().multiply(third).multiply(swingC));
     this.applyPose(t.pose);
     this.report = { reach, elbow, twist: twistC, twistClamp: Math.abs(twistDeg - twistC), wristFlex: flexC, wristDev: devC, wristClamp: Math.max(Math.abs(flex - flexC), Math.abs(dev - devC)) };
     return this.report;

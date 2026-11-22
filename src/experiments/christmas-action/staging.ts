@@ -44,6 +44,14 @@ export interface ActionConfig {
   lidGrip: { out: number; up: number; back: number; fingers: [number, number, number]; backDir: [number, number, number] };
   /** Left hand supporting the held box from below (box frame): wrist, finger and back-of-hand directions. */
   support: { wrist: [number, number, number]; fingers: [number, number, number]; backDir: [number, number, number] };
+  /** Right hand pinching the ribbon (body frame): initial finger direction and back-of-hand direction. */
+  pinch: { fingers: [number, number, number]; back: [number, number, number]; /** Box-frame offset of the pinch from the ribbon's authored end, so the curled fingers stay clear of the box face (the ribbon follows the fingertips). */ out: [number, number, number] };
+  /** Clearance arcs (box frame direction and peak distance, m): moving hands bow out around the gift instead of
+   *  cutting through it (support: floor grip -> under the box; toTail: side grip -> ribbon; toLid: ribbon -> lid
+   *  edge; regrip: lid set down -> side grip). Authored corrections measured by e2e/christmas-action-clearance.mjs. */
+  /** Lowest wrist height above the floor (m, world) while the hands come down to the gift. */
+  floorClear: number;
+  arcs: Record<'support' | 'hold' | 'toTail' | 'toLid' | 'regrip', { dir: [number, number, number]; peak: number }>;
   /** Side grips on the gift (reach on the floor, the right hand holding it up): palm height on the side face
    *  (0..1) and finger lean from vertical (degrees). */
   grip: { floor: { height: number; fingerTilt: number }; hold: { height: number; fingerTilt: number } };
@@ -77,16 +85,27 @@ export const CHRISTMAS_ACTION: ActionConfig = {
   hold: [0.0, -0.45, -0.45],
   boxRest: [-0.38, -0.54, 0.0],
   lidRest: { at: [0.38, -0.54, 0.04], yaw: -0.9 },
-  lidGrip: { out: 0.022, up: -0.006, back: 0.0, fingers: [-0.12, 0.16, -0.98], backDir: [0.97, 0.2, 0.05] },
-  support: { wrist: [-0.1, -0.008, 0.055], fingers: [0.35, 0.1, -0.93], backDir: [-0.6, -0.8, 0] },
-  grip: { floor: { height: 0.6, fingerTilt: 100 }, hold: { height: 0.45, fingerTilt: 100 } },
+  // clearance: higher on the skirt with the fingers tilted up (was 23 mm into the box wall below the lid)
+  lidGrip: { out: 0.022, up: 0.025, back: 0.0, fingers: [-0.12, 0.4, -0.98], backDir: [0.97, 0.2, 0.05] },
+  // clearance pass (Step 6): palm up just under the box's left half (0.6 mm contact), not 32 mm inside it
+  support: { wrist: [-0.13, -0.028, 0.055], fingers: [0.35, -0.05, -0.93], backDir: [-0.6, -0.8, 0] },
+  pinch: { fingers: [-0.15, 0.75, -0.65], back: [0.9, -0.1, 0.45], out: [0, 0.03, 0.045] }, // clearance: the tail is lifted 4.5 cm off the face (was 22 mm into the box)
+  floorClear: 0.14,
+  arcs: {
+    support: { dir: [-0.6, -0.8, 0], peak: 0.06 },
+    hold: { dir: [1, 0.15, 0], peak: 0.035 },
+    toTail: { dir: [0.5, 0.85, 0.2], peak: 0.07 },
+    toLid: { dir: [0.7, 0.7, 0], peak: 0.04 },
+    regrip: { dir: [1, 0.2, 0], peak: 0.05 },
+  },
+  grip: { floor: { height: 0.45, fingerTilt: 100 }, hold: { height: 0.35, fingerTilt: 100 } },
   shake: { f0: 1.6, f1: 7.5, tilt: 0.075, lift: 0.012 },
   hover: { at: [0.0, 0.0, -0.42], roll: 0.55 },
   unfoldAt: [0.0, 0.03, -0.62],
   timing: {
     takeover: 1.8, sit: 1.4, raise: 1.3, warm: 2.4, notice: 1.5, look: 0.9, withdraw: 0.8, lean: 1.3, grip: 0.6, draw: 0.7, lift: 0.9, settle: 1.4,
     toTail: 0.7, pinch: 0.35, tug: 1.5, drop: 0.6, toLid: 0.6, lidGrip: 0.35, lidLift: 0.5, lidAway: 1.0, regrip: 0.8, shake: 2.8,
-    flight: 1.9, hover: 0.5, flap: 0.6, slip: 0.7, unfold: 1.1, up: 0.7, sweep: 0.8, arrive: 1.0,
+    flight: 1.9, hover: 0.5, flap: 0.6, slip: 0.8, unfold: 1.1, up: 1.1, sweep: 0.15, arrive: 1.1,
   },
   close: { exit: 1.0, settle: 2.4, turn: 4.0, holdFire: 7.0, holdTree: 6.0, look: 4.0, dim: 1.2, treeYaw: 1.1, treePitch: 0.02, firePitch: -0.12 },
 };
@@ -120,5 +139,5 @@ export const HIDE_R = tgt([0.24, -0.66, 0.02], [0.05, -0.3, -1], [0.3, 0.95, 0],
  *  guard), palms to the warmth, fingers relaxed and slightly curved. */
 /** (elbows down and back beside the body, so a glance to the left does not bring an upper arm into view) */
 const WARM_POLE = V(0.1, -0.62, 0.78).normalize();
-export const WARM_RT = (sway: (k: number) => number): ArmTarget => ({ ...tgt([0.085 + sway(0), -0.25 + sway(1), -0.37], [0.12, 0.86, -0.5], [0.05, 0.5, 0.86], WARM_R), pole: WARM_POLE });
-export const WARM_LT = (sway: (k: number) => number): ArmTarget => ({ ...mirror({ ...tgt([0.092 + sway(2), -0.262 + sway(3), -0.36], [0.17, 0.85, -0.5], [0.07, 0.5, 0.86], WARM_L), pole: WARM_POLE }), pose: WARM_L });
+export const WARM_RT = (sway: (k: number) => number): ArmTarget => ({ ...tgt([0.085 + sway(0), -0.25 + sway(1), -0.37], [0.12, 0.86, -0.5], [0.7, 0.35, 0.62], WARM_R), pole: WARM_POLE });
+export const WARM_LT = (sway: (k: number) => number): ArmTarget => ({ ...mirror({ ...tgt([0.092 + sway(2), -0.262 + sway(3), -0.36], [0.17, 0.85, -0.5], [0.72, 0.35, 0.6], WARM_L), pole: WARM_POLE }), pose: WARM_L });

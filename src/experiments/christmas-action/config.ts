@@ -3,6 +3,7 @@
 // envelope.ts; the invitation text is src/config/invitation-content.ts (labelled sample content).
 import { STYLE_DEFAULT, type HandStyle } from '../../components/hands';
 import type { RsvpConfig } from './ui/rsvp';
+import type { ControlSizes } from './ui/controls';
 
 export interface SceneConfig {
   /** Opening and ending dimming (0..1 black overlay opacity; the room stays bright). */
@@ -26,6 +27,8 @@ export interface UiConfig {
   shareUrl: string | null;
   shareTitle: string;
   rsvp: RsvpConfig;
+  /** Medallion and ornament sizes (CSS px). The ornament shrinks further on narrow screens to stay inside the frame. */
+  sizes: ControlSizes;
 }
 
 export const CHRISTMAS_UI: UiConfig = {
@@ -33,4 +36,5 @@ export const CHRISTMAS_UI: UiConfig = {
   shareUrl: null,
   shareTitle: 'A Christmas invitation',
   rsvp: { kind: 'none' },
+  sizes: { main: 78, side: 58, top: 48, gap: 14, ornament: 52, ornamentGap: 5, ornamentBelow: 64 },
 };

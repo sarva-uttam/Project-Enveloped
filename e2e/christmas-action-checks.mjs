@@ -76,18 +76,19 @@ function HELPERS() {
 // ------------------------------------------------------------------ 1. opening, Begin, exploration, trigger
 if (run(1)) {
   const p = await open();
-  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const d = document.querySelector('.caDim'), btn = document.querySelector('[data-control="play"]'); return { phase: a.phase(), frameOn: window.__h.frameOn(), dim: +d.style.opacity, begin: btn.getAttribute('aria-label'), beginVisible: getComputedStyle(btn.parentElement).visibility === 'visible' && !btn.disabled, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden }; });
+  const o = await p.evaluate(() => { const a = window.__ca; a.step(0.05); const d = document.querySelector('.caDim'), btn = document.querySelector('[data-control="play"]'); return { phase: a.phase(), frameOn: window.__h.frameOn(), dim: +d.style.opacity, begin: btn.getAttribute('aria-label'), beginVisible: getComputedStyle(btn.parentElement).visibility === 'visible' && !btn.disabled, walker: a.walker.enabled, toggleHidden: document.querySelector('.xcNav').hidden }; });
   ok('opening: light dimming, frame and Play shown; exploration disabled', o.phase === 'opening' && o.frameOn && o.dim > 0.2 && o.dim < 0.45 && o.beginVisible && !o.walker && o.toggleHidden, o);
   await p.screenshot({ path: `${OUT}/01-opening.png` });
   await p.focus('[data-control="play"]'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
-  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); const hit = (x, y) => document.elementFromPoint(x, y); const pts = [[192, 120], [192, 416], [60, 700], [330, 700]]; return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, beginHidden: getComputedStyle(document.querySelector('.xcRow')).visibility === 'hidden', hits: pts.map(([x, y]) => hit(x, y)?.className), log: a.log.map((l) => l.phase) }; });
-  ok('Play (keyboard, pressed twice) fades the frame and the dimming once and enables exploration; nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && b.walker && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
+  const b = await p.evaluate(() => { const a = window.__ca; a.step(1.0); const hit = (x, y) => document.elementFromPoint(x, y); const pts = [[192, 120], [192, 416], [60, 700], [330, 700]]; return { phase: a.phase(), noFrame: window.__h.noFrame(), dim: +document.querySelector('.caDim').style.opacity, walker: a.walker.enabled, nav: a.nav(), beginHidden: getComputedStyle(document.querySelector('.xcRow')).visibility === 'hidden', hits: pts.map(([x, y]) => hit(x, y)?.className), log: a.log.map((l) => l.phase) }; });
+  ok('Play (keyboard, pressed twice) fades the frame and the dimming once and starts the guided walk (Step 6 default; walking input waits for the switch); nothing left over the canvas', b.phase === 'explore' && b.noFrame && b.hits.every((c) => c === 'c8Canvas' || c === 'c8Joy' || c === 'c8Knob') && b.dim < 0.01 && !b.walker && b.nav === 'guided' && b.beginHidden && b.log.filter((x) => x === 'explore').length === 1, b);
   await p.screenshot({ path: `${OUT}/02-exploring.png` });
   // walk to point 2 with the Part 1 route (forward from the door, a small right turn, forward)
   p.__noticeAt = await p.evaluate(() => window.__ca.action.at.notice);
   const route = [[0.8, 0, 0, 0], [2.6, 1, 0, 0], [0.34, 0, 0, 0.5], [2.4, 1, 0, 0], [2.2, 0, 0, 0]];
   const walk = await p.evaluate((route) => {
-    const a = window.__ca, H = window.__h; let prev = H.cam(), maxStep = 0, maxTurn = 0, startedAt = null, minZ = 9;
+    const a = window.__ca, H = window.__h;
+    a.setNav('manual'); /* Step 6: guided is the default; this check walks the Part 1 route by hand */ let prev = H.cam(), maxStep = 0, maxTurn = 0, startedAt = null, minZ = 9;
     for (const [secs, f, s, turn] of route) for (let i = 0; i < Math.round(secs * 60); i++) {
       a.step(1 / 60, { forward: f, strafe: s, turn });
       const c = H.cam();
@@ -99,7 +100,7 @@ if (run(1)) {
       }
       prev = c;
     }
-    return { phase: a.phase(), startedAt, events: a.trigger.events.length, walker: a.walker.enabled, toggleHidden: document.querySelector('.c8Toggle').hidden, joyHidden: document.querySelector('.c8Joy').hidden, markerActive: a.marker.active, maxStepCm: +(maxStep * 100).toFixed(2), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), minZ: +minZ.toFixed(3) };
+    return { phase: a.phase(), startedAt, events: a.trigger.events.length, walker: a.walker.enabled, toggleHidden: document.querySelector('.xcNav').hidden, joyHidden: document.querySelector('.c8Joy').hidden, markerActive: a.marker.active, maxStepCm: +(maxStep * 100).toFixed(2), maxTurnDeg: +(maxTurn * 57.3).toFixed(2), minZ: +minZ.toFixed(3) };
   }, route);
   ok('entering point 2 starts the action once; exploration controls disabled and hidden; marker fading', walk.phase === 'action' && walk.events === 1 && !walk.walker && walk.toggleHidden && walk.joyHidden && !walk.markerActive, walk);
   const mk = await p.evaluate(() => { const a = window.__ca; a.step(2.0); return { ring: a.marker.ring.visible, sparks: a.marker.sparks.visible, t: +a.t().toFixed(2), stage: a.action.stageAt(a.t()) }; });
@@ -118,7 +119,7 @@ if (run(2)) {
     // [start x, z, facing yaw] around point 2: from the right, from the left, walking backwards, from the hearth side
     for (const [x, z, yaw] of [[0.6, -4.0, Math.PI / 2], [-0.6, -3.9, -Math.PI / 2], [0.1, -3.4, Math.PI], [0.45, -4.35, 2.6]]) {
       a.replay(); a.begin(); a.step(1.0);
-      a.walker.pos = [x, z]; a.walker.yaw = yaw; a.walker.pitch = 0.1; a.walker.apply();
+      a.setNav('manual'); a.walker.pos = [x, z]; a.walker.yaw = yaw; a.walker.pitch = 0.1; a.walker.apply();
       let prev = H.cam(), maxStep = 0, maxTurn = 0, minZ = 9, n = 0;
       for (let i = 0; i < 400 && n < 200; i++) {
         const dz = a.action.cfg.seat.z - a.walker.pos[1], dx = a.action.cfg.seat.x - a.walker.pos[0];
@@ -360,7 +361,7 @@ if (run(4)) {
     d.worst.d < 1e-6 && d.missing.length === 0 && rep.phase === 'opening' && rep.armed && !rep.handsVisible && !rep.seated && rep.lidSeated && rep.envelopeInBox && Math.abs(rep.flap) < 1e-9 && rep.letterVisible && rep.walkerOff && rep.dim > 0.2 && rep.frameOn && rep.invHidden && rep.scroll === 0 && rep.target === 0 && rep.scrolledBefore > 100 && rep.marker && rep.closeT === null,
     { ...rep, comparedValues: d.keys, worstDifference: { key: d.worst.key, value: d.worst.d }, missing: d.missing });
   const second = await p.evaluate(() => {
-    const a = window.__ca; a.begin(); a.step(1); a.walker.pos = [0, -3.7]; a.walker.apply();
+    const a = window.__ca; a.begin(); a.step(1); a.setNav('manual'); a.walker.pos = [0, -3.7]; a.walker.apply();
     for (let i = 0; i < 120 && a.phase() === 'explore'; i++) a.step(1 / 60, { forward: 1 });
     return { phase: a.phase(), events: a.trigger.events.length, n: a.trigger.events.at(-1)?.n };
   });
@@ -434,7 +435,8 @@ if (run(5)) {
 if (run(5)) {
   const p = await open('&motion=reduce');
   const r = await p.evaluate(() => {
-    const a = window.__ca; a.begin(); a.step(1);
+    // Step 6: manual straight after Play (the reduced-motion guided walk would otherwise fade to point 2 at once)
+    const a = window.__ca; a.begin(); a.setNav('manual'); a.step(1);
     a.walker.pos = [0, -3.7]; a.walker.apply();
     let frames = 0;
     for (let i = 0; i < 60 * 3 && a.phase() !== 'reading'; i++) { a.step(1 / 60, { forward: 1 }); frames++; }

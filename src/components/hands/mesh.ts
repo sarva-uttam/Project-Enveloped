@@ -203,10 +203,13 @@ export class ArmField {
   armWeights(y: number, handCap = 1): W {
     const F = this.a.fore;
     const upper = 1 - smoothstep(-0.035, 0.02, y);
-    const hand = Math.min(handCap, smoothstep(F - 0.03, F + 0.022, y));
-    const twist = smoothstep(0.03, F * 0.62, y) * (1 - hand) * (1 - upper);
-    const fore = Math.max(0, 1 - upper - hand - twist);
-    return { upper, fore, twist, hand };
+    // across the wrist (F - 0.036 .. F + 0.026): twist -> wrist helper (half the bend) -> hand
+    const s = Math.min(1, Math.max(0, (y - (F - 0.036)) / 0.062));
+    const hand = Math.min(handCap, smoothstep(0.5, 1, s));
+    const wrist = Math.min(1 - hand, smoothstep(0, 0.5, s));
+    const twist = smoothstep(0.03, F * 0.62, y) * (1 - hand - wrist) * (1 - upper);
+    const fore = Math.max(0, 1 - upper - hand - wrist - twist);
+    return { upper, fore, twist, wrist, hand };
   }
 }
 

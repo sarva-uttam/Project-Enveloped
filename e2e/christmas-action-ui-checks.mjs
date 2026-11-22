@@ -92,15 +92,15 @@ const finale = (p) => p.evaluate(() => { const a = window.__ca; a.jumpClose(a.ac
   await p.keyboard.press('Enter'); await p.keyboard.press('Enter');
   const s = await p.evaluate(() => { const a = window.__ca, U = window.__u; a.step(0.5); const r = { phase: a.phase(), frameGone: U.gone('.xcFrame'), rowGone: U.gone('.xcRow'), top: U.buttons().map((b) => b.id), walker: a.walker.enabled, explores: a.log.filter((l) => l.phase === 'explore').length, noBegin: !document.querySelector('.caBegin') }; a.step(0.6); r.dim = +document.querySelector('.caDim').style.opacity; return r; });
   ok('keyboard: Tab focuses Play with a visible focus ring', fv.id === 'play' && fv.outline !== 'none' && parseFloat(fv.ow) >= 2, fv);
-  ok('Play (Enter twice): one start; frame and row fade swiftly, dimming removed, Pause / Sound / Share shown; no Begin control left', s.phase === 'explore' && s.frameGone && s.rowGone && s.top.join() === 'pause,sound,share' && s.walker && s.explores === 1 && s.dim < 0.01 && s.noBegin, s);
+  ok('Play (Enter twice): one start; frame and row fade swiftly, dimming removed, Pause / Sound / Share and the navigation switch shown (guided walk); no Begin control left', s.phase === 'explore' && s.frameGone && s.rowGone && s.top.join() === 'pause,sound,share,nav' && !s.walker && s.explores === 1 && s.dim < 0.01 && s.noBegin, s);
   await p.close();
 }
 
 // ------------------------------------------------------------------ 3. during interaction: layout, pause/resume, hidden tab, input isolation
 {
   const p = await open();
-  await p.evaluate(() => { const a = window.__ca; a.begin(); a.step(1); });
-  const L = await p.evaluate(() => { const U = window.__u, B = U.buttons(); return { by: Object.fromEntries(B.map((b) => [b.id, b])), tog: U.rect(document.querySelector('.c8Toggle')), vw: innerWidth }; });
+  await p.evaluate(() => { const a = window.__ca; a.begin(); a.step(1); a.setNav('manual'); }); // Step 6: the exploration input tests run in manual mode
+  const L = await p.evaluate(() => { const U = window.__u, B = U.buttons(); return { by: Object.fromEntries(B.map((b) => [b.id, b])), tog: U.rect(document.querySelector('.xcNav')), vw: innerWidth }; });
   const { pause, sound, share } = L.by;
   ok('interaction: Pause top left; Sound then Share side by side top right; inside the margins; joystick toggle clear of them', pause.x >= 12 && pause.y >= 12 && share.r <= L.vw - 12 && sound.r <= share.x && Math.abs(sound.y - share.y) < 1 && share.x - sound.r <= 16 && L.tog.y >= pause.b + 4, L);
   await p.screenshot({ path: `${OUT}/02-during-interaction.png` });
@@ -132,7 +132,7 @@ const finale = (p) => p.evaluate(() => { const a = window.__ca; a.jumpClose(a.ac
   });
   ok('Pause (action) with a hidden tab: action clock frozen, stays paused when the tab returns, resumes without a jump', Math.abs(hid.tPaused - t0) < 1e-9 && !hid.runningHidden && Math.abs(hid.tAfterShow - t0) < 1e-9 && hid.stillPaused && hid.t1 - t0 <= 0.1 + 1e-9 && hid.t2 > hid.t1, { t0, ...hid });
   // a drag that starts on a control never reaches the scene (no look, no walk)
-  await p.evaluate(() => { const a = window.__ca; a.stop(); a.replay(); a.begin(); a.step(1); });
+  await p.evaluate(() => { const a = window.__ca; a.stop(); a.replay(); a.begin(); a.step(1); a.setNav('manual'); });
   const c0 = await p.evaluate(() => window.__u.cam());
   const sb = await p.evaluate(() => window.__u.rect(window.__u.btn('pause')));
   await p.mouse.move(sb.x + 10, sb.y + 10); await p.mouse.down(); await p.mouse.move(sb.x + 140, sb.y + 160, { steps: 8 }); await p.mouse.up();
@@ -227,7 +227,7 @@ const finale = (p) => p.evaluate(() => { const a = window.__ca; a.jumpClose(a.ac
     U.btn('replay').click(); U.btn('replay').click(); a.step(0.1); U.btn('replay').click(); a.step(0.6);
     return { phase: a.phase(), explores: a.log.filter((l) => l.phase === 'explore').length - n0, armed: a.trigger.armed, scroll: a.invitation.scroll, hands: a.hands.group.visible, closeT: a.action.closeT, t: a.t(), mode: U.mode(), frameGone: U.gone('.xcFrame'), rowGone: U.gone('.xcRow'), top: U.buttons().map((b) => b.id), walker: a.walker.enabled };
   });
-  ok('Replay (three taps): one fresh run without a reload; trigger, scroll, hands, clocks reset; frame and row gone; interaction controls back', rp.phase === 'explore' && rp.explores === 1 && rp.armed && rp.scroll === 0 && !rp.hands && rp.closeT === null && rp.t === 0 && rp.mode === 'interaction' && rp.frameGone && rp.rowGone && rp.top.join() === 'pause,sound,share' && rp.walker, rp);
+  ok('Replay (three taps): one fresh run without a reload; trigger, scroll, hands, clocks reset; frame and row gone; interaction controls back', rp.phase === 'explore' && rp.explores === 1 && rp.armed && rp.scroll === 0 && !rp.hands && rp.closeT === null && rp.t === 0 && rp.mode === 'interaction' && rp.frameGone && rp.rowGone && rp.top.join() === 'pause,sound,share,nav' && !rp.walker, rp);
   await p.close();
 }
 
@@ -253,7 +253,7 @@ for (const [w, h, name, query] of [[384, 832, '384x832', '?frame=fill'], [360, 7
   const b = await shot('interaction');
   await finale(p);
   const c = await shot('finale');
-  ok(`layout ${name}: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows`, [a, b, c].every((m) => m.inside && !m.overlap && m.inOpening && m.min >= 44) && a.n === 3 && b.n === 3 && c.n === 5, { a, b, c });
+  ok(`layout ${name}: all controls on screen, no overlaps, >= 44 px, inside the frame opening whenever the frame shows`, [a, b, c].every((m) => m.inside && !m.overlap && m.inOpening && m.min >= 44) && a.n === 3 && b.n === 4 && c.n === 5, { a, b, c });
   await p.close();
 }
 

@@ -1,0 +1,297 @@
+{
+  "browser": "Chromium 156.0.8078.4 headless, SwiftShader (software WebGL)",
+  "checks": {
+    "forearms and wrists keep their volume through warming, reaching, gripping, the ribbon and the lid (every ring >= 75 % of rest, was 50 %; most >= 90 %)": {
+      "pass": true,
+      "detail": {
+        "worst": {
+          "v": 0.81,
+          "at": "warm@0.2 R",
+          "ring": -20
+        },
+        "samples": 540,
+        "below90": 27
+      }
+    },
+    "hands and sleeves never sink into the gift box (max overlap <= 1.5 mm, skin contact allowance; was 48 mm)": {
+      "pass": true,
+      "detail": {
+        "mm": 0.8,
+        "t": 14.33,
+        "at": "settle L.skin"
+      }
+    },
+    "visible hand contact with the lid stays a grip contact (<= 3 mm into its 6 mm skirt; was through it)": {
+      "pass": true,
+      "detail": {
+        "mm": 2.4,
+        "t": 18.97,
+        "at": "lidGrip R.skin"
+      }
+    },
+    "hands stay above the floor while reaching down to the gift (was 41 mm below, in view)": {
+      "pass": true,
+      "detail": {
+        "mm": 0
+      }
+    },
+    "navigation: guided walk by default after Play; the switch is hidden before Play and named for what it does; input ignored while guided": {
+      "pass": true,
+      "detail": {
+        "beforePlay": true,
+        "default": "guided",
+        "navShown": "Explore freely",
+        "movedGuided": 1.64,
+        "inputIgnored": true,
+        "toManual": {
+          "nav": "manual",
+          "jump": 0,
+          "turn": 0,
+          "walker": true,
+          "label": "Return to the guided walk"
+        },
+        "pausedManual": 0,
+        "toGuided": {
+          "nav": "guided",
+          "jump": 0,
+          "walker": false,
+          "rejoining": true
+        },
+        "pausedGuided": 0,
+        "rejoinedForward": true,
+        "trigger": {
+          "phase": "action",
+          "events": 1,
+          "src": "exploration"
+        },
+        "navHiddenInAction": true,
+        "maxStepCm": 2.17,
+        "maxTurnDeg": 0.91
+      }
+    },
+    "guided -> manual: exploration starts at the current pose (no jump), walking input enabled, held input cleared": {
+      "pass": true,
+      "detail": {
+        "nav": "manual",
+        "jump": 0,
+        "turn": 0,
+        "walker": true,
+        "label": "Return to the guided walk"
+      }
+    },
+    "manual -> guided: rejoins the route ahead without a jump and resumes; one controller at a time": {
+      "pass": true,
+      "detail": {
+        "nav": "guided",
+        "jump": 0,
+        "walker": false,
+        "rejoining": true
+      }
+    },
+    "Pause freezes both navigation modes": {
+      "pass": true,
+      "detail": {
+        "manual": 0,
+        "guided": 0
+      }
+    },
+    "arrival at point 2 (after both modes) fires the one-shot trigger once; the switch is hidden during the action; no camera jumps": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "events": 1,
+        "src": "exploration",
+        "nav": true,
+        "step": 2.17,
+        "turn": 0.91
+      }
+    },
+    "a guided-only walk (after Replay) reaches point 2 and fires the trigger once": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "events": 2,
+        "nav": "guided",
+        "time": 25.6
+      }
+    },
+    "envelope: the folded letter (thin stack) sits wholly inside the pocket before it opens; flap, seams and a modelled seal (star and holly leaves)": {
+      "pass": true,
+      "detail": {
+        "stackMm": 2.86,
+        "fitsInPocket": true,
+        "flapOpenDeg": 169,
+        "letterBottomAboveTopMm": 5,
+        "parts": 16,
+        "extruded": 3
+      }
+    },
+    "the flap opens fully and the letter leaves through the opening, clear of the pocket before it unfolds": {
+      "pass": true,
+      "detail": {
+        "stackMm": 2.86,
+        "fitsInPocket": true,
+        "flapOpenDeg": 169,
+        "letterBottomAboveTopMm": 5,
+        "parts": 16,
+        "extruded": 3
+      }
+    },
+    "the letter finishes its flight below the view and enters the reading position from the bottom exactly once": {
+      "pass": true,
+      "detail": {
+        "entries": 1,
+        "entryAt": {
+          "t": 30.4,
+          "sheet": true,
+          "vis": true
+        },
+        "leftScreen": true,
+        "sheetRisesOnly": true,
+        "startBelow": true,
+        "maxWaveMm": 25.2,
+        "lengthDeviation": 0,
+        "reading": "reading"
+      }
+    },
+    "the flying letter ripples with travelling bends without stretching (paper, not rubber)": {
+      "pass": true,
+      "detail": {
+        "wave": 25.2,
+        "lengthDevPercent": 0
+      }
+    },
+    "medallions 384x832: circular, gold-rimmed, larger centre, distinct symbols": {
+      "pass": true,
+      "detail": [
+        [
+          "eye",
+          "eye",
+          58
+        ],
+        [
+          "play",
+          "play",
+          78
+        ],
+        [
+          "rsvp",
+          "rsvp",
+          58
+        ]
+      ]
+    },
+    "row ornament 384x832: three decorative pieces, inside the frame opening, clear of the buttons, not interactive": {
+      "pass": true,
+      "detail": {
+        "side": 36.9,
+        "orn": [
+          {
+            "cls": "xcOrn xcOrnL",
+            "x": 42.9,
+            "r": 76,
+            "w": 33.1,
+            "pe": "none",
+            "hidden": "true"
+          },
+          {
+            "cls": "xcOrn xcOrnR",
+            "x": 308,
+            "r": 341.1,
+            "w": 33.1,
+            "pe": "none",
+            "hidden": "true"
+          },
+          {
+            "cls": "xcOrn xcOrnB",
+            "x": 160,
+            "r": 224,
+            "w": 64,
+            "pe": "none",
+            "hidden": "true"
+          }
+        ]
+      }
+    },
+    "medallions 360x740: circular, gold-rimmed, larger centre, distinct symbols": {
+      "pass": true,
+      "detail": [
+        [
+          "eye",
+          "eye",
+          58
+        ],
+        [
+          "play",
+          "play",
+          78
+        ],
+        [
+          "rsvp",
+          "rsvp",
+          58
+        ]
+      ]
+    },
+    "row ornament 360x740: three decorative pieces, inside the frame opening, clear of the buttons, not interactive": {
+      "pass": true,
+      "detail": {
+        "side": 34.6,
+        "orn": [
+          {
+            "cls": "xcOrn xcOrnL",
+            "x": 40.6,
+            "r": 64,
+            "w": 23.4,
+            "pe": "none",
+            "hidden": "true"
+          },
+          {
+            "cls": "xcOrn xcOrnR",
+            "x": 296,
+            "r": 319.4,
+            "w": 23.4,
+            "pe": "none",
+            "hidden": "true"
+          },
+          {
+            "cls": "xcOrn xcOrnB",
+            "x": 148,
+            "r": 212,
+            "w": 64,
+            "pe": "none",
+            "hidden": "true"
+          }
+        ]
+      }
+    },
+    "reduced motion: the guided walk is a brief fade to point 2 (trigger within 1.5 s)": {
+      "pass": true,
+      "detail": {
+        "phase": "action",
+        "seconds": 0.45,
+        "nav": "guided"
+      }
+    },
+    "replay resets navigation to the guided walk from the start": {
+      "pass": true,
+      "detail": {
+        "nav": "guided",
+        "s": 0.002,
+        "walker": false
+      }
+    },
+    "no page errors": {
+      "pass": true,
+      "detail": []
+    }
+  },
+  "errors": [],
+  "remaining": {
+    "lidOffscreen": {
+      "mm": 6,
+      "t": 20.5,
+      "at": "lidAway R.skin"
+    }
+  }
+}

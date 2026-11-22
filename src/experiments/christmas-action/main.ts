@@ -19,6 +19,7 @@ import { CHRISTMAS_READER_SECTIONS, SAMPLE_CONTENT } from '../../config/invitati
 import { MainAction, STAGES, type StageName } from './action';
 import { LetterReader } from './reader';
 import { CHRISTMAS_SCENE, CHRISTMAS_UI } from './config';
+import { GuidedJourney } from './journey';
 import { DecorativeFrame } from './ui/frame';
 import { ScreenControls } from './ui/controls';
 import { SampleRsvpDialog } from './ui/rsvp';
@@ -37,9 +38,6 @@ const cfg = CHRISTMAS_SCENE, ui = CHRISTMAS_UI;
 
 // ------------------------------------------------------------------ page structure
 const canvas = document.createElement('canvas'); canvas.className = 'c8Canvas';
-const toggle = document.createElement('button');
-toggle.type = 'button'; toggle.className = 'c8Toggle';
-toggle.innerHTML = '<svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true" shape-rendering="crispEdges"><rect x="3" y="11" width="10" height="3" fill="currentColor"/><rect x="7" y="5" width="2" height="6" fill="currentColor"/><rect x="5" y="1" width="6" height="5" fill="currentColor"/><rect x="6" y="2" width="2" height="2" fill="#fff6dc"/></svg>';
 const joystick = document.createElement('div'); joystick.className = 'c8Joy';
 const knob = document.createElement('div'); knob.className = 'c8Knob'; joystick.append(knob);
 const dim = document.createElement('div'); dim.className = 'caDim';
@@ -48,27 +46,44 @@ const err = document.createElement('div'); err.className = 'c8Error'; err.hidden
 const frame = new DecorativeFrame(app);
 const controls = new ScreenControls({
   play: () => beginExploring(), replay: () => replayFromFinale(), eye: () => reread(), rsvp: () => openRsvp(),
-  pause: () => togglePause(), share: () => void shareInvitation(), sound: () => {},
-}, null); // this review demo has no audio: Sound shows an honest disabled state
+  pause: () => togglePause(), share: () => void shareInvitation(), sound: () => {}, nav: () => switchNav(),
+}, null, ui.sizes); // this review demo has no audio: Sound shows an honest disabled state
 const rsvpDialog = new SampleRsvpDialog();
-app.append(canvas, joystick, toggle, veil, dim, frame.root, controls.root, err, rsvpDialog.root);
+app.append(canvas, joystick, veil, dim, frame.root, controls.root, err, rsvpDialog.root);
 
 let room: RoomScene8;
 try { room = new RoomScene8(canvas, artWidth); }
 catch (e) { err.hidden = false; err.textContent = 'This room could not start (WebGL unavailable).'; throw e; }
 const walker = new WalkController(room.camera, START);
 walker.settings = { ...DEFAULT_SETTINGS };
-let joyOn = matchMedia('(hover: none), (pointer: coarse)').matches;
-walker.attach(canvas, joystick, knob, () => joyOn && phase === 'explore');
+// Navigation: the guided walk (default) or exploring freely, switched by the navigation button while exploring.
+// Exactly one controller drives the camera: the journey writes its pose into the walker, or the walker takes input.
+type NavMode = 'guided' | 'manual';
+let nav: NavMode = 'guided';
+const journey = new GuidedJourney();
+const coarse = matchMedia('(hover: none), (pointer: coarse)').matches; // the virtual joystick is for touch screens
+walker.attach(canvas, joystick, knob, () => coarse && phase === 'explore' && nav === 'manual');
 walker.enabled = false;
 const syncToggle = (): void => {
-  const show = phase === 'explore';
-  toggle.hidden = !show;
-  joystick.hidden = !(show && joyOn);
-  toggle.setAttribute('aria-pressed', String(joyOn));
-  toggle.setAttribute('aria-label', joyOn ? 'Hide walking joystick' : 'Show walking joystick');
+  const exploring = phase === 'explore';
+  joystick.hidden = !(exploring && nav === 'manual' && coarse);
+  controls.setNav(exploring, nav === 'manual');
 };
-toggle.addEventListener('click', () => { joyOn = !joyOn; syncToggle(); });
+/** Guided <-> manual: manual starts at the current pose (no jump); guided rejoins the route a little ahead of the
+ *  nearest point with a clear approach. Held input is cleared on every change. Works while paused. */
+function switchNav(): void {
+  if (phase !== 'explore') return;
+  walker.enabled = false;                       // clears held keys, joystick and look drags
+  if (nav === 'guided') nav = 'manual';
+  else { nav = 'guided'; journey.beginRejoin({ x: walker.pos[0], z: walker.pos[1], yaw: walker.yaw, pitch: walker.pitch }); }
+  walker.enabled = nav === 'manual' && !userPaused;
+  syncToggle();
+}
+/** Write the journey's pose into the walker (the walker then places the camera). */
+function driveGuided(dt: number): void {
+  const p = journey.update(dt);
+  walker.pos = [p.x, p.z]; walker.yaw = p.yaw; walker.pitch = p.pitch; walker.apply();
+}
 
 // ------------------------------------------------------------------ hands, props, marker and trigger
 const crisp = room.pipeline.crisp ? crispMaterialUniforms(room.pipeline.crisp.settings) : null;
@@ -130,6 +145,7 @@ function opening(): void {
   setPhase('opening');
   walker.enabled = false;
   walker.lookAt(START);
+  nav = 'guided'; journey.reset(); journey.eye = walker.settings.eye;
   room.camera.fov = DEFAULT_SETTINGS.fov; room.camera.updateProjectionMatrix();
   hands.group.visible = false;
   action.closeT = null; actionT = 0;
@@ -153,7 +169,8 @@ function beginExploring(): void {
   fadeTo(uiFade, 0, uiSeconds(ui.fade.frameOut));
   fadeTo(topFade, 1, uiSeconds(ui.fade.top));
   setPhase('explore');
-  walker.enabled = true;
+  walker.enabled = nav === 'manual';
+  if (reduced()) reducedWalk();
   canvas.focus?.();
 }
 
@@ -162,7 +179,7 @@ function beginExploring(): void {
 function togglePause(): void {
   if (!(phase === 'explore' || phase === 'action' || phase === 'closing')) return;
   userPaused = !userPaused;
-  walker.enabled = !userPaused && phase === 'explore'; // disabling clears held keys, joystick and look drags
+  walker.enabled = !userPaused && phase === 'explore' && nav === 'manual'; // disabling clears held keys, joystick and look drags
   controls.setPaused(userPaused);
 }
 
@@ -248,6 +265,14 @@ trigger.onStart((e: ActionStartEvent) => {
 });
 
 /** Reduced motion: a brief fade to the next restrained tableau instead of the moving sequence. */
+/** Reduced motion, guided walk: a brief fade to the end of the route (point 2) instead of the moving walk. */
+function reducedWalk(): void {
+  if (nav !== 'guided') return;
+  fadeTo(veilFade, 1, cfg.fade.reduced);
+  // (if the guest switched to exploring during the fade, they stay where they are)
+  pending = { at: time + cfg.fade.reduced, fn: () => { if (nav === 'guided') { journey.s = journey.length; driveGuided(0); } fadeTo(veilFade, 0, cfg.fade.reduced); } };
+}
+
 function reducedJump(to: number, then?: () => void): void {
   fadeTo(veilFade, 1, cfg.fade.reduced);
   pending = { at: time + cfg.fade.reduced, fn: () => { actionT = to; then?.(); fadeTo(veilFade, 0, cfg.fade.reduced); } };
@@ -315,7 +340,10 @@ function advance(dt: number): void {
   time += dt;
   invitation.update(dt);
   if (pending && time >= pending.at) { const p = pending; pending = null; p.fn(); }
-  if (phase === 'explore') { walker.update(dt); trigger.check(walker.pos[0], walker.pos[1]); }
+  if (phase === 'explore') {
+    if (nav === 'guided') driveGuided(dt); else walker.update(dt);
+    trigger.check(walker.pos[0], walker.pos[1]);   // the same one-shot trigger for either mode
+  }
   marker.update(time);
   room.tick(time);
   if (phase === 'opening' || phase === 'explore') action.idle(time);
@@ -423,6 +451,10 @@ const exp = {
   jump,
   setPaused: (p: boolean): void => { paused = p; },
   userPaused: (): boolean => userPaused,
+  journey,
+  nav: (): NavMode => nav,
+  /** Switch navigation mode (as the button does); no-op if already in that mode. */
+  setNav: (m: NavMode): void => { if (m !== nav) switchNav(); },
   rereading: (): boolean => rereading,
   closeInvitation: (): void => invitation.close.click(),
   /** Development: put the scene at a moment after closing (seconds since the close; ending once settled). */
@@ -439,7 +471,7 @@ const exp = {
   step(seconds: number, input: { forward?: number; strafe?: number; turn?: number } = {}): void {
     const n = Math.max(1, Math.round(seconds * 60));
     for (let i = 0; i < n; i++) {
-      if (phase === 'explore' && !userPaused) walker.step({ forward: input.forward ?? 0, strafe: input.strafe ?? 0, turn: input.turn ?? 0 }, 1 / 60);
+      if (phase === 'explore' && !userPaused && nav === 'manual') walker.step({ forward: input.forward ?? 0, strafe: input.strafe ?? 0, turn: input.turn ?? 0 }, 1 / 60);
       advance(1 / 60);
     }
     room.render();

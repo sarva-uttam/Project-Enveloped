@@ -197,12 +197,13 @@ describe('sequence controller', () => {
     expect(late).toBeGreaterThan(3 * early);
   });
 
-  test('the letter arrives from above, passes below the view and slides into place; it leaves diagonally left', () => {
+  // Step 6 (owner): one entry from the bottom; it no longer arrives from above first
+  test('the reading sheet waits below the view and slides up into place once; it leaves diagonally left', () => {
     const L = action.sheetBase;
-    const o0 = action.sheetOffset(at.sweep);
-    expect(L.top + o0.y + L.height).toBeLessThan(0);
-    const o1 = action.sheetOffset(at.arrive);
-    expect(L.top + o1.y).toBeGreaterThan(L.vh);
+    for (const t of [at.sweep, at.arrive]) expect(L.top + action.sheetOffset(t).y).toBeGreaterThan(L.vh);
+    // it only ever rises (never above its reading position, never back down)
+    let prev = Infinity;
+    for (let t = at.sweep; t <= action.duration; t += 0.02) { const y = action.sheetOffset(t).y; expect(y).toBeLessThanOrEqual(prev + 1e-9); expect(y).toBeGreaterThanOrEqual(0); prev = y; }
     const o2 = action.sheetOffset(action.duration);
     expect([o2.x, o2.y, o2.roll]).toEqual([0, 0, 0]);
     const e = action.exitOffset(action.cfg.close.exit);

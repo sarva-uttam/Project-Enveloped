@@ -17,31 +17,74 @@
 .xcRow, .xcTop { position: absolute; display: flex; align-items: center; pointer-events: none; }
 .xcRow > *, .xcTop > * { pointer-events: auto; }
 /* lower-middle row, as on the Before Play and Finale sheets (row centre about two thirds down the screen) */
-.xcRow { left: 50%; top: 66%; transform: translate(-50%, -50%); gap: 14px; }
+.xcRow { left: 50%; top: 66%; transform: translate(-50%, -50%); gap: var(--xc-gap, 16px); }
 .xcTop { top: calc(14px + var(--safe-top)); gap: 10px; }
+/* the navigation switch (guided walk / exploring freely): below Pause, clear of the top control zones */
+.xcNav { position: absolute; left: calc(14px + var(--safe-left)); top: calc(14px + var(--xc-top, 48px) + 12px + var(--safe-top)); pointer-events: auto; }
+.xcNav[hidden] { display: none; }
 .xcTopL { left: calc(14px + var(--safe-left)); }
 .xcTopR { right: calc(14px + var(--safe-right)); }
 /* finale: the frame is back, so Sound and Share sit inside its opening, clear of the ornament */
 .xcUi[data-mode='finale'] .xcTopR { top: max(calc(var(--fo-top) + 8px), calc(14px + var(--safe-top))); right: max(calc(var(--fo-side) + 8px), calc(14px + var(--safe-right))); }
 
-/* ---------------------------------------------------------------- buttons */
+/* ---------------------------------------------------------------- buttons: circular medallions (sizes from CHRISTMAS_UI) */
 .xcBtn {
-  --b-out: #3a2208; --b-gold: var(--xc-gold); --b-hi: #f3d88e; --b-lo: #9a6a1e; --b-cran: var(--xc-cran); --b-fill: var(--xc-ever); --b-icon: var(--xc-ivory);
-  display: block; padding: 0; margin: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation;
-  filter: drop-shadow(0 2px 0 rgba(20, 8, 4, 0.55));
+  display: block; padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation;
+  filter: drop-shadow(0 2px 2px rgba(10, 4, 2, 0.45));
 }
-.xcBtn svg { display: block; width: 100%; height: 100%; }
-.xcBtn--main { width: 74px; height: 74px; }
-.xcBtn--side { width: 54px; height: 54px; }
-.xcBtn--top { width: 46px; height: 46px; }
-.xcBtn .bOut { fill: var(--b-out); } .xcBtn .bGold { fill: var(--b-gold); } .xcBtn .bHi { fill: var(--b-hi); } .xcBtn .bLo { fill: var(--b-lo); }
-.xcBtn .bCran { fill: var(--b-cran); } .xcBtn .bFill, .xcBtn .bIcon .bCut { fill: var(--b-fill); } .xcBtn .bIcon { fill: var(--b-icon); }
-@media (hover: hover) { .xcBtn:not(:disabled):hover { filter: drop-shadow(0 2px 0 rgba(20, 8, 4, 0.55)) brightness(1.1); } }
-.xcBtn:not(:disabled):active { transform: translateY(2px); filter: drop-shadow(0 0 0 rgba(20, 8, 4, 0.55)) brightness(0.9); }
-.xcBtn[aria-pressed='true'] { --b-fill: #155c2c; --b-icon: #f3d88e; }
-.xcBtn:focus-visible { outline: 3px solid var(--xc-ivory); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(11, 61, 28, 0.9); border-radius: 6px; }
-.xcBtn:disabled { --b-out: #4a4a4a; --b-gold: #c6c6c6; --b-hi: #ececec; --b-lo: #8c8c8c; --b-cran: #9c9c9c; --b-fill: #dadada; --b-icon: #6b6b6b; cursor: default; }
+.xcBtn svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.xcBtn--main { width: var(--xc-main, 78px); height: var(--xc-main, 78px); }
+.xcBtn--side { width: var(--xc-side, 58px); height: var(--xc-side, 58px); }
+.xcBtn--top { width: var(--xc-top, 48px); height: var(--xc-top, 48px); }
+.xcBtn .mShadow { fill: rgba(10, 4, 2, 0.28); }
+.xcBtn .mRim { fill: url(#xcRimGold); }
+.xcBtn .mRimIn { fill: url(#xcRimGoldIn); }
+.xcBtn .mRing { fill: url(#xcCran); }
+.xcBtn .mFace { fill: url(#xcFace); }
+.xcBtn .mLaurel { fill: #3f8a52; opacity: 0.32; }
+.xcBtn .mGloss { fill: #ffffff; opacity: 0.07; }
+.xcBtn .mHi { fill: none; stroke: #fff6d8; stroke-width: 0.8; opacity: 0.55; }
+.xcBtn .mIcon .f { fill: url(#xcIvory); }
+.xcBtn .mIcon .s { fill: none; stroke: #f8f1e3; stroke-linecap: round; stroke-linejoin: round; }
+.xcBtn .mIcon .c { fill: #0d4220; }
+.xcBtn .mIcon .cs { fill: none; stroke: #0d4220; stroke-linecap: round; stroke-linejoin: round; }
+.xcBtn .mIconShadow .f { fill: rgba(0, 0, 0, 0.32); }
+.xcBtn .mIconShadow .s { fill: none; stroke: rgba(0, 0, 0, 0.32); stroke-linecap: round; }
+.xcBtn .mIconShadow .c, .xcBtn .mIconShadow .cs { display: none; }
+@media (hover: hover) { .xcBtn:not(:disabled):hover { filter: drop-shadow(0 2px 2px rgba(10, 4, 2, 0.45)) brightness(1.08); } }
+.xcBtn:not(:disabled):active { transform: translateY(1.5px) scale(0.97); filter: drop-shadow(0 1px 1px rgba(10, 4, 2, 0.45)) brightness(0.92); }
+.xcBtn[aria-pressed='true'] .mFace { fill: #17592d; }
+.xcBtn[aria-pressed='true'] .mRing { fill: #d4a552; }
+.xcBtn:focus-visible { outline: 3px solid var(--xc-ivory); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(11, 61, 28, 0.85); }
+/* disabled: the sheets' silver medallion with a light embossed symbol */
+.xcBtn:disabled { cursor: default; }
+.xcBtn:disabled .mRim { fill: url(#xcRimSilver); }
+.xcBtn:disabled .mRimIn { fill: url(#xcRimSilverIn); }
+.xcBtn:disabled .mRing { fill: #a9a9a9; }
+.xcBtn:disabled .mFace { fill: url(#xcFaceSilver); }
+.xcBtn:disabled .mLaurel { fill: #f2f2f2; opacity: 0.5; }
+.xcBtn:disabled .mIcon .f { fill: #f3f3f3; stroke: #8f8f8f; stroke-width: 1.4; }
+.xcBtn:disabled .mIcon .s { stroke: #f3f3f3; }
+.xcBtn:disabled .mIcon .c { fill: #b7b7b7; }
+.xcBtn:disabled .mIcon .cs { stroke: #b7b7b7; }
+.xcBtn:disabled .mIconShadow .f { fill: rgba(80, 80, 80, 0.35); }
+.xcBtn:disabled .mIconShadow .s { stroke: rgba(80, 80, 80, 0.35); }
 .xcBtn[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- row ornament: fine gold flourishes (decorative) */
+.xcUi { container-type: size; }
+.xcOrn { position: absolute; pointer-events: none; overflow: visible; filter: drop-shadow(0 1px 0.5px rgba(10, 4, 2, 0.7)); }
+.xcOrn path { fill: none; stroke: #e2b75e; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.xcOrn .dot { fill: #e2b75e; stroke: none; }
+/* outward flourishes: as long as the frame's opening allows, never more than --xc-orn */
+.xcRow { --row-w: calc(var(--xc-main, 78px) + 2 * var(--xc-side, 58px) + 2 * var(--xc-gap, 16px)); }
+.xcOrnL, .xcOrnR {
+  top: 50%; width: clamp(0px, calc((100cqw - 2 * var(--fo-side, 0px) - var(--row-w)) / 2 - var(--xc-orn-gap, 8px) - 6px), var(--xc-orn, 52px));
+  height: auto; transform: translateY(-50%);
+}
+.xcOrnL { right: calc(100% + var(--xc-orn-gap, 8px)); }
+.xcOrnR { left: calc(100% + var(--xc-orn-gap, 8px)); transform: translateY(-50%) scaleX(-1); }
+.xcOrnB { top: calc(100% + 4px); left: 50%; width: var(--xc-orn-b, 64px); height: auto; transform: translateX(-50%); }
 
 /* ---------------------------------------------------------------- share/copy status */
 .xcToast {
@@ -70,5 +113,3 @@
 .xcRsvpClose { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--xc-cran); }
 .xcRsvpPanel button:focus-visible { outline: 3px solid var(--xc-cran); outline-offset: 2px; }
 
-/* The exploration joystick toggle keeps its behaviour but moves below Pause, clear of the top control zones. */
-#app .c8Toggle { top: calc(14px + 46px + 14px + var(--safe-top)); left: calc(14px + var(--safe-left)); }

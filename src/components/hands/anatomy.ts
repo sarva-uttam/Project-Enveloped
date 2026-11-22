@@ -52,9 +52,9 @@ export const ADULT_MALE: Anatomy = {
   upper: 0.3,
   fore: 0.265,
   // a gentle taper: fullest a third of the way down, flattening towards a broad wrist
-  foreR: { elbow: [0.039, 0.036], belly: [0.042, 0.035], bellyAt: 0.08, wrist: [0.0315, 0.0215] },
+  foreR: { elbow: [0.039, 0.036], belly: [0.042, 0.035], bellyAt: 0.08, wrist: [0.0322, 0.0225] },
   // the palm stays nearly as thick as the wrist at its heel (no pinch between them)
-  palm: { wrist: [0.0335, 0.0195], mid: [0.041, 0.0172], knuckle: [0.0435, 0.0148], length: 0.097, centreX: 0.0005 },
+  palm: { wrist: [0.034, 0.0203], mid: [0.041, 0.0172], knuckle: [0.0435, 0.0148], length: 0.097, centreX: 0.0005 },
   // fingers slightly shorter and fuller than the first version, with fuller pads at the tips; lengths and
   // thicknesses vary per finger (middle longest, ring close to index, little short and slim)
   fingers: {
