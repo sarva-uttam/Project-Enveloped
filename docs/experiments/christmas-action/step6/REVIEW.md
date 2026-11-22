@@ -178,3 +178,19 @@ Whole-letter scrolling, the close control, the diagonal-left exit and the finale
 - **Ornament on narrow screens.** The flourishes are short on narrow screens (23 px at 360 wide), because the frame's opening limits them.
 - **Not tested on a physical phone.** Physical-phone testing is still pending.
 - **Visual acceptance belongs to the owner.**
+
+## Step 7 follow-up (23 November 2026, owner brief: four small refinements)
+
+- **Centre medallion:** Play and Replay are 15 % larger (78 → 90 px); Eye and RSVP are unchanged, and the flourishes still fit inside the frame.
+- **Invitation text:** about 20 % larger throughout, with the hierarchy kept. Body 19.2, title 31, labels 14.4, hosts 24 and note 15.6 px. The paper is the same width, the text wraps naturally and the paper grows taller, so the bottom scroll limit rose to 333 px. Bounds re-measure through the existing `ResizeObserver` and `fonts.ready`.
+- **Finale Eye:** the letter rises from below into the reading position over 0.5 s, in front of the finale view.
+  - The head-turn cycle holds at its current pose, and the frame and controls fade out. Nothing of the main scenario replays, and no hands appear.
+  - × or Escape lowers it below the screen over 0.55 s, then the frame and controls return and the finale cycle resumes where it was. Focus returns to Eye.
+  - Taps during a transition are ignored. The first reveal keeps its diagonal-left close.
+- **Close control:** the same medallion component (gold rim, cranberry ring, evergreen face, ivory ×), 48 px, at the top right. Its accessible name is kept.
+- **Checked:**
+  - unit tests 149/149, typecheck, review build;
+  - `e2e/christmas-action-ui-checks.mjs` 35/35;
+  - a scripted run of Eye → raise → read (top and bottom) → lower → finale, twice, once closed with Escape and once with the × button;
+  - the opening and finale rows and the larger text in screenshots.
+- **Not rerun:** the Step 4 and Step 6 suites (unaffected areas) and any new recording.

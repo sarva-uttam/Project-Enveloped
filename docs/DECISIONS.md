@@ -347,3 +347,5 @@ Still unresolved:
 - music, real RSVP delivery and the public share URL.
 
 Record: [step6/REVIEW.md](experiments/christmas-action/step6/REVIEW.md); verbatim brief: [step6/PROMPT.md](experiments/christmas-action/step6/PROMPT.md). Checks ran on desktop headless Chromium with software WebGL; physical phone testing is pending. Not approved, not merged, not deployed.
+
+Step 7 (23 November 2026): four small refinements on `experiment/christmas-main-action`: a larger centre medallion, about 20 % larger invitation text, the finale Eye as a short in-scene raise and lower of the letter, and the letter's × as a matching medallion. Record: [step6/REVIEW.md](experiments/christmas-action/step6/REVIEW.md#step-7-follow-up-23-november-2026-owner-brief-four-small-refinements). Not approved, not merged, not deployed.

@@ -36,5 +36,5 @@ export const CHRISTMAS_UI: UiConfig = {
   shareUrl: null,
   shareTitle: 'A Christmas invitation',
   rsvp: { kind: 'none' },
-  sizes: { main: 78, side: 58, top: 48, gap: 14, ornament: 52, ornamentGap: 5, ornamentBelow: 64 },
+  sizes: { main: 90, side: 58, top: 48, gap: 14, ornament: 52, ornamentGap: 5, ornamentBelow: 64 },
 };

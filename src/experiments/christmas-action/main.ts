@@ -22,6 +22,7 @@ import { CHRISTMAS_SCENE, CHRISTMAS_UI } from './config';
 import { GuidedJourney } from './journey';
 import { DecorativeFrame } from './ui/frame';
 import { ScreenControls } from './ui/controls';
+import { createIconButton } from './ui/button';
 import { SampleRsvpDialog } from './ui/rsvp';
 import { shareLink, shareTarget } from './ui/share';
 import '../christmas-room-08/page.css';
@@ -106,6 +107,9 @@ reducedQuery.addEventListener?.('change', () => { marker.reducedMotion = reduced
 
 const invitation = new LetterReader(SAMPLE_CONTENT, CHRISTMAS_READER_SECTIONS, () => closeInvitation());
 app.append(invitation.root);
+// the letter's close control: the same medallion as the screen controls (ivory cross)
+invitation.close.classList.add('xcBtn', 'xcBtn--top');
+invitation.close.innerHTML = createIconButton({ id: 'close', label: 'Close', icon: 'close', size: 'top' }).el.innerHTML;
 // the flying paper carries the same text, painted from the reader's layout
 action.envelope.letter.painter = (ctx, scale) => invitation.paintText(ctx, scale);
 
@@ -117,7 +121,6 @@ let paused = false;    // development pause (the action clock only)
 let userPaused = false; // the guest's Pause: every scene timeline and exploration input stops
 let rereading = false;  // the finale's Eye: the letter reopened over the reading view
 let replaying = false;  // a Replay is under way (repeated taps are ignored)
-let savedCloseT = 0;    // the finale's place in its peaceful cycle while the letter is reopened
 const log: { phase: Phase; t: number; time: number }[] = [];
 const setPhase = (p: Phase): void => { phase = p; log.push({ phase: p, t: actionT, time }); syncToggle(); app.dataset.phase = p; };
 
@@ -153,7 +156,7 @@ function opening(): void {
   invitation.hide(); invitation.finish(); invitation.reset();
   action.idle(time);
   overlays(true, 0);
-  userPaused = false; rereading = false; paused = false;
+  userPaused = false; rereading = false; paused = false; rereadAnim = null; action.rereadPaper = false;
   if (rsvpDialog.open) rsvpDialog.close();
   controls.setPaused(false); controls.setMode('opening');
   fadeTo(uiFade, 1, 0); fadeTo(topFade, 0, 0);
@@ -183,37 +186,46 @@ function togglePause(): void {
   controls.setPaused(userPaused);
 }
 
-/** Finale Eye: reopen the letter directly (no gift action, no sitting or settling); closing returns to the finale. */
+/** Finale Eye: the letter is brought back up from below into the reading position in front of the paused finale
+ *  view (no sitting, gift or reveal replay); closing lowers it back below and the finale resumes where it was. */
+let rereadAnim: { dir: 1 | -1; t0: number } | null = null;
+const REREAD = { up: 0.5, down: 0.55 };
+const belowY = (): number => action.sheetBase.vh - action.sheetBase.top + 12;
 function reread(): void {
-  if (phase !== 'ending' || rereading || replaying) return;
+  if (phase !== 'ending' || rereading || replaying || rereadAnim) return;
   rereading = true;
   controls.setMode('reading');
   fadeTo(uiFade, 0, uiSeconds(ui.fade.reread)); fadeTo(topFade, 0, uiSeconds(ui.fade.reread));
-  const d = uiSeconds(ui.fade.reread);
-  fadeTo(veilFade, 1, d);
-  pending = { at: time + d, fn: () => {
-    savedCloseT = action.closeT ?? action.closeDuration;
-    action.closeT = null; actionT = action.duration;   // the approved reading view, hands and props at rest
-    overlays(false, 0);
-    invitation.reset();                                  // each reopening starts at the top of the letter
-    setPhase('reading');
-    invitation.show(); fadeTo(inviteFade, 1, 0);
-    fadeTo(veilFade, 0, d);
-  } };
+  overlays(false, REREAD.up);
+  setPhase('reading');                        // the finale's head-turn clock holds (it runs only in the ending)
+  action.rereadPaper = true;
+  if (invitation.open) invitation.hide();     // a closed reader is a precondition for presenting it again
+  invitation.reset();                         // each reopening starts at the top of the letter
+  invitation.present(); invitation.setOffset(0, belowY(), 3); fadeTo(inviteFade, 1, 0);
+  rereadAnim = { dir: 1, t0: time };
 }
 
 function closeReread(): void {
+  if (rereadAnim) return;
   setPhase('closing');
-  const d = uiSeconds(ui.fade.reread);
-  fadeTo(veilFade, 1, d);
-  pending = { at: time + d, fn: () => {
-    invitation.finish(); fadeTo(inviteFade, 0, 0);
-    action.closeT = savedCloseT; rereading = false;     // back to the finale's cycle where it was, no re-settling
-    setPhase('ending');
-    overlays(true, d); fadeTo(veilFade, 0, d);
-    controls.setMode('finale'); fadeTo(uiFade, 1, d); fadeTo(topFade, 1, d);
-    controls.eye.el.focus({ preventScroll: true });
-  } };
+  rereadAnim = { dir: -1, t0: time };
+}
+
+/** Step the Eye raise / lower (scene clock: pauses with Pause and hidden tabs). */
+function stepReread(): void {
+  const r = rereadAnim; if (!r) return;
+  const dur = reduced() ? 0.2 : r.dir > 0 ? REREAD.up : REREAD.down;
+  const k = Math.min(1, (time - r.t0) / dur), e = k * k * (3 - 2 * k), lift = r.dir > 0 ? 1 - e : e;
+  invitation.setOffset(0, belowY() * lift, 3 * lift);
+  if (k < 1) return;
+  rereadAnim = null;
+  if (r.dir > 0) { invitation.show(); return; }
+  invitation.finish(); fadeTo(inviteFade, 0, 0);
+  action.rereadPaper = false; rereading = false;
+  setPhase('ending');
+  overlays(true, ui.fade.reread);
+  controls.setMode('finale'); fadeTo(uiFade, 1, uiSeconds(ui.fade.reread)); fadeTo(topFade, 1, uiSeconds(ui.fade.reread));
+  controls.eye.el.focus({ preventScroll: true });
 }
 
 /** Finale Replay: a complete reset (props, hands, camera, trigger, scroll, timelines) and a fresh start, no reload. */
@@ -328,8 +340,9 @@ const frameTimes: number[] = [];
  *  the 3D paper lies exactly under the text. */
 function syncSheet(): void {
   action.sheetBase = invitation.base;
+  stepReread();
   if (phase === 'action' && actionT >= action.at.sweep && !reduced()) { const o = action.sheetOffset(actionT); invitation.setOffset(o.x, o.y, o.roll); }
-  else if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !action.reducedEnding) {
+  else if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !action.reducedEnding && !rereading) {
     const o = action.exitOffset(action.closeT); invitation.setOffset(o.x, o.y, o.roll);
     if (action.closeT >= action.cfg.close.exit && !invitation.hidden) { invitation.finish(); fadeTo(inviteFade, 0, 0); restoreAfterClose(); }
   }
@@ -354,7 +367,7 @@ function advance(dt: number): void {
       if (actionT >= action.at.sweep && invitation.hidden && !reduced()) presentSheet();
       if (actionT >= action.duration) showInvitation();
     }
-    if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !paused) {
+    if ((phase === 'closing' || phase === 'ending') && action.closeT !== null && !paused && !rereading) {
       // the close clock keeps running through the ending: it drives the peaceful alternating views
       action.closeT += dt;
       if (phase === 'closing' && action.closeT >= action.closeDuration) ending();

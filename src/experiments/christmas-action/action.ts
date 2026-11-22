@@ -116,6 +116,8 @@ export class MainAction {
   reading: SheetLayout = { ...this.sheetBase };
   /** Seconds since the guest closed the invitation (null until then); keeps running through the ending. */
   closeT: number | null = null;
+  /** Finale Eye: the reading paper is shown in front of the (paused) finale view. */
+  rereadPaper = false;
   /** Reduced motion: a stable fireside ending instead of the alternating views. */
   reducedEnding = false;
   /** The exit and the settling, after which the page shows the ending. */
@@ -359,7 +361,7 @@ export class MainAction {
     const back = this.closeT !== null ? 1 : ease((t - a.unfold - T.unfold * 0.3) / (T.unfold * 0.7 + T.up));
     if (back > 0) env = lerpPoseQ(front, inBox(this.box(t)), back);
     const flap = t < a.flap ? 0 : ease((t - a.flap) / T.flap) * (1 - 0.92 * back);
-    if (this.sheetMode(t)) return { env, flap, letter: this.readingPose(cam), unfold: 1, flex: 0, wave: 0, phase: 0, letterVisible: this.closeT === null || this.closeT < this.cfg.close.exit, inked: false };
+    if (this.sheetMode(t)) return { env, flap, letter: this.readingPose(cam), unfold: 1, flex: 0, wave: 0, phase: 0, letterVisible: this.rereadPaper || this.closeT === null || this.closeT < this.cfg.close.exit, inked: false };
     // the letter: folded in the envelope, slips out of its open top, unfolds in front of the view (inked: it
     // already carries the invitation's text) and flies up out of the view; the reading sheet takes over off-screen
     const panel = this.envelope.letter.panel;

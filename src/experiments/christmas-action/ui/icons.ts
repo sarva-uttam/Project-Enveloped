@@ -3,9 +3,10 @@
 //   f  filled ivory shape    s  ivory stroke (round caps)    c / cs  face-coloured cut-outs (fill / stroke)
 // Proportions follow the sheets: an almond eye with a ringed iris, a rounded play triangle, an open circular
 // arrow with its head at the upper right, an envelope with a tick badge, a speaker with three waves.
-export type IconName = 'eye' | 'play' | 'replay' | 'rsvp' | 'pause' | 'sound' | 'muted' | 'share' | 'explore' | 'guided';
+export type IconName = 'close' | 'eye' | 'play' | 'replay' | 'rsvp' | 'pause' | 'sound' | 'muted' | 'share' | 'explore' | 'guided';
 
 const ICONS: Record<IconName, string> = {
+  close: '<path class="s" d="M35 35L65 65M65 35L35 65" style="stroke-width:8"/>',
   eye: '<path class="f" d="M16 50C28.5 31.5 71.5 31.5 84 50C71.5 68.5 28.5 68.5 16 50Z"/><circle class="c" cx="50" cy="50" r="13.5"/><circle class="f" cx="50" cy="50" r="6.8"/>',
   play: '<path class="f" d="M40.5 29.6C37.4 27.8 35 29.2 35 32.8V67.2C35 70.8 37.4 72.2 40.5 70.4L69.6 53.4C72.7 51.6 72.7 48.4 69.6 46.6Z"/>',
   pause: '<rect class="f" x="34" y="29" width="11.5" height="42" rx="5.5"/><rect class="f" x="54.5" y="29" width="11.5" height="42" rx="5.5"/>',
