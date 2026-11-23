@@ -6,6 +6,7 @@
 // exit) moves text and paper together. The close (x) stays at the upper right of the reading area whatever the
 // scroll, takes focus when reading starts, keeps keyboard focus inside the dialog, and Escape closes.
 // Content comes from src/config/invitation-content.ts (labelled sample content; nothing is invented).
+import { brandMarkup, starDividerMarkup } from './ui/brand';
 import { READER_LABELS, visibleSections, type InvitationContent, type ReaderSectionId } from '../../config/invitation-content';
 import { READING } from './letter';
 
@@ -91,6 +92,8 @@ export class LetterReader {
       `<p class="caOcc">${esc(c.occasion)}</p>`,
       '<div class="caRule" aria-hidden="true"></div>',
       ...visibleSections(c, sections).map(part),
+      // the small Enveloped signature after the content, behind a fine star-centred divider
+      `<div class="caSig">${starDividerMarkup('caSigRule')}${brandMarkup('light')}</div>`,
     ].join('');
   }
 

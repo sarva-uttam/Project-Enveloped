@@ -95,26 +95,58 @@
 }
 .xcToast--on { opacity: 1; visibility: visible; pointer-events: auto; }
 
-/* ---------------------------------------------------------------- RSVP development sample (in-page dialog) */
-.xcRsvp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(12, 6, 4, 0.55); --xc-ever: #0b3d1c; --xc-cran: #b30d2e; --xc-gold: #d4a552; --xc-ivory: #f8f1e3; }
+/* ---------------------------------------------------------------- response card: restrained ivory stationery */
+.xcRsvp { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 12px; background: rgba(12, 6, 4, 0.55); --xc-ever: #0b3d1c; --xc-cran: #b30d2e; --xc-gold: #b8892f; --xc-ivory: #f8f1e3; }
 .xcRsvp[hidden] { display: none; }
 .xcRsvpPanel {
-  position: relative; width: min(320px, 100%); padding: 22px 20px 18px; background: var(--xc-ivory); color: var(--xc-ever);
-  border: 3px solid var(--xc-gold); box-shadow: 0 0 0 3px var(--xc-ever); font: 15px/1.45 Georgia, 'Times New Roman', serif; text-align: center;
+  position: relative; box-sizing: border-box; width: min(340px, 100%); max-height: calc(100% - 8px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 34px 26px 18px; background: var(--xc-ivory); color: var(--xc-ever); border-radius: 2px;
+  box-shadow: 0 10px 30px rgba(10, 4, 2, 0.45); font: 15px/1.45 Georgia, 'Times New Roman', serif; text-align: center;
+}
+/* shaped double-line border (thin gold, concave corners) drawn inside the paper edge; decorative only */
+.xcRsvpPanel::before {
+  content: ''; position: absolute; inset: 6px; pointer-events: none; border: 20px solid transparent;
+  border-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64' fill='none' stroke='%23b8892f'><path stroke-width='1.4' d='M10.5 1.5H53.5A9 9 0 0 0 62.5 10.5V53.5A9 9 0 0 0 53.5 62.5H10.5A9 9 0 0 0 1.5 53.5V10.5A9 9 0 0 0 10.5 1.5Z'/><path stroke-width='0.8' d='M12.5 5.5H51.5A7 7 0 0 0 58.5 12.5V51.5A7 7 0 0 0 51.5 58.5H12.5A7 7 0 0 0 5.5 51.5V12.5A7 7 0 0 0 12.5 5.5Z'/></svg>") 20 / 20px stretch;
 }
 .xcRsvpPanel:focus { outline: none; }
-.xcRsvpPanel h2 { margin: 2px 0 8px; font-size: 24px; color: var(--xc-cran); }
-.xcRsvpPanel p { margin: 0 0 12px; }
-.xcRsvpTag { display: inline-block; padding: 2px 8px; background: var(--xc-cran); color: var(--xc-ivory); font: 600 12px/1.4 system-ui, sans-serif; letter-spacing: 0.06em; text-transform: uppercase; }
-.xcRsvpChoices { display: grid; gap: 10px; }
-.xcRsvpChoices button { min-height: 44px; border: 2px solid var(--xc-ever); background: transparent; color: var(--xc-ever); font: 600 15px/1.2 Georgia, serif; }
-.xcRsvpChoices button[aria-pressed='true'] { background: var(--xc-ever); color: var(--xc-ivory); }
+.xcRsvpPanel h2 { margin: 0 48px 4px; font-weight: 400; font-size: 23px; line-height: 1.2; color: var(--xc-ever); }
+.xcRsvpPanel p { margin: 0 0 10px; }
+.xcRsvpIntro { font-size: 14px; }
+.xcRsvpChoices { display: grid; gap: 8px; margin: 0 0 12px; }
+.xcRsvpChoices button { min-height: 44px; border: 1px solid var(--xc-gold); border-radius: 2px; background: #fffdf6; color: var(--xc-ever); font: 400 15px/1.2 Georgia, serif; cursor: pointer; }
+.xcRsvpChoices button[aria-pressed='true'] { background: var(--xc-ever); border-color: var(--xc-ever); color: var(--xc-ivory); }
 .xcRsvpField { display: grid; gap: 4px; margin: 0 0 12px; text-align: left; font-size: 14px; }
 .xcRsvpField[hidden] { display: none; }
-.xcRsvpField input { min-height: 44px; padding: 6px 10px; border: 2px solid var(--xc-ever); background: #fffdf6; color: var(--xc-ever); font: 16px Georgia, serif; }
-.xcRsvpGo { width: 100%; min-height: 46px; margin-top: 12px; border: 2px solid var(--xc-gold); background: var(--xc-ever); color: var(--xc-ivory); font: 600 16px/1.2 Georgia, serif; }
+.xcRsvpField input, .xcRsvpField textarea { box-sizing: border-box; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid var(--xc-gold); border-radius: 2px; background: #fffdf6; color: var(--xc-ever); font: 16px Georgia, serif; }
+.xcRsvpField textarea { resize: vertical; min-height: 72px; }
+.xcRsvpDeadline { font-style: italic; font-size: 14px; }
+.xcRsvpGo { width: 100%; min-height: 46px; margin-top: 4px; border: 1px solid var(--xc-gold); border-radius: 2px; background: var(--xc-ever); color: var(--xc-ivory); font: 400 16px/1.2 Georgia, serif; cursor: pointer; }
 .xcRsvpGo:disabled { background: #b9b9b9; border-color: #8f8f8f; color: #f3f3f3; cursor: default; }
-.xcRsvpStatus { min-height: 1.45em; margin-top: 10px !important; font-size: 13px; }
-.xcRsvpClose { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--xc-cran); }
-.xcRsvpPanel button:focus-visible { outline: 3px solid var(--xc-cran); outline-offset: 2px; }
+.xcRsvpHelper { margin: 8px 0 0 !important; font-size: 12.5px; color: #4b5a45; }
+.xcRsvpStatus { min-height: 1.3em; margin: 6px 0 4px !important; font-size: 13px; color: var(--xc-cran); }
+.xcRsvpSig { margin-top: 4px; }
+.xcRsvpSig .enBrand { transform: scale(0.85); }
+.xcRsvpPanel input:focus-visible, .xcRsvpPanel textarea:focus-visible, .xcRsvpPanel button:focus-visible { outline: 3px solid var(--xc-ever); outline-offset: 2px; }
+/* close medallion: top right, inside the inner border line, clear of the heading (h2 side margins) */
+.xcRsvpClose.xcBtn { position: absolute; top: 20px; right: 20px; width: 38px; height: 38px; }
+.xcRsvpClose.xcBtn:focus-visible { outline: 3px solid var(--xc-ever); outline-offset: 3px; box-shadow: 0 0 0 7px var(--xc-gold); }
+@media (max-width: 360px) { .xcRsvpPanel { padding: 28px 18px 14px; } .xcRsvpPanel h2 { font-size: 21px; } }
 
+/* ---------------------------------------------------------------- Enveloped stacked branding (emblem above wordmark) */
+.enBrand { --en-ink: #0b3d1c; --en-gold: #b8892f; display: flex; flex-direction: column; align-items: center; gap: 2px; width: max-content; margin: 0 auto; line-height: 1; user-select: none; }
+.enBrand--dark { --en-ink: #f3ead6; --en-gold: #cfa45a; filter: drop-shadow(0 1px 1px rgba(10, 4, 2, 0.75)); }
+.enEmblem { display: block; width: 26px; height: auto; }
+.enEmblem .enInk { fill: var(--en-ink); }
+.enEmblem .enStar { fill: var(--en-gold); }
+.enWord { display: block; color: var(--en-ink); font: 400 12px/1 Georgia, 'Times New Roman', serif; letter-spacing: 0.02em; white-space: nowrap; }
+.enE { position: relative; display: inline-block; font-size: 1.32em; line-height: 0.8; margin-right: 0.02em; }
+.enTick { position: absolute; left: 0.16em; bottom: -0.22em; width: 0.5em; height: 0.25em; overflow: visible; }
+.enTick path { fill: none; stroke: var(--en-gold); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* scene signature: bottom-centre inside the frame's opening (opening and finale only), never takes input */
+.xcBrandScene { position: absolute; left: 50%; bottom: max(calc(var(--fo-bottom, 0px) + 10px), calc(10px + var(--safe-bottom, 0px))); transform: translateX(-50%); z-index: 7; pointer-events: none; opacity: 0.88; }
+.xcBrandScene[hidden] { display: none; }
+
+/* ---------------------------------------------------------------- fine star-centred divider (ornamental sheet) */
+.enDivider { display: flex; align-items: center; justify-content: center; gap: 6px; width: 62%; margin: 6px auto 14px; color: #b8892f; }
+.enDivider span { flex: 1; height: 1px; background: currentColor; opacity: 0.8; }
+.enDivider svg { width: 10px; height: 10px; fill: currentColor; flex: none; }

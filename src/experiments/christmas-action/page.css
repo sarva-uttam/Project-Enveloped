@@ -20,6 +20,8 @@
 .caHosts { font-size: 24px; color: #2e5a34; }
 .caOcc { font-style: italic; color: #5a3a22; }
 .caMsg { font-style: italic; }
+.caSig { margin: 30px 0 8px; }
+.caSig .caSigRule { width: 46%; margin-bottom: 12px; }
 .caNote { font: 15.6px/1.4 system-ui, sans-serif; color: #7a6040; }
 .caRule { margin: 18px auto; height: 3px; width: 60%; background: linear-gradient(90deg, transparent, #d6a446 20%, #d6a446 80%, transparent); }
 /* the close control: fixed at the upper right of the reading area, whatever the scroll */

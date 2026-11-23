@@ -23,7 +23,8 @@ import { GuidedJourney } from './journey';
 import { DecorativeFrame } from './ui/frame';
 import { ScreenControls } from './ui/controls';
 import { createIconButton } from './ui/button';
-import { RsvpDialog } from './ui/rsvp';
+import { INVITATION_CARD, RsvpDialog } from './ui/rsvp';
+import { createBrandMark } from './ui/brand';
 import { Music } from './ui/music';
 import { shareLink, shareTarget } from './ui/share';
 import '../christmas-room-08/page.css';
@@ -51,9 +52,11 @@ const controls = new ScreenControls({
   play: () => beginExploring(), replay: () => replayFromFinale(), eye: () => reread(), rsvp: () => openRsvp(),
   pause: () => togglePause(), share: () => void shareInvitation(), sound: () => music.toggleMute(), nav: () => switchNav(),
 }, music, ui.sizes);
-const rsvpDialog = new RsvpDialog(ui.rsvp.kind === 'whatsapp' ? ui.rsvp : { number: null, title: ui.shareTitle });
+const rsvpDialog = new RsvpDialog(ui.rsvp.kind === 'whatsapp' ? ui.rsvp : { number: null, title: ui.shareTitle, card: INVITATION_CARD });
+// scene branding: bottom-centre inside the frame, only on the opening and finale screens (never with a card or letter)
+const sceneBrand = createBrandMark('dark', 'xcBrandScene');
 music.onChange = () => controls.syncSound();
-app.append(canvas, joystick, veil, dim, frame.root, controls.root, err, rsvpDialog.root);
+app.append(canvas, joystick, veil, dim, frame.root, sceneBrand, controls.root, err, rsvpDialog.root);
 
 let room: RoomScene8;
 try { room = new RoomScene8(canvas, artWidth); }
@@ -140,6 +143,8 @@ function drawFades(): void {
   dim.style.opacity = String(e * cfg.dim);
   const u = fadeValue(uiFade), ue = u * u * (3 - 2 * u);
   frame.opacity = ue;
+  sceneBrand.style.opacity = String(ue * 0.88);
+  sceneBrand.hidden = !(phase === 'opening' || phase === 'ending') || rsvpDialog.open || ue <= 0;
   controls.setOpacity(ue, fadeValue(topFade));
   veil.style.opacity = String(fadeValue(veilFade));
   const iv = fadeValue(inviteFade);
@@ -266,6 +271,7 @@ function openRsvp(): void {
   if (phase !== 'ending' || rereading) return;
   if (ui.rsvp.kind === 'link') { window.open(ui.rsvp.url, '_blank', 'noopener,noreferrer'); return; }
   controls.blocked = true;
+  sceneBrand.hidden = true;                     // the card carries its own signature (no duplicate)
   rsvpDialog.show(controls.rsvp.el);
 }
 rsvpDialog.onClose = () => { controls.blocked = false; };
@@ -313,6 +319,7 @@ function showInvitation(): void {
   if (phase === 'reading') return;
   actionT = action.duration;
   setPhase('reading');
+  music.settleForReading();                     // first settle into reading: the quieter level from now on
   controls.setMode('reading'); fadeTo(topFade, 0, uiSeconds(ui.fade.top));
   if (!invitation.open) { invitation.show(); fadeTo(inviteFade, 1, reduced() ? 0.2 : 0); }
 }
@@ -357,6 +364,7 @@ function syncSheet(): void {
 function advance(dt: number): void {
   if (userPaused) dt = 0;
   time += dt;
+  music.tick(dt);                               // music fades run on the scene clock (frozen while paused/hidden)
   invitation.update(dt);
   if (pending && time >= pending.at) { const p = pending; pending = null; p.fn(); }
   if (phase === 'explore') {

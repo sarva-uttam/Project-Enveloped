@@ -2,7 +2,7 @@
 // positions and timings are CHRISTMAS_ACTION in action.ts; the props' look lives in gift.ts, ribbon.ts and
 // envelope.ts; the invitation text is src/config/invitation-content.ts (labelled sample content).
 import { STYLE_DEFAULT, type HandStyle } from '../../components/hands';
-import type { RsvpConfig } from './ui/rsvp';
+import { INVITATION_CARD, type RsvpConfig } from './ui/rsvp';
 import type { ControlSizes } from './ui/controls';
 import type { MusicConfig } from './ui/music';
 
@@ -38,8 +38,11 @@ export const CHRISTMAS_UI: UiConfig = {
   fade: { frameOut: 0.35, top: 0.25, reread: 0.25, reduced: 0.15 },
   shareUrl: null,
   shareTitle: 'A Christmas invitation',
-  // RSVP by WhatsApp to the host's number (owner, 23 November 2026); the event title is the share title
-  rsvp: { kind: 'whatsapp', number: '+230 59219524', title: 'A Christmas invitation' },
-  music: { src: '/audio/christmas-action/christmas-magic.mp3', volume: 0.25 },
+  // Response card by WhatsApp to the host's number (owner, 23 November 2026); the event title is the share title.
+  // `card` selects wording, fields, deadline and guest allowance: INVITATION_CARD (attendance) or WISH_CARD (message).
+  // In future the client chooses these in the survey; no survey, form builder or stored replies exist yet.
+  rsvp: { kind: 'whatsapp', number: '+230 59219524', title: 'A Christmas invitation', card: INVITATION_CARD },
+  // fade in over 2 s on Play/Replay; half the level (12.5%) over 1.5 s once the invitation settles for reading
+  music: { src: '/audio/christmas-action/christmas-magic.mp3', volume: 0.25, fadeIn: 2, reading: { level: 0.5, fade: 1.5 } },
   sizes: { main: 90, side: 58, top: 48, gap: 14, ornament: 52, ornamentGap: 5, ornamentBelow: 64 },
 };
