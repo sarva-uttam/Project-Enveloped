@@ -85,7 +85,7 @@ These apply when the relevant stage is authorised.
 
 ## Git and handoff
 
-Work in sarva-uttam/Big-Project-2026. Create a focused task branch after checking local and remote state. Keep the repo private. Preserve the completed Diva reference.
+Work in sarva-uttam/Project-Enveloped (formerly Big-Project-2026). Create a focused task branch after checking local and remote state. Keep the repo private. Preserve the completed Diva reference.
 
 Create reviewable commits. Pushing task work to the private repository is authorised by the owner. Merging a stage and publishing a new application deployment require the owner's stage decision.
 
