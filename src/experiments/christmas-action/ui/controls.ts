@@ -24,7 +24,7 @@ export interface ControlActions {
 }
 
 /** The audio system's mute state, if the experience has audio; null shows an honest disabled Sound control. */
-export interface SoundBinding { readonly muted: boolean }
+export interface SoundBinding { readonly muted: boolean; readonly available: boolean }
 
 /** Sizes (CSS px) of the medallions and the row ornament; applied as CSS custom properties. */
 export interface ControlSizes { main: number; side: number; top: number; gap: number; ornament: number; ornamentGap: number; ornamentBelow: number }
@@ -127,7 +127,7 @@ export class ScreenControls {
   syncSound(): void {
     const s = this.soundBinding;
     this.sound.el.disabled = !s;
-    if (!s) { this.sound.setIcon('muted'); this.sound.setLabel('Sound unavailable: this demo has no audio'); return; }
+    if (!s || !s.available) { this.sound.setIcon('muted'); this.sound.setLabel(s ? 'Sound unavailable: the music could not be played' : 'Sound unavailable: this demo has no audio'); this.sound.el.removeAttribute('aria-pressed'); return; }
     this.sound.setIcon(s.muted ? 'muted' : 'sound');
     this.sound.setLabel(s.muted ? 'Unmute sound' : 'Mute sound');
     this.sound.el.setAttribute('aria-pressed', String(s.muted));

@@ -23,7 +23,8 @@ import { GuidedJourney } from './journey';
 import { DecorativeFrame } from './ui/frame';
 import { ScreenControls } from './ui/controls';
 import { createIconButton } from './ui/button';
-import { SampleRsvpDialog } from './ui/rsvp';
+import { RsvpDialog } from './ui/rsvp';
+import { Music } from './ui/music';
 import { shareLink, shareTarget } from './ui/share';
 import '../christmas-room-08/page.css';
 import './page.css';
@@ -45,11 +46,13 @@ const dim = document.createElement('div'); dim.className = 'caDim';
 const veil = document.createElement('div'); veil.className = 'caVeil';
 const err = document.createElement('div'); err.className = 'c8Error'; err.hidden = true;
 const frame = new DecorativeFrame(app);
+const music = new Music(ui.music);
 const controls = new ScreenControls({
   play: () => beginExploring(), replay: () => replayFromFinale(), eye: () => reread(), rsvp: () => openRsvp(),
-  pause: () => togglePause(), share: () => void shareInvitation(), sound: () => {}, nav: () => switchNav(),
-}, null, ui.sizes); // this review demo has no audio: Sound shows an honest disabled state
-const rsvpDialog = new SampleRsvpDialog();
+  pause: () => togglePause(), share: () => void shareInvitation(), sound: () => music.toggleMute(), nav: () => switchNav(),
+}, music, ui.sizes);
+const rsvpDialog = new RsvpDialog(ui.rsvp.kind === 'whatsapp' ? ui.rsvp : { number: null, title: ui.shareTitle });
+music.onChange = () => controls.syncSound();
 app.append(canvas, joystick, veil, dim, frame.root, controls.root, err, rsvpDialog.root);
 
 let room: RoomScene8;
@@ -156,6 +159,7 @@ function opening(): void {
   invitation.hide(); invitation.finish(); invitation.reset();
   action.idle(time);
   overlays(true, 0);
+  music.stop();
   userPaused = false; rereading = false; paused = false; rereadAnim = null; action.rereadPaper = false;
   if (rsvpDialog.open) rsvpDialog.close();
   controls.setPaused(false); controls.setMode('opening');
@@ -168,6 +172,7 @@ const uiSeconds = (s: number): number => (reduced() ? Math.min(s, ui.fade.reduce
 function beginExploring(): void {
   if (phase !== 'opening') return;
   overlays(false, cfg.fade.opening);
+  music.restart();                              // the Play gesture starts the music (Replay: from the beginning)
   controls.setMode('interaction');
   fadeTo(uiFade, 0, uiSeconds(ui.fade.frameOut));
   fadeTo(topFade, 1, uiSeconds(ui.fade.top));
@@ -184,6 +189,7 @@ function togglePause(): void {
   userPaused = !userPaused;
   walker.enabled = !userPaused && phase === 'explore' && nav === 'manual'; // disabling clears held keys, joystick and look drags
   controls.setPaused(userPaused);
+  if (userPaused) music.pause(); else music.resume();
 }
 
 /** Finale Eye: the letter is brought back up from below into the reading position in front of the paused finale
@@ -387,7 +393,9 @@ function loop(now: number): void {
 }
 function start(): void { if (!raf) { last = 0; raf = requestAnimationFrame(loop); } }
 function stop(): void { cancelAnimationFrame(raf); raf = 0; }
-document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { stop(); music.pause(); } else { start(); if (!userPaused && phase !== 'opening') music.resume(); }
+});
 const resize = (): void => {
   const scale = applyFrame(app, frameMode);
   frame.resize(app.clientWidth, app.clientHeight);
@@ -464,7 +472,7 @@ const exp = {
   jump,
   setPaused: (p: boolean): void => { paused = p; },
   userPaused: (): boolean => userPaused,
-  journey,
+  journey, music,
   nav: (): NavMode => nav,
   /** Switch navigation mode (as the button does); no-op if already in that mode. */
   setNav: (m: NavMode): void => { if (m !== nav) switchNav(); },

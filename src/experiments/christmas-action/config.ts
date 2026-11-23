@@ -4,6 +4,7 @@
 import { STYLE_DEFAULT, type HandStyle } from '../../components/hands';
 import type { RsvpConfig } from './ui/rsvp';
 import type { ControlSizes } from './ui/controls';
+import type { MusicConfig } from './ui/music';
 
 export interface SceneConfig {
   /** Opening and ending dimming (0..1 black overlay opacity; the room stays bright). */
@@ -27,6 +28,8 @@ export interface UiConfig {
   shareUrl: string | null;
   shareTitle: string;
   rsvp: RsvpConfig;
+  /** Background music (track path under public/, volume 0..1). */
+  music: MusicConfig;
   /** Medallion and ornament sizes (CSS px). The ornament shrinks further on narrow screens to stay inside the frame. */
   sizes: ControlSizes;
 }
@@ -35,6 +38,8 @@ export const CHRISTMAS_UI: UiConfig = {
   fade: { frameOut: 0.35, top: 0.25, reread: 0.25, reduced: 0.15 },
   shareUrl: null,
   shareTitle: 'A Christmas invitation',
-  rsvp: { kind: 'none' },
+  // RSVP by WhatsApp to the host's number (owner, 23 November 2026); the event title is the share title
+  rsvp: { kind: 'whatsapp', number: '+230 59219524', title: 'A Christmas invitation' },
+  music: { src: '/audio/christmas-action/christmas-magic.mp3', volume: 0.25 },
   sizes: { main: 90, side: 58, top: 48, gap: 14, ornament: 52, ornamentGap: 5, ornamentBelow: 64 },
 };

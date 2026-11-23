@@ -109,6 +109,11 @@
 .xcRsvpChoices { display: grid; gap: 10px; }
 .xcRsvpChoices button { min-height: 44px; border: 2px solid var(--xc-ever); background: transparent; color: var(--xc-ever); font: 600 15px/1.2 Georgia, serif; }
 .xcRsvpChoices button[aria-pressed='true'] { background: var(--xc-ever); color: var(--xc-ivory); }
+.xcRsvpField { display: grid; gap: 4px; margin: 0 0 12px; text-align: left; font-size: 14px; }
+.xcRsvpField[hidden] { display: none; }
+.xcRsvpField input { min-height: 44px; padding: 6px 10px; border: 2px solid var(--xc-ever); background: #fffdf6; color: var(--xc-ever); font: 16px Georgia, serif; }
+.xcRsvpGo { width: 100%; min-height: 46px; margin-top: 12px; border: 2px solid var(--xc-gold); background: var(--xc-ever); color: var(--xc-ivory); font: 600 16px/1.2 Georgia, serif; }
+.xcRsvpGo:disabled { background: #b9b9b9; border-color: #8f8f8f; color: #f3f3f3; cursor: default; }
 .xcRsvpStatus { min-height: 1.45em; margin-top: 10px !important; font-size: 13px; }
 .xcRsvpClose { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--xc-cran); }
 .xcRsvpPanel button:focus-visible { outline: 3px solid var(--xc-cran); outline-offset: 2px; }

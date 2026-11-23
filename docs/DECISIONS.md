@@ -349,3 +349,19 @@ Still unresolved:
 Record: [step6/REVIEW.md](experiments/christmas-action/step6/REVIEW.md); verbatim brief: [step6/PROMPT.md](experiments/christmas-action/step6/PROMPT.md). Checks ran on desktop headless Chromium with software WebGL; physical phone testing is pending. Not approved, not merged, not deployed.
 
 Step 7 (23 November 2026): four small refinements on `experiment/christmas-main-action`: a larger centre medallion, about 20 % larger invitation text, the finale Eye as a short in-scene raise and lower of the letter, and the letter's × as a matching medallion. Record: [step6/REVIEW.md](experiments/christmas-action/step6/REVIEW.md#step-7-follow-up-23-november-2026-owner-brief-four-small-refinements). Not approved, not merged, not deployed.
+
+Step 8 (23 November 2026), on `experiment/christmas-main-action`:
+- **Music.** The supplied track `Christmas magic - usesuno.com.mp3` (the zip's only track) plays from Play at 25 % volume.
+  - It loops and pauses with Pause and hidden tabs. Replay restarts it. Sound mutes and unmutes, and the preference is remembered locally.
+  - The path and volume are in `CHRISTMAS_UI.music`. The track's commercial rights are unconfirmed.
+- **RSVP.** RSVP now uses WhatsApp, to the host number `+230 59219524` given by the owner.
+  - The guest enters their name, attending or not, and a party size when attending, then chooses "Continue in WhatsApp" and presses Send in WhatsApp.
+  - The page stores and sends nothing. The development sample is removed.
+- **Future option (recorded only).** Clients will choose WhatsApp RSVP or a built-in form with storage in the client survey. Built-in storage is deferred: no database, backend or survey change now.
+- **Checked:**
+  - RSVP unit tests (3);
+  - a focused browser run of music start, mute and memory, pause/resume, hidden tab, replay, RSVP validation, the encoded link and close/focus return;
+  - typecheck and review build.
+- **Not rerun:** the Step 5 suite. Its Sound-disabled and RSVP-sample checks are now superseded and need updating.
+
+Not approved, not merged, not deployed.
