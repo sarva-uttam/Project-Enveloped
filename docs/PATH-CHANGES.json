@@ -1,0 +1,1256 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-23",
+  "base_commit": "430b3341949ec27ccfcf9dfbb4ee0fd0acc30d1f",
+  "purpose": "Find renamed documents/assets/reference snapshots. Source content and binary assets are preserved unless separately documented.",
+  "moves": [
+    {
+      "from": "docs/CURRENT-STATE.md",
+      "to": "docs/project/CURRENT-STATE.md"
+    },
+    {
+      "from": "docs/DECISIONS.md",
+      "to": "docs/project/DECISION-HISTORY.md"
+    },
+    {
+      "from": "docs/OPEN-DECISIONS.md",
+      "to": "docs/project/OPEN-DECISIONS.md"
+    },
+    {
+      "from": "docs/PRODUCT.md",
+      "to": "docs/product/PRODUCT-OVERVIEW.md"
+    },
+    {
+      "from": "docs/PRICING-PAYMENTS.md",
+      "to": "docs/product/PRICING-AND-PAYMENTS.md"
+    },
+    {
+      "from": "docs/PRODUCTION-REVIEW.md",
+      "to": "docs/product/CLIENT-REVIEW-AND-DELIVERY.md"
+    },
+    {
+      "from": "docs/DEVELOPMENT.md",
+      "to": "docs/engineering/PLATFORM-ROADMAP.md"
+    },
+    {
+      "from": "docs/DIVA-LESSONS.md",
+      "to": "docs/engineering/DIVALI-DEVELOPMENT-LESSONS.md"
+    },
+    {
+      "from": "docs/templates/3DWII-DESIGN-BRIEF.md",
+      "to": "docs/briefs/DESIGN-CHECKLIST.md"
+    },
+    {
+      "from": "docs/templates/TEMPLATE-PRODUCTION-BRIEF.md",
+      "to": "docs/briefs/TEMPLATE-PRODUCTION-BRIEF.md"
+    },
+    {
+      "from": "docs/stages/01-GRAPHICS-COMPARISON.md",
+      "to": "docs/archive/briefs/GRAPHICS-COMPARISON.md"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/arch_walnut_carved.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/arch_walnut_carved.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/backdrop_burgundy_panel.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/backdrop_burgundy_panel.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bell_brass_hanging.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bell_brass_hanging.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_gulab_jamun_gold.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_gulab_jamun_gold.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_haldi.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_haldi.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_kumkum.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_kumkum.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/cloth_burgundy_draped.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/cloth_burgundy_draped.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/coins_gold_pile.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/coins_gold_pile.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/column_gold_a.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/column_gold_a.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/column_gold_b.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/column_gold_b.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/diya_clay_a.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/diya_clay_a.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_a.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_a.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_b.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_b.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_c.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_c.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_d.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_d.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_lotus_small.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_lotus_small.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_marigold_orange.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_marigold_orange.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_marigold_yellow.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_marigold_yellow.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_mound_a.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_mound_a.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_mound_b.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_mound_b.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_rose_pink.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_rose_pink.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/fruit_apple.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/fruit_apple.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/fruit_bananas.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/fruit_bananas.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/garland_marigold_string_a.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/garland_marigold_string_a.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/garland_marigold_string_b.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/garland_marigold_string_b.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/halo_gold_prabhavali.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/halo_gold_prabhavali.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/idol_lakshmi_front.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/idol_lakshmi_front.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/incense_sticks.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/incense_sticks.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/kalash_brass.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/kalash_brass.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/kalash_coconut_mango.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/kalash_coconut_mango.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lamp_standing_tall__unlit_tips.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lamp_standing_tall__unlit_tips.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lantern_brass_amber.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lantern_brass_amber.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lantern_brass_glow.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lantern_brass_glow.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lota_spouted_brass.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lota_spouted_brass.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lotus_seat_large.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lotus_seat_large.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/pedestal_gold_round_tall.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/pedestal_gold_round_tall.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/pedestal_walnut_stepped.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/pedestal_walnut_stepped.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/petals_marigold_orange.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/petals_marigold_orange.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/petals_rose_pink.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/petals_rose_pink.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/plant_banana_vase.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/plant_banana_vase.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_barfi_silver.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_barfi_silver.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_jalebi_gold.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_jalebi_gold.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_laddoo_gold.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_laddoo_gold.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_peda_gold.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_peda_gold.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_rasgulla_silver.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_rasgulla_silver.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/smoke_b.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/smoke_b.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/smoke_c.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/smoke_c.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/stool_walnut_low.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/stool_walnut_low.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/table_walnut_long.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/table_walnut_long.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/toran_mango_leaf.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/toran_mango_leaf.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/tumbler_silver.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/tumbler_silver.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/vase_flowers_brass.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/vase_flowers_brass.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/refs/objects-altar.png",
+      "to": "docs/legacy/diva-2026/assets/reference-sheets/objects-altar.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/refs/table-hallway.png",
+      "to": "docs/legacy/diva-2026/assets/reference-sheets/table-hallway.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/diya-oblique.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/diya-oblique.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/diya-side.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/diya-side.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/fp-carry.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/fp-carry.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-front.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/lakshmi-front.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-side.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/lakshmi-side.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-wire.png",
+      "to": "docs/legacy/diva-2026/assets/model-previews/lakshmi-wire.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-02-doors-opening.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-02-doors-opening.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-07-three-lamps.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-07-three-lamps.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-08-flame-at-wick.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-08-flame-at-wick.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-10-all-three-lit.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-10-all-three-lit.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-11-hallway-run.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-11-hallway-run.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-12-hall-curve.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-12-hall-curve.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-13-arrive-altar.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-13-arrive-altar.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-14-kneel-reveal.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-14-kneel-reveal.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-15-placed.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-15-placed.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/review/v3/run1-16-admire.png",
+      "to": "docs/legacy/diva-2026/assets/scene-previews/run1-16-admire.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/altar.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/shrine/altar.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/bowl.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/diyas/bowl.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hand_receive_l.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_receive_l.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hand_receive_r.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_receive_r.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hand_release_l.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_release_l.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hand_release_r.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_release_r.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hands_carry.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hands_carry.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/hands_support.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hands_support.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/rangoli.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/rangoli/rangoli.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_barfi.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_barfi.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_gulab_jamun.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_gulab_jamun.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_half_moons.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_half_moons.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_jalebi.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_jalebi.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_laddoo.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_laddoo.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_milk_balls.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_milk_balls.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/assets/src/assets/sweet_rasgulla.png",
+      "to": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_rasgulla.png"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/.gitignore.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/.gitignore.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/dev.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/dev.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/ascent.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/ascent.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/capture.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/capture.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/concealment.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/concealment.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/ignite.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/ignite.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/journey.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/journey.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/journey3.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/journey3.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/layouts.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/layouts.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/phases.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/phases.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/e2e/shoot.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/shoot.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/index.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/index.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/lab.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/lab.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/boy3d.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/boy3d.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/dev.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/dev.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/docs/STAGE6-OPEN-ISSUES.md.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/docs/STAGE6-OPEN-ISSUES.md.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/docs/VOXEL-BOY.md.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/docs/VOXEL-BOY.md.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/altarrecording.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/altarrecording.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/altarreview.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/altarreview.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dcheck.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dcheck.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dcloseups.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dcloseups.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dfreecam.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dfreecam.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dturntable.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dturntable.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dviews.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dviews.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boyfaceviews.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boyfaceviews.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boyhandover.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boyhandover.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/breakdown.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/breakdown.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/couplekey.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/couplekey.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/couplesize.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/couplesize.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/demorecord.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/demorecord.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/envreview.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/envreview.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/finale.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/finale.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/floorexposure.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/floorexposure.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/fwsound.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/fwsound.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/gameplayaltar.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/gameplayaltar.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/gameplayhall.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/gameplayhall.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handovercheck.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handovercheck.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handoverrecording.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handoverrecording.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handoverreview.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handoverreview.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsrecord.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsrecord.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsreview.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsreview.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsviews.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsviews.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/inspect-video.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/inspect-video.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/journey3.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/journey3.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/journeyrecord.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/journeyrecord.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/lighttransitions.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/lighttransitions.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/messagehold.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/messagehold.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/pacing.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/pacing.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/perf.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/perf.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/phases.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/phases.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/pick.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/pick.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/route.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/route.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokecheck.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokecheck.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokeframes.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokeframes.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokerecording.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokerecording.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokereview.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokereview.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smoketiming.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smoketiming.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/spritegallery.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/spritegallery.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage2.sh.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage2.sh.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage3.sh.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage3.sh.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage4.sh.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage4.sh.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage5.sh.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage5.sh.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage7.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage7.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/tris.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/tris.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/e2e/voxelboy.mjs.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/voxelboy.mjs.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/hands.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/hands.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/index.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/index.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/sprites.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/sprites.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/sprites/gallery.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/sprites/gallery.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/assets/altar/altar-sprites.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/assets/altar/altar-sprites.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/assets/boy/boy-sprites.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/assets/boy/boy-sprites.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/audio.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/audio.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/boy3dViewer.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/boy3dViewer.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/characters.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/characters.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/diya.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/diya.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/fpArms.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/fpArms.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/recipient/arms.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/recipient/arms.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/recipient/carry.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/recipient/carry.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/spriteBoy.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/spriteBoy.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/voxel/grid.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/voxel/grid.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/messages.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/messages.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/palette.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/palette.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/plan.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/plan.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/timing.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/timing.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/dev.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/dev.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devHands.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devHands.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devReview.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devReview.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devSmoke.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devSmoke.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/handsViewer.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/handsViewer.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/lab.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/lab.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/main.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/main.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/pause.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/pause.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/render/textures.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/render/textures.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/render/texturesFoyer.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/render/texturesFoyer.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/story/director.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/story/director.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/story/machine.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/story/machine.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/styles.css.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/styles.css.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/ui/shareLink.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/ui/shareLink.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/ui/wishSmoke.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/ui/wishSmoke.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/couple.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/couple.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/exterior.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/exterior.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/fireworks.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/fireworks.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/foyerArch.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/foyerArch.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/foyerProps.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/foyerProps.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallArch.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallArch.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallDressing.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallDressing.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallProps.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallProps.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/interior.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/interior.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/kit.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/kit.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/merge.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/merge.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/offeringTable.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/offeringTable.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/props.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/props.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/spriteAltar.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/spriteAltar.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/world.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/world.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tests/v3-finale.test.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tests/v3-finale.test.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tests/v3-story.test.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tests/v3-story.test.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/compare_sheets.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/compare_sheets.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/face_sheets.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/face_sheets.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/make_textures.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/make_textures.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/render_views.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/render_views.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/build_arms.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/build_arms.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/make_textures.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/make_textures.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/render_views.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/render_views.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/README.md.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/README.md.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/boy_handover.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/boy_handover.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/boy_handover_preview.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/boy_handover_preview.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/contact.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/contact.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/couple_diag.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/couple_diag.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/export_altar.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/export_altar.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/extract.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/extract.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/manifest.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/manifest.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/propose.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/propose.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/tiling_preview.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/tiling_preview.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/validate.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/validate.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/legacy.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/legacy.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/package-lock.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/package-lock.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/package.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/package.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/review.html.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review.html.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/review/v3/ascent.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/ascent.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/review/v3/concealment.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/concealment.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/review/v3/e2e-results.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/e2e-results.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/review/v3/layouts/layouts.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/layouts/layouts.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/architecture.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/architecture.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/assets.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/assets.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/diyas.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/diyas.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/garden.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/garden.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/handsFP.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/handsFP.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/smoke.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/smoke.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/art/text.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/text.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/assets/anchors.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/assets/anchors.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/config/messages.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/messages.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/config/palette.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/palette.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/config/story.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/story.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/audio.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/audio.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/camera.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/camera.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/input.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/input.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/painter.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/painter.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/pixbuf.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/pixbuf.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/raster3d.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/raster3d.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/renderer.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/renderer.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/rng.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/rng.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/texture.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/texture.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/engine/timeline.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/timeline.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/main.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/main.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/review.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/review.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/reviewPanels.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/reviewPanels.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/scenes/common.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/common.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/scenes/finale.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/finale.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/scenes/index.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/index.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/scenes/interior.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/interior.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/story/state.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/story/state.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/styles.css.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/styles.css.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/ui/controls.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/controls.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/ui/messageGeometry.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/messageGeometry.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/ui/messages.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/messages.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/audio.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/audio.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/characters.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/characters.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/diya.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/diya.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/fpArms.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/fpArms.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/rig.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/rig.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/messages.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/messages.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/palette.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/palette.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/plan.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/plan.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/timing.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/timing.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/dev.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/dev.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/lab.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/lab.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/main.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/main.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/materials.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/materials.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/pixel.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/pixel.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/textures.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/textures.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/story/director.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/story/director.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/story/machine.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/story/machine.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/styles.css.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/styles.css.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/ui/smoke.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/ui/smoke.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/exterior.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/exterior.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/fireworks.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/fireworks.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/greeting.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/greeting.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/interior.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/interior.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/kit.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/kit.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/props.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/props.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/shrine.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/shrine.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/world.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/world.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/vite-env.d.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/vite-env.d.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/world/house.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/house.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/world/plan.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/plan.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/world/route.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/route.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/world/textures.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/textures.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/src/world/view.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/view.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/tests/geometry.test.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/geometry.test.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/tests/story.test.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/story.test.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/tests/v3-story.test.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/v3-story.test.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/tools/extract_assets.py.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tools/extract_assets.py.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/tsconfig.json.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tsconfig.json.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/vite.config.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/vite.config.ts.txt"
+    },
+    {
+      "from": "docs/legacy/diva-2026/reference-snapshots/vitest.config.ts.txt",
+      "to": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/vitest.config.ts.txt"
+    }
+  ]
+}

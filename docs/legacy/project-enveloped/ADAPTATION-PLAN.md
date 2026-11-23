@@ -4,7 +4,7 @@ This is a future-work sequence, not authorisation to start a backend rewrite.
 
 ## Now — preserved references
 
-Keep the new Christmas template and experiment branches untouched. Use this package when planning client ordering, account/private preview boundaries and stored responses. Current template visual defects and latest Phase 5 refinements remain in [current state](../../CURRENT-STATE.md).
+Keep the new Christmas template and experiment branches untouched. Use this package when planning client ordering, account/private preview boundaries and stored responses. Current template visual defects and latest Phase 5 refinements remain in [current state](../../project/CURRENT-STATE.md).
 
 ## First future use — survey and content
 

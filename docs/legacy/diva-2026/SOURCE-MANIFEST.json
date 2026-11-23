@@ -38,7 +38,7 @@
       "id": "text-1",
       "source_path": ".gitignore",
       "source_blob_sha": "c89c4bcfe9f24a8a9dfaa158302eb52f307cda10",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/.gitignore.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/.gitignore.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -49,7 +49,7 @@
       "id": "text-2",
       "source_path": "dev.html",
       "source_blob_sha": "2a492fcbfa1dce3d5f3851b6749a6f8db5f3b31e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/dev.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/dev.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -60,7 +60,7 @@
       "id": "text-3",
       "source_path": "e2e/ascent.mjs",
       "source_blob_sha": "1aa3bf62081c68a11df760f079043a816f1476ee",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/ascent.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/ascent.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -71,7 +71,7 @@
       "id": "text-4",
       "source_path": "e2e/capture.mjs",
       "source_blob_sha": "5d7b41fa624f93c57fad40e064364c3caad9626a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/capture.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/capture.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -82,7 +82,7 @@
       "id": "text-5",
       "source_path": "e2e/concealment.mjs",
       "source_blob_sha": "fb619b50a85d680e071300d27f592f5bc11eef79",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/concealment.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/concealment.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -93,7 +93,7 @@
       "id": "text-6",
       "source_path": "e2e/ignite.mjs",
       "source_blob_sha": "7567ba8298dc7f2a861d75ae588b4116f5cfb48c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/ignite.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/ignite.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -104,7 +104,7 @@
       "id": "text-7",
       "source_path": "e2e/journey.mjs",
       "source_blob_sha": "a078a6d50295ccdbfb85b2fcd2ba1cde43a11804",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/journey.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/journey.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -115,7 +115,7 @@
       "id": "text-8",
       "source_path": "e2e/journey3.mjs",
       "source_blob_sha": "3ddadbd5f35ca8a12a56ca53b4f133d0aaeb2ca8",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/journey3.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/journey3.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -126,7 +126,7 @@
       "id": "text-9",
       "source_path": "e2e/layouts.mjs",
       "source_blob_sha": "c77b7458e308e7bc912a078a1bef49fad2704299",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/layouts.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/layouts.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -137,7 +137,7 @@
       "id": "text-10",
       "source_path": "e2e/phases.mjs",
       "source_blob_sha": "c330fa01c14f6cb26a23ef318b6c5612b1da24d2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/phases.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/phases.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -148,7 +148,7 @@
       "id": "text-11",
       "source_path": "e2e/shoot.mjs",
       "source_blob_sha": "647b217f84e392703584a631c0fbaa6d6c24bfe9",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/e2e/shoot.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/e2e/shoot.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -159,7 +159,7 @@
       "id": "text-12",
       "source_path": "index.html",
       "source_blob_sha": "72513591240cb2432133b9c37df8c928e0da9c01",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/index.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/index.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -170,7 +170,7 @@
       "id": "text-13",
       "source_path": "lab.html",
       "source_blob_sha": "ff3caf8af293b001434fd11ef8cea605f3254585",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/lab.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/lab.html.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -179,7 +179,7 @@
       "id": "text-14",
       "source_path": "legacy.html",
       "source_blob_sha": "67960d8354c174cc609d3e5532534b3efe3f7c8d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/legacy.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/legacy.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -190,7 +190,7 @@
       "id": "text-15",
       "source_path": "package-lock.json",
       "source_blob_sha": "61c2ed54d1a6a152788ea1951f0399ef97ac37c4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/package-lock.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/package-lock.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "dependency version reference only; integrity fields omitted to avoid incidental name-like checksum text; not an installable lockfile",
@@ -202,7 +202,7 @@
       "id": "text-16",
       "source_path": "package.json",
       "source_blob_sha": "738d953a47753380ba34f94729d0362f9f7c0496",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/package.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/package.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -213,7 +213,7 @@
       "id": "text-17",
       "source_path": "review.html",
       "source_blob_sha": "3f307f3b5b1efe463ab57678888d9667e60a7d7f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/review.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review.html.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -222,7 +222,7 @@
       "id": "text-18",
       "source_path": "review/v3/ascent.json",
       "source_blob_sha": "3c22b8b669f4e375693eae44769517c331307190",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/review/v3/ascent.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/ascent.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -233,7 +233,7 @@
       "id": "text-19",
       "source_path": "review/v3/concealment.json",
       "source_blob_sha": "86a94c58f6a11406781bd5996cdbac9747862757",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/review/v3/concealment.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/concealment.json.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -242,7 +242,7 @@
       "id": "text-20",
       "source_path": "review/v3/e2e-results.json",
       "source_blob_sha": "0688673c9c9229787eb840e0adee2f3af6c4ca7f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/review/v3/e2e-results.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/e2e-results.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -253,7 +253,7 @@
       "id": "text-21",
       "source_path": "review/v3/layouts/layouts.json",
       "source_blob_sha": "e19600acfebd1cdbc864a8d5a750ec9c9b50afbd",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/review/v3/layouts/layouts.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/review/v3/layouts/layouts.json.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -262,7 +262,7 @@
       "id": "text-22",
       "source_path": "src/art/architecture.ts",
       "source_blob_sha": "54605adfb46f4ef17b4517227734b497dc640498",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/architecture.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/architecture.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -271,7 +271,7 @@
       "id": "text-23",
       "source_path": "src/art/assets.ts",
       "source_blob_sha": "af5128f783ff1dd686bc910212d096e1352666d1",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/assets.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/assets.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -282,7 +282,7 @@
       "id": "text-24",
       "source_path": "src/art/diyas.ts",
       "source_blob_sha": "7a6cf833b77e856bc5c28b949f4f8ce68fdc26c4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/diyas.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/diyas.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -291,7 +291,7 @@
       "id": "text-25",
       "source_path": "src/art/garden.ts",
       "source_blob_sha": "fc2cc0e1f93672fd591e1ae80b7b0dd938ccabd0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/garden.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/garden.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -300,7 +300,7 @@
       "id": "text-26",
       "source_path": "src/art/handsFP.ts",
       "source_blob_sha": "3e942d00dc4c78e0eb0512af8c96a1d2918f0890",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/handsFP.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/handsFP.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -311,7 +311,7 @@
       "id": "text-27",
       "source_path": "src/art/smoke.ts",
       "source_blob_sha": "1036a6302663a94d221ed7a3a9527b2f2d5d010a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/smoke.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/smoke.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -320,7 +320,7 @@
       "id": "text-28",
       "source_path": "src/art/text.ts",
       "source_blob_sha": "4cd34a8b1c0ed0f58c273acfa8fcfcc0bbeeebd4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/art/text.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/art/text.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -329,7 +329,7 @@
       "id": "text-29",
       "source_path": "src/assets/anchors.json",
       "source_blob_sha": "4c624b696061e4640874ef7bbcd4c78d76b86854",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/assets/anchors.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/assets/anchors.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal character anchors removed"
@@ -340,7 +340,7 @@
       "id": "text-30",
       "source_path": "src/config/messages.ts",
       "source_blob_sha": "3fd55b39314d488557bd4216da3cb074b64c716e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/config/messages.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/messages.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -351,7 +351,7 @@
       "id": "text-31",
       "source_path": "src/config/palette.ts",
       "source_blob_sha": "5ab4a0ef1b0baf7ea86865b9a472aaf0cda2353f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/config/palette.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/palette.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -362,7 +362,7 @@
       "id": "text-32",
       "source_path": "src/config/story.ts",
       "source_blob_sha": "9ba302f12b578b6f14030a5826c8a222bec68b46",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/config/story.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/config/story.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -371,7 +371,7 @@
       "id": "text-33",
       "source_path": "src/engine/audio.ts",
       "source_blob_sha": "ea3ba3d9513a875df408411bca4dfddcecd3c56e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/audio.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/audio.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -380,7 +380,7 @@
       "id": "text-34",
       "source_path": "src/engine/camera.ts",
       "source_blob_sha": "8a552b1abc6499a5057f854a2ec1dc7a3ef96939",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/camera.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/camera.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -389,7 +389,7 @@
       "id": "text-35",
       "source_path": "src/engine/input.ts",
       "source_blob_sha": "64dd606a63390e14c6351b0580455543d81a49fc",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/input.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/input.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -398,7 +398,7 @@
       "id": "text-36",
       "source_path": "src/engine/painter.ts",
       "source_blob_sha": "5304b1c6cb144bc708f56b649d368610b0d822e9",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/painter.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/painter.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -407,7 +407,7 @@
       "id": "text-37",
       "source_path": "src/engine/pixbuf.ts",
       "source_blob_sha": "69d26098066f6bd1b113b2a2abf9a0b75779d91e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/pixbuf.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/pixbuf.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -416,7 +416,7 @@
       "id": "text-38",
       "source_path": "src/engine/raster3d.ts",
       "source_blob_sha": "f25e02abcc2d071b72df0d57956ec42f136967c3",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/raster3d.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/raster3d.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -425,7 +425,7 @@
       "id": "text-39",
       "source_path": "src/engine/renderer.ts",
       "source_blob_sha": "135dc123225edbffbf0ae57d587c3b8e78760eba",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/renderer.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/renderer.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -434,7 +434,7 @@
       "id": "text-40",
       "source_path": "src/engine/rng.ts",
       "source_blob_sha": "1cff8806bc3d4a0c32a6e1764d8116e56eb66cee",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/rng.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/rng.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -443,7 +443,7 @@
       "id": "text-41",
       "source_path": "src/engine/texture.ts",
       "source_blob_sha": "1dfb4c14ef86eaffa960e33bc798e09ff51e3b08",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/texture.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/texture.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -452,7 +452,7 @@
       "id": "text-42",
       "source_path": "src/engine/timeline.ts",
       "source_blob_sha": "a1bde6725dce81f45cf4b9101edc7d1acaa917d2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/engine/timeline.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/engine/timeline.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -461,7 +461,7 @@
       "id": "text-43",
       "source_path": "src/main.ts",
       "source_blob_sha": "b437e6c8d3bc1ff9947496f48a617c02b3c03475",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/main.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/main.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -472,7 +472,7 @@
       "id": "text-44",
       "source_path": "src/review.ts",
       "source_blob_sha": "af3543c2093df90b8bcbb92f3f6f0b2436e6ceea",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/review.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/review.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -481,7 +481,7 @@
       "id": "text-45",
       "source_path": "src/reviewPanels.ts",
       "source_blob_sha": "d2268038fdf8e9f6fb82c7c2e69260b685fdb711",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/reviewPanels.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/reviewPanels.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -492,7 +492,7 @@
       "id": "text-46",
       "source_path": "src/scenes/common.ts",
       "source_blob_sha": "e1e39f0d8e7c1769c5ed8db01ed9c48805985d6b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/scenes/common.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/common.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -501,7 +501,7 @@
       "id": "text-47",
       "source_path": "src/scenes/finale.ts",
       "source_blob_sha": "a8354af924e7e63a3e32fe83bd9206753f958f0e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/scenes/finale.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/finale.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -512,7 +512,7 @@
       "id": "text-48",
       "source_path": "src/scenes/index.ts",
       "source_blob_sha": "32dd27f000d1a81203cc3dc61b8187b0503a03ef",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/scenes/index.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/index.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -521,7 +521,7 @@
       "id": "text-49",
       "source_path": "src/scenes/interior.ts",
       "source_blob_sha": "5e6e6d66db54be23e0e101b413d7fe8e6dfb4cc0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/scenes/interior.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/scenes/interior.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -532,7 +532,7 @@
       "id": "text-50",
       "source_path": "src/story/state.ts",
       "source_blob_sha": "6648e5edff0f87330fa78f9c3867198ae7b9334e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/story/state.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/story/state.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -543,7 +543,7 @@
       "id": "text-51",
       "source_path": "src/styles.css",
       "source_blob_sha": "e65dbc37cdd8c8bbb4d25357f2b86caf33d6ba87",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/styles.css.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/styles.css.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -552,7 +552,7 @@
       "id": "text-52",
       "source_path": "src/ui/controls.ts",
       "source_blob_sha": "1760cda5e41b7f6c68c438b26a57f52ffaac6da7",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/ui/controls.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/controls.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -561,7 +561,7 @@
       "id": "text-53",
       "source_path": "src/ui/messageGeometry.ts",
       "source_blob_sha": "2edf69d5aeefae554167bec0de529fda022a5398",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/ui/messageGeometry.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/messageGeometry.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -570,7 +570,7 @@
       "id": "text-54",
       "source_path": "src/ui/messages.ts",
       "source_blob_sha": "27f461b4af5e5b61177058f585ad8a23c28b8a0b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/ui/messages.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/ui/messages.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -579,7 +579,7 @@
       "id": "text-55",
       "source_path": "src/v3/audio.ts",
       "source_blob_sha": "713529dc325492f8f5c2f8440309273cb8f50ceb",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/audio.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/audio.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -588,7 +588,7 @@
       "id": "text-56",
       "source_path": "src/v3/chars/characters.ts",
       "source_blob_sha": "cb208bcd7aa7fdb73eb1a514ed18c7fd29730b0a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/characters.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/characters.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "full-body character builders excluded; generic helpers and arm construction retained",
@@ -600,7 +600,7 @@
       "id": "text-57",
       "source_path": "src/v3/chars/diya.ts",
       "source_blob_sha": "afffa8c393d77628cf68742ed8f197fc0bbdd846",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/diya.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/diya.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -609,7 +609,7 @@
       "id": "text-58",
       "source_path": "src/v3/chars/fpArms.ts",
       "source_blob_sha": "d19a4da5a569550c4cad939fe0f073856532f2a2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/fpArms.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/fpArms.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -620,7 +620,7 @@
       "id": "text-59",
       "source_path": "src/v3/chars/rig.ts",
       "source_blob_sha": "1bfe6467892ef6e4290981f2d29e80463614b24f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/chars/rig.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/chars/rig.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -629,7 +629,7 @@
       "id": "text-60",
       "source_path": "src/v3/config/messages.ts",
       "source_blob_sha": "cb549a05e5321972a9e31b2bb508d73d91c924a5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/messages.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/messages.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -640,7 +640,7 @@
       "id": "text-61",
       "source_path": "src/v3/config/palette.ts",
       "source_blob_sha": "5bbf6377c3cb564cb8688d83a3f0af9f8f20a620",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/palette.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/palette.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -649,7 +649,7 @@
       "id": "text-62",
       "source_path": "src/v3/config/plan.ts",
       "source_blob_sha": "f313241373f3204f65f862c8188d7fd2b1f22da5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/plan.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/plan.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -660,7 +660,7 @@
       "id": "text-63",
       "source_path": "src/v3/config/timing.ts",
       "source_blob_sha": "bf5b0dec48bfdc167c82dd65ea2fa39e3b68d292",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/config/timing.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/config/timing.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -671,7 +671,7 @@
       "id": "text-64",
       "source_path": "src/v3/dev.ts",
       "source_blob_sha": "cf9f75e82b37905220d118d86de4504d4fde1971",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/dev.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/dev.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -682,7 +682,7 @@
       "id": "text-65",
       "source_path": "src/v3/lab.ts",
       "source_blob_sha": "c4fc8ea1b8240743cfe6f87da53fb053567f6d19",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/lab.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/lab.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -693,7 +693,7 @@
       "id": "text-66",
       "source_path": "src/v3/main.ts",
       "source_blob_sha": "5e2b45bfecb4aa2f57c72ad41bbf4a501529e701",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/main.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/main.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -704,7 +704,7 @@
       "id": "text-67",
       "source_path": "src/v3/render/materials.ts",
       "source_blob_sha": "1fea96badb209e37d38a421e219ca3095761ecc4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/materials.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/materials.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -713,7 +713,7 @@
       "id": "text-68",
       "source_path": "src/v3/render/pixel.ts",
       "source_blob_sha": "a1a68710d55a4b3b13a246dd718d587edbf01fa7",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/pixel.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/pixel.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -722,7 +722,7 @@
       "id": "text-69",
       "source_path": "src/v3/render/textures.ts",
       "source_blob_sha": "1d7b1d3ad1e4413ea4e562d346a0805319bd06fa",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/render/textures.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/render/textures.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -731,7 +731,7 @@
       "id": "text-70",
       "source_path": "src/v3/story/director.ts",
       "source_blob_sha": "fde967a6ce0f6e4db4ac10262d13776150f9307f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/story/director.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/story/director.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -742,7 +742,7 @@
       "id": "text-71",
       "source_path": "src/v3/story/machine.ts",
       "source_blob_sha": "613f96f5afc51c2df41afa72ef7a15ed583241e3",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/story/machine.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/story/machine.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -753,7 +753,7 @@
       "id": "text-72",
       "source_path": "src/v3/styles.css",
       "source_blob_sha": "03237efe315629622d96991707be1594a23ace09",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/styles.css.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/styles.css.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -762,7 +762,7 @@
       "id": "text-73",
       "source_path": "src/v3/ui/smoke.ts",
       "source_blob_sha": "f2cfffb4653fb964e1746c1a1d445c6af81355d2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/ui/smoke.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/ui/smoke.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -771,7 +771,7 @@
       "id": "text-74",
       "source_path": "src/v3/world/exterior.ts",
       "source_blob_sha": "d381a232aae62f201eb02da8346ce7b525a55213",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/exterior.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/exterior.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -780,7 +780,7 @@
       "id": "text-75",
       "source_path": "src/v3/world/fireworks.ts",
       "source_blob_sha": "e370c4e47cee8bc7a4709849b6d4c387f7af8d08",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/fireworks.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/fireworks.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -789,7 +789,7 @@
       "id": "text-76",
       "source_path": "src/v3/world/greeting.ts",
       "source_blob_sha": "1fa6b1acbc9f80cb9446fee4588e901290f80c3a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/greeting.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/greeting.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -800,7 +800,7 @@
       "id": "text-77",
       "source_path": "src/v3/world/interior.ts",
       "source_blob_sha": "e758390a70ae7551dc83e503286a744a010035a2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/interior.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/interior.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -811,7 +811,7 @@
       "id": "text-78",
       "source_path": "src/v3/world/kit.ts",
       "source_blob_sha": "fc94520274de6eab3e85bacef3fc9c0312d96607",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/kit.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/kit.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -820,7 +820,7 @@
       "id": "text-79",
       "source_path": "src/v3/world/props.ts",
       "source_blob_sha": "87fb502b46a3bffa6d576a8af01ed0c9562b3bb7",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/props.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/props.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -829,7 +829,7 @@
       "id": "text-80",
       "source_path": "src/v3/world/shrine.ts",
       "source_blob_sha": "cd165c2e310ba9530efe25b43962bf9964f5e2f6",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/shrine.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/shrine.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -838,7 +838,7 @@
       "id": "text-81",
       "source_path": "src/v3/world/world.ts",
       "source_blob_sha": "5f351c73801099bebee28c2e8d8248547581c1a2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/v3/world/world.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/v3/world/world.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -849,7 +849,7 @@
       "id": "text-82",
       "source_path": "src/vite-env.d.ts",
       "source_blob_sha": "11f02fe2a0061d6e6e1f271b21da95423b448b32",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/vite-env.d.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/vite-env.d.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -858,7 +858,7 @@
       "id": "text-83",
       "source_path": "src/world/house.ts",
       "source_blob_sha": "812596cbfdda371f4e665dc42013d70040001aa6",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/world/house.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/house.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -867,7 +867,7 @@
       "id": "text-84",
       "source_path": "src/world/plan.ts",
       "source_blob_sha": "87602ebd39d76338039a666f814b817280741dbd",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/world/plan.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/plan.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -878,7 +878,7 @@
       "id": "text-85",
       "source_path": "src/world/route.ts",
       "source_blob_sha": "b20b7446c0b20ebb57f482f55ed393d4649aaccf",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/world/route.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/route.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -887,7 +887,7 @@
       "id": "text-86",
       "source_path": "src/world/textures.ts",
       "source_blob_sha": "40470c3512161cfc03bf5020c83a09d128e0972c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/world/textures.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/textures.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -896,7 +896,7 @@
       "id": "text-87",
       "source_path": "src/world/view.ts",
       "source_blob_sha": "8e7d345d59b50e728999c91944b39e7d39d13b57",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/src/world/view.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/src/world/view.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -905,7 +905,7 @@
       "id": "text-88",
       "source_path": "tests/geometry.test.ts",
       "source_blob_sha": "5f29fd08f03a41a0b48fc73cb16dfb2771c98105",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/tests/geometry.test.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/geometry.test.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -914,7 +914,7 @@
       "id": "text-89",
       "source_path": "tests/story.test.ts",
       "source_blob_sha": "ee99105898ff7674dbaf78717db34299ec3f6e62",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/tests/story.test.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/story.test.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -925,7 +925,7 @@
       "id": "text-90",
       "source_path": "tests/v3-story.test.ts",
       "source_blob_sha": "9e0a19ca4545920bb7aae0e3977f716a0b10c18c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/tests/v3-story.test.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tests/v3-story.test.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers or local paths neutralised"
@@ -936,7 +936,7 @@
       "id": "text-91",
       "source_path": "tools/extract_assets.py",
       "source_blob_sha": "d4f9cb607918226c5a1bcfdeca431edd75f346fd",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/tools/extract_assets.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tools/extract_assets.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "character extraction/gaze variants and private mixed reference sheet loading removed"
@@ -947,7 +947,7 @@
       "id": "text-92",
       "source_path": "tsconfig.json",
       "source_blob_sha": "b6520b350014cc65ffae4a079ede5f2af07bbbb5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/tsconfig.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/tsconfig.json.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -956,7 +956,7 @@
       "id": "text-93",
       "source_path": "vite.config.ts",
       "source_blob_sha": "29ab82bccf6005947a4447ce0c95349e9a742c98",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/vite.config.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/vite.config.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -965,7 +965,7 @@
       "id": "text-94",
       "source_path": "vitest.config.ts",
       "source_blob_sha": "236df8baebb2cefa156ce315ff6f9cf0a8b8566b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/vitest.config.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/initial-implementation/vitest.config.ts.txt",
       "mode": "unchanged reference",
       "transformations": [],
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae"
@@ -976,7 +976,7 @@
       "source_path": "boy3d.html",
       "source_path_neutralised": false,
       "source_blob_sha": "d0cb2a8b22f990dd507b84d9abe3f3b539943466",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/boy3d.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/boy3d.html.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -986,7 +986,7 @@
       "source_path": "dev.html",
       "source_path_neutralised": false,
       "source_blob_sha": "27dd554bea5671c75031d1e0fdca4e88c5b6824c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/dev.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/dev.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -998,7 +998,7 @@
       "source_path": "docs/STAGE6-OPEN-ISSUES.md",
       "source_path_neutralised": false,
       "source_blob_sha": "c0f8da6a085ffeb4314908b2de9ee2b55125651b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/docs/STAGE6-OPEN-ISSUES.md.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/docs/STAGE6-OPEN-ISSUES.md.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1008,7 +1008,7 @@
       "source_path": "docs/VOXEL-BOY.md",
       "source_path_neutralised": false,
       "source_blob_sha": "9a538d950bf1032f38ef2d3b26a46327a36fb57b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/docs/VOXEL-BOY.md.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/docs/VOXEL-BOY.md.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1018,7 +1018,7 @@
       "source_path": "e2e/altarrecording.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "2e1d29e7b17cd3fdcc8e3623d78c8a0f99a9bbc4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/altarrecording.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/altarrecording.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1030,7 +1030,7 @@
       "source_path": "e2e/altarreview.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "3a2a870c1b2234cfc0c79cfaa42ad154b7151048",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/altarreview.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/altarreview.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1042,7 +1042,7 @@
       "source_path": "e2e/boy3dcheck.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "c0ed61c71cc47b657c168780d557d9767a7ebe07",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dcheck.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dcheck.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1054,7 +1054,7 @@
       "source_path": "e2e/boy3dcloseups.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "7d03b4f3ba4d140911f9d6a17cfc5fb6ba1d7124",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dcloseups.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dcloseups.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1066,7 +1066,7 @@
       "source_path": "e2e/boy3dfreecam.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "74c15305b5ce4a30b87f5edebca19600740b43ff",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dfreecam.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dfreecam.mjs.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1076,7 +1076,7 @@
       "source_path": "e2e/boy3dturntable.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "587e06c278657ae6ffe1558220448d03bc74ec10",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dturntable.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dturntable.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1088,7 +1088,7 @@
       "source_path": "e2e/boy3dviews.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "3fe8ce7b3d0e38d0ec8220857b406e7929d510ec",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boy3dviews.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boy3dviews.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1100,7 +1100,7 @@
       "source_path": "e2e/boyfaceviews.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "82f2ef805a9e76ec38f93f56b7ea04fd0eb667c1",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boyfaceviews.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boyfaceviews.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1112,7 +1112,7 @@
       "source_path": "e2e/boyhandover.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "d03f0ee520e97e82d5cdd403a1a40653ec7bebff",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/boyhandover.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/boyhandover.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1124,7 +1124,7 @@
       "source_path": "e2e/breakdown.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "00329663c3fb0d11a71d9ca8ff0ecd5964076304",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/breakdown.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/breakdown.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1136,7 +1136,7 @@
       "source_path": "e2e/couplekey.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "e0f774813aba5515a78c73af01706c13422e24a3",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/couplekey.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/couplekey.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1148,7 +1148,7 @@
       "source_path": "e2e/couplesize.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "b09a217235b9ad1522ee751ae8a95417f19cd463",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/couplesize.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/couplesize.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1160,7 +1160,7 @@
       "source_path": "e2e/demorecord.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "40bf61edbae4af9fd7653f9a9bee40393ae1a8c2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/demorecord.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/demorecord.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1172,7 +1172,7 @@
       "source_path": "e2e/envreview.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "ae93bf075d64a5641751b728609a3120d8e10ef5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/envreview.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/envreview.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1184,7 +1184,7 @@
       "source_path": "e2e/finale.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "eb7215bb682d4d90aaa9fb1d6fc65ff0e0f03dbc",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/finale.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/finale.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1196,7 +1196,7 @@
       "source_path": "e2e/floorexposure.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "65eb997d0fd967aac48bb6610f858c8cfc71b232",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/floorexposure.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/floorexposure.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1208,7 +1208,7 @@
       "source_path": "e2e/fwsound.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "5e422326107edce7f214e2a4674034389cec7295",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/fwsound.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/fwsound.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1220,7 +1220,7 @@
       "source_path": "e2e/gameplayaltar.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "9eb1e7528a7d4c19a5a62a9439838df684614aa8",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/gameplayaltar.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/gameplayaltar.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1232,7 +1232,7 @@
       "source_path": "e2e/gameplayhall.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "c92e834b8de35cf6d1fe98c1d5b4f9abcb69c38d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/gameplayhall.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/gameplayhall.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1244,7 +1244,7 @@
       "source_path": "e2e/handovercheck.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "e3d7f99bc245f0943f598b1e311a5a36a38c1cf9",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handovercheck.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handovercheck.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1256,7 +1256,7 @@
       "source_path": "e2e/handoverrecording.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "b8aece885849afdd2984dd204514ee225f79a5fe",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handoverrecording.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handoverrecording.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1268,7 +1268,7 @@
       "source_path": "e2e/handoverreview.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "5b6564a7f843009a655bec9059c6afb92f10123d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handoverreview.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handoverreview.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1280,7 +1280,7 @@
       "source_path": "e2e/handsrecord.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "ec1c12e49323f3efe36b8fe32b4e7ecc88c56ed8",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsrecord.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsrecord.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1292,7 +1292,7 @@
       "source_path": "e2e/handsreview.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "d85b36aeb8f8c8d25d5d23e6ad888c7319fe5acd",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsreview.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsreview.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1304,7 +1304,7 @@
       "source_path": "e2e/handsviews.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "b6f3463d5677a747df6a256b6a83b674902e1381",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/handsviews.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/handsviews.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1316,7 +1316,7 @@
       "source_path": "e2e/inspect-video.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "b21748ec40a9d20e9907127bc9f7f22a742c3cd0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/inspect-video.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/inspect-video.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1328,7 +1328,7 @@
       "source_path": "e2e/journey3.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "12cb1dd5fc76d6317eb21b79a4a231436eaafd60",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/journey3.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/journey3.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1340,7 +1340,7 @@
       "source_path": "e2e/journeyrecord.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "7e37473a5df15c5ca571ad10398d012bde3fafc9",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/journeyrecord.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/journeyrecord.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1352,7 +1352,7 @@
       "source_path": "e2e/lighttransitions.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "9b83a22d8a57c26ec0c725d5f56044859942cbd1",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/lighttransitions.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/lighttransitions.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1364,7 +1364,7 @@
       "source_path": "e2e/messagehold.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "5ae229772366894f70908870fc84c174b134c784",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/messagehold.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/messagehold.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1376,7 +1376,7 @@
       "source_path": "e2e/pacing.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "64e71cfd36c831330317e9fd8ec9cbe38913b0be",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/pacing.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/pacing.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1388,7 +1388,7 @@
       "source_path": "e2e/perf.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "df38301bc5b32ae192ec1061e535d391cb54f5ca",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/perf.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/perf.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1400,7 +1400,7 @@
       "source_path": "e2e/phases.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "8d3a5581317ad60c5779489e4838d767cb722a86",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/phases.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/phases.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1412,7 +1412,7 @@
       "source_path": "e2e/pick.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "179637452bca2a723f3ed108700a6a170835a0ea",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/pick.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/pick.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1424,7 +1424,7 @@
       "source_path": "e2e/route.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "abec2be3ded1954af8291d6b17f345e96ac90293",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/route.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/route.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1436,7 +1436,7 @@
       "source_path": "e2e/smokecheck.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "94ebec1aa7367395b8081047dce2a2f4625b6987",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokecheck.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokecheck.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1448,7 +1448,7 @@
       "source_path": "e2e/smokeframes.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "ddceffc2c2be06c70fc9950c4f22bf229d10c129",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokeframes.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokeframes.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1460,7 +1460,7 @@
       "source_path": "e2e/smokerecording.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "dde7de1ba49c305a22a5c0e81bc2c310f1e822c4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokerecording.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokerecording.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1472,7 +1472,7 @@
       "source_path": "e2e/smokereview.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "7432a6748ee1f768974ffd88c0f788c3cb0aec43",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smokereview.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smokereview.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1484,7 +1484,7 @@
       "source_path": "e2e/smoketiming.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "c8e08574328de9e23404ab0b4d6b5f306e0f1316",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/smoketiming.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/smoketiming.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1496,7 +1496,7 @@
       "source_path": "e2e/spritegallery.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "d5067e4478a76d03742f6c5f5f5c7c62da5b192a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/spritegallery.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/spritegallery.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1508,7 +1508,7 @@
       "source_path": "e2e/stage2.sh",
       "source_path_neutralised": false,
       "source_blob_sha": "4d0b3519733b9a3a85645c0399b3b341459191b8",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage2.sh.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage2.sh.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1518,7 +1518,7 @@
       "source_path": "e2e/stage3.sh",
       "source_path_neutralised": false,
       "source_blob_sha": "962dc588977514aa5327022c0bca5ed43a87ecfe",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage3.sh.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage3.sh.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1528,7 +1528,7 @@
       "source_path": "e2e/stage4.sh",
       "source_path_neutralised": false,
       "source_blob_sha": "aba1c59ed847977793044483b4ae15ba855cab2c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage4.sh.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage4.sh.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1538,7 +1538,7 @@
       "source_path": "e2e/stage5.sh",
       "source_path_neutralised": false,
       "source_blob_sha": "bda9441182caa1bfc8e04cb9a905bec7aaf40cf2",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage5.sh.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage5.sh.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1548,7 +1548,7 @@
       "source_path": "e2e/stage7.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "72277e56908312e7fd117c9528fb8071e119900d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/stage7.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/stage7.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1560,7 +1560,7 @@
       "source_path": "e2e/tris.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "0fa76a002c29b9840630d2ba16a285a23aa900b5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/tris.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/tris.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1572,7 +1572,7 @@
       "source_path": "e2e/voxelboy.mjs",
       "source_path_neutralised": false,
       "source_blob_sha": "2004822e47680495f03d3f8ffecd7c68bbc4dc74",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/e2e/voxelboy.mjs.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/e2e/voxelboy.mjs.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1584,7 +1584,7 @@
       "source_path": "hands.html",
       "source_path_neutralised": false,
       "source_blob_sha": "e5eeee074fe7398f413268c29bf64b0874b3d169",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/hands.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/hands.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1596,7 +1596,7 @@
       "source_path": "index.html",
       "source_path_neutralised": false,
       "source_blob_sha": "05071f81bb6bac8d752189c553cdbd7497a8985d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/index.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/index.html.txt",
       "mode": "sanitised reference",
       "transformations": [
         "original release address neutralised",
@@ -1609,7 +1609,7 @@
       "source_path": "sprites.html",
       "source_path_neutralised": false,
       "source_blob_sha": "d9443f2d6855f1fb0a86a7ebb7d1a23c33abdcab",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/sprites.html.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/sprites.html.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1619,7 +1619,7 @@
       "source_path": "src/sprites/gallery.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "4d53772743c42aa690406f27f6db10dd490610f1",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/sprites/gallery.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/sprites/gallery.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1631,7 +1631,7 @@
       "source_path": "src/v3/assets/altar/altar-sprites.json",
       "source_path_neutralised": false,
       "source_blob_sha": "42e972609743b8e620e1e1769148743215fce4bf",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/assets/altar/altar-sprites.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/assets/altar/altar-sprites.json.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1641,7 +1641,7 @@
       "source_path": "src/v3/assets/boy/boy-sprites.json",
       "source_path_neutralised": false,
       "source_blob_sha": "0e2b2a10110e513e61fb57b31783c1398dc701e9",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/assets/boy/boy-sprites.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/assets/boy/boy-sprites.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1653,7 +1653,7 @@
       "source_path": "src/v3/audio.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "17831f7e4ed090e5f8b2311495193e8b25f2be9c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/audio.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/audio.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1663,7 +1663,7 @@
       "source_path": "src/v3/boy3dViewer.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "4dfeb7de54987f83880ec9c3dc77d2045293b1fe",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/boy3dViewer.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/boy3dViewer.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1675,7 +1675,7 @@
       "source_path": "src/v3/chars/recipient/arms.ts",
       "source_path_neutralised": true,
       "source_blob_sha": "f6a7d211eb6e281b45980cf5a4527986b5c9d33d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/recipient/arms.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/recipient/arms.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1687,7 +1687,7 @@
       "source_path": "src/v3/chars/recipient/carry.ts",
       "source_path_neutralised": true,
       "source_blob_sha": "9de64d1721da60233179f489c2428f5415dec165",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/recipient/carry.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/recipient/carry.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1699,7 +1699,7 @@
       "source_path": "src/v3/chars/characters.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "efdafa420882466cc65af0fc4863615e3c247a7e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/characters.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/characters.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal full-body builders excluded",
@@ -1712,7 +1712,7 @@
       "source_path": "src/v3/chars/diya.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "49e7b96b4011ec6ca4eba28bb562fa9764ba3046",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/diya.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/diya.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1722,7 +1722,7 @@
       "source_path": "src/v3/chars/fpArms.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "e8e22f0af5e4466e65bc50e1e21ee286fefe81f7",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/fpArms.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/fpArms.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1734,7 +1734,7 @@
       "source_path": "src/v3/chars/spriteBoy.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "fe7068c0115ae3508e6629b34fc28121cf07f8cb",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/spriteBoy.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/spriteBoy.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1746,7 +1746,7 @@
       "source_path": "src/v3/chars/voxel/grid.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "d0e2df3d50d7ba0fa8261e5045aedd1ea5f47e59",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/chars/voxel/grid.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/chars/voxel/grid.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1756,7 +1756,7 @@
       "source_path": "src/v3/config/messages.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "22e67b691b32c937e4f9b2ed12b47886f2245088",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/messages.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/messages.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1768,7 +1768,7 @@
       "source_path": "src/v3/config/palette.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "40248871c25727ded96f4495564488e371cc7d3b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/palette.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/palette.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1778,7 +1778,7 @@
       "source_path": "src/v3/config/plan.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "9a50aa0052470a244eecfba091388256eb82ca3a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/plan.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/plan.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1790,7 +1790,7 @@
       "source_path": "src/v3/config/timing.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "a821c67e70e935984cc6f10422e9026bb138847b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/config/timing.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/config/timing.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1800,7 +1800,7 @@
       "source_path": "src/v3/dev.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "e4860d12fe75c3ee634d33716a41d1c7298c3d8a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/dev.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/dev.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1812,7 +1812,7 @@
       "source_path": "src/v3/devHands.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "68f50450f4e4dedd2e8774019005df30f13f7036",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devHands.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devHands.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1824,7 +1824,7 @@
       "source_path": "src/v3/devReview.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "8894798d8df35245850b4b2be207625ca4ea343a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devReview.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devReview.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1836,7 +1836,7 @@
       "source_path": "src/v3/devSmoke.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "b374f5f7ac0907f84fde706904eb4e3fe230ebe4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/devSmoke.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/devSmoke.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1848,7 +1848,7 @@
       "source_path": "src/v3/handsViewer.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "37094ad403d2ebf347f18df29e0fef1b70b36825",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/handsViewer.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/handsViewer.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1860,7 +1860,7 @@
       "source_path": "src/v3/lab.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "6b636c4dec0cf948c851f5c4a0704a6506d09fba",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/lab.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/lab.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1872,7 +1872,7 @@
       "source_path": "src/v3/main.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "7a2dee1be9b9916bcb54ee5ef6f69fe24e077862",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/main.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/main.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1884,7 +1884,7 @@
       "source_path": "src/v3/pause.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "1cca47542be7097d47f18983522fdeeb76c48da4",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/pause.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/pause.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1894,7 +1894,7 @@
       "source_path": "src/v3/render/textures.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "32155ebc6385025375029a89b266a5ee97f086e5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/render/textures.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/render/textures.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1904,7 +1904,7 @@
       "source_path": "src/v3/render/texturesFoyer.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "8f0a0f506c4ca726895e4791b57027835e586981",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/render/texturesFoyer.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/render/texturesFoyer.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1916,7 +1916,7 @@
       "source_path": "src/v3/story/director.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "3a6ee1a01ebf2a9f771a3d8fc3db824a0bbf9d3b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/story/director.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/story/director.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1928,7 +1928,7 @@
       "source_path": "src/v3/story/machine.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "fb6a0faa060109345940775d7953754be8934698",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/story/machine.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/story/machine.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1940,7 +1940,7 @@
       "source_path": "src/v3/styles.css",
       "source_path_neutralised": false,
       "source_blob_sha": "4b65e0f5734e45894c0c57cce62f1dda4df0e80f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/styles.css.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/styles.css.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1950,7 +1950,7 @@
       "source_path": "src/v3/ui/shareLink.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "f141b99b1a832d37b7ca81e3e11bee748611a287",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/ui/shareLink.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/ui/shareLink.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "private share dedication and deployed address replaced"
@@ -1962,7 +1962,7 @@
       "source_path": "src/v3/ui/wishSmoke.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "4d02331c3d851a6b9b6c37ca35e0102da22bc1a0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/ui/wishSmoke.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/ui/wishSmoke.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1972,7 +1972,7 @@
       "source_path": "src/v3/world/couple.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "8c040a614af535120bcb766667eadb2a065b9501",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/couple.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/couple.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -1984,7 +1984,7 @@
       "source_path": "src/v3/world/exterior.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "3b0995fe28853d324df05441d79b3733bf734899",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/exterior.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/exterior.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -1994,7 +1994,7 @@
       "source_path": "src/v3/world/fireworks.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "cc0f2c8c7af96eed74fce688b30fb624ffedf25a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/fireworks.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/fireworks.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2004,7 +2004,7 @@
       "source_path": "src/v3/world/foyerArch.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "7f77772552a14332ff70687f39619ef5ec1e9608",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/foyerArch.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/foyerArch.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2014,7 +2014,7 @@
       "source_path": "src/v3/world/foyerProps.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "208715efd8769b05c6cad760f4eef322fa897038",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/foyerProps.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/foyerProps.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2026,7 +2026,7 @@
       "source_path": "src/v3/world/hallArch.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "79119eebf1548d37f9a5c36500339953a5b56b91",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallArch.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallArch.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2036,7 +2036,7 @@
       "source_path": "src/v3/world/hallDressing.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "1d93115cde65789e9e97f2939a6a388b7a333846",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallDressing.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallDressing.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2048,7 +2048,7 @@
       "source_path": "src/v3/world/hallProps.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "bf6fa0e76b7c846f6fa1210dbe39695be79735b6",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/hallProps.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/hallProps.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2058,7 +2058,7 @@
       "source_path": "src/v3/world/interior.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "1b7eff1f24c2af22b696a111455e490e072b9267",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/interior.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/interior.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2070,7 +2070,7 @@
       "source_path": "src/v3/world/kit.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "01a1d5d780368d0efd52fda389f008e74a30bc76",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/kit.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/kit.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2080,7 +2080,7 @@
       "source_path": "src/v3/world/merge.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "96061b9cffea9802189c89e53d972e5ec3da5aa0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/merge.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/merge.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2090,7 +2090,7 @@
       "source_path": "src/v3/world/offeringTable.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "4e4809e3d89f2d8aebfaed8abe3eac56d5d54457",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/offeringTable.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/offeringTable.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2102,7 +2102,7 @@
       "source_path": "src/v3/world/props.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "63d4b84523ca05f21f9ef653f956c2a3956bf6a0",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/props.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/props.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2112,7 +2112,7 @@
       "source_path": "src/v3/world/spriteAltar.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "67c92e31b2b0810f70c2438b4793c998fee25072",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/spriteAltar.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/spriteAltar.ts.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2122,7 +2122,7 @@
       "source_path": "src/v3/world/world.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "893d0c2db80ad3aba1c8bf0fedf852869acffa25",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/src/v3/world/world.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/src/v3/world/world.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2134,7 +2134,7 @@
       "source_path": "tests/v3-finale.test.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "1181b3e96ff07bf8221d792ee5a87d33b708a74a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tests/v3-finale.test.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tests/v3-finale.test.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2146,7 +2146,7 @@
       "source_path": "tests/v3-story.test.ts",
       "source_path_neutralised": false,
       "source_blob_sha": "d8bdcd3b909d8ad02380651f0153c7c5056b642b",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tests/v3-story.test.ts.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tests/v3-story.test.ts.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2158,7 +2158,7 @@
       "source_path": "tools/recipient_hands/build_arms.py",
       "source_path_neutralised": true,
       "source_blob_sha": "a2188e503479c890dbb52987607e79abfc6f7c7c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/build_arms.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/build_arms.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2170,7 +2170,7 @@
       "source_path": "tools/recipient_hands/make_textures.py",
       "source_path_neutralised": true,
       "source_blob_sha": "d501945e75b163298d37e19ab65fa78d8f0cc1a5",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/make_textures.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/make_textures.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2182,7 +2182,7 @@
       "source_path": "tools/recipient_hands/render_views.py",
       "source_path_neutralised": true,
       "source_blob_sha": "2a5ccff6a1e198a081f599ce59302374292b0a0f",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/recipient_hands/render_views.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/recipient_hands/render_views.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2194,7 +2194,7 @@
       "source_path": "tools/boy3d/compare_sheets.py",
       "source_path_neutralised": false,
       "source_blob_sha": "71d8856831b2eeb82ab159c04419fca618700074",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/compare_sheets.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/compare_sheets.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2204,7 +2204,7 @@
       "source_path": "tools/boy3d/face_sheets.py",
       "source_path_neutralised": false,
       "source_blob_sha": "019fac935feb0a7390010589ad875d1ace944865",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/face_sheets.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/face_sheets.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2214,7 +2214,7 @@
       "source_path": "tools/boy3d/make_textures.py",
       "source_path_neutralised": false,
       "source_blob_sha": "e68a7326c1855d216bdff1032cd7b157a715c440",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/make_textures.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/make_textures.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2224,7 +2224,7 @@
       "source_path": "tools/boy3d/render_views.py",
       "source_path_neutralised": false,
       "source_blob_sha": "6b6e35f3381a324102062717bf08e3dc76bf62ea",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/boy3d/render_views.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/boy3d/render_views.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2234,7 +2234,7 @@
       "source_path": "tools/sprites/README.md",
       "source_path_neutralised": false,
       "source_blob_sha": "9c64ca9fbaf353ac8b76d11e765373005b69a2dd",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/README.md.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/README.md.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2244,7 +2244,7 @@
       "source_path": "tools/sprites/boy_handover.py",
       "source_path_neutralised": false,
       "source_blob_sha": "cd062e15ba792c6e8359dda4cef9a3820ca35f45",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/boy_handover.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/boy_handover.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2256,7 +2256,7 @@
       "source_path": "tools/sprites/boy_handover_preview.py",
       "source_path_neutralised": false,
       "source_blob_sha": "6758cd6ef048649b1c5003eed5d762c32d4e737c",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/boy_handover_preview.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/boy_handover_preview.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2268,7 +2268,7 @@
       "source_path": "tools/sprites/contact.py",
       "source_path_neutralised": false,
       "source_blob_sha": "7e5e4abf1ae6a6e5aa3f1ea312502c0b57a0543d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/contact.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/contact.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2278,7 +2278,7 @@
       "source_path": "tools/sprites/couple_diag.py",
       "source_path_neutralised": false,
       "source_blob_sha": "86a17c12cbfd01e96b67b46b568a25357830f109",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/couple_diag.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/couple_diag.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2290,7 +2290,7 @@
       "source_path": "tools/sprites/export_altar.py",
       "source_path_neutralised": false,
       "source_blob_sha": "04236f2f79db7248792ad4dcb5a21150e5ad173e",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/export_altar.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/export_altar.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2300,7 +2300,7 @@
       "source_path": "tools/sprites/extract.py",
       "source_path_neutralised": false,
       "source_blob_sha": "34bc4e00eb5cada14e0e08f424acb7a5fde62a12",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/extract.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/extract.py.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2312,7 +2312,7 @@
       "source_path": "tools/sprites/manifest.json",
       "source_path_neutralised": false,
       "source_blob_sha": "430395f80913284db81e41f77eed3f8a8e59b942",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/manifest.json.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/manifest.json.txt",
       "mode": "sanitised reference",
       "transformations": [
         "personal wording/identifiers and local paths neutralised"
@@ -2324,7 +2324,7 @@
       "source_path": "tools/sprites/propose.py",
       "source_path_neutralised": false,
       "source_blob_sha": "ae838b9a46d24665b7ecfd61528e0ef9ee79806a",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/propose.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/propose.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2334,7 +2334,7 @@
       "source_path": "tools/sprites/tiling_preview.py",
       "source_path_neutralised": false,
       "source_blob_sha": "ca5207a7126c29a8e2922d1e621b246d02b40218",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/tiling_preview.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/tiling_preview.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     },
@@ -2344,7 +2344,7 @@
       "source_path": "tools/sprites/validate.py",
       "source_path_neutralised": false,
       "source_blob_sha": "3fc2e647385f083ac0c3c61c4b6f6f073243234d",
-      "destination": "docs/legacy/diva-2026/reference-snapshots/later/tools/sprites/validate.py.txt",
+      "destination": "docs/legacy/diva-2026/reference-snapshots/refined-implementation/tools/sprites/validate.py.txt",
       "mode": "unchanged reference",
       "transformations": []
     }
@@ -2353,7 +2353,7 @@
     {
       "source_path": "review/v3/models/diya-oblique.png",
       "source_blob_sha": "31d59dab15a5c65b4e26217fb9aaf5c3e44594a4",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/diya-oblique.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/diya-oblique.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "31d59dab15a5c65b4e26217fb9aaf5c3e44594a4"
@@ -2361,7 +2361,7 @@
     {
       "source_path": "review/v3/models/diya-side.png",
       "source_blob_sha": "5bbb43882e9abd2dfea01fc665a191e0c6056095",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/diya-side.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/diya-side.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "5bbb43882e9abd2dfea01fc665a191e0c6056095"
@@ -2369,7 +2369,7 @@
     {
       "source_path": "review/v3/models/fp-carry.png",
       "source_blob_sha": "a944cf5c5acee003e66e46ff6e965f7db5d447da",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/fp-carry.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/fp-carry.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "a944cf5c5acee003e66e46ff6e965f7db5d447da"
@@ -2377,7 +2377,7 @@
     {
       "source_path": "review/v3/models/lakshmi-front.png",
       "source_blob_sha": "87e47ccd5e2774e8af5c16c3006cbafdf2f12f91",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-front.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/lakshmi-front.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "87e47ccd5e2774e8af5c16c3006cbafdf2f12f91"
@@ -2385,7 +2385,7 @@
     {
       "source_path": "review/v3/models/lakshmi-side.png",
       "source_blob_sha": "862a0335f627716c08bef48c90b3763c88eb36f8",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-side.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/lakshmi-side.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "862a0335f627716c08bef48c90b3763c88eb36f8"
@@ -2393,7 +2393,7 @@
     {
       "source_path": "review/v3/models/lakshmi-wire.png",
       "source_blob_sha": "663e32d68f01a0486344354b10b0daaf8ccf8c8c",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/models/lakshmi-wire.png",
+      "destination": "docs/legacy/diva-2026/assets/model-previews/lakshmi-wire.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "663e32d68f01a0486344354b10b0daaf8ccf8c8c"
@@ -2401,7 +2401,7 @@
     {
       "source_path": "src/assets/altar.png",
       "source_blob_sha": "1018f9b8f2a76732324585c7c0ae3a107b27c228",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/altar.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine/altar.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "1018f9b8f2a76732324585c7c0ae3a107b27c228"
@@ -2409,7 +2409,7 @@
     {
       "source_path": "src/assets/bowl.png",
       "source_blob_sha": "64262bd52f0bd10e24a899a1182de4a46a3e9535",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/bowl.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/diyas/bowl.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "64262bd52f0bd10e24a899a1182de4a46a3e9535"
@@ -2417,7 +2417,7 @@
     {
       "source_path": "src/assets/hand_receive_l.png",
       "source_blob_sha": "bfd93c5553da0f8a63cd0d28ef43c5115f5fbf23",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hand_receive_l.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_receive_l.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "bfd93c5553da0f8a63cd0d28ef43c5115f5fbf23"
@@ -2425,7 +2425,7 @@
     {
       "source_path": "src/assets/hand_receive_r.png",
       "source_blob_sha": "ec3bb1cd140d1c179dac965df53a4dbaf69b92ad",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hand_receive_r.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_receive_r.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "ec3bb1cd140d1c179dac965df53a4dbaf69b92ad"
@@ -2433,7 +2433,7 @@
     {
       "source_path": "src/assets/hand_release_l.png",
       "source_blob_sha": "b90ca69686d42854eb4d8f0659298a3d0cf11016",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hand_release_l.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_release_l.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "b90ca69686d42854eb4d8f0659298a3d0cf11016"
@@ -2441,7 +2441,7 @@
     {
       "source_path": "src/assets/hand_release_r.png",
       "source_blob_sha": "c434ad880f3ed9e9b8b4b8cbd622684fbfa231b2",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hand_release_r.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hand_release_r.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "c434ad880f3ed9e9b8b4b8cbd622684fbfa231b2"
@@ -2449,7 +2449,7 @@
     {
       "source_path": "src/assets/hands_carry.png",
       "source_blob_sha": "a363f7aef841045e8060e5ee15e4d15647ea5649",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hands_carry.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hands_carry.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "a363f7aef841045e8060e5ee15e4d15647ea5649"
@@ -2457,7 +2457,7 @@
     {
       "source_path": "src/assets/hands_support.png",
       "source_blob_sha": "c227925565184791e04c16f38abbe5514bda31b1",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/hands_support.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/first-person-hands/hands_support.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "c227925565184791e04c16f38abbe5514bda31b1"
@@ -2465,7 +2465,7 @@
     {
       "source_path": "src/assets/rangoli.png",
       "source_blob_sha": "29c1c13adcf479fcaebb4a62265e94cf5b1333cf",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/rangoli.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/rangoli/rangoli.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "29c1c13adcf479fcaebb4a62265e94cf5b1333cf"
@@ -2473,7 +2473,7 @@
     {
       "source_path": "src/assets/sweet_barfi.png",
       "source_blob_sha": "917337308881be86c6b189d9731e9ba428bcdfff",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_barfi.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_barfi.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "917337308881be86c6b189d9731e9ba428bcdfff"
@@ -2481,7 +2481,7 @@
     {
       "source_path": "src/assets/sweet_gulab_jamun.png",
       "source_blob_sha": "ebf1b8c6e06a6873281ae2699f209a4bcbb3ba5d",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_gulab_jamun.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_gulab_jamun.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "ebf1b8c6e06a6873281ae2699f209a4bcbb3ba5d"
@@ -2489,7 +2489,7 @@
     {
       "source_path": "src/assets/sweet_half_moons.png",
       "source_blob_sha": "475274e2635e28452c1c0ce1d58d30f883d0494a",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_half_moons.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_half_moons.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "475274e2635e28452c1c0ce1d58d30f883d0494a"
@@ -2497,7 +2497,7 @@
     {
       "source_path": "src/assets/sweet_jalebi.png",
       "source_blob_sha": "931e3741ff5474ba082e3fd5f8f3ccc36d020531",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_jalebi.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_jalebi.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "931e3741ff5474ba082e3fd5f8f3ccc36d020531"
@@ -2505,7 +2505,7 @@
     {
       "source_path": "src/assets/sweet_laddoo.png",
       "source_blob_sha": "9bca255003f25339bdca71ef86ba5e09a637f897",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_laddoo.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_laddoo.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "9bca255003f25339bdca71ef86ba5e09a637f897"
@@ -2513,7 +2513,7 @@
     {
       "source_path": "src/assets/sweet_milk_balls.png",
       "source_blob_sha": "6c96e188c412ddeca8ead9d3087052a024070192",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_milk_balls.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_milk_balls.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "6c96e188c412ddeca8ead9d3087052a024070192"
@@ -2521,7 +2521,7 @@
     {
       "source_path": "src/assets/sweet_rasgulla.png",
       "source_blob_sha": "ae4a8ca686e62ae2cab1d4d62894e299ecd1911f",
-      "destination": "docs/legacy/diva-2026/assets/src/assets/sweet_rasgulla.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/sweets/sweet_rasgulla.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "ae4a8ca686e62ae2cab1d4d62894e299ecd1911f"
@@ -2529,7 +2529,7 @@
     {
       "source_path": "review/v3/run1-02-doors-opening.png",
       "source_blob_sha": "5d8869d8e886e17d63bb6382fcc289f0d562f0a0",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-02-doors-opening.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-02-doors-opening.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "5d8869d8e886e17d63bb6382fcc289f0d562f0a0"
@@ -2537,7 +2537,7 @@
     {
       "source_path": "review/v3/run1-07-three-lamps.png",
       "source_blob_sha": "421877505c1153658eba9d4600a1138385a31f81",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-07-three-lamps.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-07-three-lamps.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "421877505c1153658eba9d4600a1138385a31f81"
@@ -2545,7 +2545,7 @@
     {
       "source_path": "review/v3/run1-08-flame-at-wick.png",
       "source_blob_sha": "4d61eb072674f1886a1ea1e620b47cf5ffe6c4b8",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-08-flame-at-wick.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-08-flame-at-wick.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "4d61eb072674f1886a1ea1e620b47cf5ffe6c4b8"
@@ -2553,7 +2553,7 @@
     {
       "source_path": "review/v3/run1-10-all-three-lit.png",
       "source_blob_sha": "f13061194a8e3ade879baa78ea0a96bc95c8d798",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-10-all-three-lit.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-10-all-three-lit.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "f13061194a8e3ade879baa78ea0a96bc95c8d798"
@@ -2561,7 +2561,7 @@
     {
       "source_path": "review/v3/run1-11-hallway-run.png",
       "source_blob_sha": "9fd45fab6c182e1aa5fab696c5ab93a545c5af53",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-11-hallway-run.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-11-hallway-run.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "9fd45fab6c182e1aa5fab696c5ab93a545c5af53"
@@ -2569,7 +2569,7 @@
     {
       "source_path": "review/v3/run1-12-hall-curve.png",
       "source_blob_sha": "80c5d6c5fea0e752c0cacdd277bf76effd079e4b",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-12-hall-curve.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-12-hall-curve.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "80c5d6c5fea0e752c0cacdd277bf76effd079e4b"
@@ -2577,7 +2577,7 @@
     {
       "source_path": "review/v3/run1-13-arrive-altar.png",
       "source_blob_sha": "453c50a8b72079cabdae5741d60477cb98a90740",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-13-arrive-altar.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-13-arrive-altar.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "453c50a8b72079cabdae5741d60477cb98a90740"
@@ -2585,7 +2585,7 @@
     {
       "source_path": "review/v3/run1-14-kneel-reveal.png",
       "source_blob_sha": "8ae3db8484d9463b95d992b68bf8dfa18a182085",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-14-kneel-reveal.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-14-kneel-reveal.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "8ae3db8484d9463b95d992b68bf8dfa18a182085"
@@ -2593,7 +2593,7 @@
     {
       "source_path": "review/v3/run1-15-placed.png",
       "source_blob_sha": "9bee32578676c3b9efa2d5c995783ec4b791ca9a",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-15-placed.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-15-placed.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "9bee32578676c3b9efa2d5c995783ec4b791ca9a"
@@ -2601,7 +2601,7 @@
     {
       "source_path": "review/v3/run1-16-admire.png",
       "source_blob_sha": "80cf88f91d7a8175b70b6d88a2107671aa4d2f0f",
-      "destination": "docs/legacy/diva-2026/assets/review/v3/run1-16-admire.png",
+      "destination": "docs/legacy/diva-2026/assets/scene-previews/run1-16-admire.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "80cf88f91d7a8175b70b6d88a2107671aa4d2f0f"
@@ -2609,7 +2609,7 @@
     {
       "source_path": "refs/table-hallway.png",
       "source_blob_sha": "b0fb13358f97a60925032d4b37877d98efd8f916",
-      "destination": "docs/legacy/diva-2026/assets/refs/table-hallway.png",
+      "destination": "docs/legacy/diva-2026/assets/reference-sheets/table-hallway.png",
       "inspection": "visually inspected; no private dedication, personal avatar or couple picture",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "b0fb13358f97a60925032d4b37877d98efd8f916"
@@ -2617,7 +2617,7 @@
     {
       "source_path": "refs/objects-altar.png",
       "source_blob_sha": "5522c7d262ec0ac75aa5c7c252dae01e2b4c2a66",
-      "destination": "docs/legacy/diva-2026/assets/refs/objects-altar.png",
+      "destination": "docs/legacy/diva-2026/assets/reference-sheets/objects-altar.png",
       "inspection": "visually inspected generic object/shrine reference sheet",
       "source_ref": "6da87609fc2784687164d54c3542cdf11b047bae",
       "destination_blob_sha": "5522c7d262ec0ac75aa5c7c252dae01e2b4c2a66"
@@ -2626,7 +2626,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/arch_walnut_carved.png",
       "source_blob_sha": "aa08c70d2a86bf653ee440d05670c708959d9756",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/arch_walnut_carved.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/arch_walnut_carved.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "aa08c70d2a86bf653ee440d05670c708959d9756"
     },
@@ -2634,7 +2634,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/backdrop_burgundy_panel.png",
       "source_blob_sha": "5d1be1fef6ba79264c514f0de0f29f10f9711f7d",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/backdrop_burgundy_panel.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/backdrop_burgundy_panel.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "5d1be1fef6ba79264c514f0de0f29f10f9711f7d"
     },
@@ -2642,7 +2642,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/bell_brass_hanging.png",
       "source_blob_sha": "96a2dce75f07fd59e9e1301b98745e1eac34818a",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bell_brass_hanging.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bell_brass_hanging.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "96a2dce75f07fd59e9e1301b98745e1eac34818a"
     },
@@ -2650,7 +2650,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/bowl_gulab_jamun_gold.png",
       "source_blob_sha": "2908b6cc91b3ddce6dd933841343c439298d99dd",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_gulab_jamun_gold.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_gulab_jamun_gold.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "2908b6cc91b3ddce6dd933841343c439298d99dd"
     },
@@ -2658,7 +2658,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/bowl_haldi.png",
       "source_blob_sha": "a5c090402f5dfb82257c9cc57ba7d7a2ec6c559d",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_haldi.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_haldi.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "a5c090402f5dfb82257c9cc57ba7d7a2ec6c559d"
     },
@@ -2666,7 +2666,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/bowl_kumkum.png",
       "source_blob_sha": "f01554f64de31c028bcf23ace4f93ee4dac7e9fa",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/bowl_kumkum.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/bowl_kumkum.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "f01554f64de31c028bcf23ace4f93ee4dac7e9fa"
     },
@@ -2674,7 +2674,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/cloth_burgundy_draped.png",
       "source_blob_sha": "148eada71927e10aacb40e54157972179134dc8f",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/cloth_burgundy_draped.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/cloth_burgundy_draped.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "148eada71927e10aacb40e54157972179134dc8f"
     },
@@ -2682,7 +2682,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/coins_gold_pile.png",
       "source_blob_sha": "21dd40df2eb693cc2d97585cac713738725d824e",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/coins_gold_pile.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/coins_gold_pile.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "21dd40df2eb693cc2d97585cac713738725d824e"
     },
@@ -2690,7 +2690,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/column_gold_a.png",
       "source_blob_sha": "b3f52455af004e3c3f7bdf349f03110db6005a3d",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/column_gold_a.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/column_gold_a.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "b3f52455af004e3c3f7bdf349f03110db6005a3d"
     },
@@ -2698,7 +2698,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/column_gold_b.png",
       "source_blob_sha": "b9d55bfa5e3fb10810a8c84ed0ea1f04e5d0d3d0",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/column_gold_b.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/column_gold_b.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "b9d55bfa5e3fb10810a8c84ed0ea1f04e5d0d3d0"
     },
@@ -2706,7 +2706,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/diya_clay_a.png",
       "source_blob_sha": "63244f2ad50615b69fe943f0a11c026a70a2a784",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/diya_clay_a.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/diya_clay_a.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "63244f2ad50615b69fe943f0a11c026a70a2a784"
     },
@@ -2714,7 +2714,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flame_a.png",
       "source_blob_sha": "f642dc4b9c42ec988d866eddb4394404314f9210",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_a.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_a.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "f642dc4b9c42ec988d866eddb4394404314f9210"
     },
@@ -2722,7 +2722,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flame_b.png",
       "source_blob_sha": "8d597734651a8b132e5861b3999cbffd1ab46049",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_b.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_b.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "8d597734651a8b132e5861b3999cbffd1ab46049"
     },
@@ -2730,7 +2730,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flame_c.png",
       "source_blob_sha": "1d345c240f624ef28d612b40e190af95ba00f495",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_c.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_c.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "1d345c240f624ef28d612b40e190af95ba00f495"
     },
@@ -2738,7 +2738,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flame_d.png",
       "source_blob_sha": "4951caf8a09d0281407d8630c7a084d6945baedb",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flame_d.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flame_d.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "4951caf8a09d0281407d8630c7a084d6945baedb"
     },
@@ -2746,7 +2746,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_lotus_small.png",
       "source_blob_sha": "8c26ff74758fab17a6f87cad5b27bc525da1117a",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_lotus_small.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_lotus_small.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "8c26ff74758fab17a6f87cad5b27bc525da1117a"
     },
@@ -2754,7 +2754,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_marigold_orange.png",
       "source_blob_sha": "2f0632f049d7ae45f3d23023043c48167f64403a",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_marigold_orange.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_marigold_orange.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "2f0632f049d7ae45f3d23023043c48167f64403a"
     },
@@ -2762,7 +2762,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_marigold_yellow.png",
       "source_blob_sha": "ac9717eb2c80f6a650d601fd43efdfb91b09b745",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_marigold_yellow.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_marigold_yellow.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "ac9717eb2c80f6a650d601fd43efdfb91b09b745"
     },
@@ -2770,7 +2770,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_mound_a.png",
       "source_blob_sha": "4257a53c74c2b5d6b76f482d0c6b84112e0e0dfa",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_mound_a.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_mound_a.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "4257a53c74c2b5d6b76f482d0c6b84112e0e0dfa"
     },
@@ -2778,7 +2778,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_mound_b.png",
       "source_blob_sha": "0774e0ec061a4dd32eafcbac5bbec2c5ac5992cd",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_mound_b.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_mound_b.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "0774e0ec061a4dd32eafcbac5bbec2c5ac5992cd"
     },
@@ -2786,7 +2786,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/flower_rose_pink.png",
       "source_blob_sha": "309253d2051c112e08db9b14636abdac07743d33",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/flower_rose_pink.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/flower_rose_pink.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "309253d2051c112e08db9b14636abdac07743d33"
     },
@@ -2794,7 +2794,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/fruit_apple.png",
       "source_blob_sha": "67c7e2aa74ad92bf6d916864835bf122d950829c",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/fruit_apple.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/fruit_apple.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "67c7e2aa74ad92bf6d916864835bf122d950829c"
     },
@@ -2802,7 +2802,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/fruit_bananas.png",
       "source_blob_sha": "472f70e816db77fed59bac9c0fb738cb46720645",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/fruit_bananas.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/fruit_bananas.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "472f70e816db77fed59bac9c0fb738cb46720645"
     },
@@ -2810,7 +2810,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/garland_marigold_string_a.png",
       "source_blob_sha": "b51db7b7b56038fc4ae3f78f7c9842f492261dec",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/garland_marigold_string_a.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/garland_marigold_string_a.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "b51db7b7b56038fc4ae3f78f7c9842f492261dec"
     },
@@ -2818,7 +2818,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/garland_marigold_string_b.png",
       "source_blob_sha": "25cad87c32732086f63b17e28ded729d38f5881d",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/garland_marigold_string_b.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/garland_marigold_string_b.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "25cad87c32732086f63b17e28ded729d38f5881d"
     },
@@ -2826,7 +2826,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/halo_gold_prabhavali.png",
       "source_blob_sha": "b17cf2daf66c15bd59d68ce51ec92bec271485a8",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/halo_gold_prabhavali.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/halo_gold_prabhavali.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "b17cf2daf66c15bd59d68ce51ec92bec271485a8"
     },
@@ -2834,7 +2834,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/idol_lakshmi_front.png",
       "source_blob_sha": "81e2c6a19bd30450fe02270a92ff6df9a799f027",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/idol_lakshmi_front.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/idol_lakshmi_front.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "81e2c6a19bd30450fe02270a92ff6df9a799f027"
     },
@@ -2842,7 +2842,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/incense_sticks.png",
       "source_blob_sha": "ebc86c5b3365a4733b9c7e232f931f6906f25a89",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/incense_sticks.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/incense_sticks.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "ebc86c5b3365a4733b9c7e232f931f6906f25a89"
     },
@@ -2850,7 +2850,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/kalash_brass.png",
       "source_blob_sha": "fb7547c19cadbb1f8659ef19732393dc65884ef1",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/kalash_brass.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/kalash_brass.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "fb7547c19cadbb1f8659ef19732393dc65884ef1"
     },
@@ -2858,7 +2858,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/kalash_coconut_mango.png",
       "source_blob_sha": "6e1cfc180920c2e27326b1be00e6572b130bd0f4",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/kalash_coconut_mango.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/kalash_coconut_mango.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "6e1cfc180920c2e27326b1be00e6572b130bd0f4"
     },
@@ -2866,7 +2866,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/lamp_standing_tall__unlit_tips.png",
       "source_blob_sha": "1e93641a353fdcf588af4927140d3e93b0124982",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lamp_standing_tall__unlit_tips.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lamp_standing_tall__unlit_tips.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "1e93641a353fdcf588af4927140d3e93b0124982"
     },
@@ -2874,7 +2874,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/lantern_brass_amber.png",
       "source_blob_sha": "34cf7bce56c79c87843a884a9172beac0fbf071b",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lantern_brass_amber.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lantern_brass_amber.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "34cf7bce56c79c87843a884a9172beac0fbf071b"
     },
@@ -2882,7 +2882,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/lantern_brass_glow.png",
       "source_blob_sha": "2fc570e1334cdda235f2af46209e447390530209",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lantern_brass_glow.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lantern_brass_glow.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "2fc570e1334cdda235f2af46209e447390530209"
     },
@@ -2890,7 +2890,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/lota_spouted_brass.png",
       "source_blob_sha": "f46123accdf6bf721669b9809035de8d23180c46",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lota_spouted_brass.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lota_spouted_brass.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "f46123accdf6bf721669b9809035de8d23180c46"
     },
@@ -2898,7 +2898,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/lotus_seat_large.png",
       "source_blob_sha": "9a7d02dd46cad674d670c5613d3a07a334ec86b6",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/lotus_seat_large.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/lotus_seat_large.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "9a7d02dd46cad674d670c5613d3a07a334ec86b6"
     },
@@ -2906,7 +2906,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/pedestal_gold_round_tall.png",
       "source_blob_sha": "6fd770cb4469e78ad39ca7e971625f207615b4f1",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/pedestal_gold_round_tall.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/pedestal_gold_round_tall.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "6fd770cb4469e78ad39ca7e971625f207615b4f1"
     },
@@ -2914,7 +2914,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/pedestal_walnut_stepped.png",
       "source_blob_sha": "b73e968ffa9c2e63f9a02bc791f1e93178906e45",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/pedestal_walnut_stepped.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/pedestal_walnut_stepped.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "b73e968ffa9c2e63f9a02bc791f1e93178906e45"
     },
@@ -2922,7 +2922,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/petals_marigold_orange.png",
       "source_blob_sha": "23e3b4aa6d03753f4dedf09b0755b4ef67a7537b",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/petals_marigold_orange.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/petals_marigold_orange.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "23e3b4aa6d03753f4dedf09b0755b4ef67a7537b"
     },
@@ -2930,7 +2930,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/petals_rose_pink.png",
       "source_blob_sha": "1bd4ce047029981cc21bbf99c4f4001edee8d9f0",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/petals_rose_pink.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/petals_rose_pink.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "1bd4ce047029981cc21bbf99c4f4001edee8d9f0"
     },
@@ -2938,7 +2938,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/plant_banana_vase.png",
       "source_blob_sha": "f761dbc14a917e590a2d998c793c917bffebb65a",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/plant_banana_vase.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/plant_banana_vase.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "f761dbc14a917e590a2d998c793c917bffebb65a"
     },
@@ -2946,7 +2946,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/platter_barfi_silver.png",
       "source_blob_sha": "a772360ca10e9078a77797437dfb54e3c8481b3f",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_barfi_silver.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_barfi_silver.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "a772360ca10e9078a77797437dfb54e3c8481b3f"
     },
@@ -2954,7 +2954,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/platter_jalebi_gold.png",
       "source_blob_sha": "5aa9d6e1727bfc75f80979f82eead3325aecd6de",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_jalebi_gold.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_jalebi_gold.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "5aa9d6e1727bfc75f80979f82eead3325aecd6de"
     },
@@ -2962,7 +2962,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/platter_laddoo_gold.png",
       "source_blob_sha": "194a14300e6e4861bd03f97a1a2747b1fdf66595",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_laddoo_gold.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_laddoo_gold.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "194a14300e6e4861bd03f97a1a2747b1fdf66595"
     },
@@ -2970,7 +2970,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/platter_peda_gold.png",
       "source_blob_sha": "dbe4ad8245050c4647089b9251c988fa406c66ae",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_peda_gold.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_peda_gold.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "dbe4ad8245050c4647089b9251c988fa406c66ae"
     },
@@ -2978,7 +2978,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/platter_rasgulla_silver.png",
       "source_blob_sha": "66539c0659834b016954c618b5acd0716de15618",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/platter_rasgulla_silver.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/platter_rasgulla_silver.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "66539c0659834b016954c618b5acd0716de15618"
     },
@@ -2986,7 +2986,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/smoke_b.png",
       "source_blob_sha": "e6dff07ff05f29bbbd39ce5332a59d5a6aa60e8e",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/smoke_b.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/smoke_b.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "e6dff07ff05f29bbbd39ce5332a59d5a6aa60e8e"
     },
@@ -2994,7 +2994,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/smoke_c.png",
       "source_blob_sha": "99646133c5c297c897a1350dccecd4adb1419957",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/smoke_c.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/smoke_c.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "99646133c5c297c897a1350dccecd4adb1419957"
     },
@@ -3002,7 +3002,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/stool_walnut_low.png",
       "source_blob_sha": "30554265ab797c62343e54e504caf02e64a428a1",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/stool_walnut_low.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/stool_walnut_low.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "30554265ab797c62343e54e504caf02e64a428a1"
     },
@@ -3010,7 +3010,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/table_walnut_long.png",
       "source_blob_sha": "74a97a89abed12364d4b2b4df1b2c15c2fb35fc3",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/table_walnut_long.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/table_walnut_long.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "74a97a89abed12364d4b2b4df1b2c15c2fb35fc3"
     },
@@ -3018,7 +3018,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/toran_mango_leaf.png",
       "source_blob_sha": "9bb439f424db4aef018fd9d9ab2acc0aa09e0163",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/toran_mango_leaf.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/toran_mango_leaf.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "9bb439f424db4aef018fd9d9ab2acc0aa09e0163"
     },
@@ -3026,7 +3026,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/tumbler_silver.png",
       "source_blob_sha": "59133e35ce3e012ba8e3b7d309bc816fec6e7e77",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/tumbler_silver.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/tumbler_silver.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "59133e35ce3e012ba8e3b7d309bc816fec6e7e77"
     },
@@ -3034,7 +3034,7 @@
       "source_ref": "8e03b51b2b4285b7ea9d6f4e52218fb00a61b826",
       "source_path": "src/v3/assets/altar/vase_flowers_brass.png",
       "source_blob_sha": "f0d86118c461e2a7332bd5215ce11aa46f0b1129",
-      "destination": "docs/legacy/diva-2026/assets/later/src/v3/assets/altar/vase_flowers_brass.png",
+      "destination": "docs/legacy/diva-2026/assets/sprites/shrine-and-offerings/vase_flowers_brass.png",
       "inspection": "visually inspected generic altar/decorative sprite",
       "destination_blob_sha": "f0d86118c461e2a7332bd5215ce11aa46f0b1129"
     }
@@ -3061,5 +3061,9 @@
     "thousands of repeated or private review captures",
     "outside-Git reference packs and recordings not available"
   ],
-  "active_runtime_integration": false
+  "active_runtime_integration": false,
+  "folder_organisation": {
+    "date": "2026-11-23",
+    "note": "Destination paths reorganised for discoverability; source identifiers and recovered file bytes unchanged. See docs/PATH-CHANGES.json."
+  }
 }

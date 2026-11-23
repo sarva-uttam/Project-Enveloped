@@ -27,7 +27,7 @@ Prefer the later offering-table interaction for a non-personal starting proposal
 | Fireworks | src/v3/world/fireworks.ts | Bounded effects, revised visuals and sound scheduling |
 | QA/development | tests, e2e, dev/lab/review entry points | Contact, smoke, pacing, performance, review presets and source extraction tools |
 
-All paths in this table refer to .txt snapshots beneath reference-snapshots or reference-snapshots/later, not active src files in Big-Project-2026.
+All paths in this table refer to .txt snapshots beneath reference-snapshots/initial-implementation or reference-snapshots/refined-implementation, not active src files in Big-Project-2026.
 
 ## Design invariants worth retaining
 

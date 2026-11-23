@@ -1,0 +1,11 @@
+# Project records
+
+| Document | Use |
+|---|---|
+| [Current state](CURRENT-STATE.md) | Implemented features, pending changes, evidence and remaining defects |
+| [Open decisions](OPEN-DECISIONS.md) | Questions that have not become approved requirements |
+| [Decision history](DECISION-HISTORY.md) | Dated owner decisions and factual implementation/recovery records |
+
+For production instructions use [the six-phase workflow](../workflow/README.md). For commercial requirements use [product documents](../product/README.md). Status reports do not replace source-commit verification or owner visual review.
+
+[Organisation review and validation](ORGANISATION-REVIEW.md) explains the folder changes and preservation checks.

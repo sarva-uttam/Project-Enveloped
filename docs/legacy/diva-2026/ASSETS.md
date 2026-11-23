@@ -6,11 +6,11 @@ The files under assets are real image/model files. They are not wired into the a
 
 | Collection | Contents | Intended use |
 |---|---|---|
-| assets/refs | Object/shrine reference sheet; three-lamp-table/hallway sheet | Phase 1 atmosphere and Phase 2 spatial/asset reference |
-| assets/src/assets | Separate hands, bowl, rangoli, altar and seven sweet sprites | Legacy sprites, contact/framing reference or controlled compositions |
-| assets/review/v3/models | Diya views, first-person carry and shrine model inspections | Geometry/contact comparison |
-| assets/review/v3 | Selected non-personal door, table, ignition, hall and shrine frames | Journey/reveal comparison |
-| assets/later/src/v3/assets/altar | 52 transparent decorative/altar sprites | Layered shrine, offerings, lamps, flowers, furniture and ornament |
+| assets/reference-sheets | Object/shrine reference sheet; three-lamp-table/hallway sheet | Phase 1 atmosphere and Phase 2 spatial/asset reference |
+| assets/sprites | Separate hands, bowl, rangoli, altar and seven sweet sprites | Legacy sprites, contact/framing reference or controlled compositions |
+| assets/model-previews | Diya views, first-person carry and shrine model inspections | Geometry/contact comparison |
+| assets/scene-previews | Selected non-personal door, table, ignition, hall and shrine frames | Journey/reveal comparison |
+| assets/sprites/shrine-and-offerings | 52 transparent decorative/altar sprites | Layered shrine, offerings, lamps, flowers, furniture and ornament |
 | assets/models/divali-arms.glb | Metadata-cleaned articulated arms/hands with sleeve/cuff textures embedded | Alternate hand reference for a later Divali template |
 
 The rangoli sprite has an empty centre so the live carried diya can be placed there. Do not bake a second lamp into its centre. The source object reference sheet depicts a central lamp; use the prepared sprite/procedural texture for the empty-centre requirement.

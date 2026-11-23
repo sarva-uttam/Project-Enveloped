@@ -4,7 +4,7 @@ This is the repeatable method for making a 3DWII template. “Step” and “pha
 
 ## Start with a brief
 
-Collect occasion or wish, audience, wording, supported language, target devices, main reference, floor plan, intended journey, main action, invitation design, frame/control references, brand assets, audio and response method. Use the [production brief](../templates/TEMPLATE-PRODUCTION-BRIEF.md).
+Collect occasion or wish, audience, wording, supported language, target devices, main reference, floor plan, intended journey, main action, invitation design, frame/control references, brand assets, audio and response method. Use the [production brief](../briefs/TEMPLATE-PRODUCTION-BRIEF.md).
 
 Missing event names can be clearly labelled sample content. Missing creative direction must be recorded as an assumption rather than silently becoming an approved design. A floor plan establishes placement and movement; reference images establish appearance. Neither alone specifies every height, dimension or action.
 
@@ -45,4 +45,4 @@ Run focused checks while iterating, then relevant final regression checks once o
 
 ## Current example
 
-The eight-reference Christmas environment succeeded as an adaptation using existing furniture and decorations. Its main action and presentation now run on the experiment branch, with remaining limitations. See [current state](../CURRENT-STATE.md). Deployment is still pending.
+The eight-reference Christmas environment succeeded as an adaptation using existing furniture and decorations. Its main action and presentation now run on the experiment branch, with remaining limitations. See [current state](../project/CURRENT-STATE.md). Deployment is still pending.

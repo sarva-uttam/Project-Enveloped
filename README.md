@@ -29,7 +29,7 @@ Read [the production workflow](docs/workflow/README.md) for inputs, handoffs, re
 | `feature/hand-forearm-component` | Separate reusable hand-and-forearm component work |
 | `feature/merry-christmas-visual-refinement` | Separate Christmas visual-refinement work; preserve when integrating |
 
-The remote Christmas head inspected on 23 November 2026 is `e23dcce`. Its presence proves the implementation was pushed, not that visual quality, physical-phone performance or deployment has been approved. See [current state and outstanding work](docs/CURRENT-STATE.md).
+The remote Christmas head inspected on 23 November 2026 is `e23dcce`. Its presence proves the implementation was pushed, not that visual quality, physical-phone performance or deployment has been approved. See [current state and outstanding work](docs/project/CURRENT-STATE.md).
 
 ### Review the Christmas demo
 
@@ -51,19 +51,23 @@ npm run build:review
 
 The ordinary build and the review build have different purposes. Do not publish a development page or assume `main` contains these scripts. Consult the implementation branch’s package file and review records before running browser scripts.
 
+### Find what you need
+
+Start with the **[project handbook and folder guide](docs/README.md)**. It groups the project by task: status, workflow, briefs, product, engineering and reusable libraries.
+
 ### Project handbook
 
-- [Current state, evidence and remaining defects](docs/CURRENT-STATE.md)
+- [Current state, evidence and remaining defects](docs/project/CURRENT-STATE.md)
 - [Useful foundations recovered from Project-enveloped](docs/legacy/project-enveloped/README.md)
 - [Privacy-clean Divali template foundation from Diva-2026](docs/legacy/diva-2026/README.md)
 - [Six-phase template production](docs/workflow/README.md)
-- [Reusable configuration and client brief](docs/templates/TEMPLATE-PRODUCTION-BRIEF.md)
-- [Product and customer journey](docs/PRODUCT.md)
-- [Platform engineering roadmap](docs/DEVELOPMENT.md)
-- [Pricing and payments](docs/PRICING-PAYMENTS.md)
-- [Private review, version approval and delivery](docs/PRODUCTION-REVIEW.md)
-- [Open decisions](docs/OPEN-DECISIONS.md)
-- [Decision history](docs/DECISIONS.md)
+- [Reusable configuration and client brief](docs/briefs/TEMPLATE-PRODUCTION-BRIEF.md)
+- [Product and customer journey](docs/product/PRODUCT-OVERVIEW.md)
+- [Platform engineering roadmap](docs/engineering/PLATFORM-ROADMAP.md)
+- [Pricing and payments](docs/product/PRICING-AND-PAYMENTS.md)
+- [Private review, version approval and delivery](docs/product/CLIENT-REVIEW-AND-DELIVERY.md)
+- [Open decisions](docs/project/OPEN-DECISIONS.md)
+- [Decision history](docs/project/DECISION-HISTORY.md)
 - [Claude implementation instructions](CLAUDE.md)
 
 The six phases describe **making one template**. The wider accounts/orders/admin platform has a separate roadmap. The earlier proposed seven-item customer progress display is also separate; its labels and mapping remain unresolved.

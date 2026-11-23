@@ -35,9 +35,9 @@ These follow [the project's six-phase workflow](../../workflow/README.md). They 
 - [Generic content/configuration seed](DIVALI-BRIEF.json)
 - [Source/transform manifest](SOURCE-MANIFEST.json)
 - [Recovery validation](VALIDATION.md)
-- [Main snapshots](reference-snapshots/)
-- [Later improvements](reference-snapshots/later/)
-- [Actual artwork/model files](assets/)
+- [Initial implementation](reference-snapshots/initial-implementation/README.md)
+- [Refined implementation](reference-snapshots/refined-implementation/README.md)
+- [Artwork/model catalogue](assets/README.md)
 
 ## Provenance and authority
 

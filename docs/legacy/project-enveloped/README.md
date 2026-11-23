@@ -26,7 +26,7 @@ Other inspected files are linked from the assessment rather than duplicated. We 
 
 ## Authority and limits
 
-Current owner decisions, [the six-phase workflow](../../workflow/README.md), [product rules](../../PRODUCT.md) and [payment/release rules](../../PRICING-PAYMENTS.md) take precedence. Saving an old implementation does not approve it for production.
+Current owner decisions, [the six-phase workflow](../../workflow/README.md), [product rules](../../product/PRODUCT-OVERVIEW.md) and [payment/release rules](../../product/PRICING-AND-PAYMENTS.md) take precedence. Saving an old implementation does not approve it for production.
 
 The old project conflates paid and published, assumes self-service generation and uses a different tier structure. Big-Project-2026 requires managed production, version review, verified payments and explicit release. Adapt the mechanisms; do not restore those obsolete assumptions.
 

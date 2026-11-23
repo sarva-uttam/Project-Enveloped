@@ -2,7 +2,7 @@
 
 ## Read before implementation
 
-Read README.md, docs/PRODUCT.md, docs/PRICING-PAYMENTS.md, docs/PRODUCTION-REVIEW.md, docs/DEVELOPMENT.md and docs/OPEN-DECISIONS.md. Read docs/CURRENT-STATE.md and docs/workflow/README.md next. The six-phase template workflow is current; the graphics comparison brief is historical context, not the default next task.
+Read README.md, docs/product/PRODUCT-OVERVIEW.md, docs/product/PRICING-AND-PAYMENTS.md, docs/product/CLIENT-REVIEW-AND-DELIVERY.md, docs/engineering/PLATFORM-ROADMAP.md and docs/project/OPEN-DECISIONS.md. Read docs/project/CURRENT-STATE.md and docs/workflow/README.md next. The six-phase template workflow is current; the graphics comparison brief is historical context, not the default next task.
 
 This root file uses Claude Code's conventional uppercase filename. Keep a single authoritative instruction file.
 
@@ -89,7 +89,7 @@ Work in sarva-uttam/Big-Project-2026. Create a focused task branch after checkin
 
 Create reviewable commits. Pushing task work to the private repository is authorised by the owner. Merging a stage and publishing a new application deployment require the owner's stage decision.
 
-At each review boundary report what changed, how to run it, exact review views, evidence, checks, limitations, branch and commit, and whether work was pushed or deployed. Update docs/DECISIONS.md with the factual stage status.
+At each review boundary report what changed, how to run it, exact review views, evidence, checks, limitations, branch and commit, and whether work was pushed or deployed. Update docs/project/DECISION-HISTORY.md with the factual stage status.
 
 ## Efficient work and current functional boundaries
 
@@ -110,3 +110,9 @@ Use docs/legacy/diva-2026/README.md for the privacy-clean source/asset recovery 
 Do not restore excluded personal names, dedications, portrait/couple media, old personal social-preview images or private source sheets to satisfy missing imports/tests. Port generic mechanisms deliberately and use new client-approved configuration. Recorded audio remains excluded pending privacy/rights review.
 
 The recovered arm model is a styled alternative reference; retain neutral defaults for the universal hand component. Never claim old checks prove the new template works. A new Divali template still requires all six phases and owner review.
+
+## Repository navigation
+
+Start at docs/README.md for the folder/task guide. Current records are in docs/project/, business rules in docs/product/, production forms in docs/briefs/ and platform planning in docs/engineering/. The six template phases remain in docs/workflow/. Historical task briefs are in docs/archive/.
+
+Recovered libraries stay separate under docs/legacy/. Follow each library's README, asset catalogue and source manifest. Preserve inactive .txt source snapshots and asset bytes when reorganising. Record renamed paths in docs/PATH-CHANGES.json and update links/manifests.
