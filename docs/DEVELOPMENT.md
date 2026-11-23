@@ -80,3 +80,9 @@ Apply relevant quality checks at the stage where the surface is built:
 - Honest customer copy and actual review/test claims.
 
 DeepSeek referred to 40 rules, but the original complete owner-authored list has not been supplied here. Its legal summaries and platform pricing are unverified input. Obtain authoritative sources for the relevant decision before implementation and final publication.
+
+## Recovered predecessor references
+
+[Project-enveloped recovery](legacy/project-enveloped/README.md) preserves selected source/tests as inactive text snapshots, plus a reuse assessment for survey/content, ownership, minimal public data, payments and future stored responses. The retired visual design, old prices and vendor scaffold were not imported.
+
+These references do not select a backend or authorise platform implementation. Review the documented cache, false-success, paid/publication and protected-field gaps before adapting code.

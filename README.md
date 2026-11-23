@@ -54,6 +54,7 @@ The ordinary build and the review build have different purposes. Do not publish 
 ### Project handbook
 
 - [Current state, evidence and remaining defects](docs/CURRENT-STATE.md)
+- [Useful foundations recovered from Project-enveloped](docs/legacy/project-enveloped/README.md)
 - [Six-phase template production](docs/workflow/README.md)
 - [Reusable configuration and client brief](docs/templates/TEMPLATE-PRODUCTION-BRIEF.md)
 - [Product and customer journey](docs/PRODUCT.md)

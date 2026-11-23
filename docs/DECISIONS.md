@@ -81,3 +81,15 @@ These phase numbers replace informal iteration numbering for the template workfl
 Main remains the planning baseline at fe3d8b3. Christmas implementation is pushed through e23dcce, including music/WhatsApp. Latest branding/response/fade changes are requirements, not verified implementation at that head. Physical-phone testing, rights confirmation and deployment are pending.
 
 This task updates documentation on a separate review branch. It does not merge experimental application code, alter prices, change the licence, approve unresolved visual defects or deploy the template.
+
+## 23 November 2026 — recover useful Project-enveloped work
+
+The owner identified Project-enveloped as the retired predecessor, scrapped for design issues, and requested careful preservation of useful material in Big-Project-2026.
+
+Inspected its default branch at 95cee61fe09fa2f5d388b043ed44ebc3390a40d8. Preserve selected survey/content definitions, locale foundations, redirect/ownership helpers, payment verification/persistence, query boundaries, SQL references and regression tests as inactive .txt snapshots under docs/legacy/project-enveloped/. Record exact source Git blob IDs and a full default-branch file inventory.
+
+Retain useful mechanisms and lessons without importing the old visual design, tier prices, toolchain, operational credentials or live data. Current managed production, approved-version and explicit release rules override old paid-means-published behaviour.
+
+The recovery records observed shortcomings: response UI ignores save failure, private cache fallback needs isolation, payment flags require creation-time protection, interrupted processing needs reconciliation, and stored response identity/privacy remain incomplete. These are source-inspection findings, not a new live security audit.
+
+No application code, dependencies, active SQL migrations or experimental branches are changed. Backend selection, stored RSVP and provider integration remain separate work. This recovery is submitted on a review branch; it does not imply merge or deployment approval.

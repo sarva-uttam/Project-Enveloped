@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "recovered_on": "2026-11-23",
+  "source_repository": "sarva-uttam/Project-enveloped",
+  "source_ref": "master",
+  "source_commit": "95cee61fe09fa2f5d388b043ed44ebc3390a40d8",
+  "target_base_commit": "f9c324937a0a0b9df012cc7fc4c2d52d255c0f52",
+  "scope": "Default branch inventory and targeted inspection; no live data or all-branch audit",
+  "snapshots": [
+    {
+      "source_path": "src/lib/types.ts",
+      "source_blob_sha": "bc778ac2f9af29ae7bad3fbd21ec96324fb33f9e",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/types.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/types.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/categories.ts",
+      "source_blob_sha": "99043fc6532100bff68c7698ba5e23c1c8caa6eb",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/categories.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/categories.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/fallback-content.ts",
+      "source_blob_sha": "2fed8fb22e663e90af8c4231e44259264eac4644",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/fallback-content.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/fallback-content.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/i18n/translations.ts",
+      "source_blob_sha": "7f46fda001da7b2069d4f1d169f9ed3cb317504a",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/i18n/translations.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/i18n/translations.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/safe-redirect.ts",
+      "source_blob_sha": "00f210deb9596726b6ccf1606dc7fe9453439160",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/safe-redirect.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/safe-redirect.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/safe-redirect.test.ts",
+      "source_blob_sha": "7af9d4d02cfcccfa6ba565874dbf234da2df3def",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/safe-redirect.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/safe-redirect.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/ownership.ts",
+      "source_blob_sha": "639a204e11df1a30e2ed4bb4343951cd3178f4ed",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/ownership.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/ownership.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/ownership.test.ts",
+      "source_blob_sha": "7c6a81ed15e0578dc609243813590365d4019707",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/ownership.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/ownership.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/paypal-verify.ts",
+      "source_blob_sha": "766d52760060a5fd99a761bba11a4cdc6d0f4323",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/paypal-verify.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/paypal-verify.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/paypal-verify.test.ts",
+      "source_blob_sha": "e0ac47dd14540c0a5d2376bd293e492d2f09174e",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/paypal-verify.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/paypal-verify.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/payments.server.ts",
+      "source_blob_sha": "f6ed99960a2d4e497f5c9f6780d4715ba0986c2e",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/payments.server.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/payments.server.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/payments.server.test.ts",
+      "source_blob_sha": "574af6d1caf77a289ea5da77ed4f2545ffb30f89",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/payments.server.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/payments.server.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/storage-queries.ts",
+      "source_blob_sha": "fb424046fd71fea1339ecf11742ec72675bbbdec",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/storage-queries.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/storage-queries.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/storage-queries.test.ts",
+      "source_blob_sha": "fa64420ff69a76b48088ff62b1c288db5b8c1132",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/storage-queries.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/storage-queries.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "src/lib/rls-policy.test.ts",
+      "source_blob_sha": "8f95f3d79b4f11f2174fc425b0a23148346d98cd",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/src/lib/rls-policy.test.ts",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/src/lib/rls-policy.test.ts.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "supabase/migrations/20260828000000_auth_ownership.sql",
+      "source_blob_sha": "3599911dfbcd68e4609c600b64e919fa046c333b",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/supabase/migrations/20260828000000_auth_ownership.sql",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/supabase/migrations/20260828000000_auth_ownership.sql.txt",
+      "status": "inactive historical reference; adaptation required"
+    },
+    {
+      "source_path": "supabase/migrations/20260829000000_payment_integrity.sql",
+      "source_blob_sha": "a3cdb8133dcbd8ae620719b73f33ca3b7ed82e63",
+      "source_url": "https://github.com/sarva-uttam/Project-enveloped/blob/95cee61fe09fa2f5d388b043ed44ebc3390a40d8/supabase/migrations/20260829000000_payment_integrity.sql",
+      "destination": "docs/legacy/project-enveloped/reference-snapshots/supabase/migrations/20260829000000_payment_integrity.sql.txt",
+      "status": "inactive historical reference; adaptation required"
+    }
+  ],
+  "source_inventory": [
+    {
+      "path": ".claude/launch.json",
+      "blob_sha": "ac5ea81b6f78bc27510dd5b10232a1bc6738f86d",
+      "disposition": "not imported: environment/operational configuration"
+    },
+    {
+      "path": ".env.example",
+      "blob_sha": "6b26783fc06c8bc6cf9d427d1ddc0abf9e398866",
+      "disposition": "not imported: environment/operational configuration"
+    },
+    {
+      "path": ".gitignore",
+      "blob_sha": "7b8da95f5e59cc72a63ed135ddaf5952d440535e",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "AGENTS.md",
+      "blob_sha": "643577dfaef36ee8032915ef80a0f0638f7beda0",
+      "disposition": "not imported: old repository instructions"
+    },
+    {
+      "path": "CLAUDE.md",
+      "blob_sha": "43c994c2d3617f947bcb5adf1933e21dabe46bb5",
+      "disposition": "not imported: old repository instructions"
+    },
+    {
+      "path": "PROJECT_STATUS.md",
+      "blob_sha": "d37808037e895baac16fadedf11378ee7f9e0210",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "README.md",
+      "blob_sha": "e264362379c2666d5c30ac4656a16130cb78c38f",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "REVIEW_BRIEF.md",
+      "blob_sha": "f10e91632cb0a3f5c21ca902abdb5d3d99f6a1ed",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "eslint.config.mjs",
+      "blob_sha": "05e726d1b4201bc8c7716d2b058279676582e8c0",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "next.config.ts",
+      "blob_sha": "000d668bb6b8b55bc64c2505bdd63406f1325624",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "package-lock.json",
+      "blob_sha": "c30e9520f32604ad506e0dcc45fe89ded58d228a",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "package.json",
+      "blob_sha": "2628acb4e0bbb0df201980c136ae4ba13025d6af",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "postcss.config.mjs",
+      "blob_sha": "61e36849cf7cfa9f1f71b4a3964a4953e3e243d3",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "public/file.svg",
+      "blob_sha": "004145cddf3f9db91b57b9cb596683c8eb420862",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "public/globe.svg",
+      "blob_sha": "567f17b0d7c7fb662c16d4357dd74830caf2dccb",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "public/next.svg",
+      "blob_sha": "5174b28c565c285e3e312ec5178be64fbeca8398",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "public/vercel.svg",
+      "blob_sha": "77053960334e2e34dc584dea8019925c3b4ccca9",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "public/window.svg",
+      "blob_sha": "b2b2a44f6ebc70c450043c05a002e7a93ba5d651",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/app/api/generate/route.ts",
+      "blob_sha": "2b1ac18311de832fe7a5d21f91fbd1b05deb590a",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/api/paypal/orders/[orderId]/capture/route.test.ts",
+      "blob_sha": "317c811d6774c0d7c4359ce256ac5269a054c2be",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/api/paypal/orders/[orderId]/capture/route.ts",
+      "blob_sha": "1d52d42028f567ef7a34a5f960ac36c4dba1f696",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/api/paypal/orders/route.test.ts",
+      "blob_sha": "7ac96dfbfa0df769ac288d7042bbfb6bddba5111",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/api/paypal/orders/route.ts",
+      "blob_sha": "6d24325043759eefbd3f6d403d9bac5a4633ef7a",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/auth/callback/route.ts",
+      "blob_sha": "2f948b1640a0f8e4d7588854d80b96b661b9a236",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/dashboard/page.tsx",
+      "blob_sha": "fc4846d53c8d05d7f6888d586d407838a7d3238b",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/favicon.ico",
+      "blob_sha": "718d6fea4835ec2d246af9800eddb7ffb276240c",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/globals.css",
+      "blob_sha": "b1a7b08239c5464f4a353ac406cbcde0eb4183ff",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/app/how-it-works/page.tsx",
+      "blob_sha": "b7901256cdffd4e07810f8c5836c6c6dc9bea1dc",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/app/invite/[id]/InviteClient.tsx",
+      "blob_sha": "4fdba3c09d0c8dbc98fe7681a889932f590a0a83",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/invite/[id]/page.tsx",
+      "blob_sha": "38e6341e99160dd9aeade9ea9a7f961e84f1d66d",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "blob_sha": "ee83ce18f97427344f8b414177707e9a1271d32a",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/login/page.tsx",
+      "blob_sha": "5e4f2aae662a18d502b0a77a790a75cb34895c67",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "blob_sha": "6f0fd77616b774ce752d568b169be46d66b0d0cd",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/app/pricing/page.tsx",
+      "blob_sha": "74b23f4a08353549a19dded8c45fcc22d2635a72",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/app/survey/page.tsx",
+      "blob_sha": "1ee6a5598566e5ecf010b3871beba5760cf2e5f8",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/app/templates/page.tsx",
+      "blob_sha": "c6e61830ae13c7c2664c93194e9f429f8d49ddcc",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/invite/Countdown.tsx",
+      "blob_sha": "b9da6669978cde6e40545aa3975c0e28f8b16756",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/invite/InviteCanvas.tsx",
+      "blob_sha": "86b0d2750d750caa52e89f586162ab76a50df810",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/invite/MusicToggle.tsx",
+      "blob_sha": "9d1d736c50b807945f4f13c253084a16b5ccfc2d",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/invite/OpeningBurst.tsx",
+      "blob_sha": "890fbd22e9a390f04d9544914c5009771b8fc0d2",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/invite/PaywallPanel.tsx",
+      "blob_sha": "331d0f3ff1542b136d5a769ee4fecf4ce021887c",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/invite/RsvpForm.tsx",
+      "blob_sha": "201d91c21504d19c5c45f8dbd546c55afcf0ea2e",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/components/site/FloatingMotif.tsx",
+      "blob_sha": "8dfb0b0e3f2193350a4f40e804b3a924c9bdb705",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/site/Footer.tsx",
+      "blob_sha": "0f1121b356690655da2b1cd4d8ed9f02905c49fd",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/site/Hero.tsx",
+      "blob_sha": "505cf381f6668f36d4d1331087f5b9f013d908fa",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/site/Navbar.tsx",
+      "blob_sha": "66984b541c5907cedf3d425df068475732af4c10",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/site/TeaserDemo.tsx",
+      "blob_sha": "6a47e4d5b4e90c188229afdf91c2aad647da6f8c",
+      "disposition": "not imported: retired visual design or scaffold"
+    },
+    {
+      "path": "src/components/survey/SurveyFlow.tsx",
+      "blob_sha": "77d73cad8fe4594455ecbe9db90614a629e1d78e",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/auth/AuthContext.tsx",
+      "blob_sha": "7ddc85cf57eaf045b8ddb7d6910e7b34d47bf6e2",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/categories.ts",
+      "blob_sha": "99043fc6532100bff68c7698ba5e23c1c8caa6eb",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/demo-invites.ts",
+      "blob_sha": "a190c84d13bf15d4164ea50e3651d6ed42868712",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/fallback-content.ts",
+      "blob_sha": "2fed8fb22e663e90af8c4231e44259264eac4644",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/i18n/LocaleContext.tsx",
+      "blob_sha": "a9644caf341965ab099b1f9ed404939789532ac8",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/i18n/translations.ts",
+      "blob_sha": "7f46fda001da7b2069d4f1d169f9ed3cb317504a",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/ownership.test.ts",
+      "blob_sha": "7c6a81ed15e0578dc609243813590365d4019707",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/ownership.ts",
+      "blob_sha": "639a204e11df1a30e2ed4bb4343951cd3178f4ed",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/payments.server.test.ts",
+      "blob_sha": "574af6d1caf77a289ea5da77ed4f2545ffb30f89",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/payments.server.ts",
+      "blob_sha": "f6ed99960a2d4e497f5c9f6780d4715ba0986c2e",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/paypal-verify.test.ts",
+      "blob_sha": "e0ac47dd14540c0a5d2376bd293e492d2f09174e",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/paypal-verify.ts",
+      "blob_sha": "766d52760060a5fd99a761bba11a4cdc6d0f4323",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/paypal.ts",
+      "blob_sha": "a575950b1048583615f89cc920828be6af25e338",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/rls-policy.test.ts",
+      "blob_sha": "8f95f3d79b4f11f2174fc425b0a23148346d98cd",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/safe-redirect.test.ts",
+      "blob_sha": "7af9d4d02cfcccfa6ba565874dbf234da2df3def",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/safe-redirect.ts",
+      "blob_sha": "00f210deb9596726b6ccf1606dc7fe9453439160",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/storage-queries.test.ts",
+      "blob_sha": "fa64420ff69a76b48088ff62b1c288db5b8c1132",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/storage-queries.ts",
+      "blob_sha": "fb424046fd71fea1339ecf11742ec72675bbbdec",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/storage.server.test.ts",
+      "blob_sha": "33c98acace724afd7083a847a1d4026a87bd3763",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/storage.server.ts",
+      "blob_sha": "828eeb474e0092a48acdc859d7fad026de25a1aa",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/storage.test.ts",
+      "blob_sha": "bc8d412c828062634367e00d07716f162992cb81",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/storage.ts",
+      "blob_sha": "5dc0c4d6c3d491042ecdc0f43e4c2d494a99f6e9",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/supabase/admin.ts",
+      "blob_sha": "852b1d04c28a7afe86c8dc24b1b5c11cc325841a",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/supabase/client.ts",
+      "blob_sha": "97c4ea6804b9d6060138d9342b11ec2fa5ed4b98",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/supabase/server.ts",
+      "blob_sha": "8fa5211e9b1103511bc03e9a5225ec921c2c5cfe",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/lib/tiers.ts",
+      "blob_sha": "9d780b166e2d375cc6c3d98ca0f8b64ee70f344d",
+      "disposition": "not imported: obsolete prices and package gates"
+    },
+    {
+      "path": "src/lib/types.ts",
+      "blob_sha": "bc778ac2f9af29ae7bad3fbd21ec96324fb33f9e",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "src/lib/utils.ts",
+      "blob_sha": "94c1c82a6e35ee32c5f2891987bacb5c00824fc6",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "src/proxy.ts",
+      "blob_sha": "d1348362eb155585abbac5920a96d0e680d5fbff",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "supabase/migrations/20260828000000_auth_ownership.sql",
+      "blob_sha": "3599911dfbcd68e4609c600b64e919fa046c333b",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "supabase/migrations/20260829000000_payment_integrity.sql",
+      "blob_sha": "a3cdb8133dcbd8ae620719b73f33ca3b7ed82e63",
+      "disposition": "preserved inactive snapshot"
+    },
+    {
+      "path": "supabase/schema.sql",
+      "blob_sha": "ca0285d3828433c2a871fb188d0756d8bc56b594",
+      "disposition": "source retained by pinned provenance; refer to assessment before adapting"
+    },
+    {
+      "path": "tsconfig.json",
+      "blob_sha": "cf9c65d3e0676a0169374d827f7abb97497789ef",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "vitest.config.ts",
+      "blob_sha": "411751b5e78657252309f901ed451c5ee1db0969",
+      "disposition": "not imported: old toolchain"
+    },
+    {
+      "path": "vitest.setup.ts",
+      "blob_sha": "9772ec95a985c028d049ee9c42c7e281b3998e46",
+      "disposition": "not imported: old toolchain"
+    }
+  ]
+}
