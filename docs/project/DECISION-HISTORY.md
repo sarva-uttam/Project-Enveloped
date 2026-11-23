@@ -111,3 +111,13 @@ The owner requested clearer names/folders and easier discovery. Group current do
 Keep both recovered libraries separate. Flatten Divali artwork into descriptive reference-sheet, sprite, model and preview collections. Label the source generations initial-implementation and refined-implementation while preserving source-relative filenames and file bytes. Update the source manifest and record every moved path in docs/PATH-CHANGES.json.
 
 Add task-oriented handbook and collection indexes. Verify relative links, manifest destinations and moved-file blob integrity. No application, source snapshot content, asset content, pricing or release behaviour is changed; merge/deployment remain separate decisions.
+
+## 23 November 2026 — owner-reviewed 3DWII assistant
+
+The owner defined the launch loop precisely: /start-3DWII asks for Phase 1's image and description, waits, builds when sufficient inputs arrive, presents a result, then asks for approval and permission to progress. Repeat with each phase's own requirements. Do not require a redundant start-confirmation after the owner supplies the requested brief, and do not automatically execute all six phases.
+
+Prepare a concise root CLAUDE.md, a manually invoked project command, phase-specific intake/working instructions, saved-run format and setup instructions. Preserve prior engineering/business guardrails in a supporting file. Keep one lead assistant and load only relevant phase/context to reduce repeated token use.
+
+Phase 6 prepares a concrete candidate before a separate explicit deployment decision. Phase acceptance does not automatically approve merge/deployment. Existing templates and references remain unchanged. No active production run, app build or deployment is started by installing these instructions.
+
+The command registration and conversation behaviour require a Claude Code smoke test; static documentation checks do not prove runtime compliance.

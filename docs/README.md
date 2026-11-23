@@ -6,6 +6,7 @@ Choose what you need below. The current template workflow has six phases. Recove
 |---|---|
 | Understand the project and review the Christmas demo | [Repository overview](../README.md) |
 | See what works, what is pending and known defects | [Current state](project/CURRENT-STATE.md) |
+| Start the guided Claude Code assistant | [Setup and usage](engineering/CLAUDE-WORKFLOW-SETUP.md) |
 | Follow all six template phases | [Production workflow](workflow/README.md) |
 | Start a new template/client brief | [Briefs and checklists](briefs/README.md) |
 | Find Divali artwork, hands, scene code or plans | [Divali library](legacy/diva-2026/README.md) |
