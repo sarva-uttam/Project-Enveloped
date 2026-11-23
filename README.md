@@ -1,47 +1,91 @@
-# Big-Project-2026
-## 3DWII — immersive invitations and wishes
+# Project Enveloped
 
-A mobile-first browser experience that brings a guest into a 3D setting, guides them through a short journey and reveals a personal letter. The same foundation supports event invitations and simple wishes.
+### Invitations that unfold into an experience.
 
-**Current focus:** finish the first Christmas template, document a repeatable production method and prepare it for real-device review and deployment. The working demo is on an experiment branch; it is not a released product.
+Project Enveloped creates mobile-first **3D interactive invitations and wishes**. Guests step into a setting, follow a short journey, interact with meaningful objects and discover a personal message.
 
-### The six template phases
+The experience can celebrate an event or simply deliver a wish. Environment, animation, sound and stationery work together, with client content kept separate from the reusable template.
 
-| Phase | What we create | Detailed guide |
+**Start here:** [Project handbook](docs/README.md) · [Current state](docs/project/CURRENT-STATE.md) · [Six-phase workflow](docs/workflow/README.md) · [Reusable libraries](docs/legacy/README.md)
+
+## What we are building
+
+The current Christmas review demo brings together:
+
+- An explorable 3D room with a guided camera journey and optional manual navigation.
+- Animated first-person hands, a gift interaction and a magical envelope reveal.
+- A readable invitation whose entire paper moves when scrolled.
+- Opening and finale framing, pause, replay, invitation re-opening and sharing controls.
+- Background music with mute and playback lifecycle handling.
+- A WhatsApp response card that prepares a reply for the guest to send.
+
+The Christmas world uses Crisp Pixel rendering, paired with separately styled stationery and controls. Future designs can use their own reviewed visual direction and choreography.
+
+**This is an active development project.** The Christmas implementation is available for review on its experiment branch. Final visual fixes, physical-device validation, media-rights confirmation and production release remain pending. Accounts, client ordering and stored response management belong to the wider platform roadmap.
+
+## Three collections, one project
+
+| Collection | What it contains | Where to start |
 |---|---|---|
-| 1. Initial environment | A first coherent setting from one main reference | [Environment](docs/workflow/01-INITIAL-ENVIRONMENT.md) |
-| 2. Complete and explore | Consistent additional views, construction, boundaries and planning tools | [Exploration](docs/workflow/02-COMPLETE-AND-EXPLORE.md) |
-| 3. Directed journey | The owner’s route, camera views and guided/manual navigation | [Camera journey](docs/workflow/03-DIRECTED-JOURNEY.md) |
-| 4. Main scenario | Object-specific hand actions, magical reveal, reading and ending | [Main action](docs/workflow/04-MAIN-SCENARIO.md) |
-| 5. Presentation and functions | Frame, controls, branding, music, sharing and response card | [Presentation](docs/workflow/05-PRESENTATION-AND-FUNCTIONS.md) |
-| 6. Deployment | Final checks, owner release decision, deployment and live verification | [Deployment](docs/workflow/06-DEPLOYMENT.md) |
+| Christmas template | Working environment, camera journey, main action and presentation | [Implementation branch](https://github.com/sarva-uttam/Project-Enveloped/tree/experiment/christmas-main-action) |
+| Divali template foundation | Privacy-clean artwork, arm model, floor plan, generic wishes and two generations of source references | [Divali library](docs/legacy/diva-2026/README.md) |
+| Platform foundations | Recovered survey, ownership, data-access, payment and future stored-response patterns | [Platform library](docs/legacy/project-enveloped/README.md) |
 
-Read [the production workflow](docs/workflow/README.md) for inputs, handoffs, review rules and how to reuse a finished template.
+Recovered libraries are reference material. Their code snapshots are inactive `.txt` files, and their assets are not automatically part of the live application. The Divali collection excludes the original personal identities, dedication and couple media.
 
-### Where the work lives
+## How we make a template
 
-| Location | Purpose |
+Every template follows six phases:
+
+| Phase | Purpose | Guide |
+|---|---|---|
+| **1 — Initial environment** | Establish the setting from one main visual reference | [Environment](docs/workflow/01-INITIAL-ENVIRONMENT.md) |
+| **2 — Complete and explore** | Add consistent reference views, finish construction and provide exploration/planning tools | [Space and exploration](docs/workflow/02-COMPLETE-AND-EXPLORE.md) |
+| **3 — Directed journey** | Turn the owner's floor plan, recordings and captured views into a camera route | [Camera journey](docs/workflow/03-DIRECTED-JOURNEY.md) |
+| **4 — Main scenario** | Develop the actions, object interactions, invitation reveal and ending | [Main scenario](docs/workflow/04-MAIN-SCENARIO.md) |
+| **5 — Presentation and functions** | Add framing, controls, branding, music, sharing and response options | [Presentation](docs/workflow/05-PRESENTATION-AND-FUNCTIONS.md) |
+| **6 — Deployment** | Validate the integrated version, obtain release approval and verify the public experience | [Deployment](docs/workflow/06-DEPLOYMENT.md) |
+
+These phases describe producing **one template**. The accounts/orders/admin platform has its own [engineering roadmap](docs/engineering/PLATFORM-ROADMAP.md).
+
+For an existing-template order, personalise the supported content and configuration. A new action, layout or unsupported prop requires a separate development scope.
+
+## Find your way around
+
+| Folder | Contents |
 |---|---|
-| `main` | Planning baseline and project documentation; application implementation has not been merged here |
-| `experiment/christmas-main-action` | Integrated Christmas review demo, including later controls, music and WhatsApp RSVP |
-| `experiment/christmas-room-8ref` | Successful multiple-reference environment experiment |
-| `experiment/christmas-room-pixel-01` | Earlier one-reference experiment |
-| `feature/hand-forearm-component` | Separate reusable hand-and-forearm component work |
-| `feature/merry-christmas-visual-refinement` | Separate Christmas visual-refinement work; preserve when integrating |
+| [docs/project/](docs/project/README.md) | Current state, open decisions and decision history |
+| [docs/product/](docs/product/README.md) | Product requirements, pricing/payment rules and client review/delivery |
+| [docs/workflow/](docs/workflow/README.md) | The six production phases |
+| [docs/briefs/](docs/briefs/README.md) | Template and client production forms/checklists |
+| [docs/engineering/](docs/engineering/README.md) | Platform planning and development lessons |
+| [docs/legacy/](docs/legacy/README.md) | Separate recovered reference libraries |
+| [docs/archive/](docs/archive/README.md) | Superseded briefs retained for context |
 
-The remote Christmas head inspected on 23 November 2026 is `e23dcce`. Its presence proves the implementation was pushed, not that visual quality, physical-phone performance or deployment has been approved. See [current state and outstanding work](docs/project/CURRENT-STATE.md).
+Looking for a renamed file? Use [the path-change record](docs/PATH-CHANGES.json).
 
-### Review the Christmas demo
+For Divali artwork, go directly to the [asset catalogue](docs/legacy/diva-2026/assets/README.md). It groups reference sheets, hand sprites, diyas, sweets, rangoli, shrine parts, models and scene previews.
 
-Use an isolated checkout of `experiment/christmas-main-action`, preserving any existing local changes. Install its locked dependencies using the package manager/lockfile in that checkout, then run:
+## Review the Christmas demo
+
+The application has not been merged into `main`. Use a clean, isolated checkout of `experiment/christmas-main-action`; preserve existing local changes and worktrees.
+
+The implementation uses TypeScript, Three.js and Vite, with unit and browser checks. Use the Node version required by that branch's dependencies.
 
 ```sh
+git clone --branch experiment/christmas-main-action --single-branch https://github.com/sarva-uttam/Project-Enveloped.git project-enveloped-christmas
+cd project-enveloped-christmas
+npm ci
 npm run dev -- --port 5186
 ```
 
-Open `http://127.0.0.1:5186/christmas-action.html`. Add `?dev=1` for development controls or `?motion=reduce` for the reduced-motion version. Reload or use finale Replay to restart. A localhost address is a local review address, not a public invitation link.
+Open [the local review page](http://127.0.0.1:5186/christmas-action.html).
 
-Relevant commands on that implementation branch:
+- Add `?dev=1` for stage jumps and development controls.
+- Add `?motion=reduce` for the reduced-motion version.
+- Reload or use finale Replay to start again.
+
+Checks available on the implementation branch:
 
 ```sh
 npm test
@@ -49,33 +93,22 @@ npm run typecheck
 npm run build:review
 ```
 
-The ordinary build and the review build have different purposes. Do not publish a development page or assume `main` contains these scripts. Consult the implementation branch’s package file and review records before running browser scripts.
+The review build includes development/demo surfaces. Follow the deployment guide before preparing a public build. A localhost address is not a shareable guest invitation.
 
-### Find what you need
+The Christmas branch was checked at `e23dcce` on 23 November 2026. Read its review records and the [current-state report](docs/project/CURRENT-STATE.md) for exact evidence and outstanding limitations. Desktop emulation does not establish physical-phone performance.
 
-Start with the **[project handbook and folder guide](docs/README.md)**. It groups the project by task: status, workflow, briefs, product, engineering and reusable libraries.
+## Working principles
 
-### Project handbook
+Creative direction comes from the owner's references, floor plans and review. Keep shared systems reusable while preserving each template's identity.
 
-- [Current state, evidence and remaining defects](docs/project/CURRENT-STATE.md)
-- [Useful foundations recovered from Project-enveloped](docs/legacy/project-enveloped/README.md)
-- [Privacy-clean Divali template foundation from Diva-2026](docs/legacy/diva-2026/README.md)
-- [Six-phase template production](docs/workflow/README.md)
-- [Reusable configuration and client brief](docs/briefs/TEMPLATE-PRODUCTION-BRIEF.md)
-- [Product and customer journey](docs/product/PRODUCT-OVERVIEW.md)
-- [Platform engineering roadmap](docs/engineering/PLATFORM-ROADMAP.md)
-- [Pricing and payments](docs/product/PRICING-AND-PAYMENTS.md)
-- [Private review, version approval and delivery](docs/product/CLIENT-REVIEW-AND-DELIVERY.md)
-- [Open decisions](docs/project/OPEN-DECISIONS.md)
-- [Decision history](docs/project/DECISION-HISTORY.md)
-- [Claude implementation instructions](CLAUDE.md)
+Separate template version, client configuration, preview approval and release. Passing automated checks does not approve artwork or authorise deployment.
 
-The six phases describe **making one template**. The wider accounts/orders/admin platform has a separate roadmap. The earlier proposed seven-item customer progress display is also separate; its labels and mapping remain unresolved.
+Keep personal guest data, credentials and private media out of general source documentation. A WhatsApp handoff is not proof that a response was sent or stored; built-in response storage remains future work.
 
-### Working principles
+Read [CLAUDE.md](CLAUDE.md) before implementation and use the [production brief](docs/briefs/TEMPLATE-PRODUCTION-BRIEF.md) to define new work.
 
-Use the owner’s references and floor plans. Preserve successful work. Keep shared mechanisms separate from template art and client content. Existing-template orders primarily change supported configuration; a new action is explicit development work.
+## Project history and licence
 
-Record requirements, implemented behaviour, measured results and owner approval separately. Passing tests cannot approve artwork. Keep secrets and personal guest information out of Git. Merge and deployment remain explicit owner decisions.
+This repository was previously named **Big-Project-2026** and is now **Project Enveloped**. Earlier repository names and iteration labels may remain in historical source records.
 
-The repository’s existing MIT licence is unchanged. Code licensing does not establish permission to distribute supplied music, artwork, fonts or client media.
+The existing [MIT licence](LICENSE) applies to the software under its terms. Music, fonts, artwork and client-supplied media require their own appropriate permissions.
