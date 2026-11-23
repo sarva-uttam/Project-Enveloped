@@ -1,14 +1,14 @@
 # Product decisions
 
-Recorded from the owner's project conversation through 12 November 2026. This document describes requirements and their status, rather than implemented features.
+Updated through 23 November 2026. This document describes product requirements rather than claiming the whole platform is implemented. See [current state](CURRENT-STATE.md) and [the six-phase template workflow](workflow/README.md).
 
 ## Experience
 
 The service sells owner-designed 3DWII invitations for festivals and other occasions. Customers browse and personalise prepared experiences. The owner performs managed production. The initial browser app uses mobile interfaces throughout, with later mobile packaging planned.
 
-The guest follows an owner-directed camera journey and taps at planned moments. Hands lead actions such as reaching, picking up, holding, carrying, placing, opening and revealing. Each prop requires suitable grip/contact anchors. Character media are chosen according to viewing requirements. A paid character service is an option requiring a separate decision.
+The guest follows an owner-directed camera journey and taps at planned moments. Christmas also supports optional free exploration through a guided/manual navigation switch. Hands lead actions such as reaching, picking up, holding, carrying, placing, opening and revealing. Each prop requires suitable grip/contact anchors. Character media are chosen according to viewing requirements. A paid character service is an option requiring a separate decision.
 
-A final visual standard is pending the graphics comparison. Pixel art was successful in Diva-2026, but the new product may use a different approved treatment.
+Crisp Pixel is the established direction for the Christmas scene. The eight-reference environment succeeded for its intended experiment, using existing furniture and decorations. Its smooth stationery frame/medallions follow separate supplied references. This is not blanket production approval or selection of one treatment for every future design.
 
 ## Customer journey
 
@@ -38,8 +38,8 @@ Authentication placement may preserve a draft before submission. The account flo
 | Music | Select a track from the owner's collection or upload a file through the survey |
 | Objects and scene details | Controlled by the owner |
 | Visual references | Selected from the owner's gallery |
-| Hands | Small approved options accepted in principle. Skin, sleeves and jewellery choices still need defining |
-| First complete design | Chosen after the first component batch |
+| Hands | Reusable stylised articulated hands/forearms with neutral defaults; skin and sleeve settings exist in component work. Customer-facing option limits and jewellery remain to be defined |
+| First complete design | Christmas is the current developed review template; release and catalogue approval remain pending |
 | Catalogue taxonomy | Occasions and design tags to be finalised |
 
 ## Floor plans
@@ -72,7 +72,7 @@ These navigation labels are implementation proposals that the owner can review i
 
 ## Notifications and hosting
 
-Account updates and email are the accepted baseline. The owner may contact customers manually by message or phone. Automatic WhatsApp messaging has not been authorised or selected.
+Account updates and email are the accepted baseline. The owner may contact customers manually by message or phone. Automatic WhatsApp notifications have not been authorised or selected. Separately, the Christmas guest response card can open a prefilled WhatsApp message for the guest to send manually; that is not automatic messaging or stored RSVP.
 
 Three-, six- and twelve-month hosting options are requested. Their package mapping and renewal rules are open.
 
@@ -98,3 +98,11 @@ An initial 14-item planning catalogue combined nine occasions on Mauritius's 202
 - Parashurama Jayanti
 
 This is a development shortlist, not a complete count of festivals or a promise that all designs will launch. Ganesh Chaturthi is counted once. Confirm relevant dates, terminology and practices with the event host. Birthdays, weddings, engagements and anniversaries are also possible design categories.
+
+## Invitation and wish configuration
+
+The same template foundation may deliver an invitation or a simple wish. Client content and supported configuration are separate from scene geometry and choreography.
+
+Clients will choose WhatsApp response or a built-in form with storage in the survey. WhatsApp is implemented in the Christmas experiment; storage and the survey implementation are deferred. Response-card heading, introduction, enabled fields and choices should follow an invitation or wish preset rather than forcing attendance questions onto every message.
+
+The business branding direction is discreet, with emblem above wordmark. Use final supplied assets and selected ornament references, preserving the template's own identity. The latest configuration, branding and audio-fade requirements are described in [Phase 5](workflow/05-PRESENTATION-AND-FUNCTIONS.md); they are not all implemented yet.

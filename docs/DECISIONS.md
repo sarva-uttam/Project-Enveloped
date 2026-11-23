@@ -47,3 +47,37 @@ Stage 0 planning package is published by this task. No application code existed 
 The two supplied DeepSeek planning responses were reviewed. Their component-first approach informs the stage plan. Their free-navigation suggestion, blanket rebuild assumption, delayed release controls and mixed status list were corrected by the owner discussion.
 
 Backend/vendor recommendations, unsupported legal claims and arbitrary performance limits were not adopted as binding rules. The original complete owner 40-rule list remains to be supplied for exact reconciliation.
+
+## 23 November 2026 — six-phase workflow and Christmas reconciliation
+
+The owner requested redesigning the repository documentation around the work completed since the planning baseline and recording six phases for making a 3DWII template.
+
+### Current workflow
+
+1. Initial environment from one main visual reference.
+2. Complete/refine using additional consistent views, normally eight; add exploration, boundaries and camera-planning tools.
+3. Directed camera journey from owner recordings, poses and floor-plan direction.
+4. Owner-defined main action, invitation reveal, whole-letter reading and ending.
+5. Frame, controls, branding, music, sharing and response functionality.
+6. Final validation, owner release decision, deployment and live verification.
+
+These phase numbers replace informal iteration numbering for the template workflow. Historical Christmas Step 6/7/8 reports remain valid records of refinements. The broader platform roadmap and proposed seven-item customer progress counter are distinct.
+
+### Owner decisions carried forward
+
+- Eight-reference Christmas environment successful for its intended adaptation experiment; no blanket component, deployment or phone-performance approval.
+- Guided journey plus optional manual exploration, sharing one point-2 action trigger.
+- Neutral reusable hand component; template-specific sleeves and object-specific authored action.
+- No visible legs/upper arms in the first-person Christmas scenario; hands/forearms enter from the bottom.
+- Distinctive lifted Christmas gift, ribbon/lid action, crafted magical envelope and wavy paper with one bottom entry.
+- Whole-letter scrolling, diagonal first close, relaxed fireplace/tree ending and separate Eye raise/lower.
+- Separate stationery frame shown opening/finale; circular medallions, larger Play/Replay and matching close.
+- Music and WhatsApp response, with built-in form storage deferred as a later client-survey choice.
+- Latest authorised refinements: smooth music start/lower reading level, configurable invitation/wish response presets and discreet branding with emblem above wordmark.
+- Selected logo/ornament references must be retained; final asset mapping is not inferred from annotations alone.
+
+### Inspected remote state
+
+Main remains the planning baseline at fe3d8b3. Christmas implementation is pushed through e23dcce, including music/WhatsApp. Latest branding/response/fade changes are requirements, not verified implementation at that head. Physical-phone testing, rights confirmation and deployment are pending.
+
+This task updates documentation on a separate review branch. It does not merge experimental application code, alter prices, change the licence, approve unresolved visual defects or deploy the template.

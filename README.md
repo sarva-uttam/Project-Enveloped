@@ -1,49 +1,75 @@
-# Big-Project-2026 — 3DWII Invitations
+# Big-Project-2026
+## 3DWII — immersive invitations and wishes
 
-A mobile-first invitation service built around owner-designed interactive 3D experiences.
+A mobile-first browser experience that brings a guest into a 3D setting, guides them through a short journey and reveals a personal letter. The same foundation supports event invitations and simple wishes.
 
-**Current milestone — approved planning baseline.** The repository contains the product decisions and Claude Code instructions. Graphics comparison is the first implementation stage. Application code and a deployed platform are still to be built.
+**Current focus:** finish the first Christmas template, document a repeatable production method and prepare it for real-device review and deployment. The working demo is on an experiment branch; it is not a released product.
 
-## Product
+### The six template phases
 
-Customers browse prepared designs, play sample previews, add event details, select an approved colour palette and choose or upload music. The owner prepares their invitation after verifying a deposit. Customers inspect private previews in **My invitations**, comment and approve. The owner verifies the remaining payment and explicitly releases the guest links. RSVP responses belong to the customer's invitation dashboard.
+| Phase | What we create | Detailed guide |
+|---|---|---|
+| 1. Initial environment | A first coherent setting from one main reference | [Environment](docs/workflow/01-INITIAL-ENVIRONMENT.md) |
+| 2. Complete and explore | Consistent additional views, construction, boundaries and planning tools | [Exploration](docs/workflow/02-COMPLETE-AND-EXPLORE.md) |
+| 3. Directed journey | The owner’s route, camera views and guided/manual navigation | [Camera journey](docs/workflow/03-DIRECTED-JOURNEY.md) |
+| 4. Main scenario | Object-specific hand actions, magical reveal, reading and ending | [Main action](docs/workflow/04-MAIN-SCENARIO.md) |
+| 5. Presentation and functions | Frame, controls, branding, music, sharing and response card | [Presentation](docs/workflow/05-PRESENTATION-AND-FUNCTIONS.md) |
+| 6. Deployment | Final checks, owner release decision, deployment and live verification | [Deployment](docs/workflow/06-DEPLOYMENT.md) |
 
-**3DWII** is our working shorthand for an interactive 3D invitation webpage. The experience uses owner-directed camera movement and guest taps. First-person hands lead the interaction.
+Read [the production workflow](docs/workflow/README.md) for inputs, handoffs, review rules and how to reuse a finished template.
 
-The browser application is designed around mobile use, with later app packaging planned. The initial physical test device is the owner's Samsung S24 Ultra.
+### Where the work lives
 
-## Start here
-
-1. Read [CLAUDE.md](CLAUDE.md).
-2. Read [the approved product decisions](docs/PRODUCT.md).
-3. Read [the open decisions](docs/OPEN-DECISIONS.md).
-4. Execute [the graphics-comparison brief](docs/stages/01-GRAPHICS-COMPARISON.md) and stop for owner review.
-
-There are no installation or run commands yet. The first implementation must add accurate setup instructions and a dependency lockfile.
-
-## Documentation
-
-| Document | Purpose |
+| Location | Purpose |
 |---|---|
-| [Product](docs/PRODUCT.md) | Customer journey, catalogue, survey, mobile interface and accounts |
-| [Pricing and payments](docs/PRICING-PAYMENTS.md) | Provisional packages, manual verification, quote protection and release |
-| [Production and review](docs/PRODUCTION-REVIEW.md) | Visible checklist, edits, comments, version approval and delivery |
-| [Development plan](docs/DEVELOPMENT.md) | Stage dependencies, component boundaries and engineering rules |
-| [Graphics comparison](docs/stages/01-GRAPHICS-COMPARISON.md) | Claude's first implementation task and review gate |
-| [Open decisions](docs/OPEN-DECISIONS.md) | Questions that must stay visible until resolved |
-| [Diva lessons](docs/DIVA-LESSONS.md) | Prior project outcomes and reusable production method |
-| [Reusable design brief](docs/templates/3DWII-DESIGN-BRIEF.md) | Structure for designing an occasion-specific experience |
-| [Decision history](docs/DECISIONS.md) | Authority, approved rules, provisional choices and next milestone |
+| `main` | Planning baseline and project documentation; application implementation has not been merged here |
+| `experiment/christmas-main-action` | Integrated Christmas review demo, including later controls, music and WhatsApp RSVP |
+| `experiment/christmas-room-8ref` | Successful multiple-reference environment experiment |
+| `experiment/christmas-room-pixel-01` | Earlier one-reference experiment |
+| `feature/hand-forearm-component` | Separate reusable hand-and-forearm component work |
+| `feature/merry-christmas-visual-refinement` | Separate Christmas visual-refinement work; preserve when integrating |
 
-## Repositories and reference
+The remote Christmas head inspected on 23 November 2026 is `e23dcce`. Its presence proves the implementation was pushed, not that visual quality, physical-phone performance or deployment has been approved. See [current state and outstanding work](docs/CURRENT-STATE.md).
 
-- Development and progress for this product belong in this private repository.
-- [Diva-2026](https://github.com/sarva-uttam/Diva-2026) is the completed reference project.
-- [The deployed Diwali experience](https://diva-2026.vercel.app/) demonstrates the intended kind of experience.
-- Its [working invitation URL](https://diva-2026.vercel.app/?preview=diwali3) was confirmed by the owner to display an image in WhatsApp.
+### Review the Christmas demo
 
-Diva-2026 demonstrates Three.js environments, pixel-styled rendering, rigged hands, sprite altar artwork and a keyed couple video. Those assets and code require inspection before reuse. Source packs and some recordings are outside Git.
+Use an isolated checkout of `experiment/christmas-main-action`, preserving any existing local changes. Install its locked dependencies using the package manager/lockfile in that checkout, then run:
 
-## Ownership and licensing
+```sh
+npm run dev -- --port 5186
+```
 
-Uttam Torry is the sole owner-admin at launch and approves catalogue designs and production stages. The repository currently carries an MIT licence. Asset licences and any third-party media require their own records. The business's intended code and asset licensing remains an owner decision.
+Open `http://127.0.0.1:5186/christmas-action.html`. Add `?dev=1` for development controls or `?motion=reduce` for the reduced-motion version. Reload or use finale Replay to restart. A localhost address is a local review address, not a public invitation link.
+
+Relevant commands on that implementation branch:
+
+```sh
+npm test
+npm run typecheck
+npm run build:review
+```
+
+The ordinary build and the review build have different purposes. Do not publish a development page or assume `main` contains these scripts. Consult the implementation branch’s package file and review records before running browser scripts.
+
+### Project handbook
+
+- [Current state, evidence and remaining defects](docs/CURRENT-STATE.md)
+- [Six-phase template production](docs/workflow/README.md)
+- [Reusable configuration and client brief](docs/templates/TEMPLATE-PRODUCTION-BRIEF.md)
+- [Product and customer journey](docs/PRODUCT.md)
+- [Platform engineering roadmap](docs/DEVELOPMENT.md)
+- [Pricing and payments](docs/PRICING-PAYMENTS.md)
+- [Private review, version approval and delivery](docs/PRODUCTION-REVIEW.md)
+- [Open decisions](docs/OPEN-DECISIONS.md)
+- [Decision history](docs/DECISIONS.md)
+- [Claude implementation instructions](CLAUDE.md)
+
+The six phases describe **making one template**. The wider accounts/orders/admin platform has a separate roadmap. The earlier proposed seven-item customer progress display is also separate; its labels and mapping remain unresolved.
+
+### Working principles
+
+Use the owner’s references and floor plans. Preserve successful work. Keep shared mechanisms separate from template art and client content. Existing-template orders primarily change supported configuration; a new action is explicit development work.
+
+Record requirements, implemented behaviour, measured results and owner approval separately. Passing tests cannot approve artwork. Keep secrets and personal guest information out of Git. Merge and deployment remain explicit owner decisions.
+
+The repository’s existing MIT licence is unchanged. Code licensing does not establish permission to distribute supplied music, artwork, fonts or client media.

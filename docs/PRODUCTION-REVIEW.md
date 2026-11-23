@@ -1,5 +1,7 @@
 # Production tracking, changes and approval
 
+**Numbering note — 23 November 2026:** the owner’s current six phases describe how we build a template; see [the workflow](workflow/README.md). The older seven-item customer-facing counter below is a separate platform proposal. Its exact labels and mapping to the six internal phases remain unresolved. Do not silently change an existing order’s checklist.
+
 ## Customer-visible checklist
 
 The owner marks production steps and the customer sees a count such as **2 of 7 steps completed**. Tapping a step reveals a brief standard explanation. Supported labels are Not started, In progress, Completed and Reworking.
@@ -58,7 +60,7 @@ Owner-only actions include quote acceptance handling, payment confirmation, chec
 
 ## RSVP discovery
 
-RSVP belongs to the product but requires a dedicated decision stage. Resolve:
+The Christmas experiment now implements guest-initiated WhatsApp replies without storage. Built-in form storage and the host dashboard remain deferred platform work. Clients will choose the supported response mode in the survey. Before stored RSVP, resolve:
 
 - Shared-link response identification and returning to edit.
 - Person/household invitations, allowed party size and accompanying guests.

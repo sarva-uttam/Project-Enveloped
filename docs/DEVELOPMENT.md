@@ -1,4 +1,8 @@
-# Development sequence and engineering baseline
+# Engineering roadmap and template production
+
+**Updated 23 November 2026.** Use [the six-phase workflow](workflow/README.md) to build an individual template. The table below is the broader platform roadmap retained from the original planning baseline; its stage numbers are not template phase numbers.
+
+The Christmas branch has advanced through environment, camera, action and presentation work. Accounts, order management, stored RSVP, hosting lifecycle and app packaging remain separate platform work. See [current state](CURRENT-STATE.md) for the inspected implementation.
 
 ## Stage plan
 
@@ -40,7 +44,7 @@ Three.js is the proven reference technology. A browser-based TypeScript implemen
 
 DeepSeek proposed Supabase, Vercel or Cloudflare, a PWA and possible Capacitor packaging. These services and frameworks are candidates. The owner has not selected the backend, frontend framework, hosting subscription, analytics or packaging tool.
 
-Stage 1 may choose a small reversible scaffold after checking current supported tooling. Explain the choice and add accurate setup instructions. Avoid committing to a paid service.
+The Christmas experiment now uses a TypeScript/Three.js/Vite scaffold with Vitest and browser scripts. Inspect its package/lockfile on the implementation branch. This does not select a backend or paid hosting service.
 
 Inspect Diva reference source where accessible. Its existence does not prove code is already reusable, nor that a rewrite is necessary. Keep attribution and asset-source constraints visible.
 

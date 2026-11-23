@@ -1,5 +1,8 @@
 # 3DWII design brief
 
+> This concise design checklist remains useful. For the complete six-phase production record and invitation/wish response configuration, use [Template production brief](TEMPLATE-PRODUCTION-BRIEF.md) and [the workflow](../workflow/README.md).
+
+
 ## Identity
 
 - Design name
