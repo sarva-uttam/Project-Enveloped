@@ -1,0 +1,55 @@
+// Packaged-template smoke check: loads the review build, records failed asset requests, then walks
+// Play -> guided journey -> main action -> reading -> close -> finale, Eye, Replay, Sound and the response card.
+// Usage: npm run build:review && npm run preview:review (another terminal) && npm run smoke
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const URL = process.env.URL ?? 'http://127.0.0.1:4174/index.html';
+const OUT = process.env.OUT ?? 'e2e/out/smoke';
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const res = { browser: `Chromium ${browser.version()} headless, SwiftShader`, url: URL, checks: {}, errors: [], failedRequests: [], requests: [] };
+const ok = (n, pass, d) => { res.checks[n] = { pass: !!pass, d }; console.log(`${pass ? 'PASS' : 'FAIL'} ${n} ${JSON.stringify(d ?? '').slice(0, 200)}`); };
+const ctx = await browser.newContext({ viewport: { width: 384, height: 832 } });
+const p = await ctx.newPage(); p.setDefaultTimeout(180000);
+p.on('pageerror', (e) => res.errors.push(String(e)));
+p.on('requestfailed', (r) => res.failedRequests.push(`${r.url()} ${r.failure()?.errorText}`));
+p.on('response', (r) => { res.requests.push(`${r.status()} ${r.url().replace(/^https?:\/\/[^/]+/, '')}`); if (r.status() >= 400) res.failedRequests.push(`${r.status()} ${r.url()}`); });
+await p.goto(`${URL}?frame=fill`, { waitUntil: 'load' });
+await p.waitForFunction(() => window.__ca?.ready);
+await p.evaluate(() => { window.__ca.stop(); window.__ca.step(0.1); window.open = (u) => { (window.__opened ??= []).push(u); return null; }; });
+const st = () => p.evaluate(() => ({ phase: window.__ca.phase(), mode: document.querySelector('.xcUi').dataset.mode, vol: +window.__ca.music.volume.toFixed(3), playing: window.__ca.music.playing, failed: window.__ca.music.failed }));
+const until = (cond, max) => p.evaluate(([c, m]) => { const f = new Function('a', `return ${c}`); let t = 0; while (!f(window.__ca) && t < m) { window.__ca.step(0.5); t += 0.5; } return t; }, [cond, max]);
+ok('opening loads with Play', (await st()).mode === 'opening', await st());
+await p.click('[data-control="play"]');
+const tJ = await until("a.phase() !== 'explore'", 240);
+ok('guided journey reaches the main-action trigger', (await st()).phase === 'action', { seconds: tJ, ...(await st()) });
+const tA = await until("a.phase() === 'reading' && a.invitation.open", 120);
+const r = await p.evaluate(() => ({ max: window.__ca.invitation.max, text: document.querySelector('.caSheet').textContent.length }));
+await p.evaluate(() => { window.__ca.invitation.nudge(1e6); window.__ca.step(2); });
+const sc = await p.evaluate(() => ({ scrolled: window.__ca.invitation.current.top, sig: !!document.querySelector('.caSig .enBrand') }));
+ok('action completes; whole letter scrolls; signature at end; music at reading level', r.text > 100 && r.max > 0 && sc.sig && (await st()).vol === 0.125, { seconds: tA, ...r, ...sc, ...(await st()) });
+await p.click('.caReadClose');
+const tC = await until("a.phase() === 'ending'", 60); await p.evaluate(() => window.__ca.step(3));
+ok('close -> finale with Eye / Replay / RSVP', (await st()).mode === 'finale', { seconds: tC, ...(await st()) });
+await p.screenshot({ path: `${OUT}/finale.png` });
+await p.click('[data-control="eye"]'); await p.evaluate(() => window.__ca.step(1.5));
+const eye = await p.evaluate(() => ({ rereading: window.__ca.rereading(), open: window.__ca.invitation.open }));
+await p.click('.caReadClose'); await p.evaluate(() => window.__ca.step(2));
+ok('Eye reopens the letter and closing returns to the finale', eye.rereading && eye.open && (await st()).phase === 'ending', eye);
+const m0 = await p.evaluate(() => window.__ca.music.muted); await p.click('[data-control="sound"]');
+ok('Sound toggles mute', (await p.evaluate(() => window.__ca.music.muted)) === !m0);
+await p.click('[data-control="sound"]');
+await p.click('[data-control="rsvp"]');
+const card = await p.evaluate(() => ({ open: window.__ca.rsvpDialog.open, h: document.querySelector('#xcRsvpTitle').textContent, go: !document.querySelector('.xcRsvpGo').disabled }));
+ok('response card opens ("Will you join us?")', card.open && card.h === 'Will you join us?', card);
+await p.screenshot({ path: `${OUT}/response-card.png` });
+await p.keyboard.press('Escape');
+await p.click('[data-control="replay"]'); await p.evaluate(() => window.__ca.step(1));
+ok('Replay restarts the journey and the music fade', (await st()).phase === 'explore' && (await st()).vol < 0.25, await st());
+ok('music file loaded and plays (volume read, not listened to)', res.requests.some((x) => /^20[06] .*christmas-magic\.mp3/.test(x)) && !(await st()).failed, (await st()));
+await browser.close();
+ok('no failed asset requests', res.failedRequests.length === 0, res.failedRequests);
+ok('no page errors', res.errors.length === 0, res.errors);
+writeFileSync(`${OUT}/smoke.json`, JSON.stringify(res, null, 2));
+process.exit(Object.values(res.checks).every((c) => c.pass) ? 0 : 1);

@@ -17,15 +17,19 @@ This document reconciles repository records with the owner’s later conversatio
 | Christmas main action | Implemented end to end | Remaining visual/contact defects below |
 | Frame and medallions | Implemented | Frame opening/finale only; 90 px Play/Replay and matching 48 px reader close |
 | Whole-letter reader | Implemented | Larger text; first close diagonal-left; finale Eye raises/lowers without replay |
-| Music | Implemented at 25% with mute/pause/replay | Commercial rights unresolved; new fades/ducking unverified |
+| Music | Implemented: 25%, 2 s fade-in, 12.5% from reading (1.5 s), mute/pause/tab/replay | Commercial rights unresolved; not listened to |
 | WhatsApp response | Implemented | Guest sends manually; no stored responses or host dashboard |
-| Configurable response card | Latest requested change | Invitation/wish presets and editable fields not verified implemented |
-| Branding/selected ornament | Latest requested change | Discreet stacked emblem/wordmark; final assets/mapping need recording |
+| Configurable response card | Implemented (28854e2) | Invitation/wish presets; guest allowance 20 is an unconfirmed demo setting |
+| Branding/selected ornament | Implemented (28854e2) | Stacked emblem/wordmark redrawn from the concept board; final brand assets not supplied |
 | Built-in response storage | Deferred | Future client survey choice; no backend implementation claimed |
 | Physical-phone validation | Pending | Desktop emulation/software rendering does not replace it |
-| Public deployment | Pending | No merge/deployment/production approval inferred |
+| Saved template package | Merged into `main` as templates/christmas-magic | Preserved development template; not visual or release approval |
+| Public deployment | Pending | No deployment/production approval inferred |
 
 ## Source and evidence
+
+- **Canonical package:** [templates/christmas-magic](../../templates/christmas-magic/README.md), copied from `experiment/christmas-main-action` at 28854e2 (tag `checkpoint/christmas-main-action-28854e2`). Its README lists the checks run on the package itself.
+- `feature/merry-christmas-visual-refinement` (fc88fde) is an alternative experiment for the separate Merry Christmas route; not included.
 
 - [Christmas branch](https://github.com/sarva-uttam/Big-Project-2026/tree/experiment/christmas-main-action)
 - [Main-action review record](https://github.com/sarva-uttam/Big-Project-2026/blob/e23dcced6835dcc5b181552df295232a6b7589bb/docs/experiments/christmas-action/README.md)
@@ -41,10 +45,8 @@ Some early sections of the experimental README describe superseded choreography.
 - Warming wrist deformation improved from roughly half to 81% of rest cross-section; remaining narrowing is visible quality debt.
 - The refinement record reports up to about 6 mm of off-screen overlap during lid set-down; the wrist pose there remains approximate.
 - The loose ribbon follows authored animation without collision.
-- Close-button visible keyboard focus and paper-border clearance need confirmation; normal Tab navigation between paper and × is not itself a defect.
 - Physical-phone performance, native sharing and real-device WhatsApp/audio behaviour remain unverified.
-- The latest music/response/brand changes need implementation and evidence.
-- Two older Step 5 expectations still describe disabled Sound and the development RSVP sample. Update and rerun affected checks.
+- Two older Step 5 expectations on the experiment branch still describe disabled Sound and the development RSVP sample; the package uses its own smoke and Step 5 checks instead.
 - The supplied music’s commercial rights, production host/contact configuration and real public share URL need resolution.
 
 The owner moved ahead with presentation despite open Phase 4 design flaws. This did not turn those flaws into accepted production quality.

@@ -1,0 +1,30 @@
+{
+  "name": "christmas-magic-template",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Christmas Magic interactive invitation template (preserved development package).",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5185",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "build:review": "tsc --noEmit && vite build --mode review",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "preview:review": "vite preview --host 127.0.0.1 --port 4174 --outDir dist-review",
+    "smoke": "node e2e/smoke.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright-core": "1.64.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}

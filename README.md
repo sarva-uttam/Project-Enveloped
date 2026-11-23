@@ -21,13 +21,13 @@ The current Christmas review demo brings together:
 
 The Christmas world uses Crisp Pixel rendering, paired with separately styled stationery and controls. Future designs can use their own reviewed visual direction and choreography.
 
-**This is an active development project.** The Christmas implementation is available for review on its experiment branch. Final visual fixes, physical-device validation, media-rights confirmation and production release remain pending. Accounts, client ordering and stored response management belong to the wider platform roadmap.
+**This is an active development project.** The Christmas implementation is preserved in `main` as a runnable development template: [templates/christmas-magic](templates/christmas-magic/README.md). Final visual fixes, physical-device validation, media-rights confirmation and production release remain pending. Accounts, client ordering and stored response management belong to the wider platform roadmap.
 
 ## Three collections, one project
 
 | Collection | What it contains | Where to start |
 |---|---|---|
-| Christmas template | Working environment, camera journey, main action and presentation | [Implementation branch](https://github.com/sarva-uttam/Project-Enveloped/tree/experiment/christmas-main-action) |
+| Christmas template | Working environment, camera journey, main action and presentation | [templates/christmas-magic](templates/christmas-magic/README.md) (preserved development template) |
 | Divali template foundation | Privacy-clean artwork, arm model, floor plan, generic wishes and two generations of source references | [Divali library](docs/legacy/diva-2026/README.md) |
 | Platform foundations | Recovered survey, ownership, data-access, payment and future stored-response patterns | [Platform library](docs/legacy/project-enveloped/README.md) |
 
@@ -68,34 +68,20 @@ For Divali artwork, go directly to the [asset catalogue](docs/legacy/diva-2026/a
 
 ## Review the Christmas demo
 
-The application has not been merged into `main`. Use a clean, isolated checkout of `experiment/christmas-main-action`; preserve existing local changes and worktrees.
-
-The implementation uses TypeScript, Three.js and Vite, with unit and browser checks. Use the Node version required by that branch's dependencies.
+The complete Christmas Magic template is saved in [templates/christmas-magic](templates/christmas-magic/README.md) as one self-contained package (TypeScript, three.js, Vite). It is a preserved development template, not production-approved or deployed.
 
 ```sh
-git clone --branch experiment/christmas-main-action --single-branch https://github.com/sarva-uttam/Project-Enveloped.git project-enveloped-christmas
-cd project-enveloped-christmas
+cd templates/christmas-magic
 npm ci
-npm run dev -- --port 5186
+cp .env.example .env.local   # optional: host WhatsApp number and public share URL
+npm run dev                  # http://127.0.0.1:5185/
 ```
 
-Open [the local review page](http://127.0.0.1:5186/christmas-action.html).
-
-- Add `?dev=1` for stage jumps and development controls.
+- Add `?dev=1` for stage jumps and development controls (development and review builds only).
 - Add `?motion=reduce` for the reduced-motion version.
-- Reload or use finale Replay to start again.
+- Checks: `npm run typecheck`, `npm test`, `npm run build`, and the browser smoke check described in the template README.
 
-Checks available on the implementation branch:
-
-```sh
-npm test
-npm run typecheck
-npm run build:review
-```
-
-The review build includes development/demo surfaces. Follow the deployment guide before preparing a public build. A localhost address is not a shareable guest invitation.
-
-The Christmas branch was checked at `e23dcce` on 23 November 2026. Read its review records and the [current-state report](docs/project/CURRENT-STATE.md) for exact evidence and outstanding limitations. Desktop emulation does not establish physical-phone performance.
+A localhost address is not a shareable guest invitation. Read the template README and the [current-state report](docs/project/CURRENT-STATE.md) for evidence and outstanding limitations. Desktop emulation does not establish physical-phone performance.
 
 ## Working principles
 

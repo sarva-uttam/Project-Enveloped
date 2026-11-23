@@ -5,6 +5,7 @@ Choose what you need below. The current template workflow has six phases. Recove
 | I need to… | Open |
 |---|---|
 | Understand the project and review the Christmas demo | [Repository overview](../README.md) |
+| Run or reuse the saved Christmas Magic template | [templates/christmas-magic](../templates/christmas-magic/README.md) |
 | See what works, what is pending and known defects | [Current state](project/CURRENT-STATE.md) |
 | Follow all six template phases | [Production workflow](workflow/README.md) |
 | Start a new template/client brief | [Briefs and checklists](briefs/README.md) |
@@ -26,7 +27,7 @@ Choose what you need below. The current template workflow has six phases. Recove
 - **legacy/** — recovered reusable reference libraries with provenance and limitations.
 - **archive/** — superseded briefs kept for historical context.
 
-The Christmas application is on its implementation branch, as described in the root README. This main-branch organisation change does not merge its runtime.
+The Christmas application is preserved in `main` as [templates/christmas-magic](../templates/christmas-magic/README.md) (development template; not deployed). Its experiment branches remain for history.
 
 ## Naming and maintenance
 
