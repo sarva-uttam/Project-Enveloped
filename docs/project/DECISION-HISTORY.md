@@ -1,0 +1,113 @@
+# Decision history
+
+## Authority
+
+Owner instructions in the project conversation are the authority for this baseline. Later explicit owner decisions supersede earlier proposals. Update the affected specification and this history when scope changes.
+
+## 12 November 2026 — planning baseline
+
+The owner authorised publishing all discussed and approved decisions to the private Big-Project-2026 repository, adding Claude instructions and preparing graphics comparison.
+
+### Approved direction
+
+- Mobile interface for the application, customer/owner screens and guest webpages.
+- Owner-created prepared catalogue designs with public sample previews.
+- Directed camera movement and guest taps.
+- First-person hands as the leading actor.
+- Diva-2026 as a reference.
+- Customer palette gallery, collection music or uploaded music.
+- Owner control over objects and scene details.
+- Owner-approved top-down plan per design and optional custom sketch reference.
+- Custom layout enquiry with owner feasibility/quote review.
+- One event per order.
+- Sole owner-admin, customer accounts and private My invitations previews/comments.
+- Manual deposit and balance verification with explicit owner release.
+- Separate payment, production and delivery status.
+- Customer-visible completed-step count and Not started/In progress/Completed/Reworking labels.
+- Consolidated change requests, rework impact review and customer acceptance of additional charges.
+- One-hour fresh-order edit window in principle.
+- Six requested languages.
+- Three/six/twelve-month hosting choices and an invitation recording requirement.
+- Samsung S24 Ultra for initial physical testing.
+
+### Provisional commercial baseline
+
+MUR 2,900 Essential, MUR 4,900 Personal with 50 links, Signature from MUR 9,900, 30% deposit and provisional MUR 60 additional link. Revision counts and service times remain working values pending final business publication.
+
+### Open details
+
+See OPEN-DECISIONS.md. In particular the graphics choice, exact production checklist labels, early-production edit cutoff, language coverage, hosting mapping and recording specification remain open.
+
+### Implementation state
+
+Stage 0 planning package is published by this task. No application code existed at inspection. Stage 1 graphics comparison is the next authorised implementation with owner review before progression.
+
+### Source assessment
+
+The two supplied DeepSeek planning responses were reviewed. Their component-first approach informs the stage plan. Their free-navigation suggestion, blanket rebuild assumption, delayed release controls and mixed status list were corrected by the owner discussion.
+
+Backend/vendor recommendations, unsupported legal claims and arbitrary performance limits were not adopted as binding rules. The original complete owner 40-rule list remains to be supplied for exact reconciliation.
+
+## 23 November 2026 — six-phase workflow and Christmas reconciliation
+
+The owner requested redesigning the repository documentation around the work completed since the planning baseline and recording six phases for making a 3DWII template.
+
+### Current workflow
+
+1. Initial environment from one main visual reference.
+2. Complete/refine using additional consistent views, normally eight; add exploration, boundaries and camera-planning tools.
+3. Directed camera journey from owner recordings, poses and floor-plan direction.
+4. Owner-defined main action, invitation reveal, whole-letter reading and ending.
+5. Frame, controls, branding, music, sharing and response functionality.
+6. Final validation, owner release decision, deployment and live verification.
+
+These phase numbers replace informal iteration numbering for the template workflow. Historical Christmas Step 6/7/8 reports remain valid records of refinements. The broader platform roadmap and proposed seven-item customer progress counter are distinct.
+
+### Owner decisions carried forward
+
+- Eight-reference Christmas environment successful for its intended adaptation experiment; no blanket component, deployment or phone-performance approval.
+- Guided journey plus optional manual exploration, sharing one point-2 action trigger.
+- Neutral reusable hand component; template-specific sleeves and object-specific authored action.
+- No visible legs/upper arms in the first-person Christmas scenario; hands/forearms enter from the bottom.
+- Distinctive lifted Christmas gift, ribbon/lid action, crafted magical envelope and wavy paper with one bottom entry.
+- Whole-letter scrolling, diagonal first close, relaxed fireplace/tree ending and separate Eye raise/lower.
+- Separate stationery frame shown opening/finale; circular medallions, larger Play/Replay and matching close.
+- Music and WhatsApp response, with built-in form storage deferred as a later client-survey choice.
+- Latest authorised refinements: smooth music start/lower reading level, configurable invitation/wish response presets and discreet branding with emblem above wordmark.
+- Selected logo/ornament references must be retained; final asset mapping is not inferred from annotations alone.
+
+### Inspected remote state
+
+Main remains the planning baseline at fe3d8b3. Christmas implementation is pushed through e23dcce, including music/WhatsApp. Latest branding/response/fade changes are requirements, not verified implementation at that head. Physical-phone testing, rights confirmation and deployment are pending.
+
+This task updates documentation on a separate review branch. It does not merge experimental application code, alter prices, change the licence, approve unresolved visual defects or deploy the template.
+
+## 23 November 2026 — recover useful Project-enveloped work
+
+The owner identified Project-enveloped as the retired predecessor, scrapped for design issues, and requested careful preservation of useful material in Big-Project-2026.
+
+Inspected its default branch at 95cee61fe09fa2f5d388b043ed44ebc3390a40d8. Preserve selected survey/content definitions, locale foundations, redirect/ownership helpers, payment verification/persistence, query boundaries, SQL references and regression tests as inactive .txt snapshots under docs/legacy/project-enveloped/. Record exact source Git blob IDs and a full default-branch file inventory.
+
+Retain useful mechanisms and lessons without importing the old visual design, tier prices, toolchain, operational credentials or live data. Current managed production, approved-version and explicit release rules override old paid-means-published behaviour.
+
+The recovery records observed shortcomings: response UI ignores save failure, private cache fallback needs isolation, payment flags require creation-time protection, interrupted processing needs reconciliation, and stored response identity/privacy remain incomplete. These are source-inspection findings, not a new live security audit.
+
+No application code, dependencies, active SQL migrations or experimental branches are changed. Backend selection, stored RSVP and provider integration remain separate work. This recovery is submitted on a review branch; it does not imply merge or deployment approval.
+
+## 23 November 2026 — recover the original Divali foundation without personal data
+
+The owner requested preserving all useful general work from Diva-2026 for a future Divali template, excluding private names and couple imagery.
+
+Inspect all three branches. Preserve the main implementation and unique later-feature improvements at pinned revisions in a separate inactive reference package. Retain 215 sanitised source/config/test snapshots, 86 visually checked generic images and a metadata-cleaned arm GLB. Document a six-phase Divali plan, general floor-plan data and generic wish/configuration seeds.
+
+Replace autobiographical copy and identifying source strings; exclude personal portraits/couple media, personal full-body builders, mixed private reference imagery and unsafe/redundant review media. Do not import recorded audio without privacy/rights review. Preserve software attribution in the existing MIT notice.
+
+The package stores knowledge and reusable assets, not a newly integrated or approved template. Existing Christmas code, commercial rules, active build inputs and source repository are unchanged. New runtime integration, merge and deployment remain separate decisions.
+
+## 23 November 2026 — repository organisation review
+
+The owner requested clearer names/folders and easier discovery. Group current documents into project, product, engineering and briefs while preserving the six-phase workflow. Keep superseded tasks under archive.
+
+Keep both recovered libraries separate. Flatten Divali artwork into descriptive reference-sheet, sprite, model and preview collections. Label the source generations initial-implementation and refined-implementation while preserving source-relative filenames and file bytes. Update the source manifest and record every moved path in docs/PATH-CHANGES.json.
+
+Add task-oriented handbook and collection indexes. Verify relative links, manifest destinations and moved-file blob integrity. No application, source snapshot content, asset content, pricing or release behaviour is changed; merge/deployment remain separate decisions.
