@@ -2,23 +2,25 @@
 
 ## Read before implementation
 
-Read README.md, docs/PRODUCT.md, docs/PRICING-PAYMENTS.md, docs/PRODUCTION-REVIEW.md, docs/DEVELOPMENT.md and docs/OPEN-DECISIONS.md. The current executable task is docs/stages/01-GRAPHICS-COMPARISON.md.
+Read README.md, docs/PRODUCT.md, docs/PRICING-PAYMENTS.md, docs/PRODUCTION-REVIEW.md, docs/DEVELOPMENT.md and docs/OPEN-DECISIONS.md. Read docs/CURRENT-STATE.md and docs/workflow/README.md next. The six-phase template workflow is current; the graphics comparison brief is historical context, not the default next task.
 
 This root file uses Claude Code's conventional uppercase filename. Keep a single authoritative instruction file.
 
 The owner directs product scope and art. Explicit later owner decisions supersede these documents. Record an approved change in the relevant document and decision history.
 
-## Current stage and review boundary
+## Current scope and review boundary
 
-Implement only the graphics comparison and its small shared interaction scene. Finish the working implementation, appropriate checks and review evidence, then stop for owner selection. Do not advance into catalogue, accounts, payments, survey or RSVP during this stage.
+The Christmas implementation is on experiment/christmas-main-action, not merged into main. Follow the owner's current task and the relevant phase guide. Do not restart graphics comparison or automatically implement every pending item merely because it is documented.
 
-The graphics treatments and example test-room layout in the stage brief are a comparison proposal authorised for exploration. The owner selects the final visual standard.
+The six template phases are environment; completion/exploration; directed journey; main scenario; presentation/functions; deployment. Later experimental Step 6/7/8 labels refer to refinements inside these phases. The wider product roadmap and earlier customer checklist are separate.
+
+Preserve the one-image experiment, eight-reference work, reusable hand component and separate visual-refinement work. Inspect actual branch/worktree state before modifying or integrating them. A successful environment experiment is not production approval.
 
 ## Product rules
 
 - Build every interface around mobile use, including customer pages, owner admin, previews and guest invitations.
 - The browser implementation comes first. App packaging is a later stage with native requirements to assess.
-- Camera direction belongs to the owner. Guests tap at scripted interaction beats. Free movement, drag-to-look and joystick controls require a new owner decision.
+- Camera direction belongs to the owner. Guided travel plus optional manual exploration is now authorised for Christmas. The navigation icon switches controllers without jumps; both use the same one-shot action trigger.
 - First-person hands lead the journey. Inspect Diva-2026's reference behaviour before selecting an implementation.
 - Customers choose approved palettes and music, enter their event details, and may upload music.
 - Customers cannot edit objects or scene details.
@@ -83,8 +85,20 @@ These apply when the relevant stage is authorised.
 
 ## Git and handoff
 
-Work in sarva-uttam/Big-Project-2026. Create a focused implementation branch such as feature/graphics-comparison after checking local and remote state. Keep the repo private. Preserve the completed Diva reference.
+Work in sarva-uttam/Big-Project-2026. Create a focused task branch after checking local and remote state. Keep the repo private. Preserve the completed Diva reference.
 
 Create reviewable commits. Pushing task work to the private repository is authorised by the owner. Merging a stage and publishing a new application deployment require the owner's stage decision.
 
 At each review boundary report what changed, how to run it, exact review views, evidence, checks, limitations, branch and commit, and whether work was pushed or deployed. Update docs/DECISIONS.md with the factual stage status.
+
+## Efficient work and current functional boundaries
+
+Read affected files and current state once, then make focused changes. Reuse existing mechanisms. Avoid unrelated refactors, repeated broad scans, excessive logs and overlapping recording/render jobs. Use focused checks while iterating and relevant final checks on stable code. Efficiency never permits weakening unexplained failures or inventing evidence.
+
+Keep universal hands neutral; templates supply styling. Main-action poses/contact remain object-specific. Whole-letter scrolling moves paper and text together. Finale Eye is a short re-open, while Replay resets the full scene.
+
+Music and guest-initiated WhatsApp RSVP exist on the experiment branch. Automatic WhatsApp notifications, response storage and a host dashboard do not follow from that implementation. Never claim a reply was sent/saved when only opening WhatsApp.
+
+Music fades, configurable invitation/wish response presets and discreet stacked branding are latest requested refinements, not verified implemented features at the documented head. Use supplied selected brand assets; do not invent an exact logo from coordinate annotations.
+
+Before release, confirm real-device checks, media permissions, public configuration and owner approval. Documentation work does not authorise deployment.

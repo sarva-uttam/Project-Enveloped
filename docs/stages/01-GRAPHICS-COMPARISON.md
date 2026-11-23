@@ -1,5 +1,8 @@
 # Stage 1 — graphics comparison
 
+> Historical comparison brief retained from 12 November 2026. It is not the current next task. See [current state](../CURRENT-STATE.md) and [the six-phase workflow](../workflow/README.md). Its stage number belongs to the platform roadmap.
+
+
 ## Goal
 
 Give the owner a fair working comparison of visual quality and mobile cost before selecting the new product's rendering style.
