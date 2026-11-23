@@ -1,0 +1,8 @@
+# Step 5 — music fades, stacked branding, response card (review, not approved)
+
+- Music (`ui/music.ts`, `CHRISTMAS_UI.music`): Play/Replay fade 0 → 25% over 2 s; first settle into reading fades to 50% of that (12.5%) over 1.5 s and stays through finale, Eye and response card. Fades run on the scene clock (frozen by Pause and hidden tabs), only change volume, never call play() or unmute. Replay/reset cancels any fade.
+- Branding (`ui/brand.ts`): one stacked component, concept 09 double-E emblem above concept 20 wordmark, redrawn as small vectors from the raster concept board (no new exploration). Scene signature bottom-centre inside the frame on opening and finale only; letter ends with a fine star divider + signature; response card has its own signature and the scene one hides while it is open.
+- Response card (`ui/rsvp.ts`): ivory stationery, thin shaped double-line gold border, star divider under "Will you join us?", medallion ×. Presets `INVITATION_CARD` (default) and `WISH_CARD`; heading, intro, labels, fields, optional message, deadline and guest allowance are configuration. Entries stay in memory for the visit only; nothing stored or sent by the page.
+- Future: clients will choose wording, fields and response mode in the survey. No survey, form builder or stored RSVP built now.
+- Guest allowance default kept at 20 (previous limit); set per invitation.
+- Evidence: `checks.json` (12/12 pass, Chromium headless SwiftShader, 384×832 and 320×568), screenshots 01-opening, 02-response-card, 03-finale. Software rendering; not a phone performance or visual-approval result. Audio levels read from the element volume, not heard.

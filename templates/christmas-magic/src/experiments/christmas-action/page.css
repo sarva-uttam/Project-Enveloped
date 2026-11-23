@@ -1,0 +1,38 @@
+/* Christmas main action: opening/ending dimming, the invitation panel and development controls. */
+#app[data-phase='action'] .c8Canvas, #app[data-phase='reading'] .c8Canvas, #app[data-phase='closing'] .c8Canvas, #app[data-phase='ending'] .c8Canvas { cursor: default; }
+.caDim, .caVeil { position: absolute; inset: 0; pointer-events: none; }
+.caDim { background: #0c0604; opacity: 0.3; }
+.caVeil { background: #0c0604; opacity: 0; }
+
+/* Reading: a transparent layer over the 3D letter. No panel background or border: the paper is the letter. */
+.caRead { position: absolute; inset: 0; z-index: 20; opacity: 0; overflow: hidden; touch-action: none; overscroll-behavior: contain; }
+.caSheet {
+  position: absolute; left: 0; top: 0; box-sizing: border-box; will-change: transform;
+  text-align: center; color: #3a1a12; font: 19.2px/1.55 Georgia, 'Times New Roman', serif;
+  user-select: text; -webkit-user-select: text; background: none; border: 0;
+}
+.caSheet:focus-visible { outline: 2px dashed #7c1424; outline-offset: -6px; }
+.caSheet h2 { margin: 6px 0 12px; font-size: 31px; line-height: 1.2; color: #7c1424; font-weight: 600; }
+.caSheet h3 { margin: 0 0 4px; font: 600 14.4px/1.3 system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6420; }
+.caSheet p { margin: 0 0 4px; }
+.caSheet section { margin: 22px 0; }
+.caSample { display: inline-block; margin: 0 0 10px; padding: 3px 10px; font: 600 14.4px/1.3 system-ui, sans-serif; color: #fff2d0; background: #7c1424; border-radius: 3px; }
+.caHosts { font-size: 24px; color: #2e5a34; }
+.caOcc { font-style: italic; color: #5a3a22; }
+.caMsg { font-style: italic; }
+.caSig { margin: 30px 0 8px; }
+.caSig .caSigRule { width: 46%; margin-bottom: 12px; }
+.caNote { font: 15.6px/1.4 system-ui, sans-serif; color: #7a6040; }
+.caRule { margin: 18px auto; height: 3px; width: 60%; background: linear-gradient(90deg, transparent, #d6a446 20%, #d6a446 80%, transparent); }
+/* the close control: fixed at the upper right of the reading area, whatever the scroll */
+.caReadClose {
+  position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 2;
+  width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer;
+}
+.caPresent .caReadClose { visibility: hidden; }
+.caReadClose:focus-visible { outline: 3px solid #fff2d0; outline-offset: 3px; }
+
+.caDev { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 40; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px; background: rgba(20, 10, 8, 0.88); color: #fff2d0; font: 12px/1.2 system-ui, sans-serif; border-radius: 6px; }
+.caDev input[type='range'] { flex: 1 1 140px; }
+.caDev button, .caDev select { min-height: 32px; font: inherit; }
+.c8Toggle[hidden] { display: none; }

@@ -111,3 +111,13 @@ The owner requested clearer names/folders and easier discovery. Group current do
 Keep both recovered libraries separate. Flatten Divali artwork into descriptive reference-sheet, sprite, model and preview collections. Label the source generations initial-implementation and refined-implementation while preserving source-relative filenames and file bytes. Update the source manifest and record every moved path in docs/PATH-CHANGES.json.
 
 Add task-oriented handbook and collection indexes. Verify relative links, manifest destinations and moved-file blob integrity. No application, source snapshot content, asset content, pricing or release behaviour is changed; merge/deployment remain separate decisions.
+
+## 23 November 2026 — Christmas Magic template preserved in main
+
+The owner authorised consolidating the complete Christmas template into one reusable package and merging it into `main` (no deployment). Canonical location: `templates/christmas-magic/`, copied from `experiment/christmas-main-action` at 28854e2 with only the files its guest route imports, a lockfile and its tests.
+
+- Every other Christmas branch was already contained in 28854e2, except `feature/merry-christmas-visual-refinement` (fc88fde), which changes only the separate Merry Christmas route. It stays an alternative experiment for later review; the main-action version is canonical.
+- Packaging only: one `index.html` entry; development controls and check hooks excluded from the production build; the host's WhatsApp number and share URL moved to an ignored `.env.local` with a tracked example; music path made relative. No scene or design changes.
+- Guest allowance 20 remains an unconfirmed demo setting. Music and frame rights remain unconfirmed. Physical-phone and audio checks remain pending.
+- Merging saves the implementation; it does not approve visual quality, any phase, or public release. Source branches, worktrees and recordings are preserved.
+

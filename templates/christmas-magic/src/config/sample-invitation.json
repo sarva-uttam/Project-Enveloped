@@ -1,0 +1,16 @@
+{
+  "templateId": "test-room",
+  "templateVersion": "0.1.0",
+  "treatment": "soft",
+  "paletteId": "ivory-walnut",
+  "musicId": "warm-pad",
+  "text": {
+    "heading": "You are invited",
+    "hosts": "Asha & Ravi (sample)",
+    "occasion": "An evening of light and music",
+    "date": "Saturday 14 November 2026",
+    "time": "7:00 pm",
+    "venue": "Sample Hall, Port Louis",
+    "note": "Sample details for the graphics comparison"
+  }
+}
