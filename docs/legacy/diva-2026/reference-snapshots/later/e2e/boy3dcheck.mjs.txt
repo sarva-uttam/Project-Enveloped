@@ -1,0 +1,55 @@
+// Boy 3D prototype: reload the exported GLB in the browser viewer and verify it kept its geometry,
+// materials, textures, scale, orientation and origin.
+// Usage: [MODEL=v2|v1] [POSE=apose|relaxed|bowl] RECIPIENT_URL=... node e2e/boy3dcheck.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/boy-3d-refinement'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 900, height: 900 } })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const MODEL = process.env.MODEL || 'v3', POSE = process.env.POSE || 'apose';
+const EXPECT_H = Number(process.env.EXPECT_H || (MODEL === 'v3' ? 1.36 : 1.40));
+await p.goto(`${BASE}boy3d.html?ui=0&model=${MODEL}&pose=${POSE}`);
+await p.waitForFunction(() => window.__boy3d?.ready, null, { timeout: 120000 });
+const r = await p.evaluate(() => {
+  const B = window.__boy3d; const THREE = B.spin.children[0].constructor; // not used
+  const model = B.spin.children[0];
+  model.updateMatrixWorld(true);
+  const box = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  const names = []; let missingMap = 0; let meshes = 0; let noNormals = 0; let nan = 0; let hidden = 0; let beardMask = null;
+  const v = { x: 0, y: 0, z: 0 };
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    meshes++; names.push(o.name);
+    if (!o.geometry.attributes.normal) noNormals++;
+    if (!o.visible) hidden++;
+    const pos = o.geometry.attributes.position; const e = o.matrixWorld.elements;
+    for (let i = 0; i < pos.count; i++) if (!Number.isFinite(pos.getX(i) + pos.getY(i) + pos.getZ(i))) nan++;
+    for (let i = 0; i < pos.count; i += 7) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const wx = e[0] * x + e[4] * y + e[8] * z + e[12], wy = e[1] * x + e[5] * y + e[9] * z + e[13], wz = e[2] * x + e[6] * y + e[10] * z + e[14];
+      box.min = [Math.min(box.min[0], wx), Math.min(box.min[1], wy), Math.min(box.min[2], wz)];
+      box.max = [Math.max(box.max[0], wx), Math.max(box.max[1], wy), Math.max(box.max[2], wz)];
+    }
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    ms.forEach((m) => { if (/coat|sleeve|face|hair|shoe|trousers|eye|collar|beard/.test(m.name) && !m.map) missingMap++; if (/beard/.test(m.name)) beardMask = m.alphaTest; });
+  });
+  const centre = (n) => { const o = model.getObjectByName(n); const w = o.getWorldPosition(new o.position.constructor()); return [w.x, w.y, w.z]; };
+  const eyeL = centre('EyeL'), eyeR = centre('EyeR');
+  return { stats: B.stats(), meshes, box, eyeL, eyeR, missingMap, noNormals, nan, hidden, beardMask, sample: names.slice(0, 12) };
+});
+const height = r.box.max[1] - r.box.min[1];
+const checks = [
+  ['geometry loaded (meshes, triangles)', r.meshes >= 30 && r.stats.tris > 100000, { meshes: r.meshes, tris: r.stats.tris }],
+  ['materials and textures embedded (no textured material lost its map)', r.stats.materials >= 12 && r.stats.textures.length >= 9 && r.missingMap === 0, { materials: r.stats.materials, textures: r.stats.textures, missingMap: r.missingMap }],
+  // expected overall height per version: v1/v2 1.40 m; v3 lowered the hair mass on purpose (face refinement)
+  ['scale: expected height (metres, unscaled)', Math.abs(height - EXPECT_H) < 0.03, { height: +height.toFixed(3), expected: EXPECT_H }],
+  ['origin on the floor between the feet', Math.abs(r.box.min[1]) < 0.01 && Math.abs((r.box.min[0] + r.box.max[0]) / 2) < 0.02, { minY: +r.box.min[1].toFixed(4), centreX: +((r.box.min[0] + r.box.max[0]) / 2).toFixed(4) }],
+  ['orientation: +Y up, facing +Z (eyes in front of the head centre), his left at +X', r.eyeL[2] > 0.05 && r.eyeR[2] > 0.05 && r.eyeL[0] > 0 && r.eyeR[0] < 0 && r.eyeL[1] > 1.0, { eyeL: r.eyeL.map((x) => +x.toFixed(3)), eyeR: r.eyeR.map((x) => +x.toFixed(3)) }],
+  ['normals and visibility: every mesh has normals, no NaN positions, nothing hidden', r.noNormals === 0 && r.nan === 0 && r.hidden === 0, { noNormals: r.noNormals, nan: r.nan, hidden: r.hidden }],
+  ['beard alpha cut-out survived export (glTF MASK -> alphaTest)', MODEL === 'v1' || r.beardMask > 0, { alphaTest: r.beardMask }],
+  ['no page errors', errs.length === 0, errs],
+];
+checks.forEach(([n, ok, d]) => console.log(ok ? 'PASS' : 'FAIL', n, JSON.stringify(d)));
+fs.writeFileSync(path.join(OUT, `glb-reload-check-${MODEL}${MODEL !== 'v1' ? '-' + POSE : ''}.json`), JSON.stringify({ model: MODEL, pose: POSE, checks: checks.map(([name, pass, detail]) => ({ name, pass, detail })), box: r.box, stats: r.stats }, null, 2));
+await b.close();

@@ -1,0 +1,229 @@
+// Clay diyas and their flames, rasterised directly on the pixel grid at any size, rim tilt
+// and spout direction. One function draws every lamp in the story so the design stays
+// identical: a thick clay rim, the inner wall, a visible oil plane, a pinched spout holding
+// the wick, ONE exposed wick tip, and one flame on that tip when lit.
+import { C } from '../config/palette';
+import { PixBuf, mix } from '../engine/pixbuf';
+
+export interface DiyaSpec {
+  x: number; // rim centre
+  y: number;
+  r: number; // rim half-width in pixels
+  tilt: number; // rim ellipse height / width (0.3 side-on .. 0.9 from above)
+  angle: number; // spout direction in the horizontal plane (0 right, PI/2 toward viewer, -PI/2 away)
+  lit: boolean;
+  t: number; // seconds, for flicker
+  seed?: number;
+  grow?: number; // 0..1 flame growth while igniting
+  /** Instrumentation: the carried lamp passes 'carried' so tests can count draws per frame. */
+  id?: string;
+}
+
+export const diyaStats = { carriedDrawsThisFrame: 0, maxCarriedDrawsPerFrame: 0 };
+export function beginFrameStats(): void {
+  diyaStats.maxCarriedDrawsPerFrame = Math.max(diyaStats.maxCarriedDrawsPerFrame, diyaStats.carriedDrawsThisFrame);
+  diyaStats.carriedDrawsThisFrame = 0;
+}
+
+const SPOUT_REACH = 1.3; // spout tip distance in rim radii
+const WICK_TIP = 1.12; // exposed wick tip distance in rim radii
+
+/** The exposed wick tip at the spout, where the flame sits. Shared with interaction targets. */
+export function wickTip(d: Pick<DiyaSpec, 'x' | 'y' | 'r' | 'tilt' | 'angle'>): [number, number] {
+  const ry = Math.max(1, d.r * d.tilt);
+  return [d.x + Math.cos(d.angle) * d.r * WICK_TIP, d.y + Math.sin(d.angle) * ry * WICK_TIP - Math.max(1, d.r * 0.06)];
+}
+
+/** Flame size for a lamp of rim radius r (shared by drawing and contact geometry). */
+export function flameSize(r: number, grow = 1): { w: number; h: number } {
+  return { w: Math.max(3, r * 0.36) * Math.min(1, grow * 1.4 + 0.2), h: Math.max(5, r * 0.9) * grow };
+}
+
+/** Lowest point of the bowl body below the rim centre (for contact shadows and grips). */
+export function bowlDepth(r: number, tilt: number): number {
+  const ry = Math.max(1, r * tilt);
+  return ry + Math.max(2, r * 0.58 * (1 - tilt * 0.45));
+}
+
+/**
+ * A stepped teardrop flame with its base at (x, baseY), rising h pixels: orange skirt,
+ * marigold, gold body and an ivory core. The tip sways with time.
+ */
+export function drawFlame(buf: PixBuf, x: number, baseY: number, w: number, h: number, t: number, seed = 0): void {
+  if (h < 1 || w < 0.5) return;
+  const flick = 1 + 0.08 * Math.sin(t * 11.7 + seed) + 0.04 * Math.sin(t * 23.3 + seed * 1.7);
+  const H = Math.max(2, h * flick);
+  const sway = 0.8 * Math.sin(t * 5.3 + seed * 2.1) * Math.min(1, H / 8);
+  const top = baseY - H;
+  for (let y = Math.floor(top); y <= Math.floor(baseY); y++) {
+    const u = (y + 0.5 - top) / H; // 0 at tip, 1 at base
+    if (u < 0 || u > 1.04) continue;
+    const uu = Math.min(1, u);
+    const hw = (w / 2) * Math.pow(uu, 0.55) * (1 - Math.pow(uu, 6) * 0.45);
+    const cx = x + sway * (1 - u) * (1 - u);
+    const x0 = Math.round(cx - hw), x1 = Math.round(cx + hw) - 1;
+    if (x1 < x0) {
+      buf.set(Math.round(cx - 0.5), y, u < 0.3 ? C.gold : C.flame);
+      continue;
+    }
+    for (let xx = x0; xx <= x1; xx++) {
+      const e = Math.abs(xx + 0.5 - cx) / Math.max(0.5, hw);
+      let c: number;
+      if (u > 0.9) c = e > 0.45 ? C.orange : C.marigold;
+      else if (e > 0.7 || u < 0.14) c = C.marigold;
+      else if (e > 0.36 || u < 0.38) c = C.gold;
+      else c = C.flame;
+      buf.set(xx, y, c);
+    }
+  }
+}
+
+/**
+ * Restrained stepped light: brightens what is already drawn inside two nested ellipses,
+ * so nearby surfaces warm up instead of a disc being painted over them.
+ */
+export function drawLight(buf: PixBuf, x: number, y: number, rx: number, ry: number, strength = 1): void {
+  const steps: [number, number][] = [[1, 0.06], [0.55, 0.08]];
+  for (const [k, a] of steps) {
+    const ex = rx * k, ey = ry * k;
+    const x0 = Math.max(0, Math.floor(x - ex)), x1 = Math.min(buf.w - 1, Math.ceil(x + ex));
+    const y0 = Math.max(0, Math.floor(y - ey)), y1 = Math.min(buf.h - 1, Math.ceil(y + ey));
+    for (let yy = y0; yy <= y1; yy++) {
+      const dy = (yy + 0.5 - y) / ey;
+      if (dy * dy > 1) continue;
+      for (let xx = x0; xx <= x1; xx++) {
+        const dx = (xx + 0.5 - x) / ex;
+        if (dx * dx + dy * dy > 1) continue;
+        const i = yy * buf.w + xx;
+        const c = buf.data[i];
+        if (c) buf.data[i] = mix(c, C.flame, a * strength);
+      }
+    }
+  }
+}
+
+function rimPoint(d: DiyaSpec, a: number, k: number): [number, number] {
+  const ry = Math.max(1, d.r * d.tilt);
+  return [d.x + Math.cos(a) * d.r * k, d.y + Math.sin(a) * ry * k];
+}
+
+export function drawDiya(buf: PixBuf, d: DiyaSpec): void {
+  if (d.id === 'carried') diyaStats.carriedDrawsThisFrame++;
+  const r = d.r;
+  const ry = Math.max(1, r * d.tilt);
+  const bottom = bowlDepth(r, d.tilt);
+  const grow = d.grow ?? 1;
+  const [tx, ty] = wickTip(d);
+  const big = r >= 9;
+
+  const spoutBehind = Math.sin(d.angle) < -0.15;
+  if (spoutBehind) drawSpout(buf, d, ry, big);
+
+  // Body: a rounded bowl below the rim, narrowing to a small foot.
+  const x0 = Math.floor(d.x - r - 1), x1 = Math.ceil(d.x + r + 1);
+  for (let y = Math.floor(d.y); y <= Math.ceil(d.y + bottom); y++) {
+    const v = (y + 0.5 - d.y) / bottom;
+    if (v < 0 || v > 1) continue;
+    const half = r * Math.sqrt(Math.max(0, 1 - v * v * v)) * (1 - 0.18 * v * v);
+    for (let x = x0; x <= x1; x++) {
+      const dx = x + 0.5 - d.x;
+      if (Math.abs(dx) > half) continue;
+      const side = dx / Math.max(1, half);
+      let c = C.clay;
+      if (side < -0.5) c = C.clayLight;
+      else if (side > 0.42) c = C.clayDark;
+      if (v > 0.84) c = side < -0.3 ? C.clay : C.clayDark; // underside in shade
+      if (Math.abs(dx) > half - 0.7 && side > -0.5) c = C.clayDark;
+      buf.set(x, y, c);
+    }
+  }
+  // Painted band: a row of ivory dots between two thin lines, only when big enough to read.
+  if (r >= 11) {
+    const bandY = d.y + ry * 0.75 + (bottom - ry) * 0.28;
+    const v = (bandY - d.y) / bottom;
+    const half = r * Math.sqrt(Math.max(0, 1 - v * v * v)) * (1 - 0.18 * v * v) - 2;
+    for (let x = Math.ceil(d.x - half); x <= Math.floor(d.x + half); x++) {
+      const dx = (x + 0.5 - d.x) / half;
+      const yy = Math.round(bandY + dx * dx * 1.2);
+      buf.set(x, yy - 1, mix(C.clay, C.antiqueGold, 0.6));
+      buf.set(x, yy + 2, mix(C.clay, C.antiqueGold, 0.6));
+      if ((((x - Math.round(d.x)) % 3) + 3) % 3 === 0) buf.set(x, yy + 0.5, dx < 0.4 ? C.ivory : C.cream);
+    }
+  }
+
+  // Rim (thick clay lip), the inner wall and the oil plane.
+  buf.ellipse(d.x, d.y, r, ry, C.clayLight);
+  const lip = Math.max(1.1, r * 0.13);
+  const ir = Math.max(1, r - lip), iry = Math.max(0.6, ry - lip * d.tilt * 1.15);
+  buf.ellipse(d.x, d.y + 0.2, ir, iry, C.clayDark);
+  // The oil sits lower than the rim: the far inner wall stays visible above it.
+  const oilDrop = Math.max(0.5, iry * 0.3);
+  buf.ellipse(d.x, d.y + oilDrop, ir * 0.9, Math.max(0.5, iry * 0.72), C.oil);
+  if (big) {
+    buf.ellipse(d.x, d.y + oilDrop + iry * 0.12, ir * 0.8, Math.max(0.5, iry * 0.55), mix(C.oil, C.clayDark, 0.25));
+    // glint of flame light on the oil
+    buf.rect(Math.round(d.x - ir * 0.45), Math.round(d.y + oilDrop - iry * 0.35), Math.max(2, Math.round(ir * 0.35)), 1, mix(C.oil, C.flame, 0.55));
+  }
+  // Near rim edge catches light; a darker line under it separates rim and body.
+  for (let x = Math.ceil(d.x - r + 1); x <= Math.floor(d.x + r - 1); x++) {
+    const u = (x + 0.5 - d.x) / r;
+    const yy = d.y + ry * Math.sqrt(Math.max(0, 1 - u * u));
+    if (u < 0.35) buf.set(x, yy - 0.6, mix(C.clayLight, C.flame, 0.3));
+    buf.set(x, yy + 0.6, C.clayDark);
+  }
+
+  // Wick: lies in the oil from the middle of the bowl into the spout, ending in one exposed tip.
+  // A short cotton wick: soaked end in the oil, lying up the spout channel to the tip.
+  const start: [number, number] = [d.x + Math.cos(d.angle) * r * 0.5, d.y + oilDrop * 0.5 + Math.sin(d.angle) * ry * 0.5];
+  const n = Math.max(2, Math.ceil(r * 0.7));
+  for (let i = 0; i < n; i++) {
+    const s = i / n;
+    const px = start[0] + (tx - start[0]) * s;
+    const py = start[1] + (ty - start[1]) * s;
+    buf.set(px, py, s < 0.5 ? mix(C.ivory, C.oil, 0.45) : C.cream);
+  }
+
+  if (!spoutBehind) drawSpout(buf, d, ry, big);
+  // The single exposed tip (charred) at the spout.
+  buf.set(tx, ty, C.wick);
+  if (r >= 14) buf.set(tx, ty - 1, C.wick);
+
+  if (d.lit && grow > 0) {
+    const f = flameSize(r, grow);
+    drawFlame(buf, tx + 0.5, ty + 0.5, f.w, f.h, d.t, d.seed ?? 0);
+  }
+}
+
+function drawSpout(buf: PixBuf, d: DiyaSpec, ry: number, big: boolean): void {
+  const a = d.angle;
+  const spread = 0.42;
+  const [lx, ly] = rimPoint(d, a - spread, 1);
+  const [rx, rY] = rimPoint(d, a + spread, 1);
+  const [px, py] = rimPoint(d, a, SPOUT_REACH);
+  const [ix, iy] = rimPoint(d, a, 0.72);
+  const front = Math.sin(a) > -0.15;
+  // Underside of the pinched lip, visible when the spout points toward the viewer.
+  if (front) buf.poly([[lx, ly], [px, py + Math.max(1, ry * 0.32)], [rx, rY], [ix, iy + 1]], C.clayDark);
+  buf.poly([[lx, ly], [px, py], [rx, rY], [ix, iy]], C.clayLight);
+  // The channel the wick rests in.
+  const [c0x, c0y] = rimPoint(d, a, 0.86);
+  const [c1x, c1y] = rimPoint(d, a, big ? 1.16 : 1.08);
+  buf.line(c0x, c0y, c1x, c1y, C.clayDark);
+  if (big) {
+    const [hx, hy] = rimPoint(d, a - spread * 0.6, 1.08);
+    buf.set(hx, hy - 0.5, mix(C.clayLight, C.flame, 0.35));
+  }
+}
+
+/** Soft contact shadow under a resting bowl. */
+export function drawContactShadow(buf: PixBuf, d: Pick<DiyaSpec, 'x' | 'y' | 'r' | 'tilt'>, c = C.shadow, strength = 1): void {
+  const bottom = bowlDepth(d.r, d.tilt);
+  buf.ellipse(d.x + d.r * 0.08, d.y + bottom - 0.5, d.r * 0.95, Math.max(1, d.r * d.tilt * 0.42), c, 0.38 * strength);
+  buf.ellipse(d.x + d.r * 0.04, d.y + bottom - 0.8, d.r * 0.6, Math.max(1, d.r * d.tilt * 0.26), c, 0.3 * strength);
+}
+
+/** Small floor diya with its flame (decorative lamps on steps and paths). */
+export function drawSmallDiya(buf: PixBuf, x: number, y: number, r: number, t: number, seed: number, light = true): void {
+  if (light) drawLight(buf, x, y - r * 0.4, r * 4.2, r * 2.6, 0.9);
+  drawDiya(buf, { x, y, r, tilt: 0.45, angle: Math.PI / 2, lit: true, t, seed });
+}

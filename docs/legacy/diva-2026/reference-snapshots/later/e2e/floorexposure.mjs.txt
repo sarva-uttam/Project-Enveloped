@@ -1,0 +1,46 @@
+// Stage 5: is hallway floor OUTSIDE the corridor ever visible from ordinary gameplay cameras?
+// Steps the real story camera through the departure/arrival (hands, lamp, doors as in play), casts a
+// sub-sampled grid of view rays per frame and counts first hits on the hall floor whose point lies more
+// than 0.80 m from the corridor centreline (beyond the wall faces + trim). Also checks the small review
+// orbit offsets around each hallway preset. Usage: node e2e/floorexposure.mjs [out.json]
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 60000 });
+const res = await p.evaluate(() => {
+  window.__recipientManual = true;
+  const app = window.__recipient, w = app.world, cam = w.camera;
+  const THREE = window.__THREE;
+  const cx = -1.75, zCurve = -9, R = 3.2, Cx = -4.95, Cz = -9, zEnd = -12.2;
+  const off = (x, z) => (z > zCurve ? Math.abs(x - cx) : x < Cx ? Math.abs(z - zEnd) : Math.abs(Math.hypot(x - Cx, z - Cz) - R));
+  const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const rc = new THREE.Raycaster();
+  const frames = [];
+  const sample = (label) => {
+    cam.updateMatrixWorld(true);
+    const targets = []; w.scene.traverse((o) => { if (o.isMesh && shown(o)) targets.push(o); });
+    let hits = 0, worst = 0, n = 0, floorHits = 0;
+    for (let y = -1; y <= 1.0001; y += 2 / 60) for (let x = -1; x <= 1.0001; x += 2 / 28) {
+      rc.setFromCamera(new THREE.Vector2(x, y), cam); n++;
+      const h = rc.intersectObjects(targets, false)[0];
+      if (!h) continue;
+      let isFloor = false; for (let q = h.object; q; q = q.parent) if (q.name === 'hallFloor') isFloor = true;
+      // merged meshes lose names: identify the floor by a horizontal hit at y ~ 0 inside the hall zone
+      if (!isFloor && Math.abs(h.point.y) < 0.002 && h.face && Math.abs(h.face.normal.y) > 0.99 && /zone:hall/.test(((o) => { const c = []; for (let q = o; q; q = q.parent) c.push(q.name); return c.join('|'); })(h.object))) isFloor = true;
+      if (!isFloor) continue;
+      floorHits++;
+      const d = off(h.point.x, h.point.z);
+      if (d > 0.8) { hits++; worst = Math.max(worst, d); }
+    }
+    frames.push({ label, rays: n, floorHits, outsideFloorHits: hits, worstOffset: +worst.toFixed(3) });
+  };
+  for (let t = 0; t <= 9.5; t += 0.25) { window.__diag.jump('depart', t); sample(`depart@${t}`); }
+  for (let t = 0; t <= 2; t += 0.5) { window.__diag.jump('arrive', t); sample(`arrive@${t}`); }
+  return frames;
+});
+const bad = res.filter((f) => f.outsideFloorHits > 0);
+console.log(JSON.stringify({ frames: res.length, floorHitsTotal: res.reduce((a, f) => a + f.floorHits, 0), framesWithExposure: bad.length, worst: bad.slice(0, 5) }));
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(res, null, 2));
+await b.close();

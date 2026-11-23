@@ -1,0 +1,31 @@
+// Development-only art review screen (review.html, not part of the built gift).
+// Shows each key asset in its real logical frame so it can be judged at 1:1 and enlarged.
+import { WORLD } from './config/story';
+import { PixBuf } from './engine/pixbuf';
+import { REVIEW_PANELS } from './reviewPanels';
+import { loadAssets } from './art/assets';
+
+await loadAssets();
+
+const grid = document.getElementById('grid') as HTMLElement;
+const params = new URLSearchParams(location.search);
+const only = params.get('only');
+const zoom = Number(params.get('zoom') || 2);
+const t = Number(params.get('t') || 0.4);
+
+for (const panel of REVIEW_PANELS) {
+  if (only && !only.split(',').includes(panel.id)) continue;
+  const buf = new PixBuf(WORLD.w, WORLD.h);
+  panel.draw(buf, t);
+  const c = document.createElement('canvas');
+  c.width = WORLD.w; c.height = WORLD.h;
+  c.style.width = `${WORLD.w * zoom}px`; c.style.height = `${WORLD.h * zoom}px`;
+  c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(buf.data.buffer as ArrayBuffer), WORLD.w, WORLD.h), 0, 0);
+  c.dataset.id = panel.id;
+  const fig = document.createElement('figure');
+  const cap = document.createElement('figcaption');
+  cap.textContent = `${panel.id} — ${panel.title}`;
+  fig.append(c, cap);
+  grid.append(fig);
+}
+document.body.dataset.ready = '1';

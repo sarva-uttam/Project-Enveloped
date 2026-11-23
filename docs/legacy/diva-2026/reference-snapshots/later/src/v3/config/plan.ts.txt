@@ -1,0 +1,85 @@
+// The one traversable floor plan. Units are metres. +x = east, +y = up, -z = north (into the house).
+// The front door is in the south wall of the foyer at z = 0; the garden lies to the south (z > 0).
+// See docs/FLOOR-PLAN.md for the drawing and reasoning.
+
+/** Recipient's virtual eye: her head centre (hips 0.44 + torso and neck 0.505). */
+export const EYE = { stand: 0.945, kneel: 0.55 } as const;
+
+export const FOYER = {
+  x0: -3.2, x1: 3.2, z0: 0, z1: -6.0, h: 2.8,
+  door: { x: 0, w: 1.6, h: 2.25, thickness: 0.22 },
+} as const;
+
+/** ARCHIVED (the boy was removed from the experience): where he waited and where Recipient met him. Kept only
+ *  so the development environment review can still frame the old meeting point. */
+export const BOY = { x: 0.95, z: -3.15 } as const;
+export const MEET = { x: 0.36, z: -2.42 } as const;
+
+/** The offering table on Recipient's RIGHT after she enters: against the east wall under the peacock panel
+ *  (where the cushioned bench stood). Long axis along z; its front faces west, toward the room. */
+export const OFFERING = { x: 2.86, z: -3.0, len: 1.2, depth: 0.5, h: 0.62 } as const;
+
+/** The lit portable diya on the offering table: front-centre, 0.10 m in from the front edge, spout (wick)
+ *  pointing away from Recipient (east, +x), standing on its integrated foot. */
+export const PICKUP_LAMP = { x: OFFERING.x - 0.15, z: OFFERING.z, yaw: 0, foot: 0.02 } as const;
+
+/** Where Recipient's eye comes to rest in front of the offering table (facing east): far enough back that the
+ *  whole offering table reads; she steps in to reach the lamp. */
+export const PICKUP_STAND = { x: PICKUP_LAMP.x - 0.76, z: PICKUP_LAMP.z } as const;
+/** How far she steps in toward the table to reach the lamp (and back out while drawing it in), m. */
+export const PICKUP_STEP = 0.33;
+
+/** Where the entrance walk eases to a stop before the quarter-turn right. */
+export const ENTER_STOP = { x: 0.3, z: -2.6 } as const;
+
+/** The walnut table against the west wall, holding the three wish lamps. */
+export const TABLE = { x: -2.62, z: -3.3, len: 1.35, depth: 0.62, h: 0.62 } as const;
+
+/** Where Recipient stands at the table, facing west. */
+export const TABLE_STAND = { x: -1.45, z: -3.3 } as const;
+
+/** Three table lamps (world xz), left / back-centre / right as seen by Recipient facing west.
+ *  `yaw` is the spout direction (radians about +y, 0 = +x). */
+export const TABLE_LAMPS = [
+  // local +X (spout) maps to world (cos yaw, 0, -sin yaw)
+  { x: -2.5, z: -3.05, yaw: Math.PI / 2 - 0.55 }, // left: spout inward (north, toward her right) and a little toward her
+  { x: -2.74, z: -3.3, yaw: 0 }, // back-centre: spout toward the viewer (+x)
+  { x: -2.5, z: -3.55, yaw: -(Math.PI / 2 - 0.55) }, // right: spout inward (south, toward her left) and a little toward her
+] as const;
+
+/** Hallway: from the foyer's north wall it runs north, then curves LEFT (west) to the prayer room. */
+export const HALL = {
+  w: 1.7, h: 2.7,
+  cx: -1.75, // centreline x of the straight part
+  zStart: -6.0, zCurve: -9.0, // straight part
+  R: 3.2, // radius of the left curve; centre at (cx - R, zCurve)
+  zEnd: -12.2, // centreline z after the curve (= zCurve - R)
+  xDoor: -6.6, // prayer room door (east wall of the prayer room)
+} as const;
+export const HALL_CURVE_CENTRE = { x: HALL.cx - HALL.R, z: HALL.zCurve } as const;
+
+export const PRAYER = {
+  x0: -6.6, x1: -11.2, z0: -10.0, z1: -14.4, h: 2.9,
+  door: { w: 1.5, h: 2.3 },
+  rangoli: { x: -8.92, z: -12.2, r: 0.66 },
+  altarFront: -9.95, // x where the altar steps begin
+  idol: { x: -10.62, z: -12.2 },
+} as const;
+
+/** Exterior: the same house the journey began at. Façade at z = 0 (front wall of the foyer). */
+export const HOUSE = {
+  x0: -6.3, x1: 6.3, zFront: 0, zBack: -10.4, floor1: 3.0, floor2: 2.7,
+  ridge: 8.7, // highest roof point (y)
+  wing: { x0: -11.8, x1: -1.0, z0: -9.6, z1: -14.9, h: 3.2 },
+  porchDepth: 2.2,
+} as const;
+
+export const GARDEN = {
+  couple: { x: 0.15, z: 5.6 },
+  closeCam: { x: 0.08, y: 1.0, z: 7.2 },
+  farCam: { x: 0.0, y: 2.1, z: 20.5 }, // end of the backward reveal; horizontal camera from here
+  zEdge: 22,
+} as const;
+
+/** Greeting fixed in world space, high above and behind the house. Solved in world/greeting.ts. */
+export const GREETING = { z: -46, centreY: 104, lineGap: 10.6 } as const;

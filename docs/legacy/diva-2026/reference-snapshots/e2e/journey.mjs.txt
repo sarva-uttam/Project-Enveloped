@@ -1,0 +1,294 @@
+// End-to-end checks against the running page (npm run dev first).
+// Usage: node e2e/journey.mjs [outDir]
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review');
+const CHROME = path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
+fs.mkdirSync(OUT, { recursive: true });
+const results = [];
+const check = (name, pass, detail = '') => {
+  results.push({ name, pass, detail });
+  console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`);
+};
+
+const browser = await chromium.launch({ executablePath: CHROME });
+
+async function open(viewport, query = '', extra = {}) {
+  const ctx = await browser.newContext({ viewport: viewport.size, deviceScaleFactor: viewport.dpr, isMobile: !!viewport.mobile, hasTouch: !!viewport.mobile, ...extra });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(BASE + query);
+  await page.waitForFunction(() => window.__recipient && document.getElementById('loading').hidden);
+  return { ctx, page, errors };
+}
+const state = (page) => page.evaluate(() => ({ ...window.__recipient.state, expected: window.__recipient.expected }));
+async function waitScene(page, scene, timeout = 60000) {
+  await page.waitForFunction((s) => window.__recipient.state.scene === s, scene, { timeout, polling: 30 });
+}
+async function waitT(page, scene, t, timeout = 60000) {
+  await page.waitForFunction(([s, tt]) => window.__recipient.state.scene === s && window.__recipient.state.t >= tt, [scene, t], { timeout, polling: 16 });
+}
+async function shot(page, name) {
+  await page.locator('#world').screenshot({ path: path.join(OUT, `${name}.png`) });
+}
+const RATIO = 216 / 384;
+const WISHES = [
+  'May the light of Divali bring peace and joy to your home.',
+  'May this season bring warmth, kindness and new beginnings.',
+  "Wishing you and your loved ones a bright and beautiful Divali.",
+];
+const overlap = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+async function layoutInfo(page) {
+  return page.evaluate(() => {
+    const r = (id) => { const e = document.getElementById(id); if (!e || e.hidden || !e.offsetParent && getComputedStyle(e).position !== 'fixed') return null; const b = e.getBoundingClientRect(); return b.width ? { x: b.x, y: b.y, w: b.width, h: b.height } : null; };
+    const st = document.getElementById('stage').getBoundingClientRect();
+    const bar = document.getElementById('bar').getBoundingClientRect();
+    const primary = document.getElementById('primary').getBoundingClientRect();
+    return {
+      mode: document.getElementById('app').className,
+      sound: r('sound'), primaryRect: r('primary'), hint: r('hint'),
+      vw: innerWidth, vh: innerHeight,
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+      overflowY: document.documentElement.scrollHeight - innerHeight,
+      stage: { x: st.x, y: st.y, w: st.width, h: st.height },
+      bar: { y: bar.y, h: bar.height },
+      primary: { w: primary.width, h: primary.height },
+      scale: window.__recipient.scale,
+      ratio: st.width / st.height,
+    };
+  });
+}
+/** Rangoli pixels visible in the 3D view this frame (measured by the renderer's tag buffer). */
+const rangoliPixels = (page) => page.evaluate(() => window.__recipient.viewStats.rangoli);
+async function spam(page, n = 12) {
+  for (let i = 0; i < n; i++) {
+    await page.locator('#world').click({ position: { x: 40 + i * 7, y: 120 }, force: true }).catch(() => {});
+    await page.keyboard.press('Enter').catch(() => {});
+  }
+}
+
+// ------------------------------------------------------------- 1. full journey, phone, real time
+{
+  const vp = { size: { width: 390, height: 844 }, dpr: 3, mobile: true };
+  const { ctx, page, errors } = await open(vp, '', { recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
+  const L = await layoutInfo(page);
+  check('390x844: no horizontal overflow', L.overflowX <= 0 && L.overflowY <= 0, L);
+  check('390x844: whole portrait stage visible, 9:16 ratio, integer device scale', L.stage.x >= 0 && L.stage.x + L.stage.w <= L.vw && L.stage.y >= 0 && L.stage.y + L.stage.h <= L.vh && Math.abs(L.ratio - RATIO) < 0.003 && Number.isInteger(L.scale.device), { stage: L.stage, scale: L.scale, mode: L.mode });
+  check('390x844: primary control at least 44 px and outside the picture', L.primary.w >= 44 && L.primary.h >= 44 && !overlap(L.primaryRect, L.stage), L.primary);
+  check('390x844: sound control in the top corner, 44+ px, outside the picture', L.sound && L.sound.w >= 44 && L.sound.h >= 44 && L.sound.y < 40 && L.sound.x + L.sound.w > L.vw - 40 && !overlap(L.sound, L.stage) && !overlap(L.sound, L.primaryRect), L.sound);
+  await shot(page, 'phone-01-welcome');
+  await page.screenshot({ path: path.join(OUT, 'phone-page-welcome.png') });
+
+  const seen = [(await state(page)).scene]; // seed before the first click so the poll cannot miss it
+  const track = setInterval(async () => {
+    try { const s = await state(page); if (seen[seen.length - 1] !== s.scene) seen.push(s.scene); } catch { /* closing */ }
+  }, 40);
+
+  await page.getByRole('button', { name: 'Tap to begin' }).click();
+  await spam(page); // rapid taps during the opening must not skip anything
+  await waitT(page, 'welcome_play', 2.2); await shot(page, 'phone-02-doors-open');
+  await waitT(page, 'welcome_play', 5.6); await shot(page, 'phone-02b-boy-waits');
+  await waitScene(page, 'handover_ready'); await shot(page, 'phone-03-take-the-light');
+  await page.getByRole('button', { name: 'Take the light' }).click();
+  await spam(page);
+  await waitT(page, 'handover_play', 1.9);
+  check('the boy still holds the lamp while her palms come under it', (await state(page)).owner === 'boy');
+  await waitT(page, 'handover_play', 2.6); await shot(page, 'phone-04-handover');
+  await waitT(page, 'handover_play', 3.4);
+  check('he lets go only after both have held it', (await state(page)).owner === 'recipient');
+  await waitT(page, 'handover_play', 4.4); await shot(page, 'phone-05-handover-done');
+  await waitT(page, 'approach_play', 1.4); await shot(page, 'phone-06-turn-left');
+  await waitScene(page, 'wish_ready'); await shot(page, 'phone-07-three-lamps');
+  await page.screenshot({ path: path.join(OUT, 'phone-page-three-lamps.png') });
+
+  const readTimes = [];
+  for (let i = 0; i < 3; i++) {
+    await waitScene(page, 'wish_ready');
+    const before = await state(page);
+    check(`lamp ${i + 1}: unlit until lit, earlier lamps stay lit`, before.lit.filter(Boolean).length === i, before.lit);
+    // Tapping a lamp that is not next does nothing (its button is hidden; the canvas tap is ignored).
+    const btn = page.locator('.lamp-target').nth(i);
+    const box = await btn.boundingBox();
+    check(`lamp ${i + 1}: touch target >= 44 px`, box && box.width >= 44 && box.height >= 44, box);
+    await btn.click();
+    await spam(page, 6);
+    await waitT(page, 'wish_lighting', 1.6);
+    const mid = await state(page);
+    check(`lamp ${i + 1}: not lit while the flame is still approaching`, mid.lit[i] === false);
+    if (i === 0) await shot(page, 'phone-08-flame-at-wick');
+    await waitT(page, 'wish_lighting', 2.8);
+    check(`lamp ${i + 1}: lit after the held contact`, (await state(page)).lit[i] === true);
+    await waitScene(page, 'wish_message');
+    const shownAt = Date.now();
+    const text = await page.locator('#message-text').textContent();
+    if (i === 0) { await shot(page, 'phone-09-first-wish'); await page.screenshot({ path: path.join(OUT, 'phone-page-first-wish.png') }); }
+    await page.waitForFunction(() => !document.getElementById('continue').disabled, null, { timeout: 10000 });
+    readTimes.push((Date.now() - shownAt) / 1000);
+    check(`wish ${i + 1}: exact message text`, text === WISHES[i], text);
+    if (i === 0) {
+      // after the minimum the message stays until Continue is pressed
+      await page.waitForTimeout(2500);
+      check('message stays open after the minimum until Continue', (await state(page)).scene === 'wish_message' && !(await page.locator('#message').evaluate((e) => e.hidden)));
+    }
+    const cont = await page.locator('#continue').boundingBox();
+    const msg = await page.locator('#message').boundingBox();
+    check(`wish ${i + 1}: message fully readable inside the stage`, msg.x >= L.stage.x && msg.x + msg.width <= L.stage.x + L.stage.w + 0.5 && msg.y >= L.stage.y && (await page.locator('#message-text').evaluate((e) => e.scrollHeight <= e.clientHeight + 1)), { text, msg });
+    check(`wish ${i + 1}: Continue at least 44 px`, cont.height >= 44, cont);
+    await page.locator('#continue').click();
+    await spam(page, 4);
+  }
+  check('each message fully shown for >= 3 s before Continue (0.5 s fade-in + 3 s)', readTimes.every((t) => t >= 3.4), readTimes);
+
+  await waitScene(page, 'hall_ready'); await shot(page, 'phone-10-all-three-lit');
+  check('all three tabletop lamps lit, carried lamp still lit', (await state(page)).lit.every(Boolean));
+  await page.getByRole('button', { name: 'Follow the light' }).click();
+  await spam(page);
+  let maxRangoliDuringRun = 0;
+  for (const t of [1.5, 2.5, 3.5, 4.5, 5.5, 6.3, 6.9, 7.4, 7.9, 8.5, 9.1, 9.6]) {
+    await waitT(page, 'hall_play', t);
+    maxRangoliDuringRun = Math.max(maxRangoliDuringRun, await rangoliPixels(page));
+    if (t === 3.5) await shot(page, 'phone-11-hallway-run');
+    if (t === 6.9) await shot(page, 'phone-11b-prayer-room-arch');
+    if (t === 8.5) await shot(page, 'phone-12-altar');
+  }
+  check('rangoli not visible during the run or on arrival', maxRangoliDuringRun === 0, `rangoli-colour pixels: ${maxRangoliDuringRun}`);
+  await waitT(page, 'hall_play', 11.0);
+  check('rangoli uncovered once the view tilts down', (await rangoliPixels(page)) > 200);
+  await shot(page, 'phone-13-kneel-reveal');
+  await waitT(page, 'hall_play', 13.3); await shot(page, 'phone-14-placed');
+  check('lamp ownership passed to the floor at placement', (await state(page)).owner === 'floor');
+  await waitScene(page, 'rangoli_idle'); await shot(page, 'phone-15-rangoli-complete');
+  await page.getByRole('button', { name: 'One last little wish' }).click();
+  await spam(page);
+  await waitT(page, 'finale_play', 2.0); await shot(page, 'phone-16-garden-close');
+  await waitT(page, 'finale_play', 4.0); await shot(page, 'phone-17-forehead-kiss');
+  await waitT(page, 'finale_play', 9.0); await shot(page, 'phone-18-pullback');
+  await waitScene(page, 'finale_idle');
+  await page.waitForTimeout(600);
+  await shot(page, 'phone-19-finale');
+  await page.screenshot({ path: path.join(OUT, 'phone-page-finale.png') });
+  clearInterval(track);
+  const expectedOrder = ['welcome_idle', 'welcome_play', 'handover_ready', 'handover_play', 'approach_play',
+    'wish_ready', 'wish_lighting', 'wish_message', 'wish_dissolve', 'wish_ready', 'wish_lighting', 'wish_message', 'wish_dissolve',
+    'wish_ready', 'wish_lighting', 'wish_message', 'wish_dissolve', 'hall_ready', 'hall_play', 'rangoli_idle', 'finale_play', 'finale_idle'];
+  check('rapid tapping never skipped or repeated a scene (exact scene order)', JSON.stringify(seen) === JSON.stringify(expectedOrder), seen);
+  const stats = await page.evaluate(() => window.__recipient.stats);
+  check('only the 10 intended actions were accepted despite the tap spam', stats.accepted === 10, stats);
+  check('carried lamp never drawn twice in one frame', (await page.evaluate(() => window.__recipient.diyaStats.maxCarriedDrawsPerFrame)) === 1);
+
+  // Replay resets everything.
+  await page.getByRole('button', { name: 'Replay our little journey' }).click();
+  await page.waitForTimeout(300);
+  const r = await state(page);
+  const ui = await page.evaluate(() => ({ msgHidden: document.getElementById('message').hidden, title: !document.getElementById('title').hidden, primary: document.getElementById('primary').textContent }));
+  check('replay resets story, lamps, ownership and messages', r.scene === 'welcome_idle' && r.lit.every((v) => !v) && r.owner === 'boy' && r.wishIndex === 0 && ui.msgHidden && ui.title && ui.primary === 'Tap to begin', { r, ui });
+  await shot(page, 'phone-20-after-replay');
+  await page.getByRole('button', { name: 'Tap to begin' }).click();
+  await waitScene(page, 'handover_ready');
+  check('second run after replay plays normally', true);
+  check('no console or page errors (phone run)', errors.length === 0, errors);
+  const video = page.video();
+  await ctx.close();
+  fs.renameSync(await video.path(), path.join(OUT, 'phone-journey-realtime.webm'));
+}
+
+// ------------------------------------------------------------- 2. layouts
+for (const [name, vp] of [
+  ['larger-phone-430x932', { size: { width: 430, height: 932 }, dpr: 3, mobile: true }],
+  ['small-phone-360x640', { size: { width: 360, height: 640 }, dpr: 2, mobile: true }],
+  ['desktop-1440x900', { size: { width: 1440, height: 900 }, dpr: 1 }],
+  ['desktop-1920x1080', { size: { width: 1920, height: 1080 }, dpr: 1 }],
+  ['landscape-phone-844x390', { size: { width: 844, height: 390 }, dpr: 3, mobile: true }],
+]) {
+  const { ctx, page, errors } = await open(vp);
+  const L = await layoutInfo(page);
+  const centred = Math.abs(L.stage.x + L.stage.w / 2 - L.vw / 2) < 2;
+  const sideMode = L.mode.includes('side');
+  check(`${name}: full stage visible, ${sideMode ? 'beside its controls' : 'centred'}, no overflow, uniform blocks`, L.overflowX <= 0 && L.stage.x >= 0 && L.stage.y >= 0 && L.stage.x + L.stage.w <= L.vw + 0.5 && L.stage.y + L.stage.h <= L.vh + 0.5 && (centred || sideMode) && Math.abs(L.ratio - RATIO) < 0.003 && (Number.isInteger(L.scale.device) || L.scale.device < 2), { stage: L.stage, scale: L.scale, mode: L.mode });
+  check(`${name}: controls never cover the picture; touch targets >= 44 px`, !overlap(L.primaryRect, L.stage) && (L.mode.includes('sound-over') || !overlap(L.sound, L.stage)) && L.sound.w >= 44 && L.primary.h >= 44, { sound: L.sound, primary: L.primaryRect, mode: L.mode });
+  await page.screenshot({ path: path.join(OUT, `layout-${name}.png`) });
+  check(`${name}: no errors`, errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ------------------------------------------------------------- 2b. all three messages on the smallest phone
+{
+  const { ctx, page, errors } = await open({ size: { width: 360, height: 640 }, dpr: 2, mobile: true }, '?speed=4');
+  await page.getByRole('button', { name: 'Tap to begin' }).click();
+  await waitScene(page, 'handover_ready');
+  await page.getByRole('button', { name: 'Take the light' }).click();
+  for (let i = 0; i < 3; i++) {
+    await waitScene(page, 'wish_ready');
+    await page.locator('.lamp-target').nth(i).click();
+    await waitScene(page, 'wish_message');
+    await page.waitForFunction(() => !document.getElementById('continue').disabled, null, { timeout: 15000 });
+    const m = await page.evaluate(() => {
+      const st = document.getElementById('stage').getBoundingClientRect();
+      const msg = document.getElementById('message').getBoundingClientRect();
+      const cont = document.getElementById('continue').getBoundingClientRect();
+      const text = document.getElementById('message-text');
+      return {
+        text: text.textContent, font: parseFloat(getComputedStyle(text).fontSize), lineHeight: parseFloat(getComputedStyle(text).lineHeight),
+        msg: { x: msg.x, y: msg.y, r: msg.right, b: msg.bottom }, stage: { x: st.x, y: st.y, r: st.right, b: st.bottom },
+        cont: { y: cont.y, b: cont.bottom, h: cont.height }, vh: innerHeight, overflow: text.scrollHeight > text.clientHeight + 1,
+        world: window.__recipient.message, lamps: window.__recipient.world,
+      };
+    });
+    const inside = m.msg.x >= m.stage.x - 0.5 && m.msg.r <= m.stage.r + 0.5 && m.msg.y >= m.stage.y - 0.5 && m.msg.b <= m.stage.b + 0.5 && m.cont.b <= m.vh;
+    check(`360x640 message ${i + 1}: exact text, >= 16 px type, whole panel and Continue visible, no overflow`, m.text === WISHES[i] && m.font >= 16 && m.lineHeight >= m.font * 1.4 && inside && !m.overflow && m.cont.h >= 44, m);
+    // the cloud stays above her hands and the carried lamp
+    check(`360x640 message ${i + 1}: message clear of her hands and lamp`, m.world.y + m.world.h <= 270, m.world);
+    await page.screenshot({ path: path.join(OUT, `small-phone-message-${i + 1}.png`) });
+    await page.locator('#continue').click();
+  }
+  check('no errors (small phone messages)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ------------------------------------------------------------- 3. keyboard only + reduced motion, accelerated
+{
+  const { ctx, page, errors } = await open({ size: { width: 390, height: 844 }, dpr: 2 }, '?speed=4', { reducedMotion: 'reduce' });
+  await page.keyboard.press('Tab');
+  let guard = 0;
+  while ((await state(page)).scene !== 'finale_idle' && guard++ < 4000) {
+    const s = await state(page);
+    if (s.expected) {
+      // Enter on the focused control (primary, lamp or Continue all take focus when they appear)
+      await page.keyboard.press('Enter');
+    }
+    await page.waitForTimeout(40);
+  }
+  check('keyboard-only journey (Enter) with reduced motion completes', (await state(page)).scene === 'finale_idle', `iterations ${guard}`);
+  const focusName = await page.evaluate(() => document.activeElement && document.activeElement.textContent);
+  check('replay control receives focus at the end', focusName === 'Replay our little journey', focusName);
+  check('no errors (keyboard / reduced motion)', errors.length === 0, errors);
+  await ctx.close();
+}
+
+// ------------------------------------------------------------- 4. hidden tab pauses the story
+{
+  const { ctx, page } = await open({ size: { width: 390, height: 844 }, dpr: 2 });
+  await page.getByRole('button', { name: 'Tap to begin' }).click();
+  await waitT(page, 'welcome_play', 1);
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  const t0 = (await state(page)).t;
+  await page.waitForTimeout(1500);
+  const t1 = (await state(page)).t;
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.waitForTimeout(500);
+  const t2 = (await state(page)).t;
+  check('animation pauses while hidden and resumes without a jump', t1 === t0 && t2 > t1 && t2 - t1 < 0.8, { t0, t1, t2 });
+  await ctx.close();
+}
+
+await browser.close();
+fs.writeFileSync(path.join(OUT, 'e2e-results.json'), JSON.stringify(results, null, 1));
+const failed = results.filter((r) => !r.pass);
+console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+process.exit(failed.length ? 1 : 0);

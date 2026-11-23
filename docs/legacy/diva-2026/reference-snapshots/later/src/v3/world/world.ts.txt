@@ -1,0 +1,215 @@
+// Assembles the one world: interior zones, exterior and garden, sky, greeting, fireworks,
+// characters, the single carried diya and the three separate table lamps. Zones are toggled for
+// draw-call economy; lights are a fixed set re-positioned per zone (no shader recompiles).
+import * as THREE from 'three';
+import { Batch } from './kit';
+import { buildInterior, type Interior } from './interior';
+import { buildExterior, Sky, type Exterior } from './exterior';
+import { buildShrine } from './shrine';
+import { buildSpriteAltar, type SpriteAltar, type AltarMaterialMode } from './spriteAltar';
+import { bakeMarkers } from './foyerProps';
+import { mergeStatic } from './merge';
+import { buildGreeting, type Greeting } from './greeting';
+import { Fireworks } from './fireworks';
+import { Diya } from '../chars/diya';
+import { RecipientArms } from '../chars/recipient/arms';
+import { Couple } from './couple';
+import { toon } from '../render/materials';
+import { rangoliTexture } from '../render/textures';
+import { PRAYER, TABLE, TABLE_LAMPS, HALL, HALL_CURVE_CENTRE, PICKUP_LAMP, OFFERING } from '../config/plan';
+
+export type Zone = 'entrance' | 'foyer' | 'hall' | 'prayer' | 'garden';
+
+export interface World {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  interior: Interior;
+  exterior: Exterior;
+  sky: Sky;
+  greeting: Greeting;
+  fireworks: Fireworks;
+  /** Recipient's first-person arms: one rigged left and right hand + forearm, sleeves and bangles. */
+  arms: RecipientArms;
+  /** The ONE portable diya: offering table -> Recipient's hands -> rangoli. */
+  diya: Diya;
+  /** The approved couple animation on a fixed world-space plane in the garden (keyed video). */
+  couple: Couple;
+  tableLamps: Diya[];
+  rangoli: THREE.Mesh;
+  shrine: THREE.Group;
+  /** Modular sprite altar (null only in the development old-altar comparison). */
+  altar: SpriteAltar | null;
+  hemi: THREE.HemisphereLight;
+  lights: THREE.PointLight[];
+  zone: Zone | null;
+  setZone(z: Zone): void;
+  /** Ease lights toward the current zone's set (call every frame). */
+  updateLights(dt: number): void;
+  /** Jump lights to the current zone's set (boot, review views). */
+  snapLights(): void;
+  /** Entrance zone only: draw the interior (foyer and hallway) only while the front door is open. */
+  setEntranceInteriorVisible(open: boolean): void;
+}
+
+/** Per-zone fill and practical lights. `col` is the practical light colour (default amber). Foyer and
+ *  hall use a less saturated warm so clay, brass and wine keep distinct hues; other zones unchanged. */
+const LIGHTS: Record<Zone, { hemi: [number, number, number]; col?: number; pts: [number, number, number, number, number][] }> = {
+  // [x, y, z, intensity, distance]
+  entrance: { hemi: [0xb0a4cc, 0x4a2a1a, 1.15], pts: [[0, 2.6, 1.6, 2.2, 6], [0, 2.2, -2.6, 2.5, 7], [-2.4, 1.8, -3.3, 1.0, 4], [2.6, 1.8, -3.0, 1.2, 4]] },
+  // interior: neutral-warm sky fill, clay-coloured ground bounce, lower fill so practicals make pools
+  foyer: { hemi: [0xfff1e0, 0x6e3a22, 0.82], col: 0xffd9a8, pts: [[0, 1.42, -3.0, 3.2, 7] /* just below the central lantern */, [-2.3, 1.8, -3.3, 1.6, 4], [2.6, 1.9, -3.0, 1.6, 4], [-1.75, 2.0, -5.6, 1.5, 4]] },
+  hall: { hemi: [0xfff1e0, 0x6e3a22, 0.82], col: 0xffd9a8, pts: [[-1.75, 2.1, -7.32, 2.3, 5] /* Stage 5: 0.12 m north, inside its lantern */, [HALL_CURVE_CENTRE.x + 2.8, 2.1, -10.6, 2.3, 5], [HALL_CURVE_CENTRE.x + 1.0, 2.1, -11.9, 2.3, 5], [-7.6, 2.1, -12.2, 2.4, 6]] },
+  prayer: { hemi: [0xffe6c8, 0x5a2a1a, 1.05], pts: [[PRAYER.rangoli.x, 2.2, PRAYER.rangoli.z, 1.8, 5], [PRAYER.idol.x + 1.0, 1.9, PRAYER.idol.z, 2.6, 5], [-7.5, 1.9, -10.6, 1.0, 4], [-7.5, 1.9, -13.8, 1.0, 4]] },
+  garden: { hemi: [0x8a96d0, 0x3a3018, 1.35], pts: [[0, 2.5, 1.8, 4, 9], [-4.2, 2.0, 1.2, 1.6, 6], [4.2, 2.0, 1.2, 1.6, 6], [0.5, 2.2, 6.8, 1.8, 6]] },
+};
+
+/** Spatial chunks (Stage 4): the foyer by wall side, the hallway by straight run / bend halves / exit,
+ *  so geometry behind the camera or around the bend is not submitted just because one batch overlaps. */
+function foyerChunk(c: THREE.Vector3): string { return c.x < -1.3 ? 'west' : c.x > 1.3 ? 'east' : c.z > -3 ? 'south' : 'north'; }
+function hallChunk(c: THREE.Vector3): string {
+  if (c.z > HALL.zCurve) return 'straight';
+  if (c.x < HALL_CURVE_CENTRE.x) return 'exit';
+  const f = Math.atan2(-(c.z - HALL_CURVE_CENTRE.z), c.x - HALL_CURVE_CENTRE.x);
+  return f < Math.PI / 4 ? 'bendA' : 'bendB';
+}
+
+export async function buildWorld(): Promise<World> {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0716);
+  const camera = new THREE.PerspectiveCamera(62, 9 / 16, 0.03, 600);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  const bInt = new Batch(), bHall = new Batch(), bPrayer = new Batch(), bExt = new Batch(), bSky = new Batch();
+  const interior = buildInterior({ foyer: bInt, hall: bHall, prayer: bPrayer });
+  scene.add(interior.foyer, interior.hall, interior.prayer);
+  const exterior = buildExterior(bExt);
+  scene.add(exterior.group);
+  // Prayer-room altar: the modular sprite altar. The procedural shrine is kept only for the
+  // development old/new comparison (dev.html?...&altar=old); production always builds the sprite altar.
+  const devQ = import.meta.env?.DEV ? new URLSearchParams(location.search) : null;
+  let shrine: THREE.Group;
+  let altar: SpriteAltar | null = null;
+  if (devQ?.get('altar') === 'old') {
+    // local +Z (the shrine's front) must face east (+X) into the room: rotation.y = +PI/2
+    shrine = buildShrine(bPrayer, new THREE.Vector3(PRAYER.altarFront, 0, PRAYER.idol.z), Math.PI / 2, interior.prayer);
+    interior.prayer.add(shrine);
+  } else {
+    altar = await buildSpriteAltar(interior.prayer, (devQ?.get('altarMat') as AltarMaterialMode | null) ?? 'tint');
+    shrine = altar.group;
+  }
+  const sky = new Sky(scene, bSky);
+  bSky.build(sky.clouds);
+  // Stage 3: decorative markers become instances at their final world transforms
+  bakeMarkers(interior.foyer, bInt);
+  bakeMarkers(exterior.group, bExt);
+  bInt.build(interior.foyer, foyerChunk);
+  bHall.build(interior.hall, hallChunk);
+  bPrayer.build(interior.prayer);
+  bExt.build(exterior.group);
+  // the front door belongs to both the entrance and the garden views
+  const door = interior.frontDoor.group;
+  scene.attach(door);
+  // Stage 3: render-only static merge per zone / moving part (same geometry, far fewer draw calls)
+  const mergeLog = [
+    mergeStatic(interior.foyer, (o) => o.name.startsWith('tableLamp'), foyerChunk),
+    mergeStatic(interior.hall, undefined, hallChunk),
+    mergeStatic(exterior.porch),
+    mergeStatic(exterior.garden),
+    mergeStatic(exterior.group, (o) => o === exterior.porch || o === exterior.garden),
+    mergeStatic(interior.frontDoor.left),
+    mergeStatic(interior.frontDoor.right),
+  ];
+  if (import.meta.env?.DEV) (globalThis as unknown as { __mergeLog: unknown }).__mergeLog = mergeLog;
+
+  // Rangoli: floor-aligned, circular in world space, centre EMPTY until the diya is placed.
+  const rg = new THREE.Mesh(new THREE.CircleGeometry(PRAYER.rangoli.r, 64), new THREE.MeshToonMaterial({ map: rangoliTexture(), transparent: false, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  (rg.material as THREE.MeshToonMaterial).gradientMap = (toon(0xffffff) as THREE.MeshToonMaterial).gradientMap;
+  rg.rotation.x = -Math.PI / 2;
+  rg.position.set(PRAYER.rangoli.x, 0.003, PRAYER.rangoli.z);
+  rg.name = 'rangoli';
+  interior.prayer.add(rg);
+  // prayer room: render-only merge; the rangoli and the doors stay separate (concealment test, swing)
+  const prayerMerge = mergeStatic(interior.prayer, (o) => o === rg || o.name.startsWith('doubleDoor') || o.name === 'spriteAltar');
+  if (import.meta.env?.DEV) (globalThis as unknown as { __mergeLog: unknown[] }).__mergeLog.push(prayerMerge);
+
+  const greeting = await buildGreeting();
+  scene.add(greeting.group);
+  const fireworks = new Fireworks(scene);
+
+  // Recipient's arms (rigged GLB, loaded before the entrance) and the one portable lit diya, which starts on
+  // the offering table on her right. No other characters exist in the experience.
+  const arms = await RecipientArms.load(scene);
+  arms.visible = false;
+  const diya = new Diya({ name: 'portableDiya', lit: true, withLight: true, foot: PICKUP_LAMP.foot });
+  diya.group.position.set(PICKUP_LAMP.x, OFFERING.h + 0.004, PICKUP_LAMP.z);
+  diya.group.rotation.y = PICKUP_LAMP.yaw;
+  scene.add(diya.group);
+  // the couple: added after the static merges (never merged; its material is a live keyed video)
+  const couple = new Couple(scene);
+  couple.group.visible = false;
+  const tableLamps = TABLE_LAMPS.map((L, i) => {
+    const d = new Diya({ name: `tableLamp${i}`, lit: false });
+    d.group.position.set(L.x, TABLE.h + 0.004, L.z);
+    d.group.rotation.y = L.yaw;
+    interior.foyer.add(d.group);
+    return d;
+  });
+
+  const hemi = new THREE.HemisphereLight(0xffd9a8, 0x5a2a1a, 1.2);
+  scene.add(hemi);
+  const lights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffc27a, 0, 6, 1.6); scene.add(l); return l; });
+  // moonlight: always present (constant light count), only lit outdoors
+  const moon = new THREE.DirectionalLight(0xa8b8ff, 0);
+  moon.position.set(-6, 14, 12);
+  scene.add(moon);
+
+  const lightTarget: { hemi: [THREE.Color, THREE.Color, number]; pts: { pos: THREE.Vector3; it: number; dist: number; col: THREE.Color }[] } = { hemi: [new THREE.Color(), new THREE.Color(), 1], pts: [] };
+  let prevZone: Zone | null = null;
+  const world: World = {
+    scene, camera, interior, exterior, sky, greeting, fireworks, arms, diya, couple, tableLamps, rangoli: rg, shrine, altar, hemi, lights, zone: null,
+    updateLights(dt: number): void {
+      if (!lightTarget.pts.length) return;
+      const k = 1 - Math.exp(-dt / 0.35);
+      hemi.color.lerp(lightTarget.hemi[0], k); hemi.groundColor.lerp(lightTarget.hemi[1], k); hemi.intensity += (lightTarget.hemi[2] - hemi.intensity) * k;
+      lightTarget.pts.forEach((t, i) => { const l = lights[i]; l.position.lerp(t.pos, k); l.intensity += (t.it - l.intensity) * k; l.distance += (t.dist - l.distance) * k; l.color.lerp(t.col, k); });
+    },
+    snapLights(): void {
+      if (!lightTarget.pts.length) return;
+      hemi.color.copy(lightTarget.hemi[0]); hemi.groundColor.copy(lightTarget.hemi[1]); hemi.intensity = lightTarget.hemi[2];
+      lightTarget.pts.forEach((t, i) => { const l = lights[i]; l.position.copy(t.pos); l.intensity = t.it; l.distance = t.dist; l.color.copy(t.col); });
+    },
+    setEntranceInteriorVisible(open: boolean): void {
+      if (world.zone !== 'entrance') return;
+      interior.foyer.visible = open;
+      interior.hall.visible = open;
+    },
+    setZone(z: Zone): void {
+      if (world.zone === z) return;
+      world.zone = z;
+      const inside = z !== 'garden';
+      interior.foyer.visible = z === 'entrance' || z === 'foyer' || z === 'hall';
+      // the hallway is visible through the foyer's arch from the entrance too (no sky behind the arch)
+      interior.hall.visible = z === 'entrance' || z === 'foyer' || z === 'hall' || z === 'prayer';
+      interior.prayer.visible = z === 'hall' || z === 'prayer';
+      exterior.group.visible = z === 'entrance' || z === 'garden';
+      exterior.garden.visible = z === 'garden'; // gameplay never looks back out of the door
+      sky.dome.visible = z === 'entrance' || z === 'garden';
+      sky.clouds.visible = z === 'garden';
+      greeting.group.visible = z === 'garden';
+      if (z !== 'garden') couple.group.visible = false;
+      fireworks.points.visible = z === 'garden';
+      const L = LIGHTS[z];
+      lightTarget.hemi = [new THREE.Color(L.hemi[0]), new THREE.Color(L.hemi[1]), L.hemi[2]];
+      lightTarget.pts = L.pts.map(([x, y, zz, it, dist]) => ({ pos: new THREE.Vector3(x, y, zz), it, dist, col: new THREE.Color(L.col ?? 0xffc27a) }));
+      // changes along the walked route ease over ~1 s (no popping); the garden change happens behind a fade
+      if (prevZone === null || prevZone === 'garden' || z === 'garden') world.snapLights();
+      prevZone = z;
+      moon.intensity = inside ? 0 : 0.9;
+      scene.background = new THREE.Color(inside ? 0x140806 : 0x070b22);
+    },
+  };
+  world.setZone('entrance');
+  void HALL;
+  return world;
+}

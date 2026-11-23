@@ -1,0 +1,22 @@
+// Boy 3D prototype: short browser turntable recordings (the real GLB rotating in the viewer, real time).
+// Usage: RECIPIENT_URL=... node e2e/boy3dturntable.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/boy-3d-refinement/video'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const M = `model=${process.env.MODEL || 'v3'}&pose=${process.env.POSE || 'apose'}`;
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null; // e.g. ONLY=turntable-head,turntable-head-grey
+for (const [name, q, secs] of [['turntable-studio', `${M}&env=studio&mat=tex&render=native&view=front`, 24], ['turntable-head', `${M}&env=studio&mat=tex&render=native&view=head`, 20], ['turntable-grey', `${M}&env=studio&mat=grey&render=native&view=front`, 20], ['turntable-foyer-game', `${M}&env=foyer&mat=toon&render=game&view=front`, 20],
+  ['turntable-head-grey', `${M}&env=studio&mat=grey&render=native&view=head`, 20], ['turntable-head-foyer', `${M}&env=foyer&mat=tex&render=native&view=head`, 20]].filter(([n]) => !ONLY || ONLY.includes(n))) {
+  const ctx = await b.newContext({ viewport: { width: 600, height: 800 }, deviceScaleFactor: 1, recordVideo: { dir: OUT, size: { width: 600, height: 800 } } });
+  const p = await ctx.newPage();
+  await p.addInitScript(() => { document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '#refs{display:none!important}#app{grid-template-columns:1fr!important}'; document.head.appendChild(s); }); });
+  await p.goto(`${BASE}boy3d.html?ui=0&${q}`);
+  await p.waitForFunction(() => window.__boy3d?.ready, null, { timeout: 120000 });
+  await p.evaluate(() => { window.__boy3d.spin.rotation.y = 0; window.__boy3d.setTurn(true); });
+  await p.waitForTimeout(secs * 1000);
+  const v = p.video(); await ctx.close();
+  fs.renameSync(await v.path(), path.join(OUT, `${name}.webm`));
+  console.log(name);
+}
+await b.close();

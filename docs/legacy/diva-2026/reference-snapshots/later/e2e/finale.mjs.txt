@@ -1,0 +1,132 @@
+// Couple / pause / share / fireworks checks (dev.html, deterministic stepping where possible).
+// Usage: node e2e/finale.mjs outDir   (dev server; RECIPIENT_URL to override)
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/couple-music-hud/finale');
+fs.mkdirSync(OUT, { recursive: true });
+const results = [];
+const check = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + JSON.stringify(detail) : ''}`); };
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+const page = await ctx.newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(BASE + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+await page.evaluate(() => { document.querySelector('body > div[style*="monospace"]').style.display = 'none'; });
+// start for real (a user gesture) so audio and the couple preload are authorised
+await page.mouse.click(195, 500);
+await page.waitForTimeout(1500);
+check('song started from the first tap', await page.evaluate(() => window.__recipient.sound.running && window.__recipient.sound.musicVoices === 1));
+await page.evaluate(async () => { window.__recipientManual = true; const c = window.__recipient.world.couple; for (let i = 0; i < 150 && !(c.videoReady && c.revealReady); i++) await new Promise((r) => setTimeout(r, 100)); });
+
+// ---- 1. green removed across the whole clip (rendered through the game pipeline, every 0.5 s)
+const green = await page.evaluate(async () => {
+  const a = window.__recipient, w = a.world, T = window.__THREE;
+  const out = [];
+  for (let t = 0; t <= 9.95; t += 0.5) {
+    window.__diag.jump(t < 6.4 ? 'couple' : 'pullback', t < 6.4 ? t : t - 6.4);
+    a.director.freeCamera = true;
+    w.camera.position.set(0.15, 0.68, 6.95); w.camera.lookAt(new T.Vector3(0.15, 0.68, 5.6)); w.camera.updateMatrixWorld(true);
+    w.couple.sync(t, false);
+    await new Promise((r) => setTimeout(r, 160));
+    const saved = w.scene.children.map((o) => o.visible);
+    w.scene.children.forEach((o) => { o.visible = !!(o === w.couple.group || o.isLight || o.isCamera); });
+    const bg = w.scene.background; w.scene.background = new T.Color(0xff00ff);
+    const buf = a.pixel.readLogical(w.scene, w.camera);
+    w.scene.children.forEach((o, i) => { o.visible = saved[i]; }); w.scene.background = bg;
+    let g = 0, fg = 0;
+    for (let i = 0; i < buf.length; i += 4) {
+      const r = buf[i], gg = buf[i + 1], b = buf[i + 2];
+      if (r > 200 && gg < 60 && b > 200) continue; // background
+      fg++;
+      if (gg > 150 && gg > r + 70 && gg > b + 70) g++; // saturated key-green (not olive embroidery)
+    }
+    out.push({ t: +t.toFixed(1), fg, green: g, state: w.couple.state });
+  }
+  a.director.freeCamera = false;
+  return out;
+});
+check('green removed across the entire clip (saturated key-green pixels per frame <= 0.05% of the couple)', green.every((r) => r.green <= r.fg * 0.0005), green.map((r) => `${r.t}:${r.green}/${r.fg}`).join(' '));
+check('couple foreground present in every sampled frame (no holes / missing frames)', green.every((r) => r.fg > 20000), Math.min(...green.map((r) => r.fg)));
+
+// ---- 2. pause freezes everything; resume continues exactly (seven moments)
+await page.evaluate(() => { window.__recipientManual = false; });
+const moments = [['enter', 2.0, 'camera travel'], ['table', 0.5, 'lamp lighting', 'light'], ['table', 0.5, 'smoke formation', 'smoke'], ['table', 0.5, 'message reading', 'read'], ['couple', 3.6, 'couple kiss'], ['ascent', 3.0, 'sky ascent'], ['greeting', 6.0, 'fireworks']];
+for (const [phase, t, label, special] of moments) {
+  await page.evaluate(([p, tt, sp]) => {
+    const a = window.__recipient; window.__recipientManual = true; window.__diag.jump(p, tt);
+    if (sp) { a.story.tap(0); a.step(sp === 'light' ? 0.6 : sp === 'smoke' ? 2.1 : 3.2, 30); }
+    window.__recipientManual = false;
+  }, [phase, t, special]);
+  await page.waitForTimeout(600);
+  const snap = () => page.evaluate(() => { const a = window.__recipient, s = a.story.state, c = a.world.camera.position, f = a.world.fireworks, sm = a.smoke; return { ph: s.phase, t: s.t, v: s.vclock, wish: s.wish ? `${s.wish.phase}:${s.wish.t.toFixed(4)}` : null, cam: [c.x, c.y, c.z].map((x) => +x.toFixed(5)).join(), lamp: a.world.diya.group.position.toArray().map((x) => +x.toFixed(5)).join(), fw: f.aliveCount() + ':' + f.stats.bursts, vid: +a.world.couple.video.currentTime.toFixed(3), vpaused: a.world.couple.video.paused, ctx: a.sound.context?.state, mpos: +a.sound.musicPosition.toFixed(3), smoke: sm.live }; });
+  const speed = (x, y) => Math.hypot(...x.cam.split(',').map((v, i) => +v - +y.cam.split(',')[i])) / Math.max(1e-4, y.t - x.t);
+  const p0 = await snap(); await page.waitForTimeout(150); const p1 = await snap();
+  const vPre = speed(p0, p1);
+  await page.click('#pause');
+  await page.waitForTimeout(250);
+  const a1 = await snap();
+  await page.waitForTimeout(1600);
+  const a2 = await snap();
+  const frozen = a1.t === a2.t && a1.v === a2.v && a1.wish === a2.wish && a1.cam === a2.cam && a1.lamp === a2.lamp && a1.fw === a2.fw && a1.vid === a2.vid && a1.mpos === a2.mpos && a2.ctx === 'suspended';
+  check(`pause during ${label}: story, visible clock, camera, lamp, smoke/message, video, fireworks and music all frozen`, frozen, frozen ? { at: a1.ph + '@' + a1.t.toFixed(2) } : { a1, a2 });
+  if (label === 'couple kiss') { await page.screenshot({ path: path.join(OUT, 'pause-during-kiss.png') }); }
+  // hidden tab while paused: becoming visible again must NOT resume an explicit pause
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  check(`pause during ${label}: returning from a hidden tab keeps the explicit pause`, await page.evaluate(() => window.__recipient.pause.has('user') && window.__recipient.paused && !document.getElementById('pause-overlay').hidden));
+  // the resume tap must not reach the game (no dismissal, no lamp)
+  const before = await page.evaluate(() => ({ wish: window.__recipient.story.state.wish?.phase ?? null, act: window.__recipient.story.state.act.kind, lit: window.__recipient.story.state.lit.join() }));
+  await page.click('#resume');
+  await page.waitForTimeout(80);
+  const after = await page.evaluate(() => ({ wish: window.__recipient.story.state.wish?.phase ?? null, act: window.__recipient.story.state.act.kind, lit: window.__recipient.story.state.lit.join(), paused: window.__recipient.paused }));
+  check(`pause during ${label}: the resume gesture only resumes (no dismissal, no lamp)`, !after.paused && after.wish === before.wish && after.act === before.act && after.lit === before.lit, { before, after });
+  await page.waitForTimeout(150);
+  const b = await snap();
+  const vPost = speed(a2, b);
+  // no jump: camera speed right after resuming matches the speed just before pausing; the story
+  // continues from the paused time (small dt), same phase, the video does not restart
+  check(`resume after ${label}: continues from the paused moment (no jump, no skipped phase, no restart)`, b.t >= a2.t && b.t - a2.t < 0.5 && b.ph === a2.ph && vPost <= vPre * 2 + 0.4 && b.ctx === 'running' && (label !== 'couple kiss' || (b.vid >= a2.vid && b.vid - a2.vid < 0.6)), { dt: +(b.t - a2.t).toFixed(3), vPre: +vPre.toFixed(2), vPost: +vPost.toFixed(2), ph: b.ph, vid: [a2.vid, b.vid] });
+}
+
+// ---- 3. hidden tab alone pauses and resumes; share panel and user pause are independent
+await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+const hid = await page.evaluate(() => ({ p: window.__recipient.paused, r: window.__recipient.pause.list(), overlay: !document.getElementById('pause-overlay').hidden }));
+await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+check('hidden tab pauses (no overlay) and visible again resumes', hid.p && hid.r.join() === 'hidden' && !hid.overlay && await page.evaluate(() => !window.__recipient.paused));
+await page.click('#pause');
+await page.click('#share');
+check('share opens on top of a user pause (both reasons held)', await page.evaluate(() => window.__recipient.pause.list().sort().join() === 'share,user'));
+await page.click('#share-close');
+check('closing share does not resume a user-paused game', await page.evaluate(() => window.__recipient.paused && window.__recipient.pause.list().join() === 'user'));
+await page.click('#resume');
+
+// ---- 4. share actions never reach the game; WhatsApp needs the public URL; download option removed
+await page.evaluate(() => { window.__recipientManual = true; window.__diag.jump('table', 0.5); });
+const lit0 = await page.evaluate(() => window.__recipient.story.state.lit.join() + window.__recipient.story.state.act.kind);
+await page.click('#share');
+await page.screenshot({ path: path.join(OUT, 'share-panel-localhost.png') });
+const wa = await page.evaluate(() => ({ disabled: document.getElementById('share-whatsapp').disabled, note: document.getElementById('share-note').textContent }));
+check('WhatsApp is not offered with a localhost URL (explains why)', wa.disabled && /public address/.test(wa.note), wa);
+const opts = await page.evaluate(() => [...document.querySelectorAll('#share-panel button')].map((b) => b.id));
+check('share panel offers WhatsApp, Copy link and Close only (download removed)', opts.join() === 'share-whatsapp,share-copy,share-close', opts);
+await page.click('#share-close');
+const lit1 = await page.evaluate(() => window.__recipient.story.state.lit.join() + window.__recipient.story.state.act.kind);
+check('share panel taps never reach the game (no lamp lit, no state change)', lit0 === lit1 && await page.evaluate(() => window.__recipient.story.state.phase === 'table'), { lit0, lit1 });
+
+// ---- 5. fireworks: larger bursts, bounded over an extended ending, wish readable
+const fw = await page.evaluate(async () => {
+  const a = window.__recipient; window.__diag.jump('greeting', 0.1);
+  const f = a.world.fireworks; let peak = 0; const samples = [];
+  for (let s = 0; s < 120; s++) { a.step(1, 30); peak = Math.max(peak, f.aliveCount()); if (s % 20 === 0) samples.push(f.aliveCount()); }
+  return { peak, cap: f.capacity, bursts: f.stats.bursts, dropped: f.stats.dropped, samples, sustained: f.aliveCount() };
+});
+check('fireworks bounded over a 2-minute ending (pooled, never above capacity)', fw.peak <= fw.cap && fw.bursts > 60, fw);
+const fwSnap = await page.evaluate(() => { const a = window.__recipient; window.__diag.jump('greeting', 2.6); const buf = a.pixel.readLogical(a.world.scene, a.world.camera); const W = a.pixel.stats.logicalW, H = a.pixel.stats.logicalH; let minX = W, maxX = 0, n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; const r = buf[i], g = buf[i + 1], b = buf[i + 2]; const lum = r + g + b; if (lum > 330 && !(r > 150 && g > 110 && b < 90)) { n++; if (y > H * 0.62) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); } } } return { W, spanTopFrac: +((maxX - minX) / W).toFixed(2), bright: n }; });
+await page.screenshot({ path: path.join(OUT, 'fireworks-opening.png') });
+check('opening bursts span a substantial part of the portrait width', fwSnap.spanTopFrac >= 0.25, fwSnap);
+check('no page errors', errors.length === 0, errors.slice(0, 3));
+fs.writeFileSync(path.join(OUT, 'finale-results.json'), JSON.stringify({ when: new Date().toISOString(), results, green }, null, 1));
+console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed`);
+await browser.close();

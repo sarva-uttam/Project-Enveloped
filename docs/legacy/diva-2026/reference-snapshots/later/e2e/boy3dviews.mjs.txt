@@ -1,0 +1,33 @@
+// Boy 3D prototype: viewer captures (the actual GLB in the browser). Each shot = view x env x mat x render.
+// Usage: [MODEL=v2|v1] [POSE=apose|relaxed|bowl] RECIPIENT_URL=http://127.0.0.1:5173/ [SHOTS=front:studio:tex:native,...] [W=900 H=1000] node e2e/boy3dviews.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/boy-3d-refinement/views'); fs.mkdirSync(OUT, { recursive: true });
+const W = Number(process.env.W || 900), H = Number(process.env.H || 1000);
+const DEFAULT = [
+  ...['front', 'back', 'left', 'right', 'tq-left', 'tq-right', 'back-tq', 'low-angle', 'concept', 'video-front', 'head', 'head-tq', 'head-profile', 'head-top', 'head-back', 'face',
+    'shoulder', 'underarm', 'hand-palm', 'hand-back', 'hand-side', 'hand-tq', 'feet'].map((v) => `${v}:studio:tex:native`),
+  ...['front', 'left', 'back', 'tq-left', 'head', 'head-tq', 'head-profile', 'face', 'shoulder', 'underarm', 'hand-tq', 'feet'].map((v) => `${v}:studio:grey:native`),
+  ...['front', 'head'].map((v) => `${v}:studio:wire:native`),
+  ...['front', 'tq-left', 'head', 'tq-right', 'concept'].map((v) => `${v}:foyer:tex:native`),
+  ...['front', 'head', 'tq-left'].map((v) => `${v}:foyer:toon:game`),
+];
+const SHOTS = (process.env.SHOTS ? process.env.SHOTS.split(',') : DEFAULT).map((s) => s.split(':'));
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: W + 300, height: H }, deviceScaleFactor: 1 })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+const MODEL = process.env.MODEL || 'v2', POSE = process.env.POSE || 'apose';
+await p.goto(`${BASE}boy3d.html?ui=0&model=${MODEL}&pose=${POSE}`);
+await p.waitForFunction(() => window.__boy3d?.ready, null, { timeout: 120000 });
+const meta = [];
+for (const [view, env, mat, render] of SHOTS) {
+  await p.evaluate(async ([v, e, m, r]) => { const B = window.__boy3d; B.setTurn(false); B.spin.rotation.y = 0; B.setHide([]); if (B.state.env !== e) await B.setEnv(e); B.setMat(m); B.setRender(r); B.setView(v); }, [view, env, mat, render]);
+  await p.waitForTimeout(500);
+  const file = path.join(OUT, `${view}--${env}-${mat}-${render}.png`);
+  await p.locator('#view').screenshot({ path: file });
+  meta.push({ view, env, mat, render, file: path.basename(file) });
+}
+const stats = await p.evaluate(() => window.__boy3d.stats());
+fs.writeFileSync(path.join(OUT, 'views.json'), JSON.stringify({ stats, shots: meta, pageErrors: errs }, null, 2));
+console.log(meta.length, 'shots', JSON.stringify(stats), errs.slice(0, 3));
+await b.close();

@@ -1,0 +1,67 @@
+// The message panel: real HTML text in a calm, opaque reading area. The canvas draws the
+// smoke cloud around it, so the panel is measured first and its rectangle shared.
+import { WISHES } from '../config/messages';
+import { messageGeometry } from './messageGeometry';
+
+export class MessagePanel {
+  private shownIndex = -1;
+  private preparedIndex = -1;
+  constructor(private stage: HTMLElement, private panel: HTMLElement, private text: HTMLElement, private cont: HTMLButtonElement) {}
+
+  /** Lay the text out invisibly and record its size in world pixels (before the cloud forms). */
+  prepare(index: number, cssPerWorldPx: number): void {
+    if (this.preparedIndex === index && this.panel.hidden === false) return;
+    this.preparedIndex = index;
+    this.text.textContent = WISHES[index];
+    const wasHidden = this.panel.hidden;
+    this.panel.style.visibility = 'hidden';
+    this.panel.hidden = false;
+    this.cont.disabled = true; // keeps its space (visibility hidden), so the size is final
+    this.measure(cssPerWorldPx);
+    if (wasHidden) this.panel.hidden = true;
+    this.panel.style.visibility = '';
+  }
+
+  measure(cssPerWorldPx: number): void {
+    const s = this.stage.getBoundingClientRect();
+    const r = this.panel.getBoundingClientRect();
+    if (!r.width || !cssPerWorldPx) return;
+    messageGeometry.rect = {
+      x: (r.left - s.left) / cssPerWorldPx,
+      y: (r.top - s.top) / cssPerWorldPx,
+      w: r.width / cssPerWorldPx,
+      h: r.height / cssPerWorldPx,
+    };
+  }
+
+  show(index: number, cssPerWorldPx: number): void {
+    if (this.shownIndex === index && !this.panel.hidden) return;
+    this.prepare(index, cssPerWorldPx);
+    this.shownIndex = index;
+    this.panel.hidden = false;
+    this.panel.classList.remove('leaving');
+    this.panel.classList.add('revealed');
+    this.cont.disabled = true;
+    this.cont.setAttribute('aria-disabled', 'true');
+  }
+
+  enableContinue(): void {
+    if (!this.cont.disabled) return;
+    this.cont.disabled = false;
+    this.cont.removeAttribute('aria-disabled');
+    this.cont.focus({ preventScroll: true });
+  }
+
+  leave(): void {
+    if (this.panel.hidden || this.panel.classList.contains('leaving')) return;
+    this.panel.classList.add('leaving');
+    this.cont.disabled = true;
+  }
+
+  hide(): void {
+    this.panel.hidden = true;
+    this.panel.classList.remove('leaving', 'revealed');
+    this.shownIndex = -1;
+    this.preparedIndex = -1;
+  }
+}

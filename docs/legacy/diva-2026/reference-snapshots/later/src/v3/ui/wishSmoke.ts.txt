@@ -1,0 +1,326 @@
+// Wish smoke: a delicate wisp rises from the wick of the lamp that was just lit (or reread), curls and
+// widens as it climbs, gathers into a loose, feathered oval haze above that lamp, holds a quiet centre
+// behind the message, then thins, breaks up and drifts away.
+//
+// Rendering: a DENSITY FIELD at the world's logical resolution (the same integer-scaled pixel grid as
+// the 3D world), quantised to four stepped tones with an ordered dither, so contours are pixel-stepped
+// and crisp. Wisps are soft splats added to the field; the haze is an analytic oval with a moving,
+// irregular perimeter. Nothing is a solid panel or an outlined bubble.
+//
+// Time: every visual is a function of the wish phase and its VISIBLE elapsed time (from the story's
+// wish state). Wisp positions are parametric in their own age and are re-anchored each frame to the
+// lamp's live wick projection, so a long frame or a slow device never destabilises them and the trail
+// stays attached to its lamp while the camera / hands move. Storage is preallocated (fixed pool).
+import type { WishPhase } from '../story/machine';
+import { WISH } from '../config/timing';
+
+export interface Haze { cx: number; cy: number; rx: number; ry: number }
+export interface WishFrame { phase: WishPhase; t: number }
+
+const MAX = 180; // particle pool (bounded)
+// four stepped tones: muted grey -> warm light grey -> off-white -> quiet centre
+const TONE = [
+  [150, 138, 128, 0.26],
+  [186, 175, 163, 0.44],
+  [216, 207, 194, 0.66],
+  [236, 229, 217, 0.86],
+] as const;
+const LEVEL = [0.12, 0.3, 0.52, 0.8];
+// 4x4 Bayer matrix (0..15) -> -0.5..0.5
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => v / 16 - 0.5);
+
+const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (x: number): number => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+
+export class WishSmoke {
+  readonly canvas: HTMLCanvasElement;
+  private readonly g: CanvasRenderingContext2D;
+  private w = 1;
+  private h = 1;
+  private img: ImageData | null = null;
+  private px: Uint32Array | null = null;
+  private dens: Float32Array = new Float32Array(1);
+  private lut: Uint32Array = new Uint32Array(4 * 16);
+  // particle pool (struct of arrays)
+  private readonly age = new Float32Array(MAX);
+  private readonly life = new Float32Array(MAX);
+  private readonly seed = new Float32Array(MAX);
+  private readonly bias = new Float32Array(MAX);
+  private readonly kind = new Uint8Array(MAX); // 0 free slot, 1 trail, 2 gather, 3 drift (dissipation)
+  private readonly ox = new Float32Array(MAX); // gather target / drift origin (screen-fixed)
+  private readonly oy = new Float32Array(MAX);
+  private readonly amp = new Float32Array(MAX);
+  private n = 0;
+  private readonly tmp = new Float32Array(4);
+  private emitAcc = 0;
+  private rnd = 0x9e3779b9;
+  private time = 0;
+  /** Haze geometry (logical px), screen-fixed for the effect's lifetime. */
+  haze: Haze = { cx: 0, cy: 0, rx: 1, ry: 1 };
+  /** Lamp being served (-1: none). */
+  lamp = -1;
+  private src = { x: 0, y: 0, ok: false };
+  private frameState: WishFrame | null = null;
+  private driftSpawned = false;
+  private dirty = false;
+  reduced = false;
+  /** Development: freeze the internal clock (review pause). */
+  frozen = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.g = canvas.getContext('2d')!;
+    // tone lookup with dither offset baked per Bayer cell: lut[level*16+cell] (ABGR little-endian)
+    for (let l = 0; l < 4; l++) {
+      const [r, gg, b, a] = TONE[l];
+      for (let c = 0; c < 16; c++) this.lut[l * 16 + c] = ((Math.round(a * 255) << 24) | (b << 16) | (gg << 8) | r) >>> 0;
+    }
+  }
+
+  resize(w: number, h: number): void {
+    this.w = w;
+    this.h = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.img = this.g.createImageData(w, h);
+    this.px = new Uint32Array(this.img.data.buffer);
+    this.dens = new Float32Array(w * h);
+    this.dirty = true;
+  }
+
+  private rand(): number { let x = this.rnd; x ^= x << 13; x >>>= 0; x ^= x >> 17; x ^= x << 5; x >>>= 0; this.rnd = x; return x / 4294967296; }
+
+  /** Start a new effect for `lamp` with a screen-fixed haze (any previous effect is dropped). */
+  begin(lamp: number, haze: Haze): void {
+    this.lamp = lamp;
+    this.haze = { ...haze };
+    this.kind.fill(0);
+    this.n = 0;
+    this.emitAcc = 0;
+    this.driftSpawned = false;
+    this.rnd = (0x9e3779b9 ^ (lamp * 2654435761)) >>> 0 || 1;
+  }
+
+  /** Remove every wisp and the haze immediately (replay, leaving the table). */
+  clear(): void {
+    this.lamp = -1;
+    this.kind.fill(0);
+    this.n = 0;
+    this.frameState = null;
+    this.src.ok = false;
+    this.dirty = true;
+  }
+
+  /** Live wisps (for tests / leak checks). */
+  get live(): number { let c = 0; for (let i = 0; i < MAX; i++) if (this.kind[i]) c++; return c; }
+  get active(): boolean { return this.frameState !== null || this.live > 0; }
+
+  /**
+   * Advance by `vdt` visible seconds. `state` is the story's wish (null once it has finished: remaining
+   * wisps still drift away). `src` is the lamp's wick projected into logical pixels this frame.
+   */
+  update(vdt: number, state: WishFrame | null, src: { x: number; y: number } | null): void {
+    if (this.frozen) vdt = 0;
+    this.time += vdt;
+    this.frameState = state;
+    if (src) { this.src.x = src.x; this.src.y = src.y; this.src.ok = true; }
+    // ages advance; expired wisps free their slot
+    for (let i = 0; i < MAX; i++) {
+      if (!this.kind[i]) continue;
+      this.age[i] += vdt;
+      if (this.age[i] >= this.life[i]) { this.kind[i] = 0; this.n--; }
+    }
+    if (!state) return;
+    // emission rate by phase (wisps per second); reduced motion: a thin, slow column
+    const red = this.reduced;
+    let rate = 0;
+    if (state.phase === 'rising') rate = red ? 6 : 24;
+    else if (state.phase === 'forming') rate = red ? 5 : 20;
+    else if (state.phase === 'reading') rate = (red ? 3 : 10) * (1 - smooth(state.t / 1.4)); // trail tapers away
+    this.emitAcc = Math.min(this.emitAcc + rate * vdt, 8); // bounded: a long frame cannot burst
+    while (this.emitAcc >= 1) { this.emitAcc -= 1; this.spawn(state.phase === 'rising' ? 1 : 2); }
+    if (state.phase === 'dissipating' && !this.driftSpawned) {
+      this.driftSpawned = true;
+      // every remaining wisp finishes drifting away within the dissipation (nothing outlives the effect)
+      for (let i = 0; i < MAX; i++) if (this.kind[i]) this.life[i] = Math.min(this.life[i], this.age[i] + WISH.dissipate * 0.95);
+      if (!red) for (let k = 0; k < 18; k++) this.spawn(3);
+    }
+  }
+
+  private spawn(kind: number): void {
+    let i = 0;
+    while (i < MAX && this.kind[i]) i++;
+    if (i >= MAX) return; // pool full: never allocate
+    this.kind[i] = kind;
+    this.age[i] = 0;
+    this.seed[i] = this.rand() * 6.283;
+    this.bias[i] = this.rand() * 2 - 1;
+    this.amp[i] = 0.6 + this.rand() * 0.8;
+    const H = this.haze;
+    if (kind === 1) this.life[i] = 1.6 + this.rand() * 0.9;
+    else if (kind === 2) {
+      // gather toward the lower rim and sides of the oval (where rising smoke would collect)
+      const a = Math.PI * (0.15 + this.rand() * 0.7) + (this.rand() < 0.5 ? 0 : 0); // 0.15..0.85 PI: lower arc
+      const side = this.rand() < 0.5 ? -1 : 1;
+      const ang = Math.PI / 2 + side * (Math.PI / 2 - a + 0.2) * (0.6 + this.rand() * 0.9);
+      this.ox[i] = H.cx + Math.cos(ang) * H.rx * (0.75 + this.rand() * 0.3);
+      this.oy[i] = H.cy + Math.sin(ang) * H.ry * (0.6 + this.rand() * 0.35);
+      this.life[i] = 2.0 + this.rand() * 0.8;
+    } else {
+      // dissipation drift: start inside the haze (weighted to the rim), rise and fade
+      const ang = this.rand() * Math.PI * 2;
+      const rr = 0.45 + Math.sqrt(this.rand()) * 0.6;
+      this.ox[i] = H.cx + Math.cos(ang) * H.rx * rr;
+      this.oy[i] = H.cy + Math.sin(ang) * H.ry * rr;
+      this.life[i] = WISH.dissipate * (0.7 + this.rand() * 0.25); // all gone by the end of the dissipation
+    }
+    this.n++;
+  }
+
+  /** Wisp position/size/alpha at its age (parametric; anchored to the live wick for trail wisps). */
+  private wisp(i: number, out: Float32Array): void {
+    const a = this.age[i], L = this.life[i], k = this.kind[i], s = this.seed[i];
+    const red = this.reduced;
+    const H = this.haze;
+    const fadeIn = smooth(a / 0.06); // visible at the wick almost at once: the trail never starts mid-air
+    const fadeOut = 1 - smooth((a - L * 0.55) / (L * 0.45));
+    if (k === 1 || k === 2) {
+      // rise from the wick: decelerating climb toward the haze, curl grows with height
+      const climb = Math.max(18, this.src.y - (H.cy + H.ry * 0.55));
+      // gentle climb: leaves the wick slowly, rises steadily, slows as it reaches the haze (never a jet)
+      const T = red ? 1.6 : 1.15;
+      const u = Math.min(1, a / T);
+      const hgt = climb * (u < 1 ? u * u * (3 - 2 * u) * 0.85 + 0.15 * u : 1);
+      const f = hgt / climb;
+      const curl = red ? 0.6 : (1.2 + 5.5 * f) * this.amp[i];
+      let x = this.src.x + Math.sin(a * 2.3 + s) * curl * f + this.bias[i] * f * f * 6 + Math.sin(this.time * 0.7 + s) * 0.6 * f;
+      let y = this.src.y - 3 - hgt;
+      let r = 0.9 + (red ? 2.5 : 4.2) * f;
+      let al = (0.36 + 0.14 * f) * fadeIn * fadeOut; // a thin visible thread at the wick, fuller as it widens
+      if (k === 2) {
+        // gathering: after a short climb, ease toward its place on the oval's lower rim / sides
+        const gth = smooth((a - 0.45) / 0.9);
+        const tx = this.ox[i] + Math.sin(this.time * 0.8 + s) * 2.2;
+        const ty = this.oy[i] + Math.cos(this.time * 0.6 + s) * 1.6;
+        x += (tx - x) * gth;
+        y += (ty - y) * gth;
+        r += 2.5 * gth;
+        al *= 1 - 0.3 * gth;
+      }
+      out[0] = x; out[1] = y; out[2] = r; out[3] = al;
+    } else {
+      // dissipation drift: lifts, sways, widens and fades into the air
+      const p = a / L;
+      out[0] = this.ox[i] + Math.sin(a * 1.7 + s) * 3 * p + this.bias[i] * 10 * p;
+      out[1] = this.oy[i] - (10 + 8 * this.amp[i]) * p - 6 * p * p;
+      out[2] = 5 + 6 * p;
+      out[3] = 0.22 * smooth(a / 0.2) * (1 - smooth(p)); // faint: thinning remnants, never white puffs
+    }
+  }
+
+  /** Haze formation/thinning factors from the phase clock. */
+  private hazeState(): { form: number; dis: number } {
+    const st = this.frameState;
+    if (!st) return { form: 0, dis: 1 };
+    switch (st.phase) {
+      case 'rising': return { form: 0.3 * smooth((st.t - WISH.rise * 0.6) / (WISH.rise * 0.4)), dis: 0 }; // begins gathering as the wisp arrives
+      case 'forming': return { form: 0.35 + 0.65 * smooth(st.t / WISH.form), dis: 0 };
+      case 'reading': return { form: 1, dis: 0 };
+      case 'dissipating': return { form: 1, dis: smooth(st.t / (WISH.dissipate * 0.85)) };
+    }
+  }
+
+  /** Draw the current field into the canvas (call once per displayed frame). */
+  render(): void {
+    if (!this.px || !this.img) return;
+    if (!this.active) {
+      if (this.dirty) { this.g.clearRect(0, 0, this.w, this.h); this.dirty = false; }
+      return;
+    }
+    const W = this.w, Hh = this.h, D = this.dens;
+    D.fill(0);
+    let x0 = W, y0 = Hh, x1 = 0, y1 = 0; // touched bounds
+    const tmp = this.tmp;
+    // wisps
+    for (let i = 0; i < MAX; i++) {
+      if (!this.kind[i]) continue;
+      this.wisp(i, tmp);
+      const cx = tmp[0], cy = tmp[1], r = tmp[2], al = tmp[3];
+      if (al <= 0.004) continue;
+      const stretch = this.kind[i] === 3 ? 2.2 : 1; // drifting remnants are tall, thin wisps
+      const R = Math.ceil(r * 1.6);
+      const ax = Math.max(0, Math.floor(cx - R)), bx = Math.min(W - 1, Math.ceil(cx + R));
+      const ay = Math.max(0, Math.floor(cy - R * stretch)), by = Math.min(Hh - 1, Math.ceil(cy + R * stretch));
+      const inv = 1 / (r * r);
+      for (let y = ay; y <= by; y++) {
+        const dy = (y + 0.5 - cy) / stretch;
+        let o = y * W + ax;
+        for (let x = ax; x <= bx; x++, o++) {
+          const dx = x + 0.5 - cx;
+          const q = (dx * dx + dy * dy) * inv;
+          if (q < 2.6) D[o] += al * Math.exp(-q * 1.4);
+        }
+      }
+      if (ax < x0) x0 = ax; if (bx > x1) x1 = bx; if (ay < y0) y0 = ay; if (by > y1) y1 = by;
+    }
+    // haze
+    const { form, dis } = this.hazeState();
+    if (form > 0.001 && dis < 0.999) {
+      const Hz = this.haze;
+      const red = this.reduced;
+      const lift = dis * (red ? 3 : 12);
+      const cx = Hz.cx, cy = Hz.cy - lift;
+      const t = red ? 0 : this.time;
+      const noiseAmp = 1 + dis * 2.6;
+      const ax = Math.max(0, Math.floor(cx - Hz.rx * 1.35)), bx = Math.min(W - 1, Math.ceil(cx + Hz.rx * 1.35));
+      const ay = Math.max(0, Math.floor(cy - Hz.ry * 1.4)), by = Math.min(Hh - 1, Math.ceil(cy + Hz.ry * 1.4));
+      // formation spreads outward from where the rising wisp arrives (lower part of the oval, above the wick)
+      const ex = this.src.ok ? Math.min(Hz.rx * 0.6, Math.max(-Hz.rx * 0.6, this.src.x - cx)) / Hz.rx : 0;
+      const ey = 0.55;
+      for (let y = ay; y <= by; y++) {
+        const ny = (y + 0.5 - cy) / Hz.ry;
+        let o = y * W + ax;
+        for (let x = ax; x <= bx; x++, o++) {
+          const nx = (x + 0.5 - cx) / Hz.rx;
+          const grow = form >= 1 ? 1 : clamp01(form * 2.4 - Math.hypot(nx - ex, (ny - ey) * 1.3) * 0.75);
+          if (grow <= 0) continue;
+          const e = Math.sqrt(nx * nx + ny * ny);
+          if (e > 1.45) continue;
+          const th = Math.atan2(ny, nx);
+          // irregular, slowly moving perimeter
+          const edge = 1 + noiseAmp * (0.07 * Math.sin(3 * th + 0.55 * t) + 0.05 * Math.sin(5 * th - 0.8 * t + 1.3) + 0.035 * Math.sin(9 * th + 1.4 * t + 0.4));
+          // feathered falloff: a quiet, even centre and thin outer areas where the room shows through
+          let d = 1 - smooth((e - (edge - 0.42)) / 0.42);
+          if (d <= 0) continue;
+          d *= grow;
+          if (dis > 0) {
+            // breaking up: holes open from the rim inward, density thins overall
+            const hole = 0.5 + 0.5 * Math.sin(nx * 7.1 + ny * 3.3 + t * 0.9) * Math.sin(ny * 6.3 - nx * 2.7 - t * 0.7);
+            d *= (1 - dis) ** 1.6 * (1 - dis * clamp01(hole * 1.3 + e * 0.6 - 0.35));
+          }
+          D[o] += d * 0.95;
+        }
+      }
+      if (ax < x0) x0 = ax; if (bx > x1) x1 = bx; if (ay < y0) y0 = ay; if (by > y1) y1 = by;
+    }
+    // quantise into stepped tones with an ordered dither (crisp pixel contours)
+    const P = this.px;
+    P.fill(0);
+    if (x1 >= x0 && y1 >= y0) {
+      for (let y = y0; y <= y1; y++) {
+        let o = y * W + x0;
+        const by4 = (y & 3) * 4;
+        for (let x = x0; x <= x1; x++, o++) {
+          const v = D[o];
+          if (v < 0.06) continue;
+          const vv = v + BAYER[by4 + (x & 3)] * 0.08;
+          let l = -1;
+          if (vv >= LEVEL[3]) l = 3; else if (vv >= LEVEL[2]) l = 2; else if (vv >= LEVEL[1]) l = 1; else if (vv >= LEVEL[0]) l = 0;
+          if (l >= 0) P[o] = this.lut[l * 16];
+        }
+      }
+    }
+    this.g.putImageData(this.img, 0, 0);
+    this.dirty = true;
+  }
+}

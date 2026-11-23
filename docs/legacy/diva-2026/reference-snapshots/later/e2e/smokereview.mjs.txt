@@ -1,0 +1,37 @@
+// Wish-smoke review views (dev.html?review=smoke): each lamp x phase, paused, on each viewport, plus
+// anchor overlays on 390x844 and a reread view. Usage: RECIPIENT_URL=... [VPS=...] node e2e/smokereview.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/wish-smoke/views'); fs.mkdirSync(OUT, { recursive: true });
+const ALL_VPS = [['390x844', 390, 844, 3], ['360x640', 360, 640, 2], ['430x932', 430, 932, 3], ['desktop-1440x900', 1440, 900, 1]];
+const VPS = process.env.VPS ? ALL_VPS.filter((v) => process.env.VPS.split(',').includes(v[0])) : ALL_VPS;
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const meta = [];
+for (const [name, w, h, dpr] of VPS) {
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}dev.html?review=smoke&lamp=0&phase=rising&paused=1`);
+  await p.waitForFunction(() => window.__recipient && window.__sv, null, { timeout: 90000 });
+  for (const lamp of [0, 1, 2]) for (const ph of ['rising', 'forming', 'reading', 'dissipating']) {
+    for (const anchors of name === '390x844' ? [false, true] : [false]) {
+      const info = await p.evaluate(([l, pp, a]) => { const sv = window.__sv; sv.setPlaying(false); sv.setLamp(l); sv.setAnchors(a); sv.jump(pp); const s = window.__recipient.story.state; return { wish: s.wish && { lamp: s.wish.lamp, phase: s.wish.phase, t: +s.wish.t.toFixed(2) } }; }, [lamp, ph, anchors]);
+      await p.evaluate(() => document.getElementById('sv').classList.add('hidden'));
+      await p.waitForTimeout(250);
+      const file = path.join(OUT, `${name}-lamp${lamp}-${ph}${anchors ? '-anchors' : ''}.png`);
+      await p.screenshot({ path: file });
+      await p.evaluate(() => document.getElementById('sv').classList.remove('hidden'));
+      meta.push({ viewport: name, lamp, phase: ph, anchors, ...info, file: path.basename(file) });
+    }
+  }
+  // reread: lamp 0 already lit; reopen its message and show it forming from its own wick
+  await p.evaluate(() => { const sv = window.__sv; sv.setLamp(0); sv.jump('reading'); const a = window.__recipient; a.story.dismiss(); a.step(1.5, 30); a.story.tap(0); a.step(0.9, 30); sv.setPlaying(false); });
+  await p.evaluate(() => document.getElementById('sv').classList.add('hidden')); await p.waitForTimeout(250);
+  await p.screenshot({ path: path.join(OUT, `${name}-reread-lamp0.png`) });
+  meta.push({ viewport: name, view: 'reread-lamp0', wish: await p.evaluate(() => window.__recipient.story.state.wish), file: `${name}-reread-lamp0.png` });
+  meta.filter((m) => m.viewport === name).forEach((m) => { m.pageErrors = errs.length; });
+  if (errs.length) console.log(name, errs.slice(0, 3));
+  await p.close();
+}
+fs.writeFileSync(path.join(OUT, 'views.json'), JSON.stringify(meta, null, 2));
+console.log(meta.length, 'views');
+await b.close();

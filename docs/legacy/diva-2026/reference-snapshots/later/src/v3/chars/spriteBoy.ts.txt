@@ -1,0 +1,256 @@
+// The boy (waiting with the lit diya) and the close-up handover, built from the supplied 2D artwork.
+// All layers come from tools/sprites/boy_handover.py and share ONE registered canvas, one scale and
+// recorded trim offsets (src/v3/assets/boy/boy-sprites.json), so poses swap without resizing or drift.
+//
+//  root (world, at BOY, facing Recipient's handover position; never turns to follow the camera)
+//    shadow · boy_base (head + legs, front directional sprite) · boy_patch_A|B|C|D (torso + his arms,
+//    one shared torso plate) · boy_front_A|B (his fingertips painted in front of the bowl)
+//  bowlGroup (world)  bowl · flame          origin = painted bowl base
+//  handsGroup (world) recipient_2..recipient_7        origin = painted bowl base
+//
+// During the handover bowlGroup / handsGroup sit exactly on the boy's plane (same transform as the
+// painted panel). After Recipient takes the light the director moves both groups together: they turn to
+// face her eye and follow the one logical diya, so bowl, flame and hands stay the same artwork through
+// carrying, lighting and placement. Materials are unlit cutouts (alphaTest), sRGB textures, nearest
+// magnification, a mild warm-neutral tint to seat them in the lamplit foyer (same as the sprite altar).
+import * as THREE from 'three';
+import META from '../assets/boy/boy-sprites.json';
+import { shadowDecal } from '../render/materials';
+
+interface SleeveMeta { file: string; pose: number; side: number; cut: [Pt, Pt]; slope: number; band: number; w: number; h: number }
+const SLEEVES = (META as unknown as { sleeves: Record<string, SleeveMeta> }).sleeves;
+const FABRIC = (META as unknown as { sleeveFabric: Record<string, { file: string; band: number; w: number }> }).sleeveFabric;
+/** Length (m) of the sleeve continuation below the painted panel edge (always leaves the view). */
+const SLEEVE_LEN = 0.9;
+const URLS = import.meta.glob('../assets/boy/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+interface LayerMeta { file: string; x: number; y: number; w: number; h: number; exportW: number; exportH: number; anchor?: number[] }
+type Pt = [number, number];
+const L = META.layers as unknown as Record<string, LayerMeta>;
+const A = META.anchors as unknown as Record<string, Pt | Pt[] | number>;
+
+/** World height of the boy, feet to the top of his hair (he is a little taller than Recipient's 0.945 m eye). */
+export const BOY_HEIGHT = 1.38;
+const FEET = A.feet as Pt;
+const HEAD_TOP = A.headTop as Pt;
+/** Metres per source pixel. */
+export const PX = BOY_HEIGHT / (FEET[1] - HEAD_TOP[1]);
+const BASE = A.bowlBase as Pt;
+const WICK = A.wick as Pt;
+
+/** Pose table: which layers make each of the eight close-up poses (reading order of the two sheets). */
+export const POSES: Record<number, { patch: 'A' | 'B' | 'C' | 'D'; front: 'A' | 'B' | null; recipient: number | null }> = {
+  1: { patch: 'A', front: 'A', recipient: null }, // he supports the diya with both hands
+  2: { patch: 'A', front: 'A', recipient: 2 }, // her hands rise from the lower centre
+  3: { patch: 'A', front: 'A', recipient: 3 }, // her palms approach the underside
+  4: { patch: 'A', front: 'A', recipient: 4 }, // both share support
+  5: { patch: 'A', front: 'A', recipient: 5 }, // her grip becomes secure
+  6: { patch: 'B', front: 'B', recipient: 6 }, // his fingers release
+  7: { patch: 'C', front: null, recipient: 7 }, // his hands withdraw
+  8: { patch: 'D', front: null, recipient: 7 }, // he settles; her hands draw the light into the carry
+};
+
+/** Plane-local position (metres) of a full-canvas pixel: origin between his feet, +x his left (viewer's right). */
+export function planeLocal(fx: number, fy: number, out = new THREE.Vector3()): THREE.Vector3 {
+  return out.set((fx - FEET[0]) * PX, (FEET[1] - fy) * PX, 0);
+}
+/** Bowl-local (origin = painted bowl base) position of a full-canvas pixel. */
+export function bowlLocal(fx: number, fy: number, out = new THREE.Vector3()): THREE.Vector3 {
+  return out.set((fx - BASE[0]) * PX, (BASE[1] - fy) * PX, 0);
+}
+/** The painted wick (flame base) relative to the painted bowl base. */
+export const WICK_LOCAL = bowlLocal(WICK[0], WICK[1]);
+/** Bowl base on the boy's plane (plane-local). */
+export const BASE_LOCAL = planeLocal(BASE[0], BASE[1]);
+/** Painted bowl width (m). */
+export const BOWL_WIDTH = (A.bowlWidth as number) * PX;
+/** Painted bowl centre on the boy's plane (plane-local). */
+export const BOWL_CENTRE_LOCAL = planeLocal((A.bowlCentre as Pt)[0], (A.bowlCentre as Pt)[1]);
+/** Bottom of the close-up panel (her sleeves end here) in plane-local metres. */
+export const PANEL_BOTTOM_LOCAL = planeLocal(FEET[0], (L.recipient_4 as LayerMeta & { panelBottom: number }).panelBottom ?? 1412);
+
+const TINT = new THREE.Color(0xf0e2cf);
+const BASE_T = new THREE.Matrix4().makeTranslation(BASE_LOCAL.x, BASE_LOCAL.y, BASE_LOCAL.z);
+
+export interface SpriteBoyLayers { [name: string]: THREE.Mesh }
+
+export class SpriteBoy {
+  readonly root = new THREE.Group();
+  readonly bowlGroup = new THREE.Group();
+  readonly handsGroup = new THREE.Group();
+  /** Rise offset for her hands (plane-local metres, applied inside handsGroup). */
+  readonly handsInner = new THREE.Group();
+  readonly layers: SpriteBoyLayers = {};
+  readonly textures: THREE.Texture[] = [];
+  readonly flame: THREE.Mesh;
+  pose = 0;
+  private phase = Math.random() * 10;
+  /** Development: anchor markers (null in the gift). */
+  markers: THREE.Group | null = null;
+
+  private constructor(tex: Map<string, THREE.Texture>) {
+    this.root.name = 'spriteBoy';
+    this.bowlGroup.name = 'spriteDiya';
+    this.handsGroup.name = 'spriteHands';
+    this.handsGroup.add(this.handsInner);
+    const mats = new Map<string, THREE.MeshBasicMaterial>();
+    const mat = (name: string, tint = true): THREE.MeshBasicMaterial => {
+      let m = mats.get(name);
+      if (!m) { m = new THREE.MeshBasicMaterial({ map: tex.get(name)!, alphaTest: 0.5, transparent: false, side: THREE.DoubleSide, color: tint ? TINT : 0xffffff }); mats.set(name, m); }
+      return m;
+    };
+    // z order inside one plane: 1 mm apart (coplanar for every practical view, no depth fighting)
+    const Z: Record<string, number> = { boy_base: 0, boy_patch: 0.001, bowl: 0.002, flame: 0.003, boy_front: 0.004, recipient: 0.005 };
+    const make = (name: string, parent: THREE.Object3D, origin: 'plane' | 'bowl', z: number, tint = true): THREE.Mesh => {
+      const m = L[name];
+      const g = new THREE.PlaneGeometry(m.w * PX, m.h * PX);
+      const c = origin === 'plane' ? planeLocal(m.x + m.w / 2, m.y + m.h / 2) : bowlLocal(m.x + m.w / 2, m.y + m.h / 2);
+      g.translate(c.x, c.y, z);
+      const mesh = new THREE.Mesh(g, mat(name, tint));
+      mesh.name = `boySprite:${name}`;
+      mesh.frustumCulled = false; // groups move with the camera; never culled mid-handover
+      parent.add(mesh);
+      this.layers[name] = mesh;
+      return mesh;
+    };
+    make('boy_base', this.root, 'plane', Z.boy_base);
+    for (const p of ['A', 'B', 'C', 'D']) make(`boy_patch_${p}`, this.root, 'plane', Z.boy_patch);
+    for (const p of ['A', 'B']) if (L[`boy_front_${p}`]) make(`boy_front_${p}`, this.root, 'plane', Z.boy_front);
+    make('bowl', this.bowlGroup, 'bowl', Z.bowl);
+    // flame: geometry re-centred on the wick so flicker scales about the wick
+    {
+      const m = L.flame;
+      const g = new THREE.PlaneGeometry(m.w * PX, m.h * PX);
+      const c = bowlLocal(m.x + m.w / 2, m.y + m.h / 2).sub(WICK_LOCAL);
+      g.translate(c.x, c.y, 0);
+      this.flame = new THREE.Mesh(g, mat('flame', false));
+      this.flame.name = 'boySprite:flame';
+      this.flame.position.copy(WICK_LOCAL).setZ(Z.flame);
+      this.flame.frustumCulled = false;
+      this.bowlGroup.add(this.flame);
+      this.layers.flame = this.flame;
+    }
+    for (const k of [2, 3, 4, 5, 6, 7]) {
+      const hand = make(`recipient_${k}`, this.handsInner, 'bowl', Z.recipient);
+      // her forearms continue from the panel's cut edge along each forearm's axis: a perspective quad
+      // repeating (mirrored) that pose's own painted sleeve band, row 0 = the cut row (pixel-continuous)
+      for (const side of ['L', 'R']) {
+        const sm = SLEEVES[`sleeve_${k}_${side}`];
+        if (!sm) continue;
+        const a = bowlLocal(sm.cut[0][0], sm.cut[0][1]);
+        const b = bowlLocal(sm.cut[1][0], sm.cut[1][1]);
+        const dir = new THREE.Vector3(sm.slope, -1, 0).normalize();
+        const widen = b.clone().sub(a).multiplyScalar(0.12);
+        const a2 = a.clone().addScaledVector(dir, SLEEVE_LEN).sub(widen);
+        const b2 = b.clone().addScaledVector(dir, SLEEVE_LEN).add(widen);
+        const rows = (SLEEVE_LEN * -dir.y) / PX;
+        const fab = FABRIC[`sleeve_fabric_${side}`];
+        const vEnd = 1 - rows / fab.band;
+        const g = new THREE.BufferGeometry();
+        const z = Z.recipient - 0.0005;
+        g.setAttribute('position', new THREE.Float32BufferAttribute([a.x, a.y, z, b.x, b.y, z, b2.x, b2.y, z, a2.x, a2.y, z], 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 1, vEnd, 0, vEnd], 2));
+        g.setIndex([0, 3, 1, 1, 3, 2]);
+        const t = tex.get(`sleeve_fabric_${side}`)!;
+        t.wrapT = THREE.MirroredRepeatWrapping;
+        t.needsUpdate = true;
+        const m = new THREE.Mesh(g, mat(`sleeve_fabric_${side}`));
+        m.name = `boySprite:sleeve_${k}_${side}`;
+        m.frustumCulled = false;
+        hand.add(m);
+      }
+    }
+    // Recipient's hands are first-person: drawn over the world (nothing comes between her eye and her hands),
+    // so the floor never clips her forearms at the placement and his layers never cover hers.
+    this.handsInner.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      m.renderOrder = 20;
+      (m.material as THREE.MeshBasicMaterial).depthTest = false;
+      (m.material as THREE.MeshBasicMaterial).depthWrite = false;
+    });
+    // contact shadow under his feet (floor contact)
+    const sh = shadowDecal(0.2, 0.09);
+    sh.position.set(0, 0.004, 0.0);
+    this.root.add(sh);
+    this.textures.push(...tex.values());
+    this.setPose(1);
+  }
+
+  static async load(): Promise<SpriteBoy> {
+    const files: Record<string, string> = {};
+    for (const n of Object.keys(L)) files[n] = L[n].file;
+    for (const n of Object.keys(FABRIC)) files[n] = FABRIC[n].file;
+    const names = Object.keys(files);
+    const loader = new THREE.TextureLoader();
+    const list = await Promise.all(names.map((n) => {
+      const url = URLS[`../assets/boy/${files[n]}`];
+      if (!url) throw new Error(`boy sprite missing: ${n}`);
+      return loader.loadAsync(url).then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.magFilter = THREE.NearestFilter;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        t.generateMipmaps = true;
+        t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+        t.name = n;
+        return t;
+      });
+    }));
+    return new SpriteBoy(new Map(names.map((n, i) => [n, list[i]])));
+  }
+
+  /** Show exactly the layers of close-up pose `p` (1..8). `hands` false hides her hands. */
+  setPose(p: number, hands = true): void {
+    const P = POSES[p] ?? POSES[1];
+    this.pose = p;
+    for (const k of ['A', 'B', 'C', 'D']) this.layers[`boy_patch_${k}`].visible = P.patch === k;
+    for (const k of ['A', 'B']) if (this.layers[`boy_front_${k}`]) this.layers[`boy_front_${k}`].visible = P.front === k;
+    for (const k of [2, 3, 4, 5, 6, 7]) this.layers[`recipient_${k}`].visible = hands && P.recipient === k;
+  }
+
+  /** Her hands only (used downstream: carry pose 7, release pose 3). */
+  setHands(k: number | null): void {
+    for (const j of [2, 3, 4, 5, 6, 7]) this.layers[`recipient_${j}`].visible = j === k;
+  }
+
+  /** World transform of the painted bowl base on the boy's plane. */
+  planeBowlMatrix(out = new THREE.Matrix4()): THREE.Matrix4 {
+    this.root.updateWorldMatrix(true, false);
+    return out.copy(this.root.matrixWorld).multiply(BASE_T);
+  }
+
+  /** Restrained flicker about the wick (reduced motion: a single steady flame). */
+  update(dt: number, reduced: boolean): void {
+    this.phase += dt;
+    const p = this.phase;
+    if (reduced) { this.flame.scale.set(1, 1, 1); return; }
+    const sy = 1 + 0.055 * Math.sin(p * 11.3) + 0.03 * Math.sin(p * 17.9 + 1.3);
+    const sx = 1 - 0.03 * Math.sin(p * 9.1);
+    this.flame.scale.set(sx, sy, 1);
+  }
+}
+
+/** Anchor points (plane-local / bowl-local) for development indicators. */
+export function anchorPoints(): { name: string; space: 'plane' | 'bowl'; p: THREE.Vector3; color: number }[] {
+  const out: { name: string; space: 'plane' | 'bowl'; p: THREE.Vector3; color: number }[] = [];
+  const add = (name: string, pt: Pt | null | undefined, space: 'plane' | 'bowl', color: number): void => {
+    if (!pt) return;
+    out.push({ name, space, p: space === 'plane' ? planeLocal(pt[0], pt[1]) : bowlLocal(pt[0], pt[1]), color });
+  };
+  add('bowlBase', BASE, 'bowl', 0xff3030);
+  add('bowlCentre', A.bowlCentre as Pt, 'bowl', 0xff9030);
+  add('wick', WICK, 'bowl', 0xffff00);
+  for (const k of ['A', 'B', 'C', 'D']) {
+    const w = A[`boyWrists_${k}`] as Pt[] | undefined;
+    const c = A[`boyContacts_${k}`] as Pt[] | undefined;
+    w?.forEach((pt, i) => add(`boyWrist_${k}${i}`, pt, 'plane', 0x30a0ff));
+    c?.forEach((pt, i) => add(`boyContact_${k}${i}`, pt, 'plane', 0x00ffff));
+  }
+  for (const k of [2, 3, 4, 5, 6, 7]) {
+    const w = A[`recipientWrists_${k}`] as Pt[] | undefined;
+    const c = A[`recipientContacts_${k}`] as Pt[] | undefined;
+    w?.forEach((pt, i) => add(`recipientWrist_${k}${i}`, pt, 'bowl', 0xff40ff));
+    c?.forEach((pt, i) => add(`recipientContact_${k}${i}`, pt, 'bowl', 0x40ff40));
+  }
+  return out;
+}

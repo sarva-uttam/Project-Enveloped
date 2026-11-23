@@ -1,0 +1,443 @@
+// Development-only sprite review gallery (sprites.html). Reads sprites/manifest.json written by
+// tools/sprites/extract.py. Never part of the game build (vite builds index.html and legacy.html only).
+
+interface Sprite {
+  id: string; source: string; rect: number[]; sourceRect: number[]; category: string; use: string; file: string; crop: string;
+  cropSize: number[]; size: number[]; trim: { x: number; y: number; w: number; h: number }; sheetOffset: number[]; padding: number;
+  anchor: { kind: string; x: number; y: number }; method: Record<string, unknown>; diagnostics: Record<string, unknown>;
+  warnings: string[]; notes: string[]; status: string; sequence?: string; frame?: number;
+  derivatives?: { file: string; op: string; pixelsChanged: number; note: string }[];
+  tiling?: { axis: string; edgeDiff: number | null; edgeAlphaMismatch: number; period: number; repeatStart: number; seamColourDiff: number; seamAlphaMismatch: number; verdict: string; repeatFile: string; note: string };
+  labels?: { kind: string; text: string; rect: number[] }[];
+}
+interface SeqFrame { sprite: string; file: string; offset: number[]; bbox: number[]; height: number }
+interface Seq {
+  id: string; type: string; label: string; frameSize: number[]; anchor: number[]; frames: SeqFrame[]; heightRange: number[];
+  holdsMs?: number[]; corrections?: { frame: number; dx: number; dy: number }[]; note?: string; unavailable?: string[];
+  nearDuplicates?: { a: number; b: number; silhouetteIoU: number }[]; alignment?: string;
+  measurements?: Record<string, number>[]; residuals?: Record<string, number[]>; drawingDifferences?: string[];
+}
+interface Inv { file: string; size: number[]; mode: string; background: string; intendedCategory: string; status: string; note: string }
+interface Manifest { sprites: Sprite[]; sequences: Seq[]; inventory: Inv[] }
+
+const BASE = '/sprites/';
+const $ = <T extends HTMLElement>(sel: string, root: ParentNode = document): T => root.querySelector(sel) as T;
+const h = (tag: string, attrs: Record<string, string> = {}, html = ''): HTMLElement => { const e = document.createElement(tag); Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v)); if (html) e.innerHTML = html; return e; };
+const esc = (s: string): string => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+const state = { bg: 'checker', zoom: 1, tab: 'assets', cat: 'all', warnOnly: false, q: '' };
+let M: Manifest;
+const byId = new Map<string, Sprite>();
+const images = new Map<string, HTMLImageElement>();
+function img(src: string): Promise<HTMLImageElement> {
+  const hit = images.get(src);
+  if (hit && hit.complete) return Promise.resolve(hit);
+  return new Promise((res, rej) => { const i = hit ?? new Image(); i.onload = () => res(i); i.onerror = rej; if (!hit) { i.src = BASE + src; images.set(src, i); } });
+}
+
+const TABS: [string, string][] = [['assets', 'Assets'], ['characters', 'Directional characters'], ['couple', 'Couple sequence'], ['fx', 'Flame & smoke'], ['altar', 'Altar assembly'], ['inventory', 'Inventory & limits']];
+
+async function boot(): Promise<void> {
+  M = await (await fetch(BASE + 'manifest.json')).json();
+  M.sprites.forEach((s) => byId.set(s.id, s));
+  const tabs = $('#tabs');
+  TABS.forEach(([k, label]) => { const b = h('button', { 'data-tab': k }, label); b.onclick = () => { state.tab = k; render(); }; tabs.appendChild(b); });
+  ($('#bgSel') as unknown as HTMLSelectElement).onchange = (e) => { state.bg = (e.target as HTMLSelectElement).value; render(); };
+  ($('#zoomSel') as unknown as HTMLSelectElement).onchange = (e) => { state.zoom = Number((e.target as HTMLSelectElement).value); render(); };
+  $('#detail').onclick = (e) => { if (e.target === $('#detail')) $('#detail').style.display = 'none'; };
+  const q = new URLSearchParams(location.search);
+  if (q.get('tab')) state.tab = q.get('tab')!;
+  render();
+  if (q.get('id')) openDetail(q.get('id')!);
+}
+
+let stopAnim: (() => void)[] = [];
+function render(): void {
+  stopAnim.forEach((f) => f()); stopAnim = [];
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.tab === state.tab));
+  const main = $('#main'); main.innerHTML = '';
+  ({ assets: renderAssets, characters: renderChars, couple: renderCouple, fx: renderFx, altar: renderAltar, inventory: renderInventory } as Record<string, (m: HTMLElement) => void>)[state.tab](main);
+}
+
+// ------------------------------------------------------------------ assets
+function renderAssets(main: HTMLElement): void {
+  const cats = [...new Set(M.sprites.map((s) => s.category))].sort();
+  const counts = new Map<string, number>(); M.sprites.forEach((s) => counts.set(s.category, (counts.get(s.category) ?? 0) + 1));
+  const chips = h('div', { class: 'chips' });
+  const mk = (c: string, label: string): void => { const b = h('button', {}, label); b.classList.toggle('on', state.cat === c); b.onclick = () => { state.cat = c; render(); }; chips.appendChild(b); };
+  mk('all', `all (${M.sprites.length})`);
+  cats.forEach((c) => mk(c, `${c} (${counts.get(c)})`));
+  const w = h('button', {}, `⚠ warnings only (${M.sprites.filter((s) => s.warnings.length).length})`); w.classList.toggle('on', state.warnOnly); w.onclick = () => { state.warnOnly = !state.warnOnly; render(); }; chips.appendChild(w);
+  const search = h('input', { placeholder: 'search id…', value: state.q }) as HTMLInputElement;
+  search.oninput = () => { state.q = search.value; const g = $('#grid'); g.replaceWith(grid()); };
+  chips.appendChild(search);
+  main.appendChild(chips);
+  const grid = (): HTMLElement => {
+    const g = h('div', { class: 'grid', id: 'grid' });
+    M.sprites.filter((s) => (state.cat === 'all' || s.category === state.cat) && (!state.warnOnly || s.warnings.length) && (!state.q || s.id.includes(state.q))).forEach((s) => {
+      const c = h('div', { class: 'card', title: s.use });
+      c.innerHTML = `<div class="thumb bg-${state.bg}"><img src="${BASE}${s.file}" loading="lazy" alt="${s.id}"></div><div class="id">${s.id}${s.warnings.length ? ` <span class="w">⚠${s.warnings.length}</span>` : ''}</div><div class="dim">${s.size[0]}×${s.size[1]} · ${s.category}${s.derivatives ? ' · +derivative' : ''}</div><div>${badges(s)}</div>`;
+      c.onclick = () => openDetail(s.id);
+      g.appendChild(c);
+    });
+    return g;
+  };
+  main.appendChild(grid());
+}
+
+const LABEL: Record<string, [string, string]> = {
+  incomplete: ['chain clipped', '#ff9a4a'], cropped: ['cropped at panel edge', '#ff6a6a'], 'painted-flame': ['painted-in flame / light', '#ffd84a'], questionable: ['questionable detail', '#c08cff'],
+};
+function badges(s: Sprite): string {
+  const kinds = [...new Set((s.labels ?? []).map((l) => l.kind))];
+  const tb = s.tiling ? `<span class="badge" style="border-color:${s.tiling.verdict === 'tileable' ? '#6fd06f' : s.tiling.verdict === 'visible seam' ? '#ffb44a' : '#ff6a6a'}">tiling: ${s.tiling.verdict}</span>` : '';
+  return kinds.map((k) => `<span class="badge" style="border-color:${LABEL[k]?.[1] ?? '#888'};color:${LABEL[k]?.[1] ?? '#ccc'}">${LABEL[k]?.[0] ?? k}</span>`).join('') + tb;
+}
+function kv(rows: [string, string][]): string { return `<table class="kv">${rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</table>`; }
+
+function openDetail(id: string): void {
+  const s = byId.get(id); if (!s) return;
+  const z = state.zoom;
+  const box = $('#detailBox');
+  const d = s.diagnostics as Record<string, unknown>;
+  const derivs = (s.derivatives ?? []).map((x) => `<div class="pane bg-${state.bg}"><h4>derivative: ${x.file.split('/').pop()} <a href="${BASE}${x.file}" download>⬇</a></h4><img class="pix" src="${BASE}${x.file}" style="width:${s.size[0] * z}px"><div class="note" style="padding:4px 8px">${esc(x.note)} · ${x.pixelsChanged} px changed</div></div>`).join('');
+  const til = s.tiling ? (() => {
+    const t = s.tiling!; const ax = t.axis; const seg = 4;
+    return `<h3>Tiling test (${ax}) — verdict: <span style="color:${t.verdict === 'tileable' ? '#6fd06f' : t.verdict === 'visible seam' ? '#ffb44a' : '#ff6a6a'}">${t.verdict}</span></h3><p class="note">${esc(t.note)} Extracted strip edges: colour diff ${t.edgeDiff}, silhouette mismatch ${(t.edgeAlphaMismatch * 100).toFixed(0)}% (not tileable as drawn). Repeat section: ${t.period}px from ${t.repeatStart}px; seam colour diff ${t.seamColourDiff}, silhouette mismatch ${(t.seamAlphaMismatch * 100).toFixed(1)}%. Derivative only; the original strip is unchanged.</p>
+     <div class="pane bg-${state.bg}" style="display:inline-block"><h4>repeat section tiled ×${seg} (cyan ticks mark the seams) <a href="${BASE}${t.repeatFile}" download>⬇</a></h4><canvas class="pix" data-tile="${t.repeatFile}" data-axis="${ax}" data-n="${seg}"></canvas></div>`;
+  })() : '';
+  box.innerHTML = `<div class="row" style="justify-content:space-between"><h2 style="margin:0">${s.id}</h2><div><a href="${BASE}${s.file}" download>⬇ master PNG</a> · <a href="${BASE}${s.crop}" download>⬇ original crop</a> · <button id="closeD">close</button></div></div>
+   <p>${esc(s.use)}</p>
+   <div>${badges(s)} ${s.labels?.length ? '<label><input type="checkbox" id="lblT" checked> show labels on the master</label>' : ''}</div>
+   ${s.warnings.length ? `<p class="w">${s.warnings.map((x) => '⚠ ' + esc(x)).join('<br>')}</p>` : '<p class="ok">no open warnings</p>'}
+   ${s.notes?.length ? `<p class="note">${s.notes.map(esc).join('<br>')}</p>` : ''}
+   <div class="pair">
+     <div class="pane"><h4>original source rectangle (untouched)</h4><img class="pix" src="${BASE}${s.crop}" style="width:${s.cropSize[0] * z}px"></div>
+     <div class="pane bg-${state.bg}"><h4>transparent master (${state.bg})</h4><div style="position:relative;width:${s.size[0] * z}px"><img class="pix" src="${BASE}${s.file}" style="width:${s.size[0] * z}px;display:block"><div title="anchor" style="position:absolute;left:${s.anchor.x * z - 6}px;top:${s.anchor.y * z - 6}px;width:12px;height:12px;border:2px solid #00e5ff;border-radius:50%"></div>${(s.labels ?? []).map((l) => `<div class="lbl" style="position:absolute;left:${l.rect[0] * z}px;top:${l.rect[1] * z}px;width:${(l.rect[2] - l.rect[0]) * z}px;height:${(l.rect[3] - l.rect[1]) * z}px;border:2px dashed ${LABEL[l.kind]?.[1] ?? '#fff'}"><span style="position:absolute;left:0;top:-16px;white-space:nowrap;background:#000c;color:${LABEL[l.kind]?.[1] ?? '#fff'};font:11px ui-monospace,monospace;padding:0 4px">${esc(l.text)}</span></div>`).join('')}</div></div>
+     ${derivs}
+   </div>${til}
+   <h3>Record</h3>${kv([
+    ['source', esc(s.source)], ['source rect (padded)', s.sourceRect.join(', ')], ['manifest rect', s.rect.join(', ')], ['crop size', s.cropSize.join('×')], ['output size', s.size.join('×')],
+    ['trim (in crop)', `${s.trim.x}, ${s.trim.y}, ${s.trim.w}×${s.trim.h}`], ['sheet offset of master', s.sheetOffset.join(', ')], ['transparent padding', `${s.padding}px`],
+    ['anchor', `${s.anchor.kind} @ ${s.anchor.x}, ${s.anchor.y}`], ['category / status', `${s.category} / ${s.status}`], ['sequence', s.sequence ? `${s.sequence} frame ${(s.frame ?? 0) + 1}` : '—'],
+    ['method', `<code>${esc(JSON.stringify(s.method))}</code>`], ['diagnostics', `<code>${esc(JSON.stringify(d))}</code>`],
+  ])}`;
+  $('#closeD', box).onclick = () => { $('#detail').style.display = 'none'; };
+  box.querySelectorAll('canvas[data-tile]').forEach((c) => {
+    const cv = c as HTMLCanvasElement; const ax = cv.dataset.axis; const n = Number(cv.dataset.n);
+    void img(cv.dataset.tile!).then((im) => {
+      cv.width = ax === 'x' ? im.width * n : im.width; cv.height = ax === 'y' ? im.height * n : im.height;
+      cv.style.width = `${cv.width * z}px`;
+      const g = cv.getContext('2d')!; g.imageSmoothingEnabled = false;
+      for (let i = 0; i < n; i++) g.drawImage(im, ax === 'x' ? i * im.width : 0, ax === 'y' ? i * im.height : 0);
+      g.fillStyle = '#00e5ff';
+      for (let i = 1; i < n; i++) { if (ax === 'x') { g.fillRect(i * im.width, 0, 1, 4); g.fillRect(i * im.width, cv.height - 4, 1, 4); } else { g.fillRect(0, i * im.height, 4, 1); g.fillRect(cv.width - 4, i * im.height, 4, 1); } }
+    });
+  });
+  const lt = box.querySelector('#lblT') as HTMLInputElement | null;
+  if (lt) lt.onchange = () => box.querySelectorAll('.lbl').forEach((e) => { (e as HTMLElement).style.display = lt.checked ? '' : 'none'; });
+  $('#detail').style.display = 'block';
+}
+
+// ------------------------------------------------------------------ sequences (shared player)
+interface PlayerOpts { holds?: number[]; onion?: boolean; crossfade?: boolean; baseline?: boolean; loopLabel?: string; guides?: Record<string, number>[] }
+function seqPlayer(q: Seq, opts: PlayerOpts = {}): HTMLElement {
+  const wrap = h('div');
+  const [W, H] = q.frameSize;
+  const z = state.zoom;
+  const cv = h('canvas', { width: String(W), height: String(H) }) as HTMLCanvasElement;
+  cv.style.width = `${W * z}px`; cv.style.height = `${H * z}px`;
+  cv.className = `bg-${state.bg}`;
+  const g = cv.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  let frame = 0, playing = false, speed = 1, last = 0, acc = 0;
+  let onion = !!opts.onion, cross = false, base = opts.baseline ?? true, guides = false;
+  const holds = (opts.holds ?? q.frames.map(() => 160)).slice();
+  const frames = q.frames.map((f) => f.file);
+  const ctr = h('div', { class: 'row' });
+  ctr.style.margin = '6px 0';
+  ctr.innerHTML = `<button data-a="prev">◀</button><button data-a="play">▶ play</button><button data-a="next">▶|</button>
+    <input type="range" min="0" max="${frames.length - 1}" value="0" data-a="scrub" style="width:200px"> <span data-a="lbl"></span>
+    <label>speed <input type="range" min="0.1" max="3" step="0.05" value="1" data-a="speed"> <span data-a="sp">1.00×</span></label>
+    <label><input type="checkbox" data-a="onion" ${onion ? 'checked' : ''}> onion skin</label>
+    <label><input type="checkbox" data-a="base" ${base ? 'checked' : ''}> baseline / anchor</label>
+    ${opts.guides ? '<label><input type="checkbox" data-a="guides"> registration guides</label>' : ''}
+    ${opts.crossfade ? '<label title="comparison only: blends drawings, can show double faces and ghosted hands"><input type="checkbox" data-a="cross"> crossfade (comparison only)</label>' : ''}`;
+  const lbl = $('[data-a=lbl]', ctr), scrub = $('[data-a=scrub]', ctr) as HTMLInputElement;
+  const draw = async (t = 0): Promise<void> => {
+    const ims = await Promise.all(frames.map(img));
+    g.clearRect(0, 0, W, H);
+    if (onion) {
+      const prev = ims[(frame + frames.length - 1) % frames.length];
+      g.globalAlpha = 0.35; g.drawImage(prev, 0, 0); g.globalAlpha = 1;
+      g.globalCompositeOperation = 'source-over';
+    }
+    if (cross) {
+      const next = ims[(frame + 1) % frames.length];
+      g.globalAlpha = 1 - t; g.drawImage(ims[frame], 0, 0); g.globalAlpha = t; g.drawImage(next, 0, 0); g.globalAlpha = 1;
+    } else g.drawImage(ims[frame], onion ? 0 : 0, 0);
+    if (base) {
+      g.fillStyle = '#00e5ff'; g.fillRect(0, q.anchor[1], W, 1);
+      g.fillRect(q.anchor[0], q.anchor[1] - 6, 1, 12);
+    }
+    if (guides && opts.guides) {
+      const m = opts.guides[frame], m0 = opts.guides[0], split = Math.round(W * 0.47);
+      const hline = (y: number, x0: number, x1: number, c: string, dash: boolean): void => { g.fillStyle = c; for (let x = x0; x < x1; x += dash ? 6 : 1) g.fillRect(x, y, dash ? 3 : 1, 1); };
+      hline(m0.boyTop, 0, split, '#ff00ff', true); hline(m0.recipientTop, split, W, '#ff00ff', true);
+      hline(m.boyTop, 0, split, '#ffdc00', false); hline(m.recipientTop, split, W, '#ffdc00', false);
+      g.fillStyle = '#50ff50'; g.fillRect(m.boyFeetLeft, H - 40, 1, 40); g.fillRect(m.recipientFeetRight, H - 40, 1, 40);
+      g.fillStyle = '#ff8a3c'; g.fillRect(m.boyTorsoLeft, m.torsoRow - 6, 1, 12); g.fillRect(m.recipientTorsoRight, m.torsoRow - 6, 1, 12);
+    }
+    scrub.value = String(frame);
+    const f = q.frames[frame];
+    lbl.textContent = `frame ${frame + 1}/${frames.length} · ${f.sprite} · hold ${Math.round(holds[frame] / speed)} ms${opts.loopLabel ? ' · ' + opts.loopLabel : ''}`;
+  };
+  ctr.addEventListener('click', (e) => {
+    const a = (e.target as HTMLElement).dataset.a;
+    if (a === 'prev') { frame = (frame + frames.length - 1) % frames.length; playing = false; void draw(); }
+    if (a === 'next') { frame = (frame + 1) % frames.length; playing = false; void draw(); }
+    if (a === 'play') { playing = !playing; (e.target as HTMLElement).textContent = playing ? '❚❚ pause' : '▶ play'; last = performance.now(); acc = 0; }
+  });
+  ctr.addEventListener('input', (e) => {
+    const el = e.target as HTMLInputElement; const a = el.dataset.a;
+    if (a === 'scrub') { frame = Number(el.value); playing = false; void draw(); }
+    if (a === 'speed') { speed = Number(el.value); $('[data-a=sp]', ctr).textContent = speed.toFixed(2) + '×'; }
+    if (a === 'onion') { onion = el.checked; void draw(); }
+    if (a === 'base') { base = el.checked; void draw(); }
+    if (a === 'cross') { cross = el.checked; void draw(); }
+    if (a === 'guides') { guides = el.checked; void draw(); }
+  });
+  let raf = 0;
+  const tick = (now: number): void => {
+    if (playing) {
+      acc += (now - last) * speed; last = now;
+      if (acc >= holds[frame]) { acc = 0; frame = (frame + 1) % frames.length; void draw(0); }
+      else if (cross) void draw(acc / holds[frame]);
+    } else last = now;
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  stopAnim.push(() => cancelAnimationFrame(raf));
+  wrap.append(ctr, cv);
+  if (opts.holds) {
+    const hold = h('div', { class: 'row' });
+    hold.innerHTML = 'holds (ms): ' + holds.map((v, i) => `<label>${i + 1}<input type="number" value="${v}" min="40" step="20" data-i="${i}" style="width:66px"></label>`).join(' ');
+    hold.addEventListener('input', (e) => { const el = e.target as HTMLInputElement; holds[Number(el.dataset.i)] = Number(el.value); });
+    wrap.appendChild(hold);
+  }
+  void draw();
+  return wrap;
+}
+
+function strip(q: Seq, labels = true): HTMLElement {
+  const z = Math.max(1, state.zoom / 2);
+  const d = h('div', { class: 'row' });
+  q.frames.forEach((f, i) => {
+    const c = h('div');
+    c.innerHTML = `<div class="bg-${state.bg}" style="position:relative;width:${q.frameSize[0] * z}px;height:${q.frameSize[1] * z}px"><img class="pix" src="${BASE}${f.file}" style="width:100%;height:100%"><div style="position:absolute;left:0;right:0;top:${q.anchor[1] * z}px;height:1px;background:#00e5ff"></div><div style="position:absolute;top:${(q.anchor[1] - 5) * z}px;left:${q.anchor[0] * z}px;width:1px;height:${10 * z}px;background:#00e5ff"></div></div>${labels ? `<div class="dim">${i + 1}: ${f.sprite} · h ${f.height}</div>` : ''}`;
+    c.style.cursor = 'pointer'; c.onclick = () => openDetail(f.sprite);
+    d.appendChild(c);
+  });
+  return d;
+}
+
+// ------------------------------------------------------------------ characters
+function renderChars(main: HTMLElement): void {
+  main.appendChild(h('p', { class: 'note' }, 'Eight standing poses per sheet in reading order (top row left→right, then bottom row). Each frame sits on the same canvas with the feet on the cyan baseline/anchor; no scaling and no mirroring. The order is the artist\'s, not measured camera angles.'));
+  for (const id of ['boy_dirA', 'boy_dirB', 'recipient_dirA', 'recipient_dirB']) {
+    const q = M.sequences.find((s) => s.id === id)!;
+    const sec = h('section');
+    sec.appendChild(h('h2', {}, esc(q.label)));
+    sec.appendChild(h('div', {}, `${(q.unavailable ?? []).map((u) => `<span class="badge no">unavailable: ${u}</span>`).join('')} <span class="badge">frame ${q.frameSize.join('×')}</span> <span class="badge">figure heights ${q.heightRange.join('–')} px</span>`));
+    const nd = (q.nearDuplicates ?? []).filter((x) => x.silhouetteIoU >= 0.97);
+    sec.appendChild(h('p', { class: 'note' }, nd.length ? `Near-duplicate silhouettes (IoU ≥ 0.97): ${nd.map((x) => `${x.a}≈${x.b} (${x.silhouetteIoU})`).join(', ')} — compare faces before treating them as distinct directions.` : 'No near-duplicate silhouettes at IoU ≥ 0.97.'));
+    sec.appendChild(strip(q));
+    sec.appendChild(h('p', { class: 'note' }, 'Orientation progression preview (steps through the sheet order; not a walk or turn animation):'));
+    sec.appendChild(seqPlayer(q, { holds: q.frames.map(() => 450) }));
+    main.appendChild(sec);
+  }
+}
+
+// ------------------------------------------------------------------ couple
+function renderCouple(main: HTMLElement): void {
+  const q = M.sequences.find((s) => s.id === 'couple_kiss')!;
+  main.appendChild(h('h2', {}, esc(q.label)));
+  main.appendChild(h('p', { class: 'note' }, `Registration: ${esc(q.alignment ?? '')}. Frames 1–4 come from “Chibi Couple Forehead Kiss Sprite Sheet-1”, frames 5–8 from “Tender forehead kiss sprite sequence-2”; each couple is one sprite (joined hands and overlap kept). Playback is discrete frames with crisp sampling and longer holds on the kiss (4–5) and the final gaze (8). Crossfade is a labelled comparison only and is never the fix.`));
+  const r = q.residuals ?? {};
+  main.appendChild(h('p', {}, `<span class="badge">frame ${q.frameSize.join('×')}</span> <span class="badge">feet bottom row ${r.bottom?.join('–')} (shared baseline)</span> <span class="badge">boy outer shoe edge ${r.boyFeetLeft?.join('–')}</span> <span class="badge">Recipient outer foot edge ${r.recipientFeetRight?.join('–')}</span> <span class="badge">boy head top ${r.boyTop?.join('–')}</span> <span class="badge">Recipient head top ${r.recipientTop?.join('–')}</span>`));
+  main.appendChild(seqPlayer(q, { holds: q.holdsMs, onion: false, crossfade: true, guides: q.measurements }));
+  main.appendChild(h('p', { class: 'note' }, 'Guides: cyan = shared baseline and couple anchor; yellow = this frame’s head tops; magenta dashed = frame 1 head tops; green = outer foot edges; orange = torso edges at mid-height.'));
+  main.appendChild(h('h2', {}, 'Genuine drawing differences (not extraction errors; not corrected)'));
+  main.appendChild(h('ul', {}, (q.drawingDifferences ?? []).map((d) => `<li>${esc(d)}</li>`).join('')));
+  const ms = q.measurements ?? [];
+  main.appendChild(h('h2', {}, 'Per-frame measurements (canvas pixels, after registration)'));
+  main.appendChild(h('table', { class: 'inv' }, `<tr><th>frame</th><th>sprite</th><th>feet bottom</th><th>boy shoe L</th><th>Recipient foot R</th><th>boy head top (Δ1)</th><th>Recipient head top (Δ1)</th><th>boy torso L</th><th>Recipient torso R</th><th>position correction vs bbox centring</th></tr>` +
+    ms.map((m, i) => `<tr><td>${i + 1}</td><td>${q.frames[i].sprite}</td><td>${m.bottom}</td><td>${m.boyFeetLeft}</td><td>${m.recipientFeetRight}</td><td>${m.boyTop} (${m.boyTop - ms[0].boyTop >= 0 ? '+' : ''}${m.boyTop - ms[0].boyTop})</td><td>${m.recipientTop} (${m.recipientTop - ms[0].recipientTop >= 0 ? '+' : ''}${m.recipientTop - ms[0].recipientTop})</td><td>${m.boyTorsoLeft}</td><td>${m.recipientTorsoRight}</td><td>dx ${q.corrections?.[i].dx}, dy ${q.corrections?.[i].dy}</td></tr>`).join('')));
+  main.appendChild(h('p', {}, 'Diagnostics: <a href="/review/sprites/couple/couple-registration.png" target="_blank">registration sheet</a> · <a href="/review/sprites/couple/couple-motion-pairs.png" target="_blank">consecutive-frame motion overlays</a> · <a href="/review/sprites/couple/couple-kiss-playback.gif" target="_blank">crisp playback GIF</a>'));
+  main.appendChild(h('h2', {}, 'All eight frames'));
+  main.appendChild(strip(q));
+}
+
+// ------------------------------------------------------------------ flame & smoke
+async function wickTip(id: string): Promise<[number, number]> {
+  // the wick tip: the topmost dark pixel in the right fifth of the diya master
+  const s = byId.get(id)!; const im = await img(s.file);
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+  const g = c.getContext('2d')!; g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, im.width, im.height).data;
+  for (let y = 0; y < im.height; y++) for (let x = Math.floor(im.width * 0.78); x < im.width; x++) {
+    const i = (y * im.width + x) * 4;
+    if (d[i + 3] && d[i] + d[i + 1] + d[i + 2] < 180) return [x, y];
+  }
+  return [im.width - 10, 10];
+}
+function renderFx(main: HTMLElement): void {
+  for (const id of ['flames', 'flames_ref6', 'smoke']) {
+    const q = M.sequences.find((s) => s.id === id)!;
+    const sec = h('section');
+    sec.appendChild(h('h2', {}, esc(q.label)));
+    sec.appendChild(h('p', { class: 'note' }, esc(q.note ?? '')));
+    sec.appendChild(strip(q));
+    sec.appendChild(seqPlayer(q, { holds: q.frames.map(() => (id === 'smoke' ? 260 : 110)), loopLabel: id === 'smoke' ? 'not a seamless loop' : 'wick-base anchor' }));
+    main.appendChild(sec);
+  }
+  // flame on a clay diya, anchored at its painted wick tip (shows the separate-flame workflow)
+  const sec = h('section'); sec.appendChild(h('h2', {}, 'Separate flame on a clay diya (wick-base anchor at the painted wick tip)'));
+  const z = state.zoom;
+  const box = h('div', { class: `stage bg-${state.bg}` }); box.style.width = `${420 * z}px`; box.style.height = `${260 * z}px`;
+  sec.appendChild(box); main.appendChild(sec);
+  void (async () => {
+    const diya = byId.get('diya_clay_a')!; const [wx, wy] = await wickTip('diya_clay_a');
+    const q = M.sequences.find((s) => s.id === 'flames')!;
+    const dx = 80, dy = 90;
+    const di = h('img', { src: BASE + diya.file, class: 'pix' }) as HTMLImageElement; di.style.cssText = `left:${dx * z}px;top:${dy * z}px;width:${diya.size[0] * z}px`;
+    const fl = h('img', { class: 'pix' }) as HTMLImageElement; fl.style.cssText = `left:${(dx + wx - q.anchor[0]) * z}px;top:${(dy + wy - q.anchor[1] + 4) * z}px;width:${q.frameSize[0] * z}px`;
+    box.append(di, fl);
+    let i = 0; const t = setInterval(() => { fl.src = BASE + q.frames[i++ % q.frames.length].file; }, 120); stopAnim.push(() => clearInterval(t));
+    fl.src = BASE + q.frames[0].file;
+  })();
+  // painted-flame lamp: original vs unlit-tips derivative
+  const lamps = h('section'); lamps.appendChild(h('h2', {}, 'Standing lamps: painted wick tips (original) vs “unlit_tips” derivative'));
+  lamps.appendChild(h('p', { class: 'note' }, 'The rim cones of both standing lamps carry bright painted cores. Use the derivative under separate flames so flames are not doubled. Originals are unchanged.'));
+  const row = h('div', { class: 'row' });
+  for (const id of ['lamp_standing_tall', 'lamp_standing_short']) {
+    const s = byId.get(id)!;
+    for (const f of [s.file, s.derivatives![0].file]) {
+      const p = h('div', { class: `pane bg-${state.bg}` }); p.innerHTML = `<h4>${f.split('/').pop()}</h4><img class="pix" src="${BASE}${f}" style="width:${s.size[0] * Math.min(z, 2) * 0.8}px">`; row.appendChild(p);
+    }
+  }
+  lamps.appendChild(row); main.appendChild(lamps);
+}
+
+// ------------------------------------------------------------------ altar assembly
+// Each layer is an individual extracted sprite: [id, x (stage px, anchor), y (stage px, anchor), scale, anchor mode]
+// anchor mode: 'bottom' places the sprite's bottom-centre at (x, y); 'top' its top-centre.
+type Layer = [string, number, number, number, 'bottom' | 'top', string?];
+const ALTAR: Layer[] = [
+  ['backdrop_burgundy_panel', 500, 590, 1.55, 'bottom'],
+  ['arch_walnut_carved', 500, 712, 1.32, 'bottom'],
+  ['toran_marigold_tassels', 500, 52, 0.84, 'top'],
+  ['garland_marigold_string_a', 205, 118, 0.62, 'top'],
+  ['garland_marigold_string_b', 795, 118, 0.62, 'top'],
+  ['bell_brass_hanging', 320, 132, 0.42, 'top'],
+  ['lantern_brass_glow', 682, 132, 0.4, 'top'],
+  ['halo_gold_prabhavali', 500, 452, 0.62, 'bottom'],
+  ['column_gold_a', 352, 474, 0.42, 'bottom'],
+  ['column_gold_b', 648, 474, 0.42, 'bottom'],
+  ['table_walnut_long', 500, 712, 0.86, 'bottom'],
+  ['cloth_burgundy_draped', 500, 640, 0.98, 'bottom'],
+  ['pedestal_gold_round_tall', 500, 482, 0.62, 'bottom'],
+  ['lotus_seat_large', 500, 433, 0.52, 'bottom'],
+  ['idol_lakshmi_front', 500, 418, 0.34, 'bottom'],
+  ['vase_flowers_brass', 312, 488, 0.3, 'bottom'],
+  ['vase_flowers_brass', 688, 488, 0.3, 'bottom', 'b'],
+  ['kalash_coconut_mango', 420, 490, 0.22, 'bottom'],
+  ['coins_gold_pile', 500, 490, 0.2, 'bottom'],
+  ['bowl_kumkum', 568, 489, 0.2, 'bottom'],
+  ['bowl_haldi', 606, 489, 0.2, 'bottom'],
+  ['lamp_standing_tall__unlit_tips', 128, 712, 0.43, 'bottom'],
+  ['lamp_standing_short__unlit_tips', 872, 712, 0.52, 'bottom'],
+  ['plant_banana_vase', 222, 712, 0.4, 'bottom'],
+  ['plant_banana_vase', 778, 712, 0.4, 'bottom', 'b'],
+  ['platter_laddoo_gold', 330, 742, 0.34, 'bottom'],
+  ['platter_rasgulla_silver', 448, 750, 0.32, 'bottom'],
+  ['bowl_gulab_jamun_gold', 560, 750, 0.3, 'bottom'],
+  ['platter_jalebi_gold', 676, 742, 0.32, 'bottom'],
+  ['flower_mound_a', 500, 780, 0.42, 'bottom'],
+  ['diya_clay_a', 248, 786, 0.3, 'bottom'],
+  ['diya_clay_a', 752, 786, 0.3, 'bottom', 'b'],
+  ['flame_b', 0, 0, 0.42, 'bottom', 'onDiyaL'],
+  ['flame_b', 0, 0, 0.42, 'bottom', 'onDiyaR'],
+  ['petals_marigold_orange', 392, 790, 0.4, 'bottom'],
+  ['petals_rose_pink', 612, 792, 0.4, 'bottom'],
+  ['sweet_laddoo', 168, 800, 0.24, 'bottom'],
+  ['sweet_peda', 832, 800, 0.24, 'bottom'],
+];
+function spriteFor(id: string): { file: string; size: number[]; anchor: Sprite['anchor'] } {
+  if (id.includes('__')) {
+    const base = byId.get(id.split('__')[0])!;
+    return { file: base.derivatives!.find((d) => d.file.includes(id))!.file, size: base.size, anchor: base.anchor };
+  }
+  const s = byId.get(id)!; return { file: s.file, size: s.size, anchor: s.anchor };
+}
+function renderAltar(main: HTMLElement): void {
+  main.appendChild(h('p', { class: 'note' }, 'An asset review composition built only from individually extracted sprites (backdrop, arch, toran, garland strings, bell, lantern, halo, columns, table, cloth, pedestal, lotus seat, idol, vases, kalash, offerings, standing lamps with the unlit-tips derivative, banana plants, sweets, flowers, diyas with separate flames, petals). Toggle any layer; hover a layer name to outline it. Relative scales are hand-set for review only. This is not an approved prayer-room replacement.'));
+  const row = h('div', { class: 'row' });
+  const z = Math.min(state.zoom, 2);
+  const W = 1000, H = 830;
+  const stage = h('div', { class: `stage bg-${state.bg}` }); stage.style.width = `${W * z}px`; stage.style.height = `${H * z}px`;
+  const list = h('div', { class: 'layers' });
+  list.appendChild(h('div', { class: 'note' }, `${ALTAR.length} layers, back to front`));
+  const els: HTMLImageElement[] = [];
+  const pos: Record<string, [number, number]> = {};
+  void (async () => {
+    const [wx, wy] = await wickTip('diya_clay_a');
+    ALTAR.forEach(([id, x, y, k, mode, tag], i) => {
+      const s = spriteFor(id);
+      let left = x - (s.anchor.kind === 'center' ? s.anchor.x : s.size[0] / 2) * k;
+      let top = mode === 'top' ? y : y - s.size[1] * k;
+      if (id === 'diya_clay_a') pos[tag ?? 'a'] = [left + wx * k, top + wy * k];
+      if (tag === 'onDiyaL' || tag === 'onDiyaR') {
+        const [px, py] = pos[tag === 'onDiyaL' ? 'a' : 'b'];
+        const fl = byId.get(id)!;
+        left = px - fl.anchor.x * k; top = py - fl.anchor.y * k + 2;
+      }
+      const im = h('img', { src: BASE + s.file, alt: id, title: id }) as HTMLImageElement;
+      im.style.cssText = `left:${left * z}px;top:${top * z}px;width:${s.size[0] * k * z}px;z-index:${i}`;
+      stage.appendChild(im); els.push(im);
+      const lab = h('label', {}, `<input type="checkbox" checked> ${i + 1}. ${id}${tag ? ` (${tag})` : ''}`);
+      ($('input', lab) as HTMLInputElement).onchange = (e) => { im.style.display = (e.target as HTMLInputElement).checked ? '' : 'none'; };
+      lab.onmouseenter = () => im.classList.add('sel'); lab.onmouseleave = () => im.classList.remove('sel');
+      list.appendChild(lab);
+    });
+  })();
+  const btns = h('div', { class: 'row' });
+  btns.innerHTML = '<button data-x="all">show all</button><button data-x="none">hide all</button>';
+  btns.onclick = (e) => { const x = (e.target as HTMLElement).dataset.x; if (!x) return; list.querySelectorAll('input').forEach((c, i) => { (c as HTMLInputElement).checked = x === 'all'; els[i].style.display = x === 'all' ? '' : 'none'; }); };
+  const side = h('div'); side.append(btns, list);
+  row.append(stage, side);
+  main.appendChild(row);
+}
+
+// ------------------------------------------------------------------ inventory
+function renderInventory(main: HTMLElement): void {
+  const cats = new Map<string, number>(); M.sprites.forEach((s) => cats.set(s.category, (cats.get(s.category) ?? 0) + 1));
+  main.appendChild(h('h2', {}, `Extracted: ${M.sprites.length} sprites, ${M.sequences.length} sequences, ${M.sprites.reduce((n, s) => n + (s.derivatives?.length ?? 0) + (s.tiling ? 1 : 0), 0)} derivatives`));
+  main.appendChild(h('p', {}, [...cats].sort().map(([c, n]) => `<span class="badge">${c}: ${n}</span>`).join(' ')));
+  main.appendChild(h('h2', {}, 'Missing or unusable artwork'));
+  main.appendChild(h('ul', {}, `<li>No walk cycle and no lamp-handover / holding poses for the boy or Recipient: the directional sheets are standing poses only.</li>
+    <li>No separable articulated hands and lamp: the first-person references are combined drawings (hands + bowl + flame); arms are cut at the panel edges.</li>
+    <li>Hanging lanterns: chains run off the top of the source sheet (clipped) — labelled on the sprites.</li>
+    <li>Standing lamps: rim cones have painted bright cores (an “unlit_tips” derivative is provided).</li>
+    <li>Garland strips are not tileable as drawn (end caps, rings, tassels). Best-seam repeat sections are provided as derivatives with a verdict on each card (tileable / visible seam / unsuitable).</li>
+    <li>Smoke wisps are four separate drawings, not a seamless loop.</li>
+    <li>The in-game screenshot and the Environment / outside images are composition references only.</li>
+    <li>Both standalone Recipient directional sheets were supplied (extracted).</li>`));
+  const rows = M.inventory.map((r) => `<tr><td>${esc(r.file)}</td><td>${r.size.join('×')}</td><td>${r.mode}</td><td>${r.background}</td><td>${esc(r.intendedCategory)}</td><td>${esc(r.status)}</td><td>${esc(r.note)}</td></tr>`).join('');
+  main.appendChild(h('h2', {}, `Source inventory (${M.inventory.length} PNGs, originals unchanged; SHA-256 verified on every run)`));
+  main.appendChild(h('table', { class: 'inv' }, `<tr><th>file</th><th>size</th><th>mode</th><th>background</th><th>intended category</th><th>status</th><th>note</th></tr>${rows}`));
+  const st = new Map<string, string[]>(); M.sprites.filter((s) => s.category === 'hands-lamps').forEach((s) => st.set(s.status, [...(st.get(s.status) ?? []), s.id]));
+  main.appendChild(h('h2', {}, 'Hands and lamps classification'));
+  main.appendChild(h('ul', {}, [...st].map(([k, v]) => `<li><b>${k}</b>: ${v.join(', ')}</li>`).join('') + '<li><b>reference-only</b>: Screenshot 2026-11-02 132825.png</li><li><b>needs-additional-artwork</b>: independently articulated hands and a separate bowl for the first-person carry</li><li>Wick placement: all extracted diya views have the wick at the pointed spout.</li>'));
+}
+
+void boot();

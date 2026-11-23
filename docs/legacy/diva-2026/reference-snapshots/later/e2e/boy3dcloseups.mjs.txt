@@ -1,0 +1,23 @@
+// Boy 3D refinement: free-camera close-ups of the real GLB in the viewer (used for the bowl-support test).
+// Usage: RECIPIENT_URL=... node e2e/boy3dcloseups.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/boy-3d-refinement/views/v2-bowl'); fs.mkdirSync(OUT, { recursive: true });
+const SHOTS = [ // [query, camera direction, target, distance, name]
+  ['model=v2&pose=bowl', [0.1, 0.5, 1], [0, 0.70, 0.2], 0.6, 'closeup-bowl-hands'],
+  ['model=v2&pose=bowl', [1, 0.2, 0.3], [0, 0.70, 0.12], 0.8, 'closeup-bowl-side'],
+  ['model=v2&pose=bowl&mat=grey', [0.0, 0.9, 0.45], [0, 0.70, 0.2], 0.6, 'closeup-bowl-top'],
+  ['model=v2&pose=bowl', [0.1, -0.3, 1], [0, 0.70, 0.2], 0.6, 'closeup-bowl-low'],
+];
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+for (const [q, dir, tgt, dist, name] of SHOTS) {
+  await p.goto(`${BASE}boy3d.html?ui=0&${q}`);
+  await p.waitForFunction(() => window.__boy3d?.ready, null, { timeout: 120000 });
+  await p.evaluate(([d, t, s]) => window.__boy3d.lookAt(d, t, s), [dir, tgt, dist]);
+  await p.waitForTimeout(600);
+  await p.locator('#view').screenshot({ path: path.join(OUT, `${name}.png`) });
+}
+console.log(SHOTS.length, 'close-ups', errs);
+await b.close();

@@ -1,0 +1,208 @@
+// Draws the house for a camera: surfaces, props, the boy, the door leaves, table lamps,
+// live flames and twinkling fairy lights. Scenes add the first-person hands on top.
+import { C } from '../config/palette';
+import { WORLD } from '../config/story';
+import { A, ANCHORS, SWEET_SPRITES } from '../art/assets';
+import { drawFlame, drawLight } from '../art/diyas';
+import { PixBuf } from '../engine/pixbuf';
+import { Raster3D, project, type Cam3 } from '../engine/raster3d';
+import { drawTex } from '../engine/texture';
+import { hash2 } from '../engine/rng';
+import { TAG, buildHouse, doorPolys, type House } from './house';
+import { BOWL_WIDTH, BOY, TABLE, TABLE_LAMP_POS } from './plan';
+
+export const R3 = new Raster3D(WORLD.w, WORLD.h);
+/** Measured each frame for automated checks: rangoli pixels visible in the 3D view. */
+export const viewStats = { rangoli: 0 };
+let house: House | null = null;
+
+export function getHouse(): House {
+  if (!house) {
+    house = buildHouse({
+      bowl: A.bowl, rangoli: A.rangoli, altar: A.altar, altarFlames: ANCHORS.altar.flames,
+      sweets: SWEET_SPRITES.map((n) => A[n]),
+    });
+  }
+  return house;
+}
+
+export interface BoyState {
+  /** 'lamp' holds the bowl; 'empty' after release. */
+  holding: boolean;
+  /** 0..1 how far his hands have lowered after letting go. */
+  lower: number;
+  /** How far (sprite texels) his hands have come down toward her while offering the lamp. */
+  offer: number;
+}
+
+export interface WorldState {
+  now: number;
+  door: number; // hinge angle (radians)
+  boy: BoyState | null;
+  lit: readonly boolean[]; // table lamps
+  grow: readonly number[]; // flame growth while igniting
+  next: number; // index of the lamp waiting to be lit (-1 none)
+  /** The carried lamp resting on the rangoli (after placement). */
+  placed: { x: number; z: number; lit: boolean } | null;
+  reduced: boolean;
+}
+
+/** Screen data returned for overlays. */
+export interface WorldOut {
+  /** Where the boy's bowl is on screen: rim centre and on-screen bowl width (px). */
+  boyBowl: { x: number; y: number; w: number; depth: number } | null;
+  /** Table lamp wick tips on screen and bowl widths. */
+  lamps: { x: number; y: number; w: number; depth: number }[];
+}
+
+const BOY_H = BOY.height;
+
+/** Bowl texture scale for a given on-screen width. */
+export function bowlScale(w: number): number {
+  return w / A.bowl.w;
+}
+
+/** Draw one bowl (rim centre anchored) and its flame. Returns the wick tip on screen. */
+export function drawBowlAt(out: PixBuf, x: number, rimY: number, w: number, lit: boolean, now: number, seed: number, grow = 1, light = 1): [number, number] {
+  const sc = w / A.bowl.w;
+  const [ax, ay] = ANCHORS.bowl.rim;
+  drawTexScaled(out, A.bowl, x, rimY, sc, ax, ay, light);
+  const wx = x + (ANCHORS.bowl.wick[0] - ax) * sc, wy = rimY + (ANCHORS.bowl.wick[1] - ay) * sc;
+  if (lit && grow > 0) {
+    const h = Math.max(3, w * 0.26) * grow, fw = Math.max(2, w * 0.1);
+    drawLight(out, wx, wy - h * 0.5, w * 0.9, w * 0.6, 0.9 * grow);
+    drawFlame(out, wx, wy, fw, h, now, seed);
+  }
+  return [wx, wy];
+}
+
+function drawTexScaled(out: PixBuf, t: typeof A.bowl, x: number, y: number, s: number, ax: number, ay: number, light: number): void {
+  drawTex(out, t, x, y, s, ax, ay, { light });
+}
+
+export function renderWorld(out: PixBuf, cam: Cam3, st: WorldState): WorldOut {
+  const H = getHouse();
+  out.clear(C.shadow);
+  R3.begin(out, cam);
+  for (const p of H.polys) R3.poly(p);
+  if (st.door < 1.9) for (const p of doorPolys(H, st.door)) R3.poly(p);
+  for (const p of H.props) R3.sprite(p.tex, p.x, p.y, p.z, p.height, p.ax, p.ay, { flip: p.flip, tag: p.tag, light: p.light });
+  viewStats.rangoli = R3.countTag(TAG.rangoli);
+
+  const res: WorldOut = { boyBowl: null, lamps: [] };
+
+  // ---- the boy, standing in place (breathing, blinking)
+  if (st.boy) {
+    const t = st.now;
+    const breathe = st.reduced ? 0 : 0.004 * Math.sin(t * 1.9);
+    const tex = A.boy_34_left;
+    const h = BOY_H * (1 + breathe);
+    const pr = R3.sprite(tex, BOY.x, 0, BOY.z, h, tex.w / 2, tex.h, { depthBias: 0 });
+    if (pr) {
+      const [fx, fy, depth, s] = pr;
+      const L = ANCHORS.boy_34.lamp;
+      const lx = tex.w - L[0]; // mirrored sprite
+      // blink every few seconds: lids close for ~0.12 s
+      const blink = ((t + 0.7) % 3.7) < 0.13;
+      if (blink) {
+        for (const [ex0, ex1] of [[tex.w - 80, tex.w - 57], [tex.w - 119, tex.w - 102]]) {
+          const x0 = fx + (ex0 - tex.w / 2) * s, x1 = fx + (ex1 - tex.w / 2) * s;
+          const y0 = fy - (tex.h - 86) * s, y1 = fy - (tex.h - 106) * s;
+          const skin = out.get((x0 + x1) / 2, y1 + 3 * s) || C.boySkin;
+          out.rect(Math.round(x0 + s), Math.round(y0 + 2 * s), Math.round(x1 - x0 - 2 * s), Math.round(y1 - y0 - 3 * s), skin);
+          out.rect(Math.round(x0 + s), Math.round((y0 + y1) / 2 + 2 * s), Math.round(x1 - x0 - 2 * s), Math.max(1, Math.round(s * 1.5)), C.hair);
+        }
+      }
+      const bx = fx + (lx - tex.w / 2) * s;
+      const by = fy - (tex.h - L[1]) * s;
+      const bw = (cam.f * BOWL_WIDTH) / depth;
+      // his hands come down toward her as he offers the lamp, and settle after he lets go
+      {
+        const d = Math.round((st.boy.offer + (st.boy.holding ? 0 : st.boy.lower * 3)) * s);
+        if (d > 0) {
+          const x0 = Math.round(bx - bw * 0.75), x1 = Math.round(bx + bw * 0.75);
+          const y0 = Math.round(by - 6 * s), y1 = Math.round(by + 22 * s);
+          for (let y = y1; y >= y0; y--) for (let x = x0; x < x1; x++) {
+            const c = out.get(x, y - d);
+            if (c) out.set(x, y, c);
+          }
+          for (let y = y0; y < y0 + d; y++) for (let x = x0; x < x1; x++) {
+            const c = out.get(x, y0 - 2);
+            if (c) out.set(x, y, c);
+          }
+        }
+      }
+      res.boyBowl = { x: bx, y: by + Math.round(st.boy.offer * s), w: bw, depth };
+    }
+  }
+
+  // ---- tabletop lamps (same bowl as every lamp in the story)
+  TABLE_LAMP_POS.forEach(([x, z], i) => {
+    const pr = project(cam, x, TABLE.top, z);
+    if (!pr) { res.lamps.push({ x: -99, y: -99, w: 0, depth: 99 }); return; }
+    const w = (cam.f * BOWL_WIDTH) / pr[2];
+    const ay = ANCHORS.bowl.rim[1];
+    const sc = w / A.bowl.w;
+    // bowl bottom rests on the cloth: rim sits above the contact point
+    const rimY = pr[1] - (A.bowl.h - ay) * sc;
+    const lit = st.lit[i] || st.grow[i] > 0;
+    if (R3.visible(pr[0], pr[1] - 1, pr[2], 0.3)) {
+      // stepped highlight on the next lamp to light
+      if (st.next === i) {
+        const pulse = 0.5 + 0.5 * Math.sin(st.now * 2.4);
+        drawLight(out, pr[0], rimY + 2, w * 0.95, w * 0.42, 0.55 + 0.45 * pulse);
+      }
+      const [wx, wy] = drawBowlAt(out, pr[0], rimY, w, lit, st.now, i * 3.1, st.lit[i] ? 1 : st.grow[i]);
+      res.lamps.push({ x: wx, y: wy, w, depth: pr[2] });
+    } else res.lamps.push({ x: -99, y: -99, w, depth: pr[2] });
+  });
+
+  // ---- the placed lamp on the rangoli
+  if (st.placed) {
+    const pr = project(cam, st.placed.x, 0, st.placed.z);
+    if (pr) {
+      const w = (cam.f * BOWL_WIDTH) / pr[2];
+      const sc = w / A.bowl.w;
+      const rimY = pr[1] - (A.bowl.h - ANCHORS.bowl.rim[1]) * sc;
+      // contact shadow
+      shadowEllipse(out, pr[0], pr[1] - sc * 2, w * 0.52, Math.max(1.5, w * 0.12));
+      drawBowlAt(out, pr[0], rimY, w, st.placed.lit, st.now, 9);
+    }
+  }
+
+  // ---- decorative flames and fairy lights
+  for (const f of H.flames) {
+    const pr = project(cam, f.x, f.y, f.z);
+    if (!pr || pr[2] > 14) continue;
+    if (!R3.visible(pr[0], pr[1] + 1, pr[2], 0.12)) continue;
+    const hpx = (cam.f * f.size * 2) / pr[2];
+    if (hpx < 1.2) { out.set(pr[0], pr[1] - 1, C.gold); continue; }
+    drawLight(out, pr[0], pr[1] - hpx * 0.5, hpx * 1.6, hpx * 1.1, 0.7);
+    drawFlame(out, pr[0], pr[1], Math.max(2, hpx * 0.42), Math.max(3, hpx), st.now, f.seed);
+  }
+  for (const q of H.fairy) {
+    const pr = project(cam, q.x, q.y, q.z);
+    if (!pr || pr[2] > 13) continue;
+    if (!R3.visible(pr[0], pr[1], pr[2], 0.1)) continue;
+    // slow twinkle: each bulb drifts between warm white and amber on its own phase
+    const ph = st.reduced ? 1 : Math.sin(st.now * (0.8 + hash2(q.seed, 3) * 0.9) + q.seed);
+    const c = ph > 0.55 ? C.flame : ph > -0.4 ? C.gold : C.marigold;
+    const big = pr[2] < 1.6;
+    out.set(pr[0], pr[1], c);
+    if (big) { out.set(pr[0] + 1, pr[1], c); out.set(pr[0], pr[1] + 1, C.marigold); }
+  }
+  return res;
+}
+
+function shadowEllipse(out: PixBuf, cx: number, cy: number, rx: number, ry: number): void {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+    const dx = (x + 0.5 - cx) / rx, dy = (y + 0.5 - cy) / ry;
+    if (dx * dx + dy * dy > 1) continue;
+    const c = out.get(x, y);
+    if (c) out.set(x, y, mixDark(c));
+  }
+}
+const mixDark = (c: number) => {
+  const r = (c & 255) * 0.55, g = ((c >>> 8) & 255) * 0.5, b = ((c >>> 16) & 255) * 0.5;
+  return ((255 << 24) | (b << 16) | (g << 8) | r) >>> 0;
+};

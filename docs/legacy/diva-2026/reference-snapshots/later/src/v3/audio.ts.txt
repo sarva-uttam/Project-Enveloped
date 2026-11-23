@@ -1,0 +1,442 @@
+// Sound: the background song (Final music.mp3), restrained procedural game sounds (warm pad, bells,
+// whooshes) and synthesised fireworks, on separate gain buses into a gentle limiter for headroom.
+//
+//   music  ─┐
+//   ambient ┼─> master ─> compressor (limiter-like, -12 dB, 3.5:1) ─> destination
+//   fireworks┘
+//
+// The AudioContext is created only inside the first intentional user gesture. If the browser still
+// refuses to run it, we mark it blocked and retry only on a later user gesture (never in a loop).
+// Pausing the experience suspends the context: the song, playing effects and anything scheduled on
+// the audio clock freeze exactly and continue on resume.
+//
+// Song loop: the track has ~0.8 s of near-silence at its start and fades out over its last ~3 s
+// (measured with ffmpeg volumedetect / silencedetect; NOT judged by ear). Each repeat starts 0.75 s
+// in (after the lead-in) and overlaps the previous copy's natural fade-out by 2.5 s with an equal-power
+// style crossfade, so there is no click or silent gap. At most two copies ever exist (during the
+// crossfade); replay stops every copy and restarts from 0.
+import musicUrl from './assets/audio/final-music.mp3?url';
+// Firework samples cut from the two supplied reference recordings (see review/couple-music-hud/REPORT.md
+// for files and timestamps). Synthesis remains the fallback if they cannot be loaded.
+import burstA from './assets/audio/fw/burst-a.mp3?url';
+import burstFar from './assets/audio/fw/burst-far.mp3?url';
+import crackleA from './assets/audio/fw/crackle-a.mp3?url';
+import thumpA from './assets/audio/fw/thump-a.mp3?url';
+import thumpB from './assets/audio/fw/thump-b.mp3?url';
+import thumpC from './assets/audio/fw/thump-c.mp3?url';
+const FW_SAMPLES = { burst: [burstA], far: [burstFar], crackle: [crackleA], thump: [thumpA, thumpB, thumpC] } as const;
+
+export const MIX = {
+  master: 0.9,
+  music: 0.34, // comfortably beneath bells and fireworks
+  musicDucked: 0.2, // during the opening fireworks
+  ambient: 0.8,
+  fireworks: 0.85,
+  drone: 0.022, // the old warm pad, kept very low under the song
+} as const;
+export const LOOP = { crossfade: 2.5, restartOffset: 0.75, fadeIn: 1.2 } as const;
+const MAX_FW_VOICES = 10;
+
+interface MusicVoice { src: AudioBufferSourceNode; gain: GainNode; startAt: number; offset: number; endAt: number; nextScheduled: boolean }
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private out: AudioNode | null = null;
+  private busMusic: GainNode | null = null;
+  private busAmbient: GainNode | null = null;
+  private busFw: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private musicData: Promise<ArrayBuffer> | null = null;
+  private musicBuffer: AudioBuffer | null = null;
+  private voices: MusicVoice[] = [];
+  private musicWanted = false;
+  private fwVoices: number[] = []; // end times of active firework voices (audio clock)
+  private fwBufs: Partial<Record<keyof typeof FW_SAMPLES, AudioBuffer[]>> = {};
+  private fwLoading = false;
+  /** Preferences (persisted by the caller). */
+  musicEnabled = true;
+  sfxEnabled = true;
+  /** The browser refused to start audio; retried only on a later user gesture. */
+  blocked = false;
+  private paused = false;
+  /** Diagnostics for tests. */
+  readonly stats = { musicStarts: 0, loops: 0, maxConcurrentMusic: 0, fwVoicesDropped: 0, fwEvents: 0 };
+
+  /** Back-compat: "sound" now means the game effects. */
+  get enabled(): boolean { return this.sfxEnabled; }
+  set enabled(v: boolean) { this.sfxEnabled = v; }
+
+  /** Fetch (not decode) the song early so it is ready by the first tap. */
+  prefetchMusic(): void {
+    if (this.musicData) return;
+    this.musicData = fetch(musicUrl).then((r) => r.arrayBuffer());
+    this.musicData.catch(() => { /* reported when used */ });
+  }
+
+  get context(): AudioContext | null { return this.ctx; }
+  /** Development / review recording only: a MediaStream of the final mix (nothing is sent anywhere). */
+  captureStream(): MediaStream | null {
+    if (!this.ctx || !this.out) return null;
+    const d = this.ctx.createMediaStreamDestination();
+    this.out.connect(d);
+    return d.stream;
+  }
+  get running(): boolean { return !!this.ctx && this.ctx.state === 'running'; }
+
+  /** Must be called from inside a user gesture. Safe to call again on later gestures (unblocks). */
+  init(): void {
+    if (this.ctx) { if (this.blocked && !this.paused) this.tryResume(); return; }
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    try { this.ctx = new AC(); } catch { return; }
+    const ctx = this.ctx;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.25;
+    comp.connect(ctx.destination);
+    this.out = comp;
+    this.master = ctx.createGain(); this.master.gain.value = MIX.master; this.master.connect(comp);
+    this.busMusic = ctx.createGain(); this.busMusic.gain.value = this.musicEnabled ? MIX.music : 0; this.busMusic.connect(this.master);
+    this.busAmbient = ctx.createGain(); this.busAmbient.gain.value = this.sfxEnabled ? MIX.ambient : 0; this.busAmbient.connect(this.master);
+    this.busFw = ctx.createGain(); this.busFw.gain.value = this.sfxEnabled ? MIX.fireworks : 0; this.busFw.connect(this.master);
+    // one reusable noise buffer (2 s) for every noise-based effect
+    const len = ctx.sampleRate * 2;
+    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = this.noise.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    this.startDrone();
+    this.tryResume();
+    void this.loadFwSamples();
+  }
+
+  private tryResume(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (ctx.state === 'running') { this.blocked = false; return; }
+    ctx.resume().then(() => { this.blocked = ctx.state !== 'running'; if (!this.blocked && this.musicWanted && !this.voices.length) void this.startMusic(); }, () => { this.blocked = true; });
+  }
+
+  private startDrone(): void {
+    const ctx = this.ctx!;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 520;
+    const pad = ctx.createGain();
+    pad.gain.value = 0;
+    pad.gain.linearRampToValueAtTime(MIX.drone, ctx.currentTime + 3);
+    lp.connect(pad).connect(this.busAmbient!);
+    for (const [f, type] of [[110, 'sine'], [164.8, 'sine'], [220.6, 'triangle']] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = type === 'triangle' ? 0.25 : 0.5;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.07 + f / 4000;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 0.18;
+      lfo.connect(lfoGain).connect(g.gain);
+      o.connect(g).connect(lp);
+      o.start();
+      lfo.start();
+    }
+  }
+
+  // ------------------------------------------------------------------ preferences
+  setMusicEnabled(on: boolean): void {
+    this.musicEnabled = on;
+    if (this.ctx && this.busMusic) this.busMusic.gain.setTargetAtTime(on ? this.musicLevel : 0, this.ctx.currentTime, 0.12);
+  }
+  setSfxEnabled(on: boolean): void {
+    this.sfxEnabled = on;
+    if (this.ctx && this.busAmbient && this.busFw) {
+      this.busAmbient.gain.setTargetAtTime(on ? MIX.ambient : 0, this.ctx.currentTime, 0.12);
+      this.busFw.gain.setTargetAtTime(on ? MIX.fireworks : 0, this.ctx.currentTime, 0.12);
+    }
+  }
+  /** Back-compat for the old combined switch. */
+  setEnabled(on: boolean): void { this.setSfxEnabled(on); }
+
+  private musicLevel: number = MIX.music;
+  /** Gentle temporary ducking (fireworks), recovered smoothly when called with false. */
+  duck(on: boolean, seconds = 1.5): void {
+    this.musicLevel = on ? MIX.musicDucked : MIX.music;
+    if (this.ctx && this.busMusic && this.musicEnabled) this.busMusic.gain.setTargetAtTime(this.musicLevel, this.ctx.currentTime, seconds / 3);
+  }
+
+  // ------------------------------------------------------------------ pause (shared)
+  pauseAll(): void { this.paused = true; if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend(); }
+  resumeAll(): void { this.paused = false; if (this.ctx) this.tryResume(); }
+  /** Back-compat names (hidden tab now goes through the shared pause controller). */
+  suspend(): void { this.pauseAll(); }
+  resume(): void { this.resumeAll(); }
+
+  // ------------------------------------------------------------------ the song
+  /** Start the song from its beginning (replaces any playing copy). Call after init(). `offset` exists
+   *  for loop testing only. */
+  async startMusic(offset = 0): Promise<void> {
+    this.musicWanted = true;
+    if (!this.ctx || !this.busMusic) return;
+    this.stopMusic(false);
+    this.musicWanted = true;
+    try {
+      if (!this.musicBuffer) {
+        this.prefetchMusic();
+        const data = await this.musicData!;
+        const buf = await this.ctx.decodeAudioData(data.slice(0));
+        this.musicBuffer = buf;
+      }
+    } catch { return; }
+    if (!this.musicWanted || this.voices.length || this.ctx.state !== 'running') return;
+    this.playVoice(this.ctx.currentTime + 0.05, Math.max(0, Math.min(offset, this.musicBuffer.duration - 1)), false);
+    this.stats.musicStarts++;
+  }
+
+  private playVoice(at: number, offset: number, crossfade: boolean): void {
+    const ctx = this.ctx!, buf = this.musicBuffer!;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const gain = ctx.createGain();
+    if (crossfade) {
+      gain.gain.setValueAtTime(0.0001, at);
+      gain.gain.linearRampToValueAtTime(1, at + LOOP.fadeIn);
+    } else gain.gain.value = 1;
+    src.connect(gain).connect(this.busMusic!);
+    src.start(at, offset);
+    const v: MusicVoice = { src, gain, startAt: at, offset, endAt: at + (buf.duration - offset), nextScheduled: false };
+    src.onended = () => { this.voices = this.voices.filter((x) => x !== v); try { gain.disconnect(); } catch { /* already */ } };
+    this.voices.push(v);
+    this.stats.maxConcurrentMusic = Math.max(this.stats.maxConcurrentMusic, this.voices.length);
+  }
+
+  /** Call regularly (each frame): schedules the next repeat ahead of the current copy's end. */
+  tick(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBuffer || !this.musicWanted || ctx.state !== 'running') return;
+    const cur = this.voices[this.voices.length - 1];
+    if (!cur || cur.nextScheduled) return;
+    const at = cur.endAt - LOOP.crossfade;
+    if (ctx.currentTime < at - 1.0) return;
+    cur.nextScheduled = true;
+    // the outgoing copy is already fading on its own; shape it to silence by its end
+    cur.gain.gain.setValueAtTime(1, Math.max(ctx.currentTime, at));
+    cur.gain.gain.linearRampToValueAtTime(0.0001, cur.endAt);
+    this.playVoice(Math.max(ctx.currentTime + 0.02, at), LOOP.restartOffset, true);
+    this.stats.loops++;
+  }
+
+  /** Stop every copy of the song now (replay / leaving). */
+  stopMusic(forget = true): void {
+    if (forget) this.musicWanted = false;
+    for (const v of this.voices) { try { v.src.onended = null; v.src.stop(); v.gain.disconnect(); } catch { /* already stopped */ } }
+    this.voices = [];
+  }
+
+  get musicVoices(): number { return this.voices.length; }
+  /** Seconds into the song of the newest copy (diagnostics). */
+  get musicPosition(): number { const v = this.voices[this.voices.length - 1]; return v && this.ctx ? v.offset + Math.max(0, this.ctx.currentTime - v.startAt) : 0; }
+
+  // ------------------------------------------------------------------ game sounds (ambient bus)
+  /** A small temple-bell like tone. */
+  bell(freq = 880, volume = 0.16): void {
+    if (!this.ctx || !this.busAmbient) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (const [mult, v, dur] of [[1, 1, 2.4], [2.76, 0.35, 1.2], [5.4, 0.12, 0.6]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(volume * v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.busAmbient);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+  }
+
+  /** Soft breath of air for transitions. */
+  whoosh(duration = 1.2): void {
+    if (!this.ctx || !this.busAmbient || !this.noise) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + duration / 2);
+    g.gain.linearRampToValueAtTime(0.0001, t + duration);
+    src.connect(bp).connect(g).connect(this.busAmbient);
+    src.start(t, Math.random());
+    src.stop(t + duration + 0.05);
+  }
+
+  // ------------------------------------------------------------------ fireworks (fireworks bus)
+  private fwVoice(dur: number): boolean {
+    const now = this.ctx!.currentTime;
+    this.fwVoices = this.fwVoices.filter((e) => e > now);
+    if (this.fwVoices.length >= MAX_FW_VOICES) { this.stats.fwVoicesDropped++; return false; }
+    this.fwVoices.push(now + dur);
+    return true;
+  }
+
+  private async loadFwSamples(): Promise<void> {
+    if (this.fwLoading || !this.ctx) return;
+    this.fwLoading = true;
+    const ctx = this.ctx;
+    for (const [k, urls] of Object.entries(FW_SAMPLES) as [keyof typeof FW_SAMPLES, readonly string[]][]) {
+      try { this.fwBufs[k] = await Promise.all(urls.map(async (u) => ctx.decodeAudioData(await (await fetch(u)).arrayBuffer()))); } catch { /* synth fallback */ }
+    }
+  }
+
+  /** Play one recorded firework sample with restrained pitch/gain variation; false if unavailable. */
+  private fwSample(kind: keyof typeof FW_SAMPLES, pan: number, gain: number, delay = 0): boolean {
+    const set = this.fwBufs[kind];
+    if (!this.ctx || !set || !set.length) return false;
+    const ctx = this.ctx, t = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = set[Math.floor(Math.random() * set.length)];
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    const g = ctx.createGain();
+    g.gain.value = gain * (0.85 + Math.random() * 0.3);
+    src.connect(g).connect(this.panner(pan));
+    src.start(t);
+    return true;
+  }
+
+  private noiseNode(t: number, dur: number): AudioBufferSourceNode {
+    const src = this.ctx!.createBufferSource();
+    src.buffer = this.noise;
+    src.start(t, Math.random() * 1.5);
+    src.stop(t + dur + 0.02);
+    return src;
+  }
+
+  private panner(pan: number): AudioNode {
+    const ctx = this.ctx!;
+    if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); p.connect(this.busFw!); return p; }
+    return this.busFw!;
+  }
+
+  /** Brief rising launch whistle-hiss. `size` 0..1, `pan` -1..1. */
+  fwLaunch(pan: number, size: number): void {
+    if (!this.ctx || !this.busFw || !this.noise || !this.fwVoice(0.7)) return;
+    // recorded mortar thump at the launch (quieter for distant shells)
+    if (this.fwSample('thump', pan, 0.22 + 0.2 * size)) { this.stats.fwEvents++; return; }
+    const ctx = this.ctx, t = ctx.currentTime;
+    const dur = 0.45 + 0.25 * size;
+    const src = this.noiseNode(t, dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass'; bp.Q.value = 3;
+    bp.frequency.setValueAtTime(500, t);
+    bp.frequency.exponentialRampToValueAtTime(1800 + 900 * size, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.035 + 0.025 * size, t + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(this.panner(pan));
+    this.stats.fwEvents++;
+  }
+
+  /**
+   * Explosion: a short noise attack with a falling low-pass, a deeper boom for large/near bursts, and
+   * (optionally) a sparse crackling tail. Pitch/timing vary naturally; levels leave headroom.
+   */
+  fwBurst(pan: number, size: number, crackle: boolean): void {
+    if (!this.ctx || !this.busFw || !this.noise || !this.fwVoice(1.4)) return;
+    // recorded explosion (distant shells use the softer decaying tail), a subtle synth boom under
+    // near bursts for body, and the recorded crackle tail where the burst crackles
+    if (this.fwSample(size > 0.5 ? 'burst' : 'far', pan, size > 0.5 ? 0.3 + 0.18 * size : 0.45 * (0.5 + size))) {
+      if (size > 0.8) this.boom(pan, size * 0.6);
+      if (crackle) this.fwSample('crackle', pan + (Math.random() - 0.5) * 0.3, 0.32, 0.25 + Math.random() * 0.2);
+      this.stats.fwEvents++;
+      return;
+    }
+    const ctx = this.ctx, t = ctx.currentTime;
+    const out = this.panner(pan);
+    const vary = 0.85 + Math.random() * 0.3;
+    // attack
+    const src = this.noiseNode(t, 1.1);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(3800 * vary, t);
+    lp.frequency.exponentialRampToValueAtTime(380, t + 0.9);
+    const g = ctx.createGain();
+    const peak = (0.09 + 0.16 * size) * vary;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(peak * 0.25, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.05);
+    src.connect(lp).connect(g).connect(out);
+    // boom (deeper for bigger bursts)
+    if (size > 0.45) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.setValueAtTime((78 - 20 * size) * vary, t);
+      o.frequency.exponentialRampToValueAtTime(36, t + 0.55);
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.linearRampToValueAtTime(0.16 * size, t + 0.015);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      o.connect(og).connect(out);
+      o.start(t); o.stop(t + 0.75);
+    }
+    if (crackle) this.fwCrackle(pan, 0.25 + Math.random() * 0.2, 10 + Math.floor(size * 14));
+    this.stats.fwEvents++;
+  }
+
+  private boom(pan: number, size: number): void {
+    const ctx = this.ctx!, t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(70 - 15 * size, t);
+    o.frequency.exponentialRampToValueAtTime(36, t + 0.5);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.0001, t);
+    og.gain.linearRampToValueAtTime(0.12 * size, t + 0.015);
+    og.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    o.connect(og).connect(this.panner(pan));
+    o.start(t); o.stop(t + 0.65);
+  }
+
+  /** Sparse crackling tail: short enveloped noise grains (3 ms ramps, so no digital clicks). */
+  fwCrackle(pan: number, delay: number, grains: number): void {
+    if (!this.ctx || !this.busFw || !this.noise) return;
+    if (this.fwVoice(1.6) && this.fwSample('crackle', pan, 0.3, delay)) return;
+    const ctx = this.ctx, t0 = ctx.currentTime + delay;
+    const out = this.panner(pan + (Math.random() - 0.5) * 0.3);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 2600;
+    hp.connect(out);
+    for (let i = 0; i < grains; i++) {
+      const t = t0 + Math.random() * 0.9;
+      const d = 0.008 + Math.random() * 0.018;
+      const src = this.noiseNode(t, d + 0.01);
+      const g = ctx.createGain();
+      const v = 0.025 + Math.random() * 0.03;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(v, t + 0.003);
+      g.gain.linearRampToValueAtTime(0.0001, t + d);
+      src.connect(g).connect(hp);
+    }
+  }
+
+  /** Leave / restart the scene: cut fireworks voices and scheduled grains, restore ducking. */
+  resetEffects(): void {
+    if (!this.ctx || !this.busFw || !this.master) return;
+    this.busFw.disconnect();
+    this.busFw = this.ctx.createGain();
+    this.busFw.gain.value = this.sfxEnabled ? MIX.fireworks : 0;
+    this.busFw.connect(this.master);
+    this.fwVoices = [];
+    this.duck(false, 0.3);
+  }
+
+  /** Replay: stop the song and effects (preferences kept); the caller restarts the song. */
+  quiet(): void {
+    this.stopMusic();
+    this.resetEffects();
+  }
+}

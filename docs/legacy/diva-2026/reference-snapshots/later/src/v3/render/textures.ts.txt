@@ -1,0 +1,311 @@
+// Authored pixel textures, drawn in code at deliberately low resolution with intentional colour
+// clusters (no random per-pixel noise). Each is cached; all are reproducible.
+import * as THREE from 'three';
+import { canvasTexture } from './materials';
+import { PAL, INTERIOR, css } from '../config/palette';
+
+type G = CanvasRenderingContext2D;
+const cache = new Map<string, THREE.CanvasTexture>();
+function once(key: string, make: () => THREE.CanvasTexture): THREE.CanvasTexture {
+  let t = cache.get(key);
+  if (!t) { t = make(); cache.set(key, t); }
+  return t;
+}
+
+export function rng(seed: number): () => number {
+  let s = seed >>> 0 || 1;
+  return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+}
+const fill = (g: G, c: number | string, x: number, y: number, w = 1, h = 1): void => {
+  g.fillStyle = typeof c === 'number' ? css(c) : c;
+  g.fillRect(x, y, w, h);
+};
+function disc(g: G, c: number, cx: number, cy: number, r: number): void {
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++) {
+    if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) fill(g, c, x, y);
+  }
+}
+function flower(g: G, cx: number, cy: number, petal: number, centre: number): void {
+  fill(g, petal, cx - 1, cy, 3, 1); fill(g, petal, cx, cy - 1, 1, 3); fill(g, centre, cx, cy);
+}
+
+/** Terracotta floor tiles: 1 texture repeat = 1 tile (0.6 m). */
+export const floorTiles = (): THREE.CanvasTexture => once('tiles', () => canvasTexture(32, 32, (g) => {
+  fill(g, PAL.terracotta, 0, 0, 32, 32);
+  fill(g, PAL.terracotta2, 0, 18, 32, 14);
+  fill(g, PAL.terracotta3, 0, 27, 32, 5);
+  fill(g, 0xcf7a4b, 3, 3, 10, 2); fill(g, 0xcf7a4b, 3, 5, 4, 2); // soft sheen cluster
+  fill(g, PAL.tileGrout, 0, 31, 32, 1); fill(g, PAL.tileGrout, 31, 0, 1, 32);
+  fill(g, 0x8a4529, 0, 30, 32, 1); fill(g, 0x8a4529, 30, 0, 1, 31);
+}, true));
+
+/** Burgundy runner with gold border and floral medallions (u across, v along). */
+export const runner = (): THREE.CanvasTexture => once('runner', () => canvasTexture(40, 40, (g) => {
+  fill(g, PAL.burgundy, 0, 0, 40, 40);
+  fill(g, PAL.wine, 0, 0, 3, 40); fill(g, PAL.wine, 37, 0, 3, 40);
+  fill(g, PAL.gold, 3, 0, 1, 40); fill(g, PAL.gold, 36, 0, 1, 40);
+  for (let y = 0; y < 40; y += 4) { fill(g, PAL.gold2, 5, y + 1, 1, 2); fill(g, PAL.gold2, 34, y + 1, 1, 2); }
+  // medallion
+  const cx = 20, cy = 20;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    disc(g, i % 2 ? PAL.gold : PAL.gold2, cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 2.1);
+  }
+  disc(g, PAL.wine, cx, cy, 4); disc(g, PAL.gold2, cx, cy, 2.2); fill(g, PAL.burgundy2, cx - 1, cy - 1, 2, 2);
+  for (const [x, y] of [[20, 2], [20, 37]]) { fill(g, PAL.gold, x - 2, y, 4, 1); fill(g, PAL.gold, x - 1, y - 1, 2, 3); }
+}, true));
+
+/** Walnut grain (repeats). */
+export const walnut = (): THREE.CanvasTexture => once('walnut', () => canvasTexture(32, 32, (g) => {
+  fill(g, PAL.walnutMid, 0, 0, 32, 32);
+  const r = rng(7);
+  for (let x = 0; x < 32; x += 1) {
+    const band = Math.sin(x * 0.9) + Math.sin(x * 0.37 + 1);
+    if (band > 1.1) fill(g, PAL.walnut, x, 0, 1, 32);
+    if (band < -1.3) fill(g, PAL.walnutLight, x, 0, 1, 32);
+  }
+  for (let i = 0; i < 6; i++) { const x = Math.floor(r() * 30), y = Math.floor(r() * 28); fill(g, PAL.walnutDark, x, y, 1, 4); }
+}, true));
+
+/** Carved door/cabinet panel with a raised lotus relief and gold edging. */
+export const carvedLotus = (variant: 'lotus' | 'flower' = 'lotus'): THREE.CanvasTexture => once('carved-' + variant, () => canvasTexture(32, 48, (g) => {
+  fill(g, PAL.walnutMid, 0, 0, 32, 48);
+  fill(g, PAL.walnutDark, 0, 0, 32, 2); fill(g, PAL.walnutDark, 0, 0, 2, 48);
+  fill(g, PAL.walnutLight, 0, 46, 32, 2); fill(g, PAL.walnutLight, 30, 0, 2, 48);
+  fill(g, PAL.walnut, 4, 4, 24, 40);
+  // pointed arch top
+  for (let y = 4; y < 12; y++) { const inset = Math.round((12 - y) * 1.3); fill(g, PAL.walnutMid, 4, y, inset, 1); fill(g, PAL.walnutMid, 28 - inset, y, inset, 1); }
+  if (variant === 'lotus') {
+    const cx = 16, cy = 26;
+    const petals: [number, number, number, number][] = [[0, -9, 3, 9], [-6, -6, 3, 8], [6, -6, 3, 8], [-10, -1, 4, 5], [10, -1, 4, 5]];
+    for (const [dx, dy, w, h] of petals) {
+      for (let y = 0; y < h; y++) {
+        const ww = Math.max(1, Math.round(w * Math.sin(((y + 0.5) / h) * Math.PI)));
+        fill(g, PAL.walnutLight, cx + dx - ww + 1, cy + dy + y, ww * 2 - 1, 1);
+        fill(g, 0xa66a3d, cx + dx - ww + 1, cy + dy + y, 1, 1);
+      }
+    }
+    fill(g, PAL.gold, cx - 4, cy + 4, 9, 2); fill(g, PAL.gold2, cx - 2, cy + 3, 5, 1);
+    for (let i = 0; i < 7; i++) fill(g, 0x9b6036, 9 + i * 2, cy + 8 + (i % 2), 1, 5);
+  } else {
+    const cx = 16, cy = 25;
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; disc(g, PAL.walnutLight, cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 2.6); }
+    disc(g, PAL.gold, cx, cy, 2.6);
+  }
+}));
+
+/** Interior wall plaster field (INTERIOR.clayWall with soft clusters). Interior walls only. */
+export const plasterWall = (): THREE.CanvasTexture => once('plaster', () => canvasTexture(32, 32, (g) => {
+  fill(g, INTERIOR.clayWall, 0, 0, 32, 32);
+  const r = rng(3);
+  // a few broad, soft-edged plaster clusters rather than speckle (stable when minified)
+  for (let i = 0; i < 5; i++) {
+    const x = Math.floor(r() * 26), y = Math.floor(r() * 26);
+    fill(g, INTERIOR.clayWallShade, x, y + 1, 6, 3);
+    fill(g, INTERIOR.clayWallShade, x + 1, y, 4, 5);
+  }
+}, true));
+
+/** The original interior cream plaster, kept where Stage 1 must not change the picture: prayer-room
+ *  walls (out of scope) and the outer face of the foyer's front wall seen through the entrance arch. */
+export const originalPlaster = (): THREE.CanvasTexture => once('plaster-prayer', () => canvasTexture(32, 32, (g) => {
+  fill(g, PAL.wallWarm, 0, 0, 32, 32);
+  const r = rng(3);
+  for (let i = 0; i < 9; i++) fill(g, 0xe1c391, Math.floor(r() * 30), Math.floor(r() * 30), 3, 2);
+}, true));
+
+/** Burgundy feature panel with gold arch outline and a floral motif. */
+export const burgundyPanel = (): THREE.CanvasTexture => once('bpanel', () => canvasTexture(40, 64, (g) => {
+  fill(g, PAL.burgundy2, 0, 0, 40, 64);
+  fill(g, PAL.gold, 0, 0, 40, 2); fill(g, PAL.gold, 0, 62, 40, 2); fill(g, PAL.gold, 0, 0, 2, 64); fill(g, PAL.gold, 38, 0, 2, 64);
+  fill(g, PAL.burgundy, 4, 4, 32, 56);
+  // arch
+  for (let x = 6; x < 34; x++) {
+    const t = (x - 20) / 14;
+    const y = Math.round(16 - 9 * Math.sqrt(Math.max(0, 1 - t * t)));
+    fill(g, PAL.gold2, x, y, 1, 1);
+  }
+  fill(g, PAL.gold2, 6, 16, 1, 40); fill(g, PAL.gold2, 33, 16, 1, 40); fill(g, PAL.gold2, 6, 56, 28, 1);
+  // floral tree
+  fill(g, PAL.gold, 19, 22, 2, 30);
+  for (let i = 0; i < 4; i++) {
+    const y = 26 + i * 7;
+    fill(g, PAL.gold, 14, y, 5, 1); fill(g, PAL.gold, 21, y + 2, 5, 1);
+    disc(g, PAL.gold2, 13, y, 1.6); disc(g, PAL.gold2, 27, y + 2, 1.6);
+  }
+  disc(g, PAL.gold2, 20, 20, 3); disc(g, PAL.burgundy, 20, 20, 1.2);
+}));
+
+/** Pixel paintings in gold frames' inner canvas. */
+export const painting = (kind: 'peacock' | 'lotus'): THREE.CanvasTexture => once('paint-' + kind, () => canvasTexture(24, 34, (g) => {
+  if (kind === 'lotus') {
+    fill(g, 0x1f4d5a, 0, 0, 24, 34); fill(g, 0x2a6470, 0, 0, 24, 12);
+    fill(g, 0x2d6b3a, 0, 26, 24, 8);
+    disc(g, PAL.leaf2, 6, 27, 4); disc(g, PAL.leaf, 18, 28, 4.5);
+    fill(g, PAL.leaf, 12, 18, 1, 10);
+    const petals: [number, number][] = [[12, 9], [9, 11], [15, 11], [7, 14], [17, 14]];
+    for (const [x, y] of petals) { disc(g, PAL.lotusPink, x, y + 1, 2.4); fill(g, PAL.lotusPale, x, y, 1, 2); }
+    disc(g, 0xe9b943, 12, 15, 1.4);
+  } else {
+    fill(g, 0xe8d9a8, 0, 0, 24, 34);
+    fill(g, 0xcfbd85, 0, 28, 24, 6);
+    // tail feathers
+    for (let i = 0; i < 6; i++) {
+      const x = 9 + i * 2, y = 20 + (i % 2) * 2;
+      fill(g, 0x1f7a5a, x, y, 2, 12 - (i % 3)); disc(g, PAL.rangoliCobalt, x + 1, y + 9, 1.2);
+    }
+    // body and neck
+    fill(g, 0x1b5fb0, 8, 9, 3, 12); fill(g, 0x1b5fb0, 9, 6, 2, 4); fill(g, 0x2a8fd0, 9, 7, 1, 8);
+    fill(g, 0x1b5fb0, 10, 4, 2, 2); fill(g, 0xf2c230, 12, 5, 1, 1); fill(g, 0x1f7a5a, 10, 2, 1, 2);
+    disc(g, PAL.lotusPink, 4, 18, 2); disc(g, PAL.lotusPink, 20, 12, 2); fill(g, PAL.leaf, 4, 20, 1, 8); fill(g, PAL.leaf, 20, 14, 1, 14);
+  }
+}));
+
+/** Cyan sherwani fabric with gold vine embroidery. */
+export const sherwaniFabric = (embroidered: boolean): THREE.CanvasTexture => once('sher-' + embroidered, () => canvasTexture(32, 32, (g) => {
+  fill(g, PAL.cyan, 0, 0, 32, 32);
+  for (let y = 0; y < 32; y += 4) fill(g, 0x1aa6cc, 0, y, 32, 1);
+  if (embroidered) {
+    for (const cx of [7, 23]) {
+      for (let y = 0; y < 32; y++) fill(g, PAL.gold2, cx + Math.round(Math.sin((y + cx) / 5) * 1.5), y, 1, 1);
+      for (let i = 0; i < 4; i++) {
+        const y = 2 + i * 8 + (cx > 10 ? 4 : 0), s = i % 2 ? 1 : -1;
+        fill(g, PAL.gold2, cx + s * 2, y, 2, 1); fill(g, PAL.gold2, cx + s * 3, y - 1, 2, 2);
+        fill(g, 0xf0cf73, cx + s * 4, y - 1, 1, 1);
+      }
+    }
+  }
+}, true));
+
+/** Gold embroidered border band (collar, placket, cuffs, hem). */
+export const goldBand = (): THREE.CanvasTexture => once('goldband', () => canvasTexture(16, 16, (g) => {
+  fill(g, PAL.cyanDark, 0, 0, 16, 16);
+  fill(g, PAL.gold2, 0, 0, 16, 2); fill(g, PAL.gold2, 0, 14, 16, 2);
+  for (let x = 0; x < 16; x += 4) { fill(g, PAL.gold, x + 1, 5, 2, 2); fill(g, 0xe9c46a, x + 2, 9, 1, 2); fill(g, PAL.gold, x + 1, 8, 3, 1); }
+}, true));
+
+/** Pale ice-blue lehenga fabric with pink flowers and sage leaves. */
+export const iceFloral = (): THREE.CanvasTexture => once('ice', () => canvasTexture(32, 32, (g) => {
+  fill(g, PAL.ice, 0, 0, 32, 32);
+  for (let y = 0; y < 32; y += 6) fill(g, 0xc4dfec, 0, y, 32, 1);
+  const spots: [number, number][] = [[6, 6], [22, 12], [12, 22], [27, 27]];
+  for (const [x, y] of spots) {
+    fill(g, PAL.sage, x - 3, y + 1, 2, 1); fill(g, PAL.sage, x + 2, y + 2, 2, 1); fill(g, PAL.sage, x, y + 2, 1, 3);
+    flower(g, x, y, PAL.pink, 0xf4e2c9);
+  }
+}, true));
+
+/** Ivory embroidered border (cuffs, hem, dupatta edge) with tiny pink flowers. */
+export const ivoryBorder = (): THREE.CanvasTexture => once('ivoryb', () => canvasTexture(16, 16, (g) => {
+  fill(g, PAL.ivory, 0, 0, 16, 16);
+  fill(g, 0xc7cdb6, 0, 0, 16, 1); fill(g, 0xc7cdb6, 0, 15, 16, 1);
+  for (let x = 0; x < 16; x += 8) { flower(g, x + 3, 7, PAL.pink, 0xb7666f); fill(g, PAL.sage, x + 6, 8, 2, 1); }
+}, true));
+
+/** Diya band: terracotta with gold diamonds and a gold rim line. */
+export const diyaBand = (): THREE.CanvasTexture => once('diya', () => canvasTexture(64, 16, (g) => {
+  fill(g, 0xa9552d, 0, 0, 64, 16);
+  fill(g, 0x8f4524, 0, 11, 64, 5);
+  fill(g, 0xc06a3a, 0, 0, 64, 3);
+  fill(g, PAL.gold2, 0, 0, 64, 1);
+  for (let x = 2; x < 64; x += 8) { fill(g, PAL.gold2, x + 1, 5, 1, 3); fill(g, PAL.gold2, x, 6, 3, 1); fill(g, 0x8f4524, x + 1, 6, 1, 1); }
+}, true));
+
+/** Peacock rangoli, drawn overhead as a circular design. Its centre stays EMPTY (tile shows through)
+ *  until the diya is placed there. Transparent outside the circle. */
+export const rangoliTexture = (): THREE.CanvasTexture => once('rangoli', () => canvasTexture(160, 160, (g, w) => {
+  const c = w / 2;
+  const R = c - 1;
+  const at = (x: number, y: number): [number, number] => [Math.hypot(x - c, y - c) / R, Math.atan2(y - c, x - c)];
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    const [r, a] = at(x + 0.5, y + 0.5);
+    if (r > 1) continue;
+    let col: number = PAL.rangoliWine;
+    const sect = ((a / (Math.PI * 2)) * 8 + 8.5) % 1; // 8 feathers
+    const fe = Math.abs(sect - 0.5) * 2; // 0 at feather centre
+    if (r > 0.86) {
+      // marigold circumference: alternating yellow / orange flower beads
+      const bead = ((a / (Math.PI * 2)) * 44 + 44) % 1;
+      const rr = Math.hypot((bead - 0.5) * 1.25, (r - 0.93) / 0.07);
+      col = rr < 0.55 ? (Math.floor(((a / (Math.PI * 2)) * 44 + 44)) % 2 ? PAL.rangoliYellow : PAL.marigoldOrange) : rr < 0.75 ? PAL.marigoldDeep : PAL.rangoliWine;
+      if (r > 0.985) col = PAL.rangoliIvory;
+    } else if (r > 0.83) col = PAL.rangoliIvory;
+    else if (r > 0.42) {
+      // peacock feathers: teardrop shapes, emerald body, teal, gold outline, cobalt eye
+      const u = (r - 0.42) / 0.41; // 0 inner .. 1 outer
+      const width = Math.sin(Math.min(1, u * 1.15) * Math.PI) * 0.85;
+      if (fe < width) {
+        const eyeD = Math.hypot(fe * 1.4, (u - 0.62) * 2.2);
+        if (eyeD < 0.18) col = 0x0b1d6b;
+        else if (eyeD < 0.32) col = PAL.rangoliCobalt;
+        else if (eyeD < 0.42) col = PAL.rangoliTeal;
+        else if (eyeD < 0.5) col = 0xe0b23a;
+        else col = fe > width - 0.1 ? 0xe8c25a : (fe > width - 0.28 ? PAL.rangoliTeal : PAL.rangoliEmerald);
+      } else {
+        // small ivory/pink flowers between feathers
+        const fd = Math.hypot((sect < 0.5 ? sect : 1 - sect) * 8, (u - 0.75) * 3);
+        col = fd < 0.25 ? PAL.rangoliIvory : fd < 0.4 ? PAL.rangoliPink : PAL.rangoliWine;
+        if (Math.abs(u - 0.2) < 0.06 && fe > width + 0.05) col = PAL.rangoliYellow;
+      }
+    } else if (r > 0.2) {
+      // pink lotus petals (16) with pale tips
+      const ps = ((a / (Math.PI * 2)) * 16 + 16) % 1;
+      const pe = Math.abs(ps - 0.5) * 2;
+      const u = (r - 0.2) / 0.22;
+      const pw = Math.sin(Math.min(1, u * 1.05) * Math.PI * 0.9) * 0.95;
+      col = pe < pw ? (u > 0.7 ? PAL.lotusPale : pe > pw - 0.2 ? PAL.rangoliMagenta : PAL.rangoliPink) : PAL.rangoliWine;
+      if (r > 0.405) col = 0xe8c25a;
+    } else if (r > 0.165) col = 0xe8c25a; // gold ring around the empty centre
+    else continue; // EMPTY centre: the diya goes here
+    fill(g, col, x, y);
+  }
+}));
+
+/** Exterior textures. */
+export const roofTiles = (): THREE.CanvasTexture => once('roof', () => canvasTexture(16, 16, (g) => {
+  fill(g, PAL.roof, 0, 0, 16, 16);
+  for (let y = 0; y < 16; y += 4) { fill(g, PAL.roofDark, 0, y + 3, 16, 1); fill(g, 0xc05a3a, 0, y, 16, 1); }
+  for (let y = 0; y < 16; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < 16; x += 8) fill(g, PAL.roofDark, x, y, 1, 3);
+}, true));
+
+export const exteriorPlaster = (): THREE.CanvasTexture => once('explaster', () => canvasTexture(16, 16, (g) => {
+  fill(g, PAL.plaster, 0, 0, 16, 16);
+  fill(g, 0xe2cc9f, 3, 5, 4, 2); fill(g, 0xe2cc9f, 10, 11, 3, 2);
+}, true));
+
+export const grass = (): THREE.CanvasTexture => once('grass', () => canvasTexture(16, 16, (g) => {
+  fill(g, 0x2f5a22, 0, 0, 16, 16);
+  const r = rng(11);
+  for (let i = 0; i < 18; i++) { const x = Math.floor(r() * 16), y = Math.floor(r() * 16); fill(g, i % 3 ? 0x3d6e2a : 0x23471a, x, y, 1, 2); }
+}, true));
+
+export const pathStone = (): THREE.CanvasTexture => once('pathstone', () => canvasTexture(16, 16, (g) => {
+  fill(g, 0xb4683f, 0, 0, 16, 16);
+  fill(g, 0x8a4a2b, 0, 7, 16, 1); fill(g, 0x8a4a2b, 0, 15, 16, 1); fill(g, 0x8a4a2b, 7, 0, 1, 7); fill(g, 0x8a4a2b, 3, 8, 1, 7); fill(g, 0x8a4a2b, 12, 8, 1, 7);
+  fill(g, 0xca7b4e, 1, 1, 4, 1); fill(g, 0xca7b4e, 9, 9, 2, 1);
+}, true));
+
+/** Warm lit window with a carved lattice. */
+export const litWindow = (): THREE.CanvasTexture => once('window', () => canvasTexture(16, 24, (g) => {
+  fill(g, 0xffcf73, 0, 0, 16, 24);
+  fill(g, 0xffe3a3, 3, 4, 10, 8);
+  fill(g, PAL.walnut, 0, 0, 16, 1); fill(g, PAL.walnut, 0, 23, 16, 1); fill(g, PAL.walnut, 0, 0, 1, 24); fill(g, PAL.walnut, 15, 0, 1, 24);
+  fill(g, PAL.walnut, 7, 0, 2, 24);
+  for (let y = 3; y < 24; y += 5) fill(g, PAL.walnutMid, 1, y, 14, 1);
+  for (let y = 0; y < 6; y++) { fill(g, PAL.walnut, 1, y, Math.max(0, 5 - y), 1); fill(g, PAL.walnut, 15 - Math.max(0, 5 - y), y, Math.max(0, 5 - y), 1); }
+}));
+
+/** Lakshmi's saree: red with gold border dots and green accents. */
+export const saree = (): THREE.CanvasTexture => once('saree', () => canvasTexture(16, 16, (g) => {
+  fill(g, PAL.sareeRed, 0, 0, 16, 16);
+  fill(g, 0xd84a5a, 0, 0, 16, 2);
+  for (let x = 1; x < 16; x += 5) for (let y = 4; y < 16; y += 5) fill(g, PAL.gold2, x + ((y / 5) % 2 ? 2 : 0), y, 1, 1);
+  fill(g, PAL.gold, 0, 13, 16, 2); fill(g, PAL.sareeGreen, 0, 15, 16, 1);
+}, true));
+
+export const shrineBack = (): THREE.CanvasTexture => once('shrineback', () => canvasTexture(32, 40, (g) => {
+  fill(g, 0x8f1e2a, 0, 0, 32, 40);
+  for (let y = 2; y < 40; y += 6) for (let x = (y / 6) % 2 ? 1 : 4; x < 32; x += 6) {
+    fill(g, 0xb8333f, x, y, 3, 1); fill(g, 0xb8333f, x + 1, y - 1, 1, 3); fill(g, PAL.gold, x + 1, y, 1, 1);
+  }
+}, true));

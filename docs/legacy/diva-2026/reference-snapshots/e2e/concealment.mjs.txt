@@ -1,0 +1,35 @@
+// Rangoli concealment: the rangoli exists in the prayer room from the start, but must not be visible
+// in rendered frames before the lowering moment. Renders an ID mask (rangoli white, everything else
+// black, occlusion intact) at many sampled moments and counts visible rangoli pixels.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const out = process.argv[2] || 'review/v3';
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const report = [];
+for (const [w, h] of [[390, 844], [360, 640], [430, 932], [600, 900]]) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h } })).newPage();
+  await page.goto(BASE + 'dev.html');
+  await page.waitForFunction(() => window.__diag, null, { timeout: 60000 });
+  const rows = await page.evaluate(() => {
+    window.__recipientManual = true;
+    const a = window.__recipient, d = window.__diag;
+    const res = [];
+    d.jump('depart', 0);
+    for (let t = 0; t < 9.5; t += 0.1) { res.push({ phase: 'depart', t: +t.toFixed(1), px: d.rangoliPixels(), exists: a.world.rangoli.parent !== null }); a.step(0.1, 30); }
+    d.jump('arrive', 0);
+    for (let t = 0; t < 3.2; t += 0.1) { res.push({ phase: 'arrive', t: +t.toFixed(1), px: d.rangoliPixels() }); a.step(0.1, 30); }
+    d.jump('kneel', 0);
+    for (let t = 0; t < 3.0; t += 0.1) { res.push({ phase: 'kneel', t: +t.toFixed(1), px: d.rangoliPixels() }); a.step(0.1, 30); }
+    return res;
+  });
+  const before = rows.filter((r) => r.phase !== 'kneel');
+  const firstKneel = rows.find((r) => r.phase === 'kneel' && r.px > 0);
+  const leak = before.filter((r) => r.px > 0);
+  report.push({ viewport: `${w}x${h}`, samplesBeforeKneel: before.length, framesWithRangoliBeforeKneel: leak.length, maxLeakPixels: Math.max(0, ...leak.map((r) => r.px)), rangoliExistsThroughout: before.every((r) => r.exists !== false), firstVisibleAtKneelSeconds: firstKneel?.t, visibleAtKneel3s: rows.filter((r) => r.phase === 'kneel').at(-1).px });
+  await page.close();
+}
+console.log(JSON.stringify(report, null, 1));
+fs.mkdirSync(out, { recursive: true });
+fs.writeFileSync(path.join(out, 'concealment.json'), JSON.stringify(report, null, 2));
+await browser.close();

@@ -1,0 +1,116 @@
+// Voxel source grid and greedy mesher for the voxel boy.
+// A VoxelGrid is one RIGID PART in its own part-local frame (metres). Cell (i, j, k) covers
+// [origin + (i, j, k) * cell, origin + (i + 1, j + 1, k + 1) * cell). Values are palette indices
+// (0 = empty). Grids rotate with their joint; nothing is re-voxelized at runtime.
+// The mesher emits only faces whose neighbour (in this part, or in an optional occluder) is empty,
+// merges coplanar same-colour faces into rectangles (greedy meshing), and writes per-vertex colours
+// in linear space (palette hex is sRGB, converted through THREE.Color like every other material).
+import * as THREE from 'three';
+
+export class VoxelGrid {
+  readonly data: Uint8Array;
+  constructor(readonly nx: number, readonly ny: number, readonly nz: number, readonly cell: number, readonly origin: THREE.Vector3) {
+    this.data = new Uint8Array(nx * ny * nz);
+  }
+  /** Grid covering [min, max] with a centre column at x = 0 (odd nx), aligned to `cell`. */
+  static centred(xHalf: number, y0: number, y1: number, z0: number, z1: number, cell: number): VoxelGrid {
+    const hx = Math.ceil(xHalf / cell - 0.5);
+    const nx = 2 * hx + 1;
+    const j0 = Math.floor(y0 / cell), j1 = Math.ceil(y1 / cell);
+    const k0 = Math.floor(z0 / cell), k1 = Math.ceil(z1 / cell);
+    return new VoxelGrid(nx, j1 - j0, k1 - k0, cell, new THREE.Vector3(-(hx + 0.5) * cell, j0 * cell, k0 * cell));
+  }
+  inside(i: number, j: number, k: number): boolean { return i >= 0 && j >= 0 && k >= 0 && i < this.nx && j < this.ny && k < this.nz; }
+  get(i: number, j: number, k: number): number { return this.inside(i, j, k) ? this.data[i + this.nx * (j + this.ny * k)] : 0; }
+  set(i: number, j: number, k: number, v: number): void { if (this.inside(i, j, k)) this.data[i + this.nx * (j + this.ny * k)] = v; }
+  x(i: number): number { return this.origin.x + (i + 0.5) * this.cell; }
+  y(j: number): number { return this.origin.y + (j + 0.5) * this.cell; }
+  z(k: number): number { return this.origin.z + (k + 0.5) * this.cell; }
+  i(x: number): number { return Math.floor((x - this.origin.x) / this.cell); }
+  j(y: number): number { return Math.floor((y - this.origin.y) / this.cell); }
+  k(z: number): number { return Math.floor((z - this.origin.z) / this.cell); }
+  /** Fill every cell from a function of its centre (metres). Return a palette index or 0. */
+  fill(fn: (x: number, y: number, z: number) => number): this {
+    for (let k = 0; k < this.nz; k++) for (let j = 0; j < this.ny; j++) for (let i = 0; i < this.nx; i++) {
+      const v = fn(this.x(i), this.y(j), this.z(k));
+      if (v) this.data[i + this.nx * (j + this.ny * k)] = v;
+    }
+    return this;
+  }
+  /** Visit every occupied cell. */
+  each(fn: (i: number, j: number, k: number, v: number) => void): void {
+    for (let k = 0; k < this.nz; k++) for (let j = 0; j < this.ny; j++) for (let i = 0; i < this.nx; i++) {
+      const v = this.data[i + this.nx * (j + this.ny * k)];
+      if (v) fn(i, j, k, v);
+    }
+  }
+  /** Frontmost (max k) occupied cell of column (i, j), or -1. */
+  front(i: number, j: number): number { for (let k = this.nz - 1; k >= 0; k--) if (this.get(i, j, k)) return k; return -1; }
+  back(i: number, j: number): number { for (let k = 0; k < this.nz; k++) if (this.get(i, j, k)) return k; return -1; }
+  count(): number { let n = 0; for (const v of this.data) if (v) n++; return n; }
+}
+
+export interface MeshStats { quads: number; triangles: number; cells: number }
+
+/** Palette: hex sRGB colours; index 0 is reserved for "empty". */
+export function linearPalette(hexes: number[]): Float32Array {
+  const out = new Float32Array(hexes.length * 3);
+  const c = new THREE.Color();
+  hexes.forEach((h, i) => { c.setHex(h); out[i * 3] = c.r; out[i * 3 + 1] = c.g; out[i * 3 + 2] = c.b; });
+  return out;
+}
+
+/** Greedy mesh of one part. `occluder(i, j, k)` marks cells of another part sharing this grid's
+ *  lattice that permanently cover a face (used only for parts that never move relative to each other). */
+export function meshGrid(g: VoxelGrid, pal: Float32Array, occluder?: (i: number, j: number, k: number) => boolean): { geometry: THREE.BufferGeometry; stats: MeshStats } {
+  const n = [g.nx, g.ny, g.nz];
+  const pos: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
+  const x = [0, 0, 0], q = [0, 0, 0];
+  const solid = (a: number, b: number, c: number): boolean => g.get(a, b, c) !== 0 || (!!occluder && occluder(a, b, c));
+  let quads = 0;
+  for (let d = 0; d < 3; d++) {
+    const u = (d + 1) % 3, v = (d + 2) % 3;
+    const mask = new Int32Array(n[u] * n[v]);
+    for (const s of [1, -1]) {
+      q[0] = q[1] = q[2] = 0; q[d] = s;
+      for (x[d] = 0; x[d] < n[d]; x[d]++) {
+        let m = 0;
+        for (x[v] = 0; x[v] < n[v]; x[v]++) for (x[u] = 0; x[u] < n[u]; x[u]++, m++) {
+          const c = g.get(x[0], x[1], x[2]);
+          mask[m] = c && !solid(x[0] + q[0], x[1] + q[1], x[2] + q[2]) ? c : 0;
+        }
+        m = 0;
+        for (let jv = 0; jv < n[v]; jv++) for (let iu = 0; iu < n[u];) {
+          const c = mask[m];
+          if (!c) { iu++; m++; continue; }
+          let w = 1;
+          while (iu + w < n[u] && mask[m + w] === c) w++;
+          let h = 1;
+          grow: for (; jv + h < n[v]; h++) for (let t = 0; t < w; t++) if (mask[m + t + h * n[u]] !== c) break grow;
+          const b = [0, 0, 0]; b[d] = x[d] + (s > 0 ? 1 : 0); b[u] = iu; b[v] = jv;
+          const corner = (du: number, dv: number): void => {
+            const p = [b[0], b[1], b[2]]; p[u] += du; p[v] += dv;
+            pos.push(g.origin.x + p[0] * g.cell, g.origin.y + p[1] * g.cell, g.origin.z + p[2] * g.cell);
+            nor.push(q[0], q[1], q[2]);
+            col.push(pal[c * 3], pal[c * 3 + 1], pal[c * 3 + 2]);
+          };
+          const base = pos.length / 3;
+          corner(0, 0); corner(w, 0); corner(w, h); corner(0, h);
+          // e_u x e_v = e_d (cyclic axes), so CCW order faces +d; reverse for -d
+          if (s > 0) idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          else idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+          quads++;
+          for (let l = 0; l < h; l++) for (let t = 0; t < w; t++) mask[m + t + l * n[u]] = 0;
+          iu += w; m += w;
+        }
+      }
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(idx, 1) : new THREE.Uint16BufferAttribute(idx, 1));
+  geo.computeBoundingSphere();
+  return { geometry: geo, stats: { quads, triangles: quads * 2, cells: g.count() } };
+}

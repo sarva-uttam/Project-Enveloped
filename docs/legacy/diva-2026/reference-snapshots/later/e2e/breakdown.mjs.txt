@@ -1,0 +1,17 @@
+// Draw-call breakdown per review view: total measured calls (renderer.info) + per-category estimate.
+// Usage: RECIPIENT_URL=... node e2e/breakdown.mjs out.json view[@door] ...
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const [out, ...views] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })).newPage();
+const res = {};
+for (const v of views) {
+  const [n, d] = v.split('@');
+  await p.goto(`${process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/'}dev.html?review=environment&view=${n}${d !== undefined ? `&door=${d}` : ''}&overlay=0`);
+  await p.waitForFunction(() => window.__review); await p.waitForTimeout(300);
+  const r = await p.evaluate(() => { const runs = [0, 1, 2].map(() => window.__review.measure(30)).sort((a, b) => a.msPerFrame - b.msPerFrame); return { calls: runs[1].calls, triangles: runs[1].triangles, ms: +runs[1].msPerFrame.toFixed(1), breakdown: window.__review.breakdown() }; });
+  res[v] = r;
+  console.log(v, r.calls, 'calls', r.ms, 'ms', JSON.stringify(r.breakdown));
+}
+fs.writeFileSync(out, JSON.stringify(res, null, 2));
+await b.close();

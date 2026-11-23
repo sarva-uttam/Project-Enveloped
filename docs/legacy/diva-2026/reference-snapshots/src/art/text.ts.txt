@@ -1,0 +1,83 @@
+// Dimensional pixel lettering for the sky greeting: antique-gold fronts, ivory top
+// highlights, burgundy extruded sides and a dark outline, built from a 5x9 pixel font.
+import { C } from '../config/palette';
+import { PixBuf } from '../engine/pixbuf';
+
+// 5 wide x 9 tall; rows 7-8 are descenders.
+const FONT: Record<string, string[]> = {
+  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#', '.....', '.....'],
+  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.', '.....', '.....'],
+  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.', '.....', '.....'],
+  a: ['.....', '.....', '.###.', '#...#', '#...#', '#..##', '.##.#', '.....', '.....'],
+  p: ['.....', '.....', '####.', '#...#', '#...#', '#...#', '####.', '#....', '#....'],
+  y: ['.....', '.....', '#...#', '#...#', '#...#', '#...#', '.####', '....#', '.###.'],
+  e: ['.....', '.....', '.###.', '#...#', '#####', '#....', '.###.', '.....', '.....'],
+  w: ['.....', '.....', '#...#', '#...#', '#.#.#', '#.#.#', '.#.#.', '.....', '.....'],
+  l: ['.##..', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.', '.....', '.....'],
+  i: ['..#..', '.....', '.##..', '..#..', '..#..', '..#..', '.###.', '.....', '.....'],
+  o: ['.....', '.....', '.###.', '#...#', '#...#', '#...#', '.###.', '.....', '.....'],
+};
+
+export const GLYPH = { w: 5, h: 9, scale: 3, gap: 3, depth: 3 } as const;
+
+/** Inked column range of a glyph, for proportional spacing. */
+function inkRange(ch: string): [number, number] {
+  const g = FONT[ch];
+  let lo: number = GLYPH.w, hi = -1;
+  for (const row of g) for (let x = 0; x < GLYPH.w; x++) if (row[x] === '#') { lo = Math.min(lo, x); hi = Math.max(hi, x); }
+  return [lo, hi];
+}
+
+export function lineWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) {
+    const [lo, hi] = inkRange(ch);
+    w += (hi - lo + 1) * GLYPH.scale;
+  }
+  return w + (text.length - 1) * GLYPH.gap + GLYPH.depth;
+}
+export const LINE_HEIGHT = GLYPH.h * GLYPH.scale; // includes descender rows
+
+export function hasGlyph(ch: string): boolean {
+  return !!FONT[ch];
+}
+
+/** Rasterise one line of 3D text into a fresh sprite. */
+export function makeTextLine(text: string): PixBuf {
+  const s = GLYPH.scale, d = GLYPH.depth;
+  const w = lineWidth(text) + 2, h = LINE_HEIGHT + d + 2;
+  const mask = new Uint8Array(w * h);
+  let x0 = 1;
+  for (const ch of text) {
+    const g = FONT[ch];
+    if (!g) throw new Error(`No glyph for ${ch}`);
+    const [lo, hi] = inkRange(ch);
+    for (let gy = 0; gy < GLYPH.h; gy++) for (let gx = lo; gx <= hi; gx++) {
+      if (g[gy][gx] !== '#') continue;
+      for (let yy = 0; yy < s; yy++) for (let xx = 0; xx < s; xx++) mask[(1 + gy * s + yy) * w + x0 + (gx - lo) * s + xx] = 1;
+    }
+    x0 += (hi - lo + 1) * s + GLYPH.gap;
+  }
+  const out = new PixBuf(w, h);
+  const front = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && mask[y * w + x] === 1;
+  // extruded sides, deepest first
+  for (let k = d; k >= 1; k--) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (front(x - k, y - k)) out.set(x, y, k === d ? C.burgundy : C.deepRed);
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!front(x, y)) continue;
+    let c = C.antiqueGold;
+    if (!front(x, y - 1)) c = C.flame; // top highlight
+    else if (!front(x - 1, y)) c = C.gold; // left edge catches light
+    else if (!front(x, y + 1)) c = C.marigold; // lower edge, warmer
+    out.set(x, y, c);
+  }
+  // dark outline for separation from the night sky
+  const src = out.data.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (src[y * w + x]) continue;
+    const n = (x > 0 && src[y * w + x - 1]) || (x < w - 1 && src[y * w + x + 1]) || (y > 0 && src[(y - 1) * w + x]) || (y < h - 1 && src[(y + 1) * w + x]);
+    if (n) out.data[y * w + x] = C.shadow;
+  }
+  return out;
+}

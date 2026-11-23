@@ -1,0 +1,119 @@
+// Development-only WISH-SMOKE review (dev.html?review=smoke&lamp=0|1|2&phase=...). Never in the gift.
+// Jumps the real story to the table, lights the earlier lamps, then shows the chosen lamp's effect at a
+// chosen phase. Runs its own clock: pause, single-frame stepping (1/30 s), slow playback, reread.
+// Overlays (&anchors=1): the three wick anchors (projected each frame) and the haze rectangle.
+import type { App } from './main';
+import type { WishPhase } from './story/machine';
+import { WISH } from './config/timing';
+import { IGNITE } from './config/timing';
+
+const PHASES: WishPhase[] = ['rising', 'forming', 'reading', 'dissipating'];
+const MID: Record<WishPhase, number> = { rising: WISH.rise * 0.6, forming: WISH.form * 0.5, reading: 1.0, dissipating: WISH.dissipate * 0.4 };
+
+export function installSmokeReview(app: App): void {
+  const q = new URLSearchParams(location.search);
+  (window as unknown as { __recipientManual: boolean }).__recipientManual = true;
+  const devPanel = document.querySelector('body > div[style*="monospace"]') as HTMLElement | null;
+  if (devPanel) devPanel.style.display = 'none';
+  const st = document.createElement('style');
+  st.textContent = `#sv{position:fixed;right:6px;bottom:6px;z-index:99;background:#000c;color:#dfd;font:11px monospace;padding:6px;display:grid;gap:4px;max-width:260px}
+  #sv button{font:11px monospace} #sv .row{display:flex;gap:3px;flex-wrap:wrap} #sv.hidden{display:none} #sv b.on{color:#ff8}
+  .sv-mark{position:fixed;z-index:98;pointer-events:none;width:9px;height:9px;margin:-4px 0 0 -4px;border:2px solid #0ff;border-radius:50%}
+  .sv-mark.cur{border-color:#f0f} #sv-haze{position:fixed;z-index:98;pointer-events:none;border:1px dashed #0ff}`;
+  document.head.appendChild(st);
+  let lamp = Math.min(2, Math.max(0, Number(q.get('lamp') ?? 0)));
+  let phase = (q.get('phase') as WishPhase) || 'rising';
+  let playing = q.get('paused') !== '1';
+  let speed = Number(q.get('speed') ?? '1') || 1;
+  let anchors = q.get('anchors') === '1';
+  const panel = document.createElement('div');
+  panel.id = 'sv';
+  panel.innerHTML = `<div><b>wish smoke review</b></div>
+    <div class="row">lamp ${['left', 'back', 'right'].map((n, i) => `<button data-l="${i}">${n}</button>`).join('')}</div>
+    <div class="row">${PHASES.map((p) => `<button data-p="${p}">${p}</button>`).join('')}</div>
+    <div class="row"><button id="sv-play"></button><button id="sv-fwd">1f ▶</button><button id="sv-from">▶ from ignition</button><button id="sv-reread">reread lit lamp</button></div>
+    <div class="row">speed ${[1, 0.5, 0.25, 0.1].map((s) => `<button data-s="${s}">${s}×</button>`).join('')}</div>
+    <label><input id="sv-anch" type="checkbox" ${anchors ? 'checked' : ''}> wick anchors + haze box</label>
+    <div id="sv-out"></div><button id="sv-hide">hide panel (h)</button>`;
+  document.body.appendChild(panel);
+  const $ = <T extends HTMLElement>(id: string): T => panel.querySelector(`#${id}`) as T;
+  const marks = [0, 1, 2].map(() => { const d = document.createElement('div'); d.className = 'sv-mark'; document.body.appendChild(d); return d; });
+  const hazeBox = document.createElement('div'); hazeBox.id = 'sv-haze'; document.body.appendChild(hazeBox);
+
+  /** Table, earlier lamps lit and read, then tap `lamp` and advance to the start of its effect. */
+  const setup = (): void => {
+    const a = app;
+    a.story.devJump('table', 0);
+    a.director.reset();
+    a.step(0.3, 30);
+    for (let i = 0; i < lamp; i++) {
+      a.story.tap(i);
+      a.step(IGNITE.reach + IGNITE.catchAt + WISH.rise + WISH.form + 0.1, 30);
+      a.story.dismiss();
+      a.step(WISH.dissipate + 0.1, 30);
+    }
+    a.story.tap(lamp);
+  };
+  const jump = (p: WishPhase, t = MID[p]): void => {
+    setup();
+    for (let i = 0; i < 2000; i++) {
+      const w = app.story.state.wish;
+      if (w && (PHASES.indexOf(w.phase) > PHASES.indexOf(p) || (w.phase === p && w.t >= t))) break;
+      if (w && w.phase === 'reading' && p === 'dissipating') app.story.dismiss();
+      app.step(1 / 30, 30);
+    }
+    phase = p;
+    sync();
+  };
+  const sync = (): void => {
+    $('sv-play').textContent = playing ? '❚❚ pause' : '▶ play';
+    panel.querySelectorAll<HTMLButtonElement>('button[data-l]').forEach((b) => { b.style.color = Number(b.dataset.l) === lamp ? '#ff8' : ''; });
+    panel.querySelectorAll<HTMLButtonElement>('button[data-p]').forEach((b) => { b.style.color = b.dataset.p === phase ? '#ff8' : ''; });
+    history.replaceState(null, '', `?review=smoke&lamp=${lamp}&phase=${phase}&speed=${speed}${playing ? '' : '&paused=1'}${anchors ? '&anchors=1' : ''}`);
+  };
+  panel.querySelectorAll<HTMLButtonElement>('button[data-l]').forEach((b) => b.addEventListener('click', () => { lamp = Number(b.dataset.l); jump(phase); }));
+  panel.querySelectorAll<HTMLButtonElement>('button[data-p]').forEach((b) => b.addEventListener('click', () => jump(b.dataset.p as WishPhase)));
+  panel.querySelectorAll<HTMLButtonElement>('button[data-s]').forEach((b) => b.addEventListener('click', () => { speed = Number(b.dataset.s); sync(); }));
+  $('sv-play').addEventListener('click', () => { playing = !playing; sync(); });
+  $('sv-fwd').addEventListener('click', () => { playing = false; sync(); app.step(1 / 30, 30); });
+  $('sv-from').addEventListener('click', () => { setup(); playing = true; sync(); });
+  $('sv-reread').addEventListener('click', () => {
+    // let any current effect finish, then reopen the lit lamp's message from its own wick
+    for (let i = 0; i < 900 && app.story.state.wish; i++) { if (app.story.state.wish.phase === 'reading') app.story.dismiss(); app.step(1 / 30, 30); }
+    if (!app.story.state.lit[lamp]) { app.story.tap(lamp); app.step(IGNITE.reach + IGNITE.catchAt + WISH.rise + WISH.form + 0.1, 30); app.story.dismiss(); app.step(WISH.dissipate + 0.1, 30); }
+    app.story.tap(lamp);
+    playing = true; sync();
+  });
+  $<HTMLInputElement>('sv-anch').addEventListener('change', (e) => { anchors = (e.target as HTMLInputElement).checked; sync(); });
+  $('sv-hide').addEventListener('click', () => panel.classList.add('hidden'));
+  window.addEventListener('keydown', (e) => { if (e.key === 'h') panel.classList.toggle('hidden'); if (e.key === '.') { playing = false; sync(); app.step(1 / 30, 30); } if (e.key === 'p') { playing = !playing; sync(); } });
+  (window as unknown as { __sv: unknown }).__sv = { jump, setup, setPlaying: (p: boolean) => { playing = p; sync(); }, setLamp: (l: number) => { lamp = l; }, setAnchors: (a: boolean) => { anchors = a; } };
+  jump(phase);
+
+  let last = performance.now();
+  let acc = 0;
+  const loop = (now: number): void => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (playing) { acc += dt * speed; const n = Math.floor(acc * 60); if (n > 0) { app.step(n / 60, 60); acc -= n / 60; } } else acc = 0;
+    const s = app.story.state; const w = s.wish;
+    // anchors: each table lamp's wick, projected from its world transform
+    const canvas = document.getElementById('world')!.getBoundingClientRect();
+    app.world.tableLamps.forEach((d, i) => {
+      const p = d.tipWorld().project(app.world.camera);
+      marks[i].style.display = anchors ? 'block' : 'none';
+      marks[i].style.left = `${canvas.left + (p.x * 0.5 + 0.5) * canvas.width}px`;
+      marks[i].style.top = `${canvas.top + (-p.y * 0.5 + 0.5) * canvas.height}px`;
+      marks[i].classList.toggle('cur', w?.lamp === i);
+    });
+    const sm = app.smoke; const sc = document.getElementById('smoke')!.getBoundingClientRect();
+    const k = sc.width / Math.max(1, sm.canvas.width);
+    hazeBox.style.display = anchors && w ? 'block' : 'none';
+    hazeBox.style.left = `${sc.left + (sm.haze.cx - sm.haze.rx) * k}px`; hazeBox.style.top = `${sc.top + (sm.haze.cy - sm.haze.ry) * k}px`;
+    hazeBox.style.width = `${sm.haze.rx * 2 * k}px`; hazeBox.style.height = `${sm.haze.ry * 2 * k}px`;
+    $('sv-out').textContent = `act=${s.act.kind} wish=${w ? `${['left', 'back', 'right'][w.lamp]} ${w.phase} t=${w.t.toFixed(2)}` : '-'} ${playing ? `▶ ${speed}×` : '❚❚'}\nlit=${s.lit.map(Number).join('')} next=${s.next} wisps=${sm.live}`;
+  };
+  requestAnimationFrame(loop);
+  void phase;
+}

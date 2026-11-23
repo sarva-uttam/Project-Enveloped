@@ -1,0 +1,177 @@
+// The garden finale. A short deliberate fade from the prayer room, then a close-up of the
+// couple with their decorated house already behind them: they gaze at each other, he leans
+// in and kisses her forehead above her glasses, a brief hold, he draws back and they keep
+// gazing. Neither looks at the camera. The camera then pulls far back - couple, garden and
+// the whole two-storey house - and the greeting appears in the sky above the roof.
+import { C } from '../config/palette';
+import { TIMING, WORLD } from '../config/story';
+import { GREETING } from '../config/messages';
+import { A } from '../art/assets';
+import { PixBuf, fadeTo } from '../engine/pixbuf';
+import { Painter } from '../engine/painter';
+import { drawTex } from '../engine/texture';
+import { ease, lerp, seg } from '../engine/timeline';
+import { animateHouse, drawGarden, drawHouse, drawSky } from '../art/garden';
+import { LINE_HEIGHT, makeTextLine } from '../art/text';
+import { renderInterior } from './interior';
+import type { FrameCtx } from './common';
+
+/** The garden and house are authored on the earlier 188-wide grid; K maps them to this canvas. */
+const K = WORLD.w / 188;
+
+export const FINALE = {
+  /** Couple scale in the opening close-up relative to the final wide shot. */
+  closeScale: 3.2,
+  /** Screen px per sprite texel for the boy in the wide shot. */
+  wideScale: 0.27,
+  /** Recipient is a little shorter than him. */
+  recipientScale: 0.8,
+  /** Point between the couple's feet in the wide shot. */
+  feet: { x: 108, y: 366 },
+  /** Model point between their faces (texels above the feet) and where it sits in the close-up. */
+  focusUp: 252,
+  focusStart: { x: 108, y: 206 },
+  houseDepth: 5,
+  houseDrop: 9,
+  textTop: 8,
+  textLineGap: 6,
+  /** Separation of their feet (boy texels): apart while gazing, closer at the kiss. */
+  apart: 74,
+  kissLean: 19,
+} as const;
+
+export const TEXT_LINES = GREETING.map((line) => makeTextLine(line));
+export const TEXT_LAYOUT = (() => {
+  let y = FINALE.textTop;
+  return TEXT_LINES.map((sprite) => {
+    const L = { x: Math.round((WORLD.w - sprite.w) / 2), y, w: sprite.w, h: sprite.h };
+    y += LINE_HEIGHT + FINALE.textLineGap;
+    return L;
+  });
+})();
+
+/** Camera pull: couple scale relative to the wide shot (distance interpolates linearly). */
+export function coupleScale(t: number): number {
+  const p = ease.inOut(seg(t, TIMING.finale.pull));
+  return 1 / lerp(1 / FINALE.closeScale, 1, p);
+}
+
+function focusScreen(t: number): { x: number; y: number } {
+  const p = ease.inOut(seg(t, TIMING.finale.pull));
+  const wide = { x: FINALE.feet.x, y: FINALE.feet.y - FINALE.focusUp * FINALE.wideScale };
+  return { x: lerp(FINALE.focusStart.x, wide.x, p), y: lerp(FINALE.focusStart.y, wide.y, p) };
+}
+
+/** Painter for a scenery layer at depth D (0 = the couple's plane), in the authored garden units. */
+export function finaleLayer(buf: PixBuf, t: number, depth: number): Painter {
+  const sc = coupleScale(t);
+  const s = (1 + depth) / (1 / sc + depth);
+  const a = focusScreen(t);
+  const fx = FINALE.feet.x, fy = FINALE.feet.y - FINALE.focusUp * FINALE.wideScale;
+  return new Painter(buf, s * K, a.x - fx * s, a.y - fy * s);
+}
+
+export interface CouplePose {
+  /** 0 apart .. 1 his lips on her forehead. */
+  lean: number;
+  recipientEyes: 'gaze' | 'closed';
+  boyBlink: boolean;
+}
+
+export function couplePose(t: number): CouplePose {
+  const F = TIMING.finale;
+  const lean = ease.inOut(seg(t, F.lean)) * (1 - ease.inOut(seg(t, F.back)));
+  const closed = t >= F.lean[0] + 0.55 && t < F.back[0] + 0.3;
+  return { lean, recipientEyes: closed ? 'closed' : 'gaze', boyBlink: !closed && ((t + 0.4) % 3.3) < 0.12 };
+}
+
+/** Screen positions of his lips and her forehead for a pose (used by the contact test). */
+export function kissPoints(t: number, pose: CouplePose): { lips: [number, number]; forehead: [number, number] } {
+  const g = coupleGeom(t, pose);
+  return { lips: g.lips, forehead: g.forehead };
+}
+
+function coupleGeom(t: number, pose: CouplePose) {
+  const sc = coupleScale(t);
+  const a = focusScreen(t);
+  const s = FINALE.wideScale * sc; // screen px per boy texel
+  const feetX = a.x, feetY = a.y + FINALE.focusUp * s;
+  const sep = FINALE.apart - FINALE.kissLean * pose.lean;
+  const boyX = feetX - (sep / 2) * s + FINALE.kissLean * 0.25 * pose.lean * s;
+  const recipientX = boyX + sep * s;
+  const bs = s * FINALE.recipientScale;
+  const boy = A.boy_side, recipient = A.recipient_front;
+  const lips: [number, number] = [boyX + (111 - boy.w / 2) * s, feetY - (boy.h - 117) * s];
+  const forehead: [number, number] = [recipientX + (92 - recipient.w / 2) * bs, feetY - (recipient.h - 74) * bs];
+  return { s, bs, feetY, boyX, recipientX, lips, forehead };
+}
+
+/** Draw the couple: his body, then hers, then his head in front, then his hand on her shoulder. */
+function drawCouple(out: PixBuf, t: number, pose: CouplePose): void {
+  const g = coupleGeom(t, pose);
+  const boy = A.boy_side, recipient = pose.recipientEyes === 'closed' ? A.recipient_front_closed : A.recipient_front_gaze;
+  // during the kiss his head dips a little toward her
+  const dip = Math.round(pose.lean * 3 * g.s);
+  drawTex(out, boy, g.boyX, g.feetY, g.s, boy.w / 2, boy.h);
+  drawTex(out, recipient, g.recipientX, g.feetY, g.bs, recipient.w / 2, recipient.h);
+  // his head (above the collar) in front of her hair
+  const top = g.feetY - boy.h * g.s;
+  drawTex(out, boy, g.boyX, g.feetY + dip, g.s, boy.w / 2, boy.h, { clipBottom: Math.round(top + 138 * g.s + dip) });
+  if (pose.boyBlink) {
+    const ex = g.boyX + (95 - boy.w / 2) * g.s, ey = g.feetY + dip - (boy.h - 97) * g.s;
+    out.rect(Math.round(ex - 6 * g.s), Math.round(ey - 7 * g.s), Math.round(12 * g.s), Math.round(12 * g.s), C.boySkin);
+    out.rect(Math.round(ex - 6 * g.s), Math.round(ey + 1 * g.s), Math.round(12 * g.s), Math.max(1, Math.round(g.s * 1.5)), C.hair);
+  }
+  // his arm around her: the hand rests on her far shoulder, over her hair
+  const p = new Painter(out, g.bs, g.recipientX - (recipient.w / 2) * g.bs, g.feetY - recipient.h * g.bs);
+  const hx = 151, hy = 152;
+  p.rect(hx - 14, hy - 3, 9, 7, C.emeraldDark);
+  p.rect(hx - 14, hy - 3, 9, 1.4, C.antiqueGold);
+  p.rect(hx - 6, hy - 3, 1.6, 7, C.antiqueGold);
+  p.ellipse(hx, hy, 6.5, 4.6, C.boySkinShadow);
+  p.ellipse(hx - 0.5, hy - 0.8, 5.6, 3.6, C.boySkin);
+  for (let i = 0; i < 4; i++) {
+    const fx = hx - 3 + i * 2.6;
+    p.rect(fx, hy + 2, 2.2, 5.5 - Math.abs(i - 1.5) * 0.8, i % 2 ? C.boySkin : C.boySkinLight);
+    p.rect(fx, hy + 6.5 - Math.abs(i - 1.5) * 0.8, 2.2, 1, C.boySkinShadow);
+  }
+  p.rect(hx - 2, hy - 2.6, 5, 1, C.boySkinLight);
+}
+
+function drawGreeting(out: PixBuf, t: number): void {
+  const F = TIMING.finale;
+  TEXT_LINES.forEach((sprite, i) => {
+    const L = TEXT_LAYOUT[i];
+    const start = F.text[0] + i * 0.3;
+    const p = seg(t, [start, start + 0.4]);
+    if (p <= 0) return;
+    // short, solid reveal: each line wipes down in three steps while settling a few pixels
+    const rows = (Math.ceil(Math.min(1, p * 1.5) * 3) / 3) * sprite.h;
+    const drop = Math.round((1 - ease.out(p)) * -6);
+    for (let y = 0; y < Math.min(sprite.h, rows); y++) for (let x = 0; x < sprite.w; x++) {
+      const c = sprite.data[y * sprite.w + x];
+      if (c) out.set(L.x + x, L.y + y + drop, c);
+    }
+  });
+}
+
+export function renderFinale(f: FrameCtx): void {
+  const s = f.state;
+  const F = TIMING.finale;
+  const t = s.scene === 'finale_idle' ? F.total : s.t;
+  const out = f.buf;
+  if (s.scene === 'finale_play' && t < F.fadeOut[1]) {
+    // a deliberate stepped fade out of the prayer room
+    renderInterior({ ...f, state: { ...s, scene: 'rangoli_idle', owner: 'floor' } });
+    fadeTo(out, C.black, Math.ceil(ease.inOut(seg(t, F.fadeOut)) * 6) / 6);
+    return;
+  }
+  drawSky(out, f.now);
+  const house = finaleLayer(out, t, FINALE.houseDepth).at(0, FINALE.houseDrop);
+  drawHouse(house);
+  animateHouse(house, f.now);
+  drawGarden(finaleLayer(out, t, 0), f.now);
+  drawCouple(out, t, couplePose(t));
+  drawGreeting(out, t);
+  if (s.scene === 'finale_play') fadeTo(out, C.black, Math.ceil((1 - ease.inOut(seg(t, F.fadeIn))) * 6) / 6);
+}

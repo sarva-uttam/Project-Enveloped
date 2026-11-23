@@ -1,0 +1,632 @@
+// Authored pixel textures for the house: built once at start-up on the texel grid, then
+// mapped onto the 3D surfaces. Densities (texels per metre) are listed with each texture.
+import { C } from '../config/palette';
+import { PixBuf, mix } from '../engine/pixbuf';
+import { Painter } from '../engine/painter';
+import { mulberry32 } from '../engine/rng';
+import { makeTex, texFromBuf, type Tex } from '../engine/texture';
+
+const P = (b: PixBuf) => new Painter(b);
+
+// warm interior colours derived from the reference palette
+export const K = {
+  plaster: mix(C.terracotta, C.deepRed, 0.55),
+  plasterLight: mix(C.terracotta, C.orange, 0.25),
+  plasterDark: mix(C.deepRed, C.burgundy, 0.4),
+  marble: 0xff5a8ec4 >>> 0, // #C48E5A (tan)
+  marbleLight: 0xff7eb4dc >>> 0, // #DCB47E
+  marbleDark: 0xff3a6493 >>> 0, // #93643A
+  grout: 0xff23406a >>> 0, // #6A4023
+  runner: C.crimson,
+  runnerDark: C.deepRed,
+};
+
+// ---------------------------------------------------------------- small motifs
+
+/** A four-petal lotus/diamond stamp centred at (x, y) with radius r (texel units). */
+function lotus(b: PixBuf, x: number, y: number, r: number, c: number, core: number): void {
+  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const d = Math.abs(dx) + Math.abs(dy);
+    if (d > r) continue;
+    const petal = Math.abs(dx) <= 1 || Math.abs(dy) <= 1 || d <= r - 2;
+    if (petal) b.set(x + dx, y + dy, c);
+  }
+  b.set(x, y, core);
+}
+
+function band(b: PixBuf, y: number, h: number, c: number): void {
+  b.rect(0, y, b.w, h, c);
+}
+
+// ---------------------------------------------------------------- surfaces
+
+/** Polished warm marble tile, 0.8 m square. 80 texels/m. */
+export function floorTile(): Tex {
+  const n = 64;
+  const b = new PixBuf(n, n);
+  const rnd = mulberry32(11);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const vein = Math.sin((x + y * 0.6) * 0.21 + Math.sin(y * 0.13) * 2) > 0.975 && (x * 7 + y) % 3 !== 0;
+    const c = vein ? mix(K.marble, K.marbleDark, 0.45) : (x + y) % 23 === 0 ? K.marbleLight : K.marble;
+    b.set(x, y, c);
+  }
+  // soft polish streaks
+  for (let i = 0; i < 18; i++) b.set(Math.floor(rnd() * n), Math.floor(rnd() * n), K.marbleLight);
+  for (let i = 0; i < n; i++) { b.set(i, 0, K.grout); b.set(0, i, K.grout); b.set(i, 1, mix(K.marble, K.marbleLight, 0.5)); }
+  // small inlaid diamond at the tile corner
+  for (let d = 0; d < 4; d++) for (let k = -d; k <= d; k++) { b.set(k, 3 - d, C.antiqueGold); b.set(k, d - 3, C.antiqueGold); }
+  return texFromBuf(b);
+}
+
+/** Crimson runner with gold borders and lotus medallions; 1.2 m wide, repeats every 1.6 m. 80 texels/m. */
+export function runner(): Tex {
+  const w = 96, h = 128;
+  const b = new PixBuf(w, h);
+  b.clear(K.runner);
+  // fine weave
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x * 3 + y * 5) % 11 === 0) b.set(x, y, K.runnerDark);
+  // borders
+  for (const x0 of [0, w - 9]) {
+    b.rect(x0, 0, 9, h, C.deepRed);
+    b.rect(x0 + 1, 0, 1, h, C.antiqueGold);
+    b.rect(x0 + 7, 0, 1, h, C.antiqueGold);
+    for (let y = 2; y < h; y += 8) lotus(b, x0 + 4, y + 2, 2, C.gold, C.marigold);
+  }
+  b.rect(10, 0, 1, h, C.gold);
+  b.rect(w - 11, 0, 1, h, C.gold);
+  // medallions
+  for (const cy of [32, 96]) {
+    const cx = w / 2;
+    for (let dy = -14; dy <= 14; dy++) for (let dx = -20; dx <= 20; dx++) {
+      const d = Math.abs(dx) / 20 + Math.abs(dy) / 14;
+      if (d <= 1 && d > 0.86) b.set(cx + dx, cy + dy, C.gold);
+      else if (d <= 0.86 && d > 0.74) b.set(cx + dx, cy + dy, C.deepRed);
+    }
+    lotus(b, cx, cy, 6, C.gold, C.ivory);
+    lotus(b, cx, cy, 3, C.marigold, C.gold);
+    for (const s of [-1, 1]) { lotus(b, cx + s * 12, cy, 2, C.antiqueGold, C.gold); lotus(b, cx, cy + s * 9, 2, C.antiqueGold, C.gold); }
+  }
+  for (const cy of [0, 64]) for (const s of [-1, 1]) lotus(b, w / 2 + s * 22, cy, 3, C.antiqueGold, C.gold);
+  return texFromBuf(b);
+}
+
+/**
+ * Interior wall, 1 m wide x 3.6 m tall (v = 0 at the ceiling). Carved wood dado below,
+ * terracotta-red plaster with gold stencils, a frieze under the ceiling. 80 texels/m.
+ */
+export function wall(): Tex {
+  const w = 80, h = 288;
+  const b = new PixBuf(w, h);
+  const dado = h - 72; // 0.9 m of wood panelling
+  for (let y = 0; y < dado; y++) for (let x = 0; x < w; x++) {
+    const n = ((x * 7 + y * 13) % 17) === 0 ? K.plasterDark : ((x * 5 + y * 3) % 23) === 0 ? K.plasterLight : K.plaster;
+    b.set(x, y, n);
+  }
+  // stencilled gold lotus grid
+  for (let y = 44; y < dado - 20; y += 40) for (let x = 20; x < w; x += 40) {
+    const off = ((y / 40) | 0) % 2 ? 20 : 0;
+    lotus(b, (x + off) % w, y, 4, mix(C.antiqueGold, K.plaster, 0.35), C.gold);
+  }
+  // frieze under the ceiling
+  band(b, 0, 18, C.burgundy);
+  band(b, 18, 2, C.antiqueGold);
+  for (let x = 0; x < w; x += 10) { lotus(b, x + 5, 9, 4, C.antiqueGold, C.marigold); }
+  band(b, 1, 1, C.antiqueGold);
+  // scalloped edge under the frieze
+  for (let x = 0; x < w; x++) { const s = Math.round(2 * Math.abs(Math.sin((x / 10) * Math.PI))); b.rect(x, 20, 1, 3 - s, C.burgundy); }
+  // dado: dark carved wood panels with gold trims
+  b.rect(0, dado - 3, w, 3, C.antiqueGold);
+  b.rect(0, dado - 2, w, 1, C.gold);
+  b.rect(0, dado, w, h - dado, C.wood);
+  for (let x0 = 4; x0 < w; x0 += 40) {
+    b.rect(x0, dado + 8, 32, h - dado - 22, C.woodDark);
+    b.rect(x0 + 1, dado + 9, 30, h - dado - 24, C.wood);
+    b.rect(x0 + 1, dado + 9, 30, 1, C.woodLight);
+    lotus(b, x0 + 16, dado + 8 + (h - dado - 22) / 2, 6, C.woodLight, C.antiqueGold);
+    lotus(b, x0 + 16, dado + 8 + (h - dado - 22) / 2, 3, C.antiqueGold, C.gold);
+  }
+  b.rect(0, h - 10, w, 10, C.woodDark);
+  b.rect(0, h - 10, w, 1, C.antiqueGold);
+  return texFromBuf(b);
+}
+
+/** Carved pillar face, 0.36 m wide x 3.6 m tall: base, fluted shaft with brass bands, bracket capital. 96 texels/m. */
+export function pillar(): Tex {
+  const w = 35, h = 346;
+  const b = new PixBuf(w, h);
+  b.clear(C.wood);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const flute = x % 7;
+      b.set(x, y, flute === 0 ? C.woodDark : flute === 3 ? C.woodLight : C.wood);
+    }
+  }
+  // brass bands
+  for (const y of [70, 150, 230]) {
+    b.rect(0, y, w, 6, C.antiqueGold);
+    b.rect(0, y + 1, w, 1, C.gold);
+    for (let x = 3; x < w; x += 6) b.set(x, y + 3, C.woodDark);
+  }
+  // capital: stepped bracket with a lotus
+  b.rect(0, 0, w, 30, C.woodDark);
+  for (let s = 0; s < 4; s++) b.rect(s * 2, 6 + s * 6, w - s * 4, 5, s % 2 ? C.antiqueGold : C.woodLight);
+  lotus(b, (w / 2) | 0, 14, 5, C.antiqueGold, C.gold);
+  // base
+  b.rect(0, h - 36, w, 36, C.woodDark);
+  b.rect(0, h - 36, w, 2, C.antiqueGold);
+  b.rect(2, h - 30, w - 4, 20, C.wood);
+  lotus(b, (w / 2) | 0, h - 20, 6, C.woodLight, C.antiqueGold);
+  b.rect(0, h - 6, w, 6, C.woodDark);
+  // carved lotus medallions on the shaft
+  for (const y of [110, 190, 270]) { lotus(b, (w / 2) | 0, y, 7, C.woodDark, C.antiqueGold); lotus(b, (w / 2) | 0, y, 4, C.woodLight, C.gold); }
+  return texFromBuf(b);
+}
+
+/**
+ * A cusped arch spanning the hallway: carved band with gold trim and a transparent opening.
+ * 2.4 m wide x 1.2 m tall (bottom of the texture at the arch springing). 80 texels/m.
+ */
+export function hallArch(width = 2.4, height = 1.2, dens = 80): Tex {
+  const w = Math.round(width * dens), h = Math.round(height * dens);
+  const b = new PixBuf(w, h);
+  const cx = w / 2;
+  for (let x = 0; x < w; x++) {
+    const u = (x + 0.5 - cx) / (w / 2 - 6);
+    const prof = Math.abs(u) >= 1 ? 0 : Math.pow(1 - u * u, 0.55) - 0.08 * Math.max(0, Math.cos(Math.abs(u) * Math.PI * 3.5)) * (1 - Math.abs(u));
+    const edge = Math.round(h - prof * (h - 16)); // opening top at this column
+    for (let y = 0; y < edge; y++) {
+      const d = edge - y;
+      let c = (x * 3 + y * 7) % 19 === 0 ? K.plasterDark : K.plaster;
+      if (d <= 2) c = C.gold;
+      else if (d <= 5) c = C.antiqueGold;
+      else if (d <= 9) c = C.wood;
+      else if (d === 10) c = C.antiqueGold;
+      b.set(x, y, c);
+    }
+  }
+  // top cornice
+  b.rect(0, 0, w, 8, C.woodDark);
+  b.rect(0, 7, w, 2, C.antiqueGold);
+  for (let x = 4; x < w; x += 12) lotus(b, x, 4, 3, C.antiqueGold, C.gold);
+  // keystone medallion
+  lotus(b, cx | 0, 13, 6, C.antiqueGold, C.gold);
+  lotus(b, cx | 0, 13, 3, C.marigold, C.flame);
+  return texFromBuf(b);
+}
+
+/** Dark wood ceiling coffers with a red inset and a gold rosette; 1.2 m tile. 64 texels/m. */
+export function ceiling(): Tex {
+  const n = 77;
+  const b = new PixBuf(n, n);
+  b.clear(C.woodDark);
+  b.rect(8, 8, n - 16, n - 16, C.wood);
+  b.rect(12, 12, n - 24, n - 24, C.burgundy);
+  b.rect(12, 12, n - 24, 1, C.antiqueGold);
+  b.rect(12, n - 13, n - 24, 1, C.antiqueGold);
+  b.rect(12, 12, 1, n - 24, C.antiqueGold);
+  b.rect(n - 13, 12, 1, n - 24, C.antiqueGold);
+  lotus(b, n >> 1, n >> 1, 9, C.antiqueGold, C.gold);
+  lotus(b, n >> 1, n >> 1, 4, C.marigold, C.gold);
+  return texFromBuf(b);
+}
+
+/** Exterior plaster (warm terracotta, slightly weathered), 1 m tile. 64 texels/m. */
+export function exteriorWall(): Tex {
+  const n = 64;
+  const b = new PixBuf(n, n);
+  const rnd = mulberry32(5);
+  const base = mix(C.terracotta, C.deepRed, 0.35), dark = mix(base, C.burgundy, 0.4), light = mix(base, C.orange, 0.3);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const r = rnd();
+    b.set(x, y, r < 0.06 ? dark : r > 0.95 ? light : base);
+  }
+  return texFromBuf(b);
+}
+
+/** Courtyard paving outside the door (warm stone squares), 1 m tile. 64 texels/m. */
+export function paving(): Tex {
+  const n = 64;
+  const b = new PixBuf(n, n);
+  const base = mix(C.stoneLight, C.terracotta, 0.3), dark = mix(C.stoneDark, C.terracotta, 0.3), light = mix(C.stoneLight, C.ivory, 0.3);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const edge = x % 32 === 0 || y % 32 === 0;
+    b.set(x, y, edge ? dark : (x * 7 + y * 3) % 29 === 0 ? light : base);
+  }
+  return texFromBuf(b);
+}
+
+/** A welcome rangoli of marigold petals and diyas' glow for the doorstep; anchor top-left. 1.8 x 0.9 m. */
+export function doorstepRangoli(): Tex {
+  const w = 144, h = 72;
+  const b = new PixBuf(w, h);
+  const cx = w / 2, cy = h / 2;
+  const rnd = mulberry32(31);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const dx = (x + 0.5 - cx) / (w / 2), dy = (y + 0.5 - cy) / (h / 2);
+    const r = Math.hypot(dx, dy);
+    if (r > 1) continue;
+    const a = Math.atan2(dy, dx);
+    const petal = Math.cos(a * 8) * 0.12;
+    let c = 0;
+    if (r > 0.9 + petal * 0.3) c = C.marigold;
+    else if (r > 0.8) c = (Math.round(a * 20) % 2) ? C.orange : C.gold;
+    else if (r > 0.62 + petal) c = C.crimson;
+    else if (r > 0.5 + petal) c = C.ivory;
+    else if (r > 0.3) c = (Math.round(a * 12) % 2) ? C.marigold : C.pink;
+    else if (r > 0.16) c = C.gold;
+    else c = C.orange;
+    b.set(x, y, c);
+  }
+  for (let i = 0; i < 40; i++) { const a = rnd() * Math.PI * 2, r = 1.02 + rnd() * 0.12; b.set(cx + Math.cos(a) * r * (w / 2), cy + Math.sin(a) * r * (h / 2), rnd() < 0.5 ? C.marigold : C.pink); }
+  return texFromBuf(b);
+}
+
+// ---------------------------------------------------------------- the front door
+
+/**
+ * One carved door leaf (front face), 0.85 m x 2.5 m; `hingeLeft` puts the ring handle at
+ * the right edge. Two tall panels with lotus carvings, brass studs and a top scallop. 110 texels/m.
+ */
+export function doorLeaf(hingeLeft: boolean): Tex {
+  const w = 94, h = 275;
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  b.clear(C.woodDark);
+  // stile and rail frame with a gold bead
+  b.rect(3, 3, w - 6, h - 6, C.wood);
+  // vertical grain
+  for (let y = 4; y < h - 4; y++) for (let x = 4; x < w - 4; x++) if ((x * 13 + ((y / 9) | 0) * 5) % 23 === 0) b.set(x, y, C.woodDark);
+  const panels: [number, number, number, number][] = [[12, 18, w - 24, 104], [12, 140, w - 24, 112]];
+  for (const [x, y, pw, ph] of panels) {
+    b.rect(x - 2, y - 2, pw + 4, ph + 4, C.antiqueGold);
+    b.rect(x - 1, y - 1, pw + 2, ph + 2, C.woodDark);
+    b.rect(x, y, pw, ph, mix(C.wood, C.woodDark, 0.35));
+    // inner raised field
+    b.rect(x + 5, y + 5, pw - 10, ph - 10, C.wood);
+    b.rect(x + 5, y + 5, pw - 10, 1, C.woodLight);
+    b.rect(x + 5, y + 5, 1, ph - 10, C.woodLight);
+    // carved lotus medallion and corner leaves
+    const cx = x + pw / 2, cy = y + ph / 2;
+    for (let r = 14; r >= 4; r -= 5) p.ellipse(cx, cy, r, r * 1.05, r === 14 ? C.woodDark : r === 9 ? C.woodLight : C.antiqueGold);
+    lotus(b, Math.round(cx), Math.round(cy), 3, C.gold, C.flame);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      p.ellipse(cx + Math.cos(a) * 18, cy + Math.sin(a) * 19, 3, 3, C.woodLight);
+      b.set(Math.round(cx + Math.cos(a) * 18), Math.round(cy + Math.sin(a) * 19), C.antiqueGold);
+    }
+    for (const [sx, sy] of [[x + 9, y + 9], [x + pw - 10, y + 9], [x + 9, y + ph - 10], [x + pw - 10, y + ph - 10]]) lotus(b, sx, sy, 3, C.antiqueGold, C.gold);
+    // vine border
+    for (let yy = y + 26; yy < y + ph - 26; yy += 6) { b.set(x + 9, yy, C.antiqueGold); b.set(x + pw - 10, yy + 3, C.antiqueGold); }
+  }
+  // brass studs on the rails
+  for (const yy of [8, 130, 262]) for (let xx = 10; xx < w - 6; xx += 12) { b.rect(xx, yy, 2, 2, C.antiqueGold); b.set(xx, yy, C.gold); }
+  // ring handle near the meeting edge
+  const hx = hingeLeft ? w - 16 : 15, hy = 128;
+  p.ellipse(hx, hy, 6, 6, C.antiqueGold);
+  p.ellipse(hx, hy, 3.5, 3.5, C.woodDark);
+  b.rect(hx - 2, hy - 9, 5, 4, C.gold);
+  b.set(hx - 3, hy - 4, C.gold);
+  b.set(hx + 3, hy - 4, C.gold);
+  b.set(hx - 4, hy + 2, C.gold);
+  // meeting edge bead
+  const ex = hingeLeft ? w - 3 : 0;
+  b.rect(ex, 0, 3, h, C.antiqueGold);
+  return texFromBuf(b);
+}
+
+/** Inside face of a leaf: plainer panels. */
+export function doorBack(): Tex {
+  const w = 47, h = 137;
+  const b = new PixBuf(w, h);
+  b.clear(C.wood);
+  for (const [y, ph] of [[8, 52], [70, 58]] as const) {
+    b.rect(5, y, w - 10, ph, C.woodDark);
+    b.rect(7, y + 2, w - 14, ph - 4, C.wood);
+    b.rect(7, y + 2, w - 14, 1, C.woodLight);
+  }
+  return texFromBuf(b);
+}
+
+export function woodEdge(): Tex {
+  const b = new PixBuf(4, 32);
+  b.clear(C.woodDark);
+  b.rect(1, 0, 2, 32, C.wood);
+  return texFromBuf(b);
+}
+
+/**
+ * The entrance surround: carved pillars, a layered scalloped arch with lotus carvings and a
+ * keystone medallion, around a transparent doorway. 3.4 m wide x 3.7 m tall. 90 texels/m.
+ * The doorway is 1.7 m wide and 2.5 m tall, centred at the bottom.
+ */
+export function entranceSurround(): Tex {
+  const D = 90;
+  const w = Math.round(3.4 * D), h = Math.round(3.7 * D);
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  const cx = w / 2;
+  const doorHalf = 0.85 * D, doorTop = h - 2.5 * D;
+  // three nested scalloped arches: outer gold, burgundy carved band, inner wood with gold bead
+  const layers: [number, number, number][] = [
+    [1.62, 1.18, C.antiqueGold],
+    [1.54, 1.1, C.burgundy],
+    [1.36, 0.96, C.wood],
+    [1.26, 0.88, C.deepRed],
+    [1.12, 0.78, C.antiqueGold],
+    [1.06, 0.74, C.woodDark],
+  ];
+  const spring = doorTop + 0.45 * D; // arch springing line (y texel)
+  for (const [half, rise, col] of layers) {
+    const hw = half * D, rr = rise * D;
+    for (let x = Math.floor(cx - hw); x <= Math.ceil(cx + hw); x++) {
+      const u = (x + 0.5 - cx) / hw;
+      if (Math.abs(u) > 1) continue;
+      const base = Math.pow(1 - u * u, 0.62);
+      const cusp = 0.07 * Math.max(0, Math.cos(Math.abs(u) * Math.PI * 4.5)) * (1 - Math.abs(u) * 0.6);
+      const top = Math.round(spring - rr * (base + cusp) - (Math.abs(u) < 0.05 ? 6 : 0));
+      b.rect(x, top, 1, h - top, col);
+    }
+  }
+  // carved details on the burgundy band: lotus rosettes along the arch
+  for (let k = 0; k <= 14; k++) {
+    const a = Math.PI * (k / 14);
+    const hw = 1.45 * D, rr = 1.04 * D;
+    const x = cx - Math.cos(a) * hw, u = (x - cx) / hw;
+    const y = spring - rr * Math.pow(Math.max(0, 1 - u * u), 0.62);
+    lotus(b, Math.round(x), Math.round(y), 4, C.gold, C.marigold);
+  }
+  // pillars either side of the doorway
+  for (const s of [-1, 1]) {
+    const px = Math.round(cx + s * (doorHalf + 0.22 * D)) - 14;
+    b.rect(px, doorTop - 30, 28, h - doorTop + 30, C.woodDark);
+    b.rect(px + 3, doorTop - 26, 22, h - doorTop + 22, C.wood);
+    for (let y = doorTop; y < h - 30; y += 4) for (let x = px + 6; x < px + 23; x += 5) b.set(x, y, C.woodDark);
+    for (const y of [doorTop - 20, doorTop + 60, doorTop + 140]) { b.rect(px, y, 28, 6, C.antiqueGold); b.rect(px, y + 1, 28, 1, C.gold); }
+    b.rect(px - 4, h - 30, 36, 30, C.woodDark);
+    b.rect(px - 4, h - 30, 36, 2, C.antiqueGold);
+    lotus(b, px + 14, h - 15, 7, C.antiqueGold, C.gold);
+    lotus(b, px + 14, doorTop + 100, 6, C.antiqueGold, C.gold);
+  }
+  // keystone lotus medallion
+  const ky = Math.round(spring - 1.18 * D) + 4;
+  p.ellipse(cx, ky + 10, 16, 14, C.antiqueGold);
+  p.ellipse(cx, ky + 10, 12, 10, C.burgundy);
+  lotus(b, Math.round(cx), ky + 10, 8, C.gold, C.flame);
+  // lintel over the door
+  b.rect(Math.round(cx - doorHalf - 6), doorTop - 8, Math.round(doorHalf * 2 + 12), 8, C.antiqueGold);
+  b.rect(Math.round(cx - doorHalf - 6), doorTop - 6, Math.round(doorHalf * 2 + 12), 2, C.gold);
+  for (let x = Math.round(cx - doorHalf); x < cx + doorHalf; x += 8) b.rect(x, doorTop - 5, 3, 2, C.woodDark);
+  // the doorway itself is open
+  b.rect(Math.round(cx - doorHalf), doorTop, Math.round(doorHalf * 2), h - doorTop, 0);
+  // tympanum between lintel and inner arch: carved jali (lattice)
+  for (let y = Math.round(spring - 0.7 * D); y < doorTop - 8; y++) for (let x = Math.round(cx - 0.95 * D); x < cx + 0.95 * D; x++) {
+    if (b.get(x, y) !== C.woodDark) continue;
+    if ((x + y) % 6 === 0 || (x - y + 600) % 6 === 0) b.set(x, y, C.antiqueGold);
+  }
+  return texFromBuf(b);
+}
+
+// ---------------------------------------------------------------- the table
+
+/** Burgundy tablecloth top with gold motifs and border; 0.8 m x 1.4 m. 110 texels/m. */
+export function clothTop(): Tex {
+  const w = 88, h = 154;
+  const b = new PixBuf(w, h);
+  b.clear(C.deepRed);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + y * 2) % 9 === 0) b.set(x, y, mix(C.deepRed, C.burgundy, 0.5));
+  b.rect(3, 3, w - 6, 2, C.antiqueGold);
+  b.rect(3, h - 5, w - 6, 2, C.antiqueGold);
+  b.rect(3, 3, 2, h - 6, C.antiqueGold);
+  b.rect(w - 5, 3, 2, h - 6, C.antiqueGold);
+  for (let y = 10; y < h - 6; y += 10) { lotus(b, 9, y, 2, C.gold, C.marigold); lotus(b, w - 10, y + 5, 2, C.gold, C.marigold); }
+  for (let y = 22; y < h - 10; y += 28) for (let x = 24; x < w - 10; x += 20) lotus(b, x + (((y / 28) | 0) % 2) * 10, y, 4, C.antiqueGold, C.gold);
+  return texFromBuf(b);
+}
+
+/** Tablecloth drape hanging over an edge: 1 m wide x 0.42 m, gold border and tassels. 110 texels/m. */
+export function clothDrape(): Tex {
+  const w = 110, h = 46;
+  const b = new PixBuf(w, h);
+  b.rect(0, 0, w, h - 8, C.deepRed);
+  for (let x = 0; x < w; x++) if (x % 7 === 0) b.rect(x, 0, 1, h - 8, mix(C.deepRed, C.burgundy, 0.55)); // folds
+  b.rect(0, 0, w, 2, C.antiqueGold);
+  b.rect(0, h - 14, w, 4, C.antiqueGold);
+  b.rect(0, h - 13, w, 1, C.gold);
+  for (let x = 5; x < w; x += 14) lotus(b, x, 16, 5, C.antiqueGold, C.gold);
+  // tassels
+  for (let x = 1; x < w; x += 5) { b.rect(x, h - 10, 2, 7, C.antiqueGold); b.set(x, h - 4, C.gold); b.rect(x, h - 3, 2, 2, C.marigold); }
+  return texFromBuf(b);
+}
+
+/** A carved table leg (front face), 0.08 m x 0.4 m. */
+export function tableLeg(): Tex {
+  const b = new PixBuf(9, 44);
+  b.clear(C.woodDark);
+  b.rect(2, 0, 5, 44, C.wood);
+  for (const y of [8, 20, 32]) b.rect(0, y, 9, 3, C.woodLight);
+  return texFromBuf(b);
+}
+
+// ---------------------------------------------------------------- props (upright sprites)
+
+/** Brass hanging lantern with a glowing pierced body; anchor at the hook. 150 texels/m: 0.32 x 0.6 m. */
+export function lanternSprite(): Tex {
+  const w = 48, h = 90;
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  const cx = 24;
+  b.rect(cx - 1, 0, 2, 10, C.antiqueGold);
+  p.ellipse(cx, 12, 5, 3, C.antiqueGold);
+  // domed cap
+  for (let y = 14; y < 28; y++) { const hw = 4 + (y - 14) * 1.3; b.rect(Math.round(cx - hw), y, Math.round(hw * 2), 1, y % 4 === 0 ? C.gold : C.antiqueGold); }
+  b.rect(cx - 21, 28, 42, 4, C.gold);
+  // glowing body with brass lattice
+  for (let y = 32; y < 70; y++) {
+    const t = (y - 32) / 38;
+    const hw = 19 - Math.pow(t, 2) * 6;
+    for (let x = Math.round(cx - hw); x < cx + hw; x++) {
+      const lat = (x + y) % 6 === 0 || (x - y + 300) % 6 === 0;
+      const edge = x === Math.round(cx - hw) || x === Math.round(cx + hw) - 1;
+      b.set(x, y, edge ? C.antiqueGold : lat ? C.antiqueGold : Math.abs(x - cx) < hw * 0.45 ? C.flame : C.gold);
+    }
+  }
+  b.rect(cx - 15, 70, 30, 4, C.antiqueGold);
+  for (let y = 74; y < 86; y++) { const hw = 12 - (y - 74); b.rect(Math.round(cx - hw), y, Math.max(1, Math.round(hw * 2)), 1, y % 3 ? C.antiqueGold : C.gold); }
+  b.rect(cx - 1, 86, 2, 4, C.gold);
+  return texFromBuf(b);
+}
+
+/** Leafy plant in a brass pot; anchor at the pot base. 110 texels/m: 0.62 x 1.1 m. */
+export function plantSprite(seed: number, banana = false): Tex {
+  const w = 68, h = 121;
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  const rnd = mulberry32(seed);
+  const cx = 34;
+  // leaves
+  const n = banana ? 7 : 11;
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (rnd() - 0.5) * (banana ? 2.4 : 2.8);
+    const len = (banana ? 48 : 36) + rnd() * 16;
+    const wid = banana ? 9 : 6;
+    for (let s = 0; s <= len; s++) {
+      const t = s / len;
+      const x = cx + Math.cos(a) * s * (banana ? 0.8 : 1), y = 72 + Math.sin(a) * s;
+      const hw = wid * Math.sin(Math.PI * Math.min(1, t * 1.15));
+      for (let k = -hw; k <= hw; k += 0.7) {
+        const xx = x + Math.cos(a + Math.PI / 2) * k, yy = y + Math.sin(a + Math.PI / 2) * k;
+        const lit = k < -hw * 0.2;
+        b.set(xx, yy, Math.abs(k) < 0.6 ? C.pistachio : lit ? mix(C.leaf, C.pistachio, 0.35) : i % 3 === 0 ? C.leafShadow : C.leaf);
+      }
+    }
+  }
+  if (!banana) for (let i = 0; i < 6; i++) { const x = cx + (rnd() - 0.5) * 40, y = 40 + rnd() * 30; p.ellipse(x, y, 2.5, 2.5, rnd() < 0.5 ? C.marigold : C.pink); b.set(x, y, C.gold); }
+  // brass pot
+  p.ellipse(cx, 98, 19, 19, C.antiqueGold);
+  p.ellipse(cx - 6, 92, 6, 9, C.gold);
+  p.ellipse(cx + 8, 100, 6, 10, mix(C.antiqueGold, C.wood, 0.5));
+  b.rect(cx - 15, 74, 30, 5, C.antiqueGold);
+  b.rect(cx - 13, 75, 26, 1, C.gold);
+  b.rect(cx - 9, 115, 18, 6, C.antiqueGold);
+  for (let x = cx - 14; x < cx + 14; x += 5) b.set(x, 97, C.wood);
+  return texFromBuf(b);
+}
+
+/** A vertical marigold garland string with leaves; anchor top centre. 110 texels/m: 0.12 x 1.3 m. */
+export function garlandStrand(seed: number, len = 1.3): Tex {
+  const w = 14, h = Math.round(len * 110);
+  const b = new PixBuf(w, h);
+  const rnd = mulberry32(seed);
+  for (let y = 2; y < h - 6; y += 5) {
+    const c = rnd() < 0.5 ? C.marigold : rnd() < 0.5 ? C.orange : C.gold;
+    const x = 7 + Math.round(Math.sin(y * 0.3) * 0.6);
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy * 1.6 <= 9) b.set(x + dx, y + dy, (dx + dy) % 3 === 0 ? mix(c, C.terracotta, 0.35) : c);
+    b.set(x - 1, y - 1, C.gold);
+    if ((y / 5) % 4 === 1) { b.set(x - 4, y + 1, C.leaf); b.set(x + 3, y + 2, C.leaf); }
+  }
+  b.rect(5, h - 6, 4, 4, C.antiqueGold);
+  b.set(6, h - 2, C.gold);
+  return texFromBuf(b);
+}
+
+/** A swag of marigolds across `span` metres sagging `sag` metres; anchor top-left. 110 texels/m. */
+export function garlandSwag(seed: number, span: number, sag: number): Tex {
+  const D = 110;
+  const w = Math.round(span * D), h = Math.round(sag * D) + 16;
+  const b = new PixBuf(w, h);
+  const rnd = mulberry32(seed);
+  const draw = (sagK: number, size: number) => {
+    for (let x = 3; x < w - 3; x += size + 1) {
+      const s = x / w;
+      const y = 6 + sag * D * sagK * 4 * s * (1 - s);
+      const c = rnd() < 0.45 ? C.marigold : rnd() < 0.6 ? C.orange : C.gold;
+      for (let dy = -size; dy <= size; dy++) for (let dx = -size; dx <= size; dx++) if (dx * dx + dy * dy <= size * size + 1) b.set(x + dx, y + dy, (dx - dy) % 3 === 0 ? mix(c, C.terracotta, 0.3) : c);
+      b.set(x - 1, y - 1, C.gold);
+      if ((x / (size + 1)) % 5 < 1) b.set(x, y + size + 1, C.leaf);
+    }
+  };
+  draw(1, 3);
+  draw(0.82, 2);
+  return texFromBuf(b);
+}
+
+/** Tall brass lamp stand (samai) with three small flames; anchor base. 110 texels/m: 0.3 x 1.25 m. */
+export function samaiSprite(): Tex {
+  const w = 34, h = 138;
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  const cx = 17;
+  p.ellipse(cx, 130, 14, 6, C.antiqueGold);
+  p.ellipse(cx - 3, 128, 6, 3, C.gold);
+  b.rect(cx - 2, 30, 4, 98, C.antiqueGold);
+  b.rect(cx - 1, 30, 1, 98, C.gold);
+  for (const y of [50, 80, 108]) p.ellipse(cx, y, 5, 3, C.antiqueGold);
+  p.ellipse(cx, 28, 15, 5, C.antiqueGold);
+  p.ellipse(cx, 26, 13, 3, C.oil);
+  b.rect(cx - 1, 6, 2, 16, C.antiqueGold);
+  p.ellipse(cx, 6, 4, 4, C.gold);
+  return texFromBuf(b);
+}
+export const SAMAI_FLAMES: readonly [number, number][] = [[6, 24], [17, 22], [28, 24]];
+
+/** Low carved cabinet with brass handles; anchor base. 110 texels/m: 1.2 x 0.85 m. */
+export function cabinetSprite(): Tex {
+  const w = 132, h = 94;
+  const b = new PixBuf(w, h);
+  b.clear(C.woodDark);
+  b.rect(0, 0, w, 6, C.wood);
+  b.rect(0, 5, w, 1, C.antiqueGold);
+  for (let i = 0; i < 3; i++) {
+    const x = 6 + i * 42;
+    b.rect(x, 12, 36, 66, C.wood);
+    b.rect(x + 3, 15, 30, 60, mix(C.wood, C.woodDark, 0.3));
+    b.rect(x + 3, 15, 30, 1, C.woodLight);
+    lotus(b, x + 18, 45, 8, C.woodLight, C.antiqueGold);
+    lotus(b, x + 18, 45, 4, C.antiqueGold, C.gold);
+    b.rect(x + 16, 26, 4, 3, C.gold);
+  }
+  b.rect(0, h - 10, w, 10, C.woodDark);
+  for (let x = 2; x < w; x += 16) b.rect(x, h - 8, 10, 8, C.wood);
+  return texFromBuf(b);
+}
+
+/** Burgundy wall hanging with a gold lotus; anchor top centre. 100 texels/m: 0.8 x 1.4 m. */
+export function hangingSprite(): Tex {
+  const w = 80, h = 140;
+  const b = new PixBuf(w, h);
+  const p = P(b);
+  b.rect(0, 0, w, 4, C.antiqueGold);
+  b.rect(2, 4, w - 4, h - 12, C.burgundy);
+  b.rect(5, 7, w - 10, h - 18, C.deepRed);
+  b.rect(8, 10, w - 16, h - 24, C.burgundy);
+  for (let y = 12; y < h - 14; y += 8) { lotus(b, 6, y, 2, C.antiqueGold, C.gold); lotus(b, w - 7, y + 4, 2, C.antiqueGold, C.gold); }
+  const cx = w / 2, cy = 62;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    p.ellipse(cx + Math.cos(a) * 13, cy + Math.sin(a) * 13, 6, 6, k % 2 ? C.antiqueGold : C.gold);
+  }
+  p.ellipse(cx, cy, 8, 8, C.marigold);
+  p.ellipse(cx, cy, 4, 4, C.flame);
+  for (let y = 92; y < h - 16; y += 10) lotus(b, cx, y, 3, C.antiqueGold, C.gold);
+  for (let x = 4; x < w - 2; x += 5) { b.rect(x, h - 8, 2, 6, C.antiqueGold); b.set(x, h - 2, C.gold); }
+  return texFromBuf(b);
+}
+
+/** Small carved side table; anchor base centre. 110 texels/m: 0.62 x 0.62 m. */
+export function sideTableSprite(): Tex {
+  const w = 68, h = 68;
+  const b = new PixBuf(w, h);
+  b.rect(0, 0, w, 7, C.wood);
+  b.rect(0, 0, w, 2, C.woodLight);
+  b.rect(0, 6, w, 2, C.antiqueGold);
+  b.rect(3, 8, w - 6, 12, C.woodDark);
+  for (let x = 6; x < w - 6; x += 9) lotus(b, x + 3, 14, 3, C.wood, C.antiqueGold);
+  for (const x of [5, w - 12]) { b.rect(x, 20, 7, h - 20, C.wood); b.rect(x + 1, 20, 2, h - 20, C.woodLight); for (const y of [32, 46]) b.rect(x - 1, y, 9, 3, C.antiqueGold); }
+  b.rect(10, 40, w - 20, 3, C.woodDark);
+  return texFromBuf(b);
+}
+
+/** Flat colour texture (for hidden sides and the curtain behind openings). */
+export function solid(c: number): Tex {
+  return makeTex(2, 2, new Uint32Array([c, c, c, c]));
+}

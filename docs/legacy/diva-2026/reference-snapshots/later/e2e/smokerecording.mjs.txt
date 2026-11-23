@@ -1,0 +1,42 @@
+// Normal-speed (real-time) recording of all three wish effects at 390x844:
+//   lamp 1 natural timeout, lamp 2 dismissed by a fresh tap 2.5 s into reading, lamp 3 natural timeout,
+//   then a reread of lamp 1 (no relight) that times out, and the departure begins.
+// The story runs on its own loop (not stepped); taps are real mouse clicks at the lamps' projected wicks.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ [REDUCED=1] node e2e/smokerecording.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/wish-smoke/video'); fs.mkdirSync(OUT, { recursive: true });
+const REDUCED = process.env.REDUCED === '1';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: REDUCED ? 'reduce' : 'no-preference', recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient?.ready && window.__diag, null, { timeout: 120000 });
+await p.evaluate(() => { let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; window.__recipientManual = true; window.__diag.jump('toTable', 2.0); window.__recipientManual = false; });
+const S = () => p.evaluate(() => { const s = window.__recipient.story.state; return { phase: s.phase, act: s.act.kind, wish: s.wish && { phase: s.wish.phase, lamp: s.wish.lamp }, next: s.next, ex: window.__recipient.story.expects() }; });
+const until = async (pred, ms = 60000) => { const t0 = Date.now(); for (;;) { const s = await S(); if (pred(s)) return s; if (Date.now() - t0 > ms) throw new Error('timeout ' + JSON.stringify(s)); await p.waitForTimeout(30); } };
+const tapLamp = async (i) => { const sp = await p.evaluate((ii) => window.__recipient.lampScreen(ii), i); await p.mouse.click(sp.x, sp.y); };
+const t0 = Date.now(); const marks = [];
+const mark = (m) => { marks.push({ t: +((Date.now() - t0) / 1000).toFixed(2), m }); };
+for (const [i, mode] of [[0, 'timeout'], [1, 'tap'], [2, 'timeout']]) {
+  await until((s) => s.ex === 'lamp' && s.next === i);
+  await p.waitForTimeout(700);
+  mark(`tap lamp ${i + 1}`); await tapLamp(i);
+  await until((s) => s.wish?.phase === 'reading'); mark(`lamp ${i + 1} readable`);
+  if (mode === 'tap') { await p.waitForTimeout(2500); mark(`fresh tap dismisses lamp ${i + 1}`); await p.mouse.click(70, 760); }
+  await until((s) => !s.wish, 30000); mark(`lamp ${i + 1} effect finished`);
+}
+await until((s) => s.act === 'grace');
+await p.waitForTimeout(500);
+mark('reread lamp 1'); await tapLamp(0);
+await until((s) => s.wish?.phase === 'reading'); mark('reread readable');
+await until((s) => !s.wish, 30000); mark('reread finished');
+await until((s) => s.phase === 'depart', 15000); mark('departure');
+await p.waitForTimeout(1500);
+const v = p.video(); await ctx.close();
+const name = REDUCED ? 'wish-smoke-all-three-reduced-motion.webm' : 'wish-smoke-all-three-normal-speed.webm';
+fs.renameSync(await v.path(), path.join(OUT, name));
+fs.writeFileSync(path.join(OUT, name.replace('.webm', '.json')), JSON.stringify({ marks, pageErrors: errs }, null, 2));
+console.log(name, JSON.stringify(marks), errs);
+await b.close();

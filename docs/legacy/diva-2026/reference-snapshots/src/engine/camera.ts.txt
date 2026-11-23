@@ -1,0 +1,26 @@
+// Layered dolly camera. Each layer is authored at its final on-screen position (scale 1).
+// A layer at depth D is drawn at scale (dEnd + D) / (d + D) for camera distance d, so
+// nearer layers grow faster than distant ones - one coherent transform with parallax.
+import type { PixBuf } from './pixbuf';
+
+export interface DollyCamera {
+  d: number; // current camera distance
+  dEnd: number; // distance at which every layer is at scale 1
+  focus: { x: number; y: number }; // authored point the camera aims at
+  anchor: { x: number; y: number }; // where that point is drawn on screen
+}
+
+export function layerScale(cam: DollyCamera, depth: number): number {
+  return (cam.dEnd + depth) / (cam.d + depth);
+}
+
+/** Map an authored point of a layer at the given depth to the screen. */
+export function project(cam: DollyCamera, depth: number, x: number, y: number): [number, number] {
+  const s = layerScale(cam, depth);
+  return [cam.anchor.x + (x - cam.focus.x) * s, cam.anchor.y + (y - cam.focus.y) * s];
+}
+
+export function drawLayer(out: PixBuf, layer: PixBuf, cam: DollyCamera, depth: number): void {
+  const s = layerScale(cam, depth);
+  out.blitScaled(layer, cam.focus.x, cam.focus.y, cam.anchor.x, cam.anchor.y, s);
+}

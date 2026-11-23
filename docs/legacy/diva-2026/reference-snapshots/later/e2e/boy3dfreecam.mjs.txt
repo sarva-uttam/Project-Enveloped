@@ -1,0 +1,13 @@
+// Free-camera captures of the real GLB in the boy3d viewer (used for matched before/after close-ups).
+// Usage: node e2e/boy3dfreecam.mjs <outDir> '[[query, camDir[3], target[3], distance, name], ...]'
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 1000, height: 800 } })).newPage();
+for (const [q, dir, tgt, dist, name] of JSON.parse(process.argv[3])) {
+  await p.goto(`http://127.0.0.1:5173/boy3d.html?ui=0&${q}`);
+  await p.waitForFunction(() => window.__boy3d?.ready, null, { timeout: 120000 });
+  await p.evaluate(([d, t, s]) => window.__boy3d.lookAt(d, t, s), [dir, tgt, dist]);
+  await p.waitForTimeout(500);
+  await p.locator('#view').screenshot({ path: path.join(process.argv[2], name + '.png') });
+}
+await b.close();

@@ -1,0 +1,41 @@
+"""Couple-sequence diagnostics from sprites/manifest.json -> review/sprites/couple/:
+registration sheet with guides, consecutive-frame motion overlays, and a crisp playback GIF (discrete
+frames, manifest holds, 2x nearest-neighbour; no crossfade). Run from gift/ after extract.py."""
+import json, os
+import numpy as np
+from PIL import Image, ImageDraw
+OUT = 'review/sprites/couple'; os.makedirs(OUT, exist_ok=True)
+m = json.load(open('sprites/manifest.json')); q = [s for s in m['sequences'] if s['id'] == 'couple_kiss'][0]
+W, H = q['frameSize']; meas = q['measurements']; ax = q['anchor'][0]
+fr = [Image.open('sprites/' + f['file']) for f in q['frames']]
+out = Image.new('RGB', (4 * (W + 12) + 12, 2 * (H + 70) + 60), (24, 20, 22)); d = ImageDraw.Draw(out)
+d.text((12, 8), "Couple frames registered on the planted feet. Cyan: shared baseline + couple anchor. Yellow: this frame's head tops. Magenta dashed: frame 1 head tops. Green: outer foot edges. Orange: torso edges.", fill=(240, 240, 240))
+d.text((12, 24), 'Head-top and torso changes are pose / drawing differences (not extraction errors). Frames 4 -> 5 is where the two source sheets meet.', fill=(200, 200, 200))
+for i, im in enumerate(fr):
+    x = 12 + (i % 4) * (W + 12); y = 60 + (i // 4) * (H + 70)
+    bg = Image.new('RGBA', (W, H), (48, 40, 44, 255)); bg.alpha_composite(im); out.paste(bg.convert('RGB'), (x, y))
+    mm, m0 = meas[i], meas[0]; split = int(W * 0.47)
+    d.line([x, y + mm['bottom'] + 1, x + W, y + mm['bottom'] + 1], fill=(0, 229, 255)); d.line([x + ax, y + H - 30, x + ax, y + H], fill=(0, 229, 255), width=2)
+    for k, (x0, x1) in (('boyTop', (x, x + split)), ('recipientTop', (x + split, x + W))):
+        d.line([x0, y + mm[k], x1, y + mm[k]], fill=(255, 220, 0))
+        for xx in range(x0, x1, 8): d.line([xx, y + m0[k], xx + 4, y + m0[k]], fill=(255, 0, 255))
+    for k in ('boyFeetLeft', 'recipientFeetRight'): d.line([x + mm[k], y + H - 40, x + mm[k], y + H], fill=(80, 255, 80))
+    for k in ('boyTorsoLeft', 'recipientTorsoRight'): d.line([x + mm[k], y + mm['torsoRow'] - 8, x + mm[k], y + mm['torsoRow'] + 8], fill=(255, 140, 60), width=2)
+    d.text((x, y + H + 4), f"frame {i + 1}  boy top {mm['boyTop']} ({mm['boyTop'] - m0['boyTop']:+d})  Recipient top {mm['recipientTop']} ({mm['recipientTop'] - m0['recipientTop']:+d})", fill=(255, 240, 180))
+    d.text((x, y + H + 18), f"feet L {mm['boyFeetLeft']} R {mm['recipientFeetRight']} bottom {mm['bottom']}", fill=(190, 230, 190))
+    d.text((x, y + H + 32), f"torso L {mm['boyTorsoLeft']} R {mm['recipientTorsoRight']}  corr dx {q['corrections'][i]['dx']} dy {q['corrections'][i]['dy']}", fill=(255, 190, 140))
+out.save(f'{OUT}/couple-registration.png')
+pairs = Image.new('RGB', (4 * (W + 12) + 12, 2 * (H + 30) + 40), (24, 20, 22)); d = ImageDraw.Draw(pairs)
+d.text((12, 8), 'Motion between consecutive frames: red = frame k only, cyan = frame k+1 only, grey = both. Feet stay grey (registered); heads, bodies and hands move.', fill=(240, 240, 240))
+for i in range(8):
+    a = np.asarray(fr[i])[..., 3] > 0; b = np.asarray(fr[(i + 1) % 8])[..., 3] > 0
+    img = np.zeros((H, W, 3), np.uint8); img[a & b] = (120, 120, 120); img[a & ~b] = (255, 60, 60); img[b & ~a] = (0, 220, 255)
+    x = 12 + (i % 4) * (W + 12); y = 30 + (i // 4) * (H + 30)
+    pairs.paste(Image.fromarray(img), (x, y)); d.text((x, y + H + 4), f'{i + 1} -> {(i + 1) % 8 + 1}' + ('   (sheet 1 -> sheet 2)' if i == 3 else '   (loop)' if i == 7 else ''), fill=(255, 240, 180))
+pairs.save(f'{OUT}/couple-motion-pairs.png')
+frames = []
+for im in fr:
+    bg = Image.new('RGBA', (W, H), (40, 30, 34, 255)); bg.alpha_composite(im)
+    frames.append(bg.convert('RGB').resize((W * 2, H * 2), Image.NEAREST).convert('P', palette=Image.ADAPTIVE, colors=255))
+frames[0].save(f'{OUT}/couple-kiss-playback.gif', save_all=True, append_images=frames[1:], duration=q['holdsMs'], loop=0, optimize=True)
+print('written', OUT)

@@ -1,0 +1,108 @@
+"""Grey/textured review renders of the arms in Blender (Workbench), rest pose or a test pose.
+
+  ~/tools/blender-4.2.9-linux-x64/blender -b models/recipient_hands/v1/source/recipient-arms-v1.blend \
+      --python tools/recipient_hands/render_views.py -- OUTDIR [--pose rest|cup|grip|open] [--tex] [--wire] [--side R]
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Euler, Vector
+
+ARGS = sys.argv[sys.argv.index('--') + 1:]
+OUT = ARGS[0]
+POSE = ARGS[ARGS.index('--pose') + 1] if '--pose' in ARGS else 'rest'
+SIDE = ARGS[ARGS.index('--side') + 1] if '--side' in ARGS else 'R'
+os.makedirs(OUT, exist_ok=True)
+
+POSES = {  # finger curls (deg per joint), thumb (cmc spread, cmc flex, mcp, ip), palm cup (deg)
+    'rest': None,
+    'open': dict(curl=(-4, -2, 0), spread=6, thumb=(-12, 0, 0, 0), cup=0),
+    'relaxed': dict(curl=(22, 28, 18), spread=0, thumb=(5, 8, 10, 12), cup=6),
+    'cup': dict(curl=(30, 22, 14), spread=-2, thumb=(18, 18, 8, 10), cup=16),
+    'grip': dict(curl=(38, 40, 26), spread=-3, thumb=(28, 22, 18, 22), cup=18),
+    'fist': dict(curl=(80, 95, 60), spread=-4, thumb=(30, 30, 40, 40), cup=10),
+}
+
+
+def apply_pose(rig, side, P):
+    for pb in rig.pose.bones:
+        pb.rotation_mode = 'XYZ'
+        pb.rotation_euler = (0, 0, 0)
+    if not P:
+        return
+    stag = {'index': 0.85, 'middle': 1.0, 'ring': 1.08, 'pinky': 1.18}
+    spr = {'index': -1, 'middle': -0.2, 'ring': 0.6, 'pinky': 1.3}
+    s = 1 if side == 'R' else -1
+    for nm in stag:
+        for k in range(3):
+            pb = rig.pose.bones[f'{nm}.0{k + 1}.{side}']
+            pb.rotation_euler.x = -math.radians(P['curl'][k] * stag[nm])
+            if k == 0:
+                pb.rotation_euler.z = -math.radians(P['spread'] * spr[nm]) * s
+    t = P['thumb']
+    rig.pose.bones[f'thumb.01.{side}'].rotation_euler = (-math.radians(t[1]), 0, math.radians(t[0]) * s)
+    rig.pose.bones[f'thumb.02.{side}'].rotation_euler.x = -math.radians(t[2])
+    rig.pose.bones[f'thumb.03.{side}'].rotation_euler.x = -math.radians(t[3])
+    rig.pose.bones[f'palm.outer.{side}'].rotation_euler.y = math.radians(P['cup']) * s
+
+
+def main():
+    sc = bpy.context.scene
+    sc.render.engine = 'BLENDER_WORKBENCH'
+    sc.display.shading.light = 'STUDIO'
+    sc.display.shading.color_type = 'TEXTURE' if '--tex' in ARGS else 'SINGLE'
+    sc.display.shading.single_color = (0.7, 0.7, 0.7)
+    sc.display.shading.show_cavity = False
+    sc.render.resolution_x, sc.render.resolution_y = 900, 900
+    sc.render.film_transparent = False
+    sc.world = bpy.data.worlds.new('w') if not sc.world else sc.world
+    sc.world.color = (0.12, 0.12, 0.13)
+    for side in ('R', 'L'):
+        rig = bpy.data.objects[f'Arm.{side}']
+        apply_pose(rig, side, POSES[POSE])
+    other = 'L' if SIDE == 'R' else 'R'
+    for o in bpy.data.objects:
+        if o.name.endswith(f'.{other}') or f'.{other}.' in o.name:
+            o.hide_render = True
+        if '--wire' in ARGS and o.type == 'MESH' and o.name.startswith('Skin'):
+            w = o.modifiers.new('wf', 'WIREFRAME')
+            w.thickness = 0.00012
+            w.use_replace = False
+    if '--skinonly' in ARGS:
+        for o in bpy.data.objects:
+            if o.name.startswith(('Sleeve', 'Cuff', 'Bangle')):
+                o.hide_render = True
+    cam_d = bpy.data.cameras.new('cam')
+    cam_d.type = 'ORTHO'
+    cam_d.ortho_scale = float(ARGS[ARGS.index('--scale') + 1]) if '--scale' in ARGS else 0.17
+    cam = bpy.data.objects.new('cam', cam_d)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    s = 1 if SIDE == 'R' else -1
+    c = Vector((s * -0.004, 0.055, 0.0))
+    views = {  # name: direction from the target to the camera
+        'back': Vector((0, 0, 1)), 'palm': Vector((0, 0, -1)), 'side-thumb': Vector((-s, 0, 0)), 'side-outer': Vector((s, 0, 0)),
+        'front': Vector((0, 1, 0)), 'tq-palm': Vector((-s * 0.6, 0.3, -0.75)), 'tq-back': Vector((-s * 0.55, 0.35, 0.75)),
+        'wrist': Vector((s * 0.4, -0.5, 0.75)),
+    }
+    for nm, d in views.items():
+        d = d.normalized()
+        cam.location = c + d * 0.6
+        up = Vector((0, 1, 0)) if abs(d.y) < 0.9 else Vector((0, 0, 1))
+        rot = (-d).to_track_quat('-Z', 'Y')
+        # make camera up close to `up`
+        cam.rotation_euler = rot.to_euler()
+        cam.rotation_mode = 'QUATERNION'
+        z = -d
+        x = z.cross(up).normalized() if z.cross(up).length > 1e-6 else Vector((1, 0, 0))
+        y = x.cross(z)
+        from mathutils import Matrix
+        M = Matrix((x, y, -z)).transposed()
+        cam.rotation_quaternion = M.to_quaternion()
+        sc.render.filepath = os.path.join(OUT, f'{POSE}-{SIDE}-{nm}.png')
+        bpy.ops.render.render(write_still=True)
+
+
+main()

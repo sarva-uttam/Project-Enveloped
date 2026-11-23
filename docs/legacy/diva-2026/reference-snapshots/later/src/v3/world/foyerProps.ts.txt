@@ -1,0 +1,564 @@
+// Stage 3 reusable decorative components (foyer and entrance first; designed to be reused later).
+// Each family is authored once as a few merged template geometries (one per material) and placed as
+// instances. Rooms place lightweight MARKERS anywhere in their hierarchy; bakeMarkers() converts each
+// marker's true world transform into instances, so nested wall/frame groups stay aligned and the whole
+// family costs a handful of draw calls per zone.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { mergeGeos } from '../chars/rig';
+import { Batch } from './kit';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+// ---------------- materials (own cache keys; never shared with older props) ----------------
+export const PROP_MAT = {
+  brassDark: (): THREE.Material => toon(0x6e4c20, { key: 'propV3:brassDark' }),
+  brass: (): THREE.Material => toon(0xb3843f, { key: 'propV3:brass' }),
+  brassHi: (): THREE.Material => toon(0xd9a95a, { key: 'propV3:brassHi' }),
+  core: (): THREE.Material => glow(0xffc766),
+};
+
+/** Collects transformed primitives per material, then merges them into one geometry each. */
+class Parts {
+  readonly byMat = new Map<string, THREE.BufferGeometry[]>();
+  add(mat: string, g: THREE.BufferGeometry, pos = V(), rot = new THREE.Euler(), scale = V(1, 1, 1)): this {
+    const m = new THREE.Matrix4().compose(pos, new THREE.Quaternion().setFromEuler(rot), scale);
+    const gg = (g.index ? g.toNonIndexed() : g.clone()).applyMatrix4(m);
+    if (!gg.attributes.uv) gg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(gg.attributes.position.count * 2), 2));
+    const list = this.byMat.get(mat) ?? [];
+    list.push(gg);
+    this.byMat.set(mat, list);
+    return this;
+  }
+  build(): Record<string, THREE.BufferGeometry> {
+    const out: Record<string, THREE.BufferGeometry> = {};
+    for (const [k, list] of this.byMat) { const g = mergeGeos(list); g.computeBoundingSphere(); out[k] = g; }
+    return out;
+  }
+}
+const lathe = (pts: [number, number][], seg: number): THREE.BufferGeometry => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+
+// ---------------- lantern ----------------
+/** Lantern template (unit scale): origin at the body centre; hook top at +LANTERN_TOP. */
+export const LANTERN_TOP = 0.262;
+let lanternGeo: Record<string, THREE.BufferGeometry> | null = null;
+export function lanternTemplate(): Record<string, THREE.BufferGeometry> {
+  if (lanternGeo) return lanternGeo;
+  const p = new Parts();
+  // recessed glowing core, clearly inside the frame
+  p.add('core', new THREE.CylinderGeometry(0.05, 0.05, 0.17, 6));
+  // six structural ribs and a window lattice of two rails per panel
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    p.add('brass', new THREE.BoxGeometry(0.017, 0.2, 0.017), V(Math.cos(a) * 0.069, 0, Math.sin(a) * 0.069), new THREE.Euler(0, -a, 0));
+    const am = a + Math.PI / 6;
+    for (const y of [-0.035, 0.04]) p.add('brassDark', new THREE.BoxGeometry(0.012, 0.011, 0.066), V(Math.cos(am) * 0.06, y, Math.sin(am) * 0.06), new THREE.Euler(0, -am, 0));
+  }
+  // banded rims
+  p.add('brassHi', new THREE.CylinderGeometry(0.083, 0.083, 0.018, 6, 1, true), V(0, 0.097, 0));
+  p.add('brass', new THREE.CylinderGeometry(0.08, 0.08, 0.016, 6, 1, true), V(0, -0.097, 0));
+  // shaped cap: flared eave, dome, neck; dark brass with an ochre eave ring
+  p.add('brassDark', lathe([[0.0, 0.104], [0.098, 0.104], [0.1, 0.116], [0.078, 0.142], [0.042, 0.18], [0.024, 0.2], [0.0, 0.205]], 6));
+  p.add('brassHi', new THREE.TorusGeometry(0.098, 0.006, 4, 6), V(0, 0.112, 0), new THREE.Euler(Math.PI / 2, 0, 0));
+  p.add('brass', new THREE.SphereGeometry(0.022, 6, 4), V(0, 0.222, 0));
+  p.add('brassDark', new THREE.TorusGeometry(0.017, 0.005, 4, 8), V(0, LANTERN_TOP - 0.017, 0));
+  // lower bowl and drop finial
+  p.add('brassDark', lathe([[0.0, -0.172], [0.022, -0.168], [0.052, -0.146], [0.079, -0.118], [0.086, -0.106], [0.0, -0.104]], 6));
+  p.add('brassHi', new THREE.TorusGeometry(0.083, 0.005, 4, 6), V(0, -0.112, 0), new THREE.Euler(Math.PI / 2, 0, 0));
+  p.add('brass', new THREE.SphereGeometry(0.017, 6, 4), V(0, -0.184, 0));
+  p.add('brass', new THREE.ConeGeometry(0.011, 0.05, 6), V(0, -0.22, 0), new THREE.Euler(Math.PI, 0, 0));
+  lanternGeo = p.build();
+  return lanternGeo;
+}
+
+const linkGeo = new THREE.TorusGeometry(0.012, 0.0045, 4, 8).scale(1, 1.45, 1);
+const roseGeo = lathe([[0.0, 0], [0.065, 0], [0.06, -0.012], [0.03, -0.026], [0.0, -0.028]], 10);
+
+/** Emit one lantern whose body centre has world matrix `m` (uniform scale inside m). */
+export function emitLantern(batch: Batch, m: THREE.Matrix4): void {
+  const t = lanternTemplate();
+  const mats: Record<string, () => THREE.Material> = PROP_MAT;
+  for (const k of Object.keys(t)) batch.addMatrix(`lanternV3:${k}`, t[k], mats[k](), m);
+}
+
+/** Chain of alternating links from `top` straight down to `bottom` (world space). */
+export function emitChain(batch: Batch, top: THREE.Vector3, bottom: THREE.Vector3, scale = 1): void {
+  const len = top.distanceTo(bottom);
+  const step = 0.03 * scale;
+  const n = Math.max(1, Math.round(len / step));
+  for (let i = 0; i < n; i++) {
+    const p = top.clone().lerp(bottom, (i + 0.5) / n);
+    batch.add('chainV3', linkGeo, PROP_MAT.brassDark(), p, scale, new THREE.Euler(0, i % 2 ? Math.PI / 2 : 0, 0));
+  }
+}
+
+/** A lantern hanging on a chain from a ceiling/roof support point, with a ceiling rose. */
+export function emitHangingLantern(batch: Batch, support: THREE.Vector3, bodyY: number, scale: number, rose = true): void {
+  const hook = V(support.x, bodyY + LANTERN_TOP * scale, support.z);
+  emitChain(batch, support, hook, scale);
+  emitLantern(batch, new THREE.Matrix4().compose(V(support.x, bodyY, support.z), new THREE.Quaternion(), V(scale, scale, scale)));
+  if (rose) batch.add('roseV3', roseGeo, PROP_MAT.brass(), support.clone().add(V(0, 0.0, 0)), scale);
+}
+
+// ---------------- sconce (projects from a wall; local +Z out of the wall, +Y up) ----------------
+let sconceGeo: Record<string, THREE.BufferGeometry> | null = null;
+export const SCONCE_HOOK = V(0, 0.035, 0.205);
+function sconceTemplate(): Record<string, THREE.BufferGeometry> {
+  if (sconceGeo) return sconceGeo;
+  const p = new Parts();
+  // shield-shaped wall plate: dark backplate with a raised brass inner plate
+  const shield = (w: number, h: number): THREE.Shape => {
+    const s = new THREE.Shape();
+    s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2 - w * 0.4);
+    s.quadraticCurveTo(w / 2, h / 2, 0, h / 2 + w * 0.15); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - w * 0.4); s.lineTo(-w / 2, -h / 2);
+    return s;
+  };
+  p.add('brassDark', new THREE.ExtrudeGeometry(shield(0.09, 0.2), { depth: 0.014, bevelEnabled: false }));
+  p.add('brass', new THREE.ExtrudeGeometry(shield(0.06, 0.15), { depth: 0.024, bevelEnabled: false }), V(0, 0.005, 0));
+  p.add('brassHi', new THREE.SphereGeometry(0.012, 6, 4), V(0, 0.01, 0.028));
+  // arm with an upward curl to the hook, and a scrolled brace beneath it
+  const arm = new THREE.CatmullRomCurve3([V(0, 0.015, 0.02), V(0, 0.045, 0.1), V(0, 0.06, 0.17), V(0, SCONCE_HOOK.y + 0.012, SCONCE_HOOK.z)]);
+  p.add('brass', new THREE.TubeGeometry(arm, 10, 0.009, 5, false));
+  const brace = new THREE.CatmullRomCurve3([V(0, -0.075, 0.02), V(0, -0.06, 0.08), V(0, -0.01, 0.13), V(0, 0.045, 0.15)]);
+  p.add('brassDark', new THREE.TubeGeometry(brace, 10, 0.0065, 5, false));
+  p.add('brass', new THREE.TorusGeometry(0.018, 0.005, 4, 10, Math.PI * 1.4), V(0, -0.06, 0.04), new THREE.Euler(0, Math.PI / 2, 0));
+  p.add('brassHi', new THREE.SphereGeometry(0.01, 6, 4), V(0, SCONCE_HOOK.y + 0.014, SCONCE_HOOK.z));
+  sconceGeo = p.build();
+  return sconceGeo;
+}
+
+/** Emit a wall sconce at wall matrix `m` (origin on the wall face) with its lantern hanging from the hook. */
+export function emitSconce(batch: Batch, m: THREE.Matrix4, lanternScale = 0.72): void {
+  const t = sconceTemplate();
+  const mats: Record<string, () => THREE.Material> = PROP_MAT;
+  for (const k of Object.keys(t)) batch.addMatrix(`sconceV3:${k}`, t[k], mats[k](), m);
+  // two short links, then the lantern
+  const hook = SCONCE_HOOK.clone().applyMatrix4(m);
+  const s = new THREE.Vector3();
+  m.decompose(new THREE.Vector3(), new THREE.Quaternion(), s);
+  const sc = s.x * lanternScale;
+  const linkBottom = hook.clone().add(V(0, -0.05 * s.x, 0));
+  emitChain(batch, hook, linkBottom, s.x);
+  const body = linkBottom.clone().add(V(0, -LANTERN_TOP * sc, 0));
+  const q = new THREE.Quaternion();
+  m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  emitLantern(batch, new THREE.Matrix4().compose(body, q, V(sc, sc, sc)));
+}
+
+// ---------------- marigold garlands ----------------
+/** Marigold head: a ruffled dome (petal clusters as displaced lumps, darker crevices via vertex colour).
+ *  One shared geometry; per-instance colour gives golden yellow / burnt orange. Radius ~1 (scale it). */
+let flowerGeo: THREE.BufferGeometry | null = null;
+function marigoldHead(): THREE.BufferGeometry {
+  if (flowerGeo) return flowerGeo;
+  const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const col: number[] = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i).normalize();
+    const th = Math.atan2(v.z, v.x), ph = Math.acos(v.y);
+    const ruffle = Math.abs(Math.sin(th * 5 + ph * 2)) * Math.abs(Math.sin(ph * 4));
+    const r = 0.84 + 0.22 * ruffle;
+    v.multiplyScalar(r);
+    v.y *= 0.8;
+    pos.setXYZ(i, v.x, v.y, v.z);
+    const shade = Math.min(1, 0.6 + 0.4 * ruffle) * (v.y < -0.35 ? 0.72 : 1);
+    col.push(shade, shade, shade);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  flowerGeo = g;
+  return g;
+}
+let flowerMat: THREE.MeshToonMaterial | null = null;
+function marigoldMat(): THREE.MeshToonMaterial {
+  if (!flowerMat) { flowerMat = (toon(0xffffff, { key: 'marigoldV3', flat: true }) as THREE.MeshToonMaterial); flowerMat.vertexColors = true; flowerMat.needsUpdate = true; }
+  return flowerMat;
+}
+const leafSepGeo = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0); s.quadraticCurveTo(0.45, 0.5, 0, 1.4); s.quadraticCurveTo(-0.45, 0.5, 0, 0);
+  return new THREE.ShapeGeometry(s, 3);
+})();
+const nailGeo = new THREE.SphereGeometry(0.012, 6, 4);
+const MARIGOLD_COLS = [new THREE.Color(0xe9b943), new THREE.Color(0xcf7026), new THREE.Color(0xdc8a2c), new THREE.Color(0xb4561c)];
+function hash(n: number): number { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+const WHITE_RECIPIENTMS = [new THREE.Color(0xf4ecd8), new THREE.Color(0xe9dcc0), new THREE.Color(0xf7f0e2)];
+function flowerAt(batch: Batch, p: THREE.Vector3, size: number, i: number, seed: number, recipientm: 'marigold' | 'white' = 'marigold'): void {
+  const h = hash(i + seed * 17.3);
+  if (recipientm === 'white') {
+    // Stage 5 opt-in: small white blossoms (jasmine-like) on the same plant templates
+    const s = size * (0.026 + 0.006 * hash(i * 3.1 + seed));
+    batch.add('whiteRecipientmV5', marigoldHead(), marigoldMat(), p, V(s, s * 0.7, s), new THREE.Euler(0, h * 6.28, 0), WHITE_RECIPIENTMS[i % 3]);
+    return;
+  }
+  // pattern: two yellow, three orange, occasional deep orange (deterministic)
+  const c = MARIGOLD_COLS[(i % 5 < 2 ? 0 : h < 0.2 ? 3 : h < 0.55 ? 2 : 1)];
+  const s = size * (0.036 + 0.008 * hash(i * 3.1 + seed));
+  batch.add('marigoldV3', marigoldHead(), marigoldMat(), p, V(s, s, s), new THREE.Euler(h * 6.28, hash(i + 9) * 6.28, hash(i + 4) * 6.28), c);
+}
+function leafAt(batch: Batch, p: THREE.Vector3, size: number, dir: number): void {
+  const s = size * 0.045;
+  batch.add('leafSepV3', leafSepGeo, toon(0x3f5b24, { key: 'leafSepV3', side: THREE.DoubleSide }), p, V(s, s, s), new THREE.Euler(0.4, dir, Math.PI * 0.8));
+}
+
+/** Hanging swag between two support points (nails), with a believable sag and green separators. */
+export function emitGarlandSwag(batch: Batch, a: THREE.Vector3, b: THREE.Vector3, sag: number, size = 1, seed = 1): void {
+  const len = a.distanceTo(b) + sag;
+  const n = Math.max(5, Math.round(len / (0.058 * size)));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = a.clone().lerp(b, t);
+    p.y -= sag * 4 * t * (1 - t);
+    if (i % 9 === 4) leafAt(batch, p.clone().add(V(0, -0.025 * size, 0)), size, t * 6.28);
+    flowerAt(batch, p, size, i, seed);
+  }
+  for (const e of [a, b]) batch.add('nailV3', nailGeo, PROP_MAT.brass(), e.clone().add(V(0, 0.03 * size, 0)), size);
+}
+
+/** Vertical strand from a support point downward, ending in a larger flower with two leaves. */
+export function emitGarlandDrop(batch: Batch, top: THREE.Vector3, length: number, size = 1, seed = 1): void {
+  const step = 0.058 * size;
+  const n = Math.max(2, Math.round(length / step));
+  batch.add('nailV3', nailGeo, PROP_MAT.brass(), top.clone().add(V(0, 0.03 * size, 0)), size);
+  for (let i = 0; i < n; i++) {
+    const p = top.clone().add(V(Math.sin(i * 0.9 + seed) * 0.004, -i * step, 0));
+    if (i % 8 === 6) leafAt(batch, p.clone().add(V(0, -0.02, 0)), size, i);
+    flowerAt(batch, p, size, i, seed);
+  }
+  const end = top.clone().add(V(0, -n * step - 0.01, 0));
+  flowerAt(batch, end, size * 1.3, 99, seed);
+  leafAt(batch, end.clone().add(V(0.02, -0.04 * size, 0)), size, 0.8);
+  leafAt(batch, end.clone().add(V(-0.02, -0.04 * size, 0)), size, -0.8);
+}
+
+// ---------------- brass planters and plants ----------------
+/** Foliage material: per-vertex colour (leaf tones, lighter midribs, darker bases), double-sided. */
+let foliageMatV3: THREE.MeshToonMaterial | null = null;
+function foliageMat(): THREE.MeshToonMaterial {
+  if (!foliageMatV3) { foliageMatV3 = toon(0xffffff, { key: 'foliageV3', side: THREE.DoubleSide }) as THREE.MeshToonMaterial; foliageMatV3.vertexColors = true; foliageMatV3.needsUpdate = true; }
+  return foliageMatV3;
+}
+const LEAF_TONES = [0x4e6a2c, 0x5f7a34, 0x3e5724, 0x6d8a3d];
+
+/** One leaf: a folded blade along +Y with a clear base and tip, optionally arched; vertex coloured. */
+function leafGeometry(len: number, width: number, fold: number, arch: number, tone: number): THREE.BufferGeometry {
+  const N = 6;
+  const pos: number[] = [], col: number[] = [];
+  const base = new THREE.Color(tone), rib = base.clone().lerp(new THREE.Color(0xb8c27a), 0.35), dark = base.clone().multiplyScalar(0.7);
+  const pts: THREE.Vector3[][] = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    const w = width * Math.pow(Math.sin(Math.PI * Math.min(1, t * 0.95 + 0.04)), 0.75) * (1 - t * 0.25);
+    const ang = arch * t * t;
+    const y = len * t;
+    const centre = V(0, Math.cos(ang) * y - 0 , Math.sin(ang) * y * 0.9);
+    pts.push([V(-w, 0, -w * fold).add(centre), centre.clone(), V(w, 0, -w * fold).add(centre)]);
+  }
+  const push = (v: THREE.Vector3, c: THREE.Color): void => { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); };
+  for (let i = 0; i < N; i++) {
+    const cA = i === 0 ? dark : base;
+    for (const [a, b] of [[0, 1], [1, 2]]) {
+      const p00 = pts[i][a], p01 = pts[i][b], p10 = pts[i + 1][a], p11 = pts[i + 1][b];
+      const ca = a === 1 ? rib : cA, cb = b === 1 ? rib : cA;
+      push(p00, ca); push(p10, ca); push(p01, cb);
+      push(p01, cb); push(p10, ca); push(p11, cb);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  g.computeVertexNormals();
+  return g;
+}
+function stemGeometry(curve: THREE.Curve<THREE.Vector3>, r: number, tone = 0x4a5a26): THREE.BufferGeometry {
+  const g = new THREE.TubeGeometry(curve, 6, r, 4, false).toNonIndexed();
+  const c = new THREE.Color(tone);
+  g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(g.attributes.position.count).fill(0).flatMap(() => [c.r, c.g, c.b]), 3));
+  return g;
+}
+/** Place geometry so its +Y axis points along `dir` from `at`, rolled by `roll`. */
+function orient(g: THREE.BufferGeometry, at: THREE.Vector3, dir: THREE.Vector3, roll: number): THREE.BufferGeometry {
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), roll));
+  return g.applyMatrix4(new THREE.Matrix4().compose(at, q, V(1, 1, 1)));
+}
+
+export type PlantKind = 'palm' | 'broadleaf' | 'marigoldBush';
+const SOIL_Y = 0.335;
+const plantCache = new Map<PlantKind, { foliage: THREE.BufferGeometry; flowers: THREE.Vector3[] }>();
+function plantTemplate(kind: PlantKind): { foliage: THREE.BufferGeometry; flowers: THREE.Vector3[] } {
+  const hit = plantCache.get(kind);
+  if (hit) return hit;
+  const parts: THREE.BufferGeometry[] = [];
+  const flowers: THREE.Vector3[] = [];
+  const soil = V(0, SOIL_Y, 0);
+  if (kind === 'palm') {
+    // areca-style fronds: arching stems with paired leaflets; one young upright frond in the centre
+    const fronds = [[0.1, 0.72, 0.85], [1.35, 0.62, 1.1], [2.5, 0.68, 0.95], [3.7, 0.58, 1.2], [4.9, 0.65, 1.0], [0.7, 0.55, 0.35]];
+    fronds.forEach(([a, len, lean], fi) => {
+      const out = V(Math.cos(a), 0, Math.sin(a));
+      const pts = [soil.clone(), soil.clone().add(V(0, len * 0.45, 0)).addScaledVector(out, len * 0.2 * lean), soil.clone().add(V(0, len * 0.75, 0)).addScaledVector(out, len * 0.55 * lean), soil.clone().add(V(0, len * 0.72 - 0.08 * lean, 0)).addScaledVector(out, len * 0.85 * lean)];
+      const curve = new THREE.CatmullRomCurve3(pts);
+      parts.push(stemGeometry(curve, 0.0065));
+      for (let k = 2; k <= 10; k++) {
+        const t = k / 11;
+        const p = curve.getPointAt(t), tan = curve.getTangentAt(t);
+        const side = new THREE.Vector3().crossVectors(tan, V(0, 1, 0)).normalize();
+        for (const s of [-1, 1]) {
+          const dir = side.clone().multiplyScalar(s).addScaledVector(tan, 0.9).add(V(0, -0.35, 0));
+          const L = (0.1 + 0.07 * Math.sin(Math.PI * t)) * (1 - 0.15 * (fi % 2));
+          parts.push(orient(leafGeometry(L, 0.016, 0.25, 0.5, LEAF_TONES[(fi + k) % 4]), p, dir, s * 0.4));
+        }
+      }
+    });
+  } else if (kind === 'broadleaf') {
+    // two layers of broad, pointed leaves on short stems: an arching outer ring and upright inner leaves
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2 + 0.3;
+      const out = V(Math.cos(a), 0, Math.sin(a));
+      const base = soil.clone().addScaledVector(out, 0.03).add(V(0, 0.02, 0));
+      const stemTop = base.clone().addScaledVector(out, 0.05).add(V(0, 0.08, 0));
+      parts.push(stemGeometry(new THREE.LineCurve3(base, stemTop), 0.006));
+      parts.push(orient(leafGeometry(0.3 + 0.04 * (i % 3), 0.07, 0.35, 1.1, LEAF_TONES[i % 4]), stemTop, out.clone().add(V(0, 1.5, 0)), 0));
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 1.0;
+      const out = V(Math.cos(a), 0, Math.sin(a));
+      const base = soil.clone().add(V(0, 0.05, 0));
+      parts.push(orient(leafGeometry(0.26 + 0.03 * i, 0.055, 0.4, 0.5, LEAF_TONES[(i + 1) % 4]), base, out.clone().multiplyScalar(0.35).add(V(0, 1, 0)), 0));
+    }
+  } else {
+    // marigold bush: a low mound of small leaves with flower heads on short stems above it
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.39996, r = 0.03 + 0.1 * Math.sqrt((i + 0.5) / 16);
+      const out = V(Math.cos(a), 0, Math.sin(a));
+      const at = soil.clone().addScaledVector(out, r * 0.6).add(V(0, 0.02, 0));
+      parts.push(orient(leafGeometry(0.11, 0.035, 0.3, 0.9, LEAF_TONES[i % 4]), at, out.clone().add(V(0, 1.1, 0)), i));
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.39996 + 0.5, r = i === 0 ? 0 : 0.05 + 0.065 * Math.sqrt(i / 9);
+      const top = soil.clone().add(V(Math.cos(a) * r, 0.13 + 0.04 * Math.cos(i * 1.7) - r * 0.25, Math.sin(a) * r));
+      parts.push(stemGeometry(new THREE.LineCurve3(soil.clone().add(V(Math.cos(a) * r * 0.5, 0.02, Math.sin(a) * r * 0.5)), top), 0.004));
+      flowers.push(top);
+    }
+  }
+  const foliage = mergeGeos(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
+  // mergeGeos drops colours: rebuild colour attribute in the same order
+  const cols: number[] = [];
+  for (const g of parts) { const c = (g.index ? g.toNonIndexed() : g).attributes.color as THREE.BufferAttribute; for (let i = 0; i < c.count; i++) cols.push(c.getX(i), c.getY(i), c.getZ(i)); }
+  foliage.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  foliage.computeBoundingSphere();
+  const t = { foliage, flowers };
+  plantCache.set(kind, t);
+  return t;
+}
+
+let vesselGeo: Record<string, THREE.BufferGeometry> | null = null;
+/** Brass urn: foot, belly, shoulder, neck and flared rim with visible wall thickness, banded ornament
+ *  in darker brass, an ochre rim, and a dark soil surface inside. Height ~0.4 at scale 1. */
+function vesselTemplate(): Record<string, THREE.BufferGeometry> {
+  if (vesselGeo) return vesselGeo;
+  const p = new Parts();
+  p.add('brass', lathe([[0.0, 0.0], [0.085, 0.0], [0.09, 0.012], [0.068, 0.03], [0.075, 0.045], [0.12, 0.075], [0.162, 0.115], [0.186, 0.17], [0.18, 0.228], [0.152, 0.282], [0.112, 0.318], [0.104, 0.345], [0.128, 0.37], [0.146, 0.386], [0.141, 0.396], [0.122, 0.392], [0.1, 0.362], [0.094, SOIL_Y + 0.004]], 14));
+  p.add('soil', new THREE.CircleGeometry(0.096, 12), V(0, SOIL_Y, 0), new THREE.Euler(-Math.PI / 2, 0, 0));
+  for (const [r, y, t] of [[0.072, 0.04, 0.006], [0.186, 0.17, 0.008], [0.152, 0.283, 0.006], [0.106, 0.335, 0.005]] as const)
+    p.add('brassDark', new THREE.TorusGeometry(r, t, 4, 14), V(0, y, 0), new THREE.Euler(Math.PI / 2, 0, 0));
+  p.add('brassHi', new THREE.TorusGeometry(0.145, 0.006, 4, 14), V(0, 0.392, 0), new THREE.Euler(Math.PI / 2, 0, 0));
+  // an engraved band of small bosses around the upper belly
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; p.add('brassDark', new THREE.SphereGeometry(0.009, 4, 3), V(Math.cos(a) * 0.18, 0.205, Math.sin(a) * 0.18)); }
+  vesselGeo = p.build();
+  return vesselGeo;
+}
+
+/** A brass planter with a curated plant, placed at floor position (x, z) with yaw and size. */
+/** Stage 5 opt-ins (defaults keep the foyer unchanged): `squash` compresses the FOLIAGE along local Z
+ *  (yaw so local Z points across a corridor to train a plant along its wall); `recipientm` picks the flowers. */
+export function emitPlanter(batch: Batch, x: number, z: number, kind: PlantKind, size = 1, yaw = 0, seed = 1, opts: { squash?: number; recipientm?: 'marigold' | 'white'; y?: number; noShadow?: boolean } = {}): void {
+  const m = new THREE.Matrix4().compose(V(x, opts.y ?? 0, z), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw), V(size, size, size));
+  const mf = opts.squash ? m.clone().multiply(new THREE.Matrix4().makeScale(1, 1, opts.squash)) : m;
+  const t = vesselTemplate();
+  const mats: Record<string, () => THREE.Material> = { ...PROP_MAT, soil: () => toon(0x2a1a10, { key: 'propV3:soil' }) };
+  for (const k of Object.keys(t)) batch.addMatrix(`planterV3:${k}`, t[k], mats[k](), m);
+  const plant = plantTemplate(kind);
+  batch.addMatrix(`plantV3:${kind}`, plant.foliage, foliageMat(), mf);
+  plant.flowers.forEach((f, i) => {
+    const p = f.clone().applyMatrix4(mf);
+    flowerAt(batch, p, size * 1.25, i, seed, opts.recipientm);
+  });
+  if (!opts.noShadow) batch.add('shadowV3', shadowGeo, shadowMatV3(), V(x, (opts.y ?? 0) + 0.004, z), V(0.26 * size, 1, 0.26 * size));
+}
+const shadowGeo = new THREE.CircleGeometry(1, 12).rotateX(-Math.PI / 2);
+let _sh: THREE.Material | null = null;
+function shadowMatV3(): THREE.Material { return (_sh ??= new THREE.MeshBasicMaterial({ color: 0x1e0a04, transparent: true, opacity: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); }
+
+// ---------------- cushions ----------------
+let cushionTex: THREE.CanvasTexture | null = null;
+/** Woven cushion fabric: a fine diamond weave and a slim gold border (16×16 texels per ~0.2 m). */
+function cushionFabric(): THREE.CanvasTexture {
+  if (cushionTex) return cushionTex;
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d')!;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 16, 16);
+  g.fillStyle = '#d9d0c8';
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if ((x + y) % 8 === 0 || (x - y + 16) % 8 === 0) g.fillRect(x, y, 1, 1);
+  cushionTex = new THREE.CanvasTexture(c);
+  cushionTex.wrapS = cushionTex.wrapT = THREE.RepeatWrapping;
+  cushionTex.magFilter = THREE.NearestFilter; cushionTex.colorSpace = THREE.SRGBColorSpace;
+  return cushionTex;
+}
+/** Soft cushion: rounded box with a piping cord around the front face. Front = +Z, origin = centre. */
+export function cushion(w: number, h: number, d: number, colour: number, piping = 0xc79a4f): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'cushionV3';
+  const r = Math.min(w, h, d) * 0.42;
+  const body = new RoundedBoxGeometry(w, h, d, 3, r);
+  const t = cushionFabric().clone(); t.repeat.set(w / 0.2, h / 0.2); t.needsUpdate = true;
+  g.add(new THREE.Mesh(body, toon(colour, { map: t, key: `cushionV3:${colour}:${w}:${h}` })));
+  const path = new THREE.CurvePath<THREE.Vector3>();
+  const iw = w / 2 - r * 0.55, ih = h / 2 - r * 0.55, z = d / 2 - r * 0.35;
+  const corners = [V(-iw, -ih, z), V(iw, -ih, z), V(iw, ih, z), V(-iw, ih, z), V(-iw, -ih, z)];
+  for (let i = 0; i < 4; i++) path.add(new THREE.LineCurve3(corners[i], corners[i + 1]));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(path, 16, Math.max(0.004, r * 0.12), 4, true), toon(piping, { key: `piping:${piping}` })));
+  return g;
+}
+
+// ---------------- sweets ----------------
+export type SweetKindV3 = 'rasgulla' | 'gulab' | 'jalebi' | 'halfmoon' | 'laddoo' | 'milk' | 'barfi';
+const SWEET = {
+  ball: new THREE.SphereGeometry(1, 9, 7),
+  platter: lathe([[0.0, 0.0], [0.13, 0.0], [0.146, 0.01], [0.156, 0.022], [0.15, 0.026], [0.136, 0.014], [0.0, 0.013]], 18),
+  stand: lathe([[0.0, 0.0], [0.062, 0.0], [0.066, 0.01], [0.034, 0.024], [0.026, 0.05], [0.044, 0.062], [0.0, 0.062]], 12),
+  jalebi: (() => {
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI * 4.6, r = 0.004 + 0.026 * t; pts.push(V(Math.cos(a) * r, Math.sin(t * 19) * 0.002, Math.sin(a) * r)); }
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0048, 4, false);
+  })(),
+  halfmoon: (() => {
+    const parts: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.034, 0.034, 0.016, 10, 1, false, 0, Math.PI)];
+    for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; parts.push(new THREE.SphereGeometry(0.0055, 4, 3).translate(Math.sin(a) * 0.034, 0, Math.cos(a) * 0.034)); }
+    return mergeGeos(parts.map((g) => g.toNonIndexed()));
+  })(),
+  barfi: new THREE.BoxGeometry(0.036, 0.015, 0.036),
+  leaf: new THREE.BoxGeometry(0.032, 0.002, 0.032),
+  dot: new THREE.BoxGeometry(0.008, 0.004, 0.008),
+};
+const sweetMat = {
+  rasgulla: (): THREE.Material => toon(0xf2ecd9, { key: 'sweetV3:rasgulla' }),
+  gulab: (): THREE.Material => toon(0x4a1d0f, { key: 'sweetV3:gulab' }),
+  jalebi: (): THREE.Material => toon(0xe07f1c, { key: 'sweetV3:jalebi' }),
+  halfmoon: (): THREE.Material => toon(0xd7a04c, { key: 'sweetV3:halfmoon' }),
+  laddoo: (): THREE.Material => toon(0xd99a32, { key: 'sweetV3:laddoo' }),
+  milk: (): THREE.Material => toon(0xf6efdd, { key: 'sweetV3:milk' }),
+  barfi: (): THREE.Material => toon(0xeee3c2, { key: 'sweetV3:barfi' }),
+  silverLeaf: (): THREE.Material => toon(0xd8dcd6, { key: 'sweetV3:silverLeaf' }),
+  pistachio: (): THREE.Material => toon(0x7a9a3a, { key: 'sweetV3:pistachio' }),
+  saffron: (): THREE.Material => toon(0xd9862a, { key: 'sweetV3:saffron' }),
+  silver: (): THREE.Material => toon(0xbfc4bc, { key: 'propV3:silver' }),
+};
+
+/** A platter (brass or silver, optionally on a stand) with a coherent pile of one sweet, resting on
+ *  the surface at height y. Reusable for the hallway later. */
+const ballLow = new THREE.SphereGeometry(1, 7, 5);
+const ballTiny = new THREE.SphereGeometry(1, 6, 4);
+/** Hallway-distance jalebi: the same spiral with a coarser tube (24 x 3 instead of 48 x 4). */
+const jalebiLow = (() => {
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 40; i++) { const t = i / 40, a = t * Math.PI * 4.6, r = 0.004 + 0.026 * t; pts.push(V(Math.cos(a) * r, Math.sin(t * 19) * 0.002, Math.sin(a) * r)); }
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0052, 3, false);
+})();
+/** `low` (Stage 5, hallway distance): 7×5 balls instead of 9×7 under separate batch keys. */
+export { flowerAt as emitFlower };
+export function emitPlatter(batch: Batch, kind: SweetKindV3, x: number, y: number, z: number, opts: { silver?: boolean; raised?: boolean; tall?: boolean; scale?: number; yaw?: number; low?: boolean } = {}): void {
+  const s = opts.scale ?? 1;
+  const ballGeo = opts.low ? ballLow : SWEET.ball, lo = opts.low ? ':lo' : '';
+  const plateMat = opts.silver ? sweetMat.silver() : PROP_MAT.brass();
+  let base = y;
+  if (opts.raised) { batch.add(opts.silver ? 'standV3:s' : 'standV3:b', SWEET.stand, plateMat, V(x, y, z), s); base += 0.062 * s; }
+  else if (opts.tall) { batch.add(opts.silver ? 'standV3:s' : 'standV3:b', SWEET.stand, plateMat, V(x, y, z), V(s, s * 2.6, s)); base += 0.062 * s * 2.6; }
+  batch.add(opts.silver ? 'platterV3:s' : 'platterV3:b', SWEET.platter, plateMat, V(x, base, z), s, new THREE.Euler(0, opts.yaw ?? 0, 0));
+  const top = base + 0.013 * s;
+  const R = 0.12 * s;
+  const ballPile = (r: number, key: SweetKindV3, squash = 1): void => {
+    // concentric rings, each layer resting in the hollows of the one below
+    let layer = 0, ringR = R - r, y0 = top + r * squash;
+    while (ringR > -0.001 && layer < 4) {
+      const n = ringR < r * 0.5 ? 1 : Math.max(3, Math.floor((Math.PI * 2 * ringR) / (r * 2.05)));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + layer * 0.5;
+        const p = n === 1 ? V(x, y0, z) : V(x + Math.cos(a) * ringR, y0, z + Math.sin(a) * ringR);
+        batch.add(`sweetV3:${key}${lo}${opts.low && key === 'milk' ? 't' : ''}`, opts.low && key === 'milk' ? ballTiny : ballGeo, sweetMat[key](), p, V(r, r * squash, r));
+        if (key === 'milk') batch.add('sweetV3:saffron', SWEET.dot, sweetMat.saffron(), p.clone().add(V(0, r * squash, 0)), 1);
+      }
+      layer++; ringR -= r * 1.55; y0 += r * squash * 1.45;
+    }
+  };
+  switch (kind) {
+    case 'rasgulla': ballPile(0.024 * s, 'rasgulla', 0.92); break;
+    case 'gulab': ballPile(0.022 * s, 'gulab', 0.95); break;
+    case 'laddoo': ballPile(0.026 * s, 'laddoo'); break;
+    case 'milk': ballPile(0.016 * s, 'milk', 0.7); break;
+    case 'jalebi':
+      for (let i = 0; i < 9; i++) {
+        const a = i * 2.4, r = i === 0 ? 0 : 0.045 + 0.03 * (i % 2);
+        batch.add(`sweetV3:jalebi${lo}`, opts.low ? jalebiLow : SWEET.jalebi, sweetMat.jalebi(), V(x + Math.cos(a) * r * s, top + 0.006 + (i === 0 ? 0.012 : 0) + (i > 6 ? 0.01 : 0), z + Math.sin(a) * r * s), s, new THREE.Euler((i % 3) * 0.12, a, 0));
+      }
+      break;
+    case 'halfmoon':
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        batch.add('sweetV3:halfmoon', SWEET.halfmoon, sweetMat.halfmoon(), V(x + Math.cos(a) * 0.07 * s, top + 0.009, z + Math.sin(a) * 0.07 * s), s, new THREE.Euler(0, -a + Math.PI / 2, 0.15));
+      }
+      batch.add('sweetV3:halfmoon', SWEET.halfmoon, sweetMat.halfmoon(), V(x, top + 0.022, z), s, new THREE.Euler(0, 0.6, 0));
+      break;
+    case 'barfi':
+      // neat cut diamonds in a rosette, a second layer offset on top; silver leaf and a pistachio crumb
+      for (let ring = 0; ring < 2; ring++) {
+        const n = ring ? 5 : 9, rr = ring ? 0.035 : 0.078;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + ring * 0.3;
+          const p = V(x + Math.cos(a) * rr * s, top + 0.0075 + ring * 0.015, z + Math.sin(a) * rr * s);
+          const rot = new THREE.Euler(0, -a + Math.PI / 4, 0);
+          batch.add('sweetV3:barfi', SWEET.barfi, sweetMat.barfi(), p, s, rot);
+          batch.add('sweetV3:silverLeaf', SWEET.leaf, sweetMat.silverLeaf(), p.clone().add(V(0, 0.0085 * s, 0)), s, rot);
+          if (i % 2 === 0) batch.add('sweetV3:pistachio', SWEET.dot, sweetMat.pistachio(), p.clone().add(V(0, 0.011 * s, 0)), s, rot);
+        }
+      }
+      break;
+  }
+}
+
+// ---------------- markers ----------------
+export type MarkerKind = 'sconce' | 'lantern';
+/** Lightweight placeholder that bakeMarkers() turns into instances at its final world transform. */
+export function marker(kind: MarkerKind, params: Record<string, number> = {}): THREE.Object3D {
+  const o = new THREE.Object3D();
+  o.name = `marker:${kind}`;
+  o.userData.marker = { kind, ...params };
+  return o;
+}
+
+/** Convert every marker under `root` into instances (scale taken from the marker, not its parents). */
+export function bakeMarkers(root: THREE.Object3D, batch: Batch): number {
+  root.updateMatrixWorld(true);
+  const found: THREE.Object3D[] = [];
+  root.traverse((o) => { if (o.userData.marker) found.push(o); });
+  for (const o of found) {
+    const p = new THREE.Vector3(), q = new THREE.Quaternion();
+    o.matrixWorld.decompose(p, q, new THREE.Vector3());
+    const d = o.userData.marker as { kind: MarkerKind; scale?: number; lanternScale?: number; support?: number };
+    const sc = d.scale ?? 1;
+    const m = new THREE.Matrix4().compose(p, q, V(sc, sc, sc));
+    if (d.kind === 'sconce') emitSconce(batch, m, d.lanternScale ?? 0.72);
+    else if (d.kind === 'lantern') {
+      if (d.support !== undefined) emitHangingLantern(batch, V(p.x, d.support, p.z), p.y, sc, false);
+      else emitLantern(batch, m);
+    }
+    o.removeFromParent();
+  }
+  return found.length;
+}

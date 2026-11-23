@@ -1,0 +1,205 @@
+// The first-person camera route through the house, as pure functions of scene time.
+// One continuous path: courtyard -> doorway -> the boy (right) -> the table (left turn) ->
+// the hallway (right turn) -> along the gentle left bend -> left through the open arch into
+// the prayer room -> kneel at the rangoli -> stand and step back.
+import { TIMING, WORLD } from '../config/story';
+import { project, type Cam3 } from '../engine/raster3d';
+import { clamp01, ease, lerp, seg } from '../engine/timeline';
+import { BOY, EYE, HALL_PATH, KNEEL_EYE, ROOM, ROOM_YAW, TABLE_LAMP_POS, TABLE, roomPt, type V2 } from './plan';
+
+export const FOCAL = 190;
+export const CY = Math.round(WORLD.h * 0.44);
+
+export function cam(x: number, y: number, z: number, yaw: number, pitch: number, cy = CY): Cam3 {
+  return { x, y, z, yaw, pitch, f: FOCAL, cx: WORLD.w / 2, cy };
+}
+
+// ---------------------------------------------------------------- path helper
+
+/** A smoothed polyline sampled by arc length. */
+export class Path {
+  readonly pts: V2[];
+  readonly acc: number[];
+  constructor(raw: V2[], smooth = 3) {
+    let p = raw;
+    for (let k = 0; k < smooth; k++) {
+      const q: V2[] = [p[0]];
+      for (let i = 0; i + 1 < p.length; i++) {
+        const [ax, az] = p[i], [bx, bz] = p[i + 1];
+        q.push([ax * 0.75 + bx * 0.25, az * 0.75 + bz * 0.25], [ax * 0.25 + bx * 0.75, az * 0.25 + bz * 0.75]);
+      }
+      q.push(p[p.length - 1]);
+      p = q;
+    }
+    this.pts = p;
+    this.acc = [0];
+    for (let i = 1; i < p.length; i++) this.acc.push(this.acc[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  }
+  get length(): number { return this.acc[this.acc.length - 1]; }
+  at(s: number): V2 {
+    s = Math.max(0, Math.min(this.length, s));
+    let i = 1;
+    while (i < this.acc.length - 1 && this.acc[i] < s) i++;
+    const t = (s - this.acc[i - 1]) / Math.max(1e-9, this.acc[i] - this.acc[i - 1]);
+    const a = this.pts[i - 1], b = this.pts[i];
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  /** Travel heading at s, averaged over a short window so corners turn smoothly. */
+  heading(s: number, win = 0.45): number {
+    const a = this.at(s - win), b = this.at(s + win);
+    return Math.atan2(b[0] - a[0], b[1] - a[1]);
+  }
+}
+
+const angLerp = (a: number, b: number, t: number): number => {
+  let d = b - a;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return a + d * t;
+};
+
+// ---------------------------------------------------------------- 1. door and approach to the boy
+
+export const START = cam(0, EYE, -2.75, 0, 0.1);
+
+/** Where she stops in front of the boy, and the yaw that faces him. */
+export const BOY_STOP: V2 = [BOY.x - 0.78, BOY.z - 0.66];
+export const BOY_YAW = Math.atan2(BOY.x - BOY_STOP[0], BOY.z - BOY_STOP[1]);
+/** Looking down at the lamp he offers (the handover framing). */
+export const OFFER_PITCH = -0.16;
+
+const ENTRY = new Path([[0, -2.75], [0, -1.2], [0, 0.0], [0, 0.7], [0.1, 1.4], [BOY_STOP[0] - 0.12, BOY_STOP[1] - 0.45], BOY_STOP], 3);
+
+export function welcomeCam(t: number, bob = true): Cam3 {
+  const W = TIMING.welcome;
+  const k = ease.inOut(seg(t, W.walk));
+  const s = k * ENTRY.length;
+  const [x, z] = ENTRY.at(s);
+  // keep looking ahead through the door, then turn toward him once inside
+  const turn = ease.inOut(clamp01((z - 0.4) / (BOY_STOP[1] - 0.4)));
+  const yaw = angLerp(0, BOY_YAW, turn);
+  const step = bob ? Math.sin(s * 5.2) * 0.012 * Math.sin(Math.PI * k) : 0;
+  const pitch = lerp(0.1, 0.05, turn) + lerp(0, OFFER_PITCH - 0.05, ease.inOut(seg(t, W.lookDown)));
+  return cam(x, EYE + step, z, yaw, pitch);
+}
+
+export function handoverCam(t: number): Cam3 {
+  // a small lean toward his hands while receiving, then back
+  const H = TIMING.handover;
+  const lean = ease.inOut(seg(t, [0.2, 1.6])) * (1 - ease.inOut(seg(t, H.draw)));
+  const [x, z] = BOY_STOP;
+  const f = [Math.sin(BOY_YAW), Math.cos(BOY_YAW)];
+  return cam(x + f[0] * lean * 0.1, EYE - lean * 0.05, z + f[1] * lean * 0.1, BOY_YAW, OFFER_PITCH + lean * 0.1 + ease.inOut(seg(t, H.draw)) * 0.06);
+}
+
+// ---------------------------------------------------------------- 2. turn left to the table
+
+export const TABLE_STOP: V2 = [TABLE.x1 + 0.46, (TABLE.z0 + TABLE.z1) / 2];
+export const TABLE_YAW = -Math.PI / 2;
+export const TABLE_PITCH = -0.78;
+
+export function approachCam(t: number): Cam3 {
+  const A = TIMING.approach;
+  const turn = ease.inOut(seg(t, A.turn));
+  const walk = ease.inOut(seg(t, A.walk));
+  const x = lerp(BOY_STOP[0], TABLE_STOP[0], walk);
+  const z = lerp(BOY_STOP[1], TABLE_STOP[1], walk) + Math.sin(Math.PI * walk) * 0.1;
+  const step = Math.sin(walk * Math.PI * 4) * 0.008;
+  return cam(x, EYE + step, z, angLerp(BOY_YAW, TABLE_YAW, turn), lerp(OFFER_PITCH + 0.12, TABLE_PITCH, turn));
+}
+
+export const TABLE_CAM = cam(TABLE_STOP[0], EYE, TABLE_STOP[1], TABLE_YAW, TABLE_PITCH);
+
+/** Where lamp i sits on screen at the table view (for its tap target). */
+export function tableLampScreen(i: number): [number, number] {
+  const [x, z] = TABLE_LAMP_POS[i];
+  const p = project(TABLE_CAM, x, TABLE.top + 0.05, z);
+  return p ? [p[0], p[1]] : [WORLD.w / 2, WORLD.h / 2];
+}
+
+/**
+ * Leaning in to light lamp i (k 0..1): she bends over the table toward it, so the lamp
+ * comes low into the frame where her hands can reach it without stretching.
+ */
+export function lightingCam(i: number, k: number): Cam3 {
+  const [lx, lz] = TABLE_LAMP_POS[i];
+  const dx = TABLE_STOP[0] - lx, dz = TABLE_STOP[1] - lz;
+  const d = Math.hypot(dx, dz);
+  const back = 0.6, eye = 1.3;
+  const tx = lx + (dx / d) * back, tz = lz + (dz / d) * back;
+  const yawT = Math.atan2(lx - tx, lz - tz);
+  const pitchT = -(Math.atan2(eye - TABLE.top, back) - Math.atan2(250 - CY, FOCAL));
+  return cam(lerp(TABLE_STOP[0], tx, k), lerp(EYE, eye, k), lerp(TABLE_STOP[1], tz, k), angLerp(TABLE_YAW, yawT, k), lerp(TABLE_PITCH, pitchT, k));
+}
+
+// ---------------------------------------------------------------- 3. hallway and prayer room
+
+/** From the table, out through the hall mouth, along the hallway, left through the arch. */
+export const HALL_ROUTE = (() => {
+  const turnIn = roomPt(-1.25, -1.1);
+  const arc: V2[] = [];
+  for (let k = 1; k <= 6; k++) {
+    const phi = (k / 6) * (Math.PI / 2);
+    arc.push(roomPt(-1.1 + 1.1 * Math.sin(phi), -1.1 * Math.cos(phi)));
+  }
+  const pts: V2[] = [TABLE_STOP, [TABLE_STOP[0] + 0.15, 4.2], [HALL_PATH[0][0], 5.6], ...HALL_PATH.slice(0, -1), turnIn, ...arc, roomPt(0, ROOM.stop * 0.6), roomPt(0, ROOM.stop)];
+  return new Path(pts, 3);
+})();
+
+export interface HallView { cam: Cam3; kneel: number; run: number; s: number }
+
+/** Speed profile: ease in, run, slow into the room. Returns distance travelled at time u (0..1). */
+function travel(u: number): number {
+  const L = HALL_ROUTE.length;
+  // piecewise: accelerate over the first 18%, decelerate over the last 28% (smooth)
+  const a = 0.18, d = 0.28;
+  const vmax = 1 / (1 - a / 2 - d / 2);
+  let s: number;
+  if (u < a) s = (vmax * u * u) / (2 * a);
+  else if (u < 1 - d) s = vmax * (a / 2) + vmax * (u - a);
+  else {
+    const r = 1 - u;
+    s = 1 - (vmax * r * r) / (2 * d);
+  }
+  return Math.max(0, Math.min(1, s)) * L;
+}
+
+export function hallCam(t: number, bob = true): HallView {
+  const H = TIMING.hallway;
+  const u = seg(t, H.travel);
+  const s = travel(u);
+  const [px, pz] = HALL_ROUTE.at(s);
+  const pathYaw = HALL_ROUTE.heading(s);
+  const turn = ease.inOut(seg(t, H.turn));
+  let yaw = angLerp(TABLE_YAW, pathYaw, turn);
+  // running: speed relative to the cruise speed drives a small bob and sway
+  const speed = (travel(Math.min(1, u + 0.01)) - travel(Math.max(0, u - 0.01))) / 0.02 / HALL_ROUTE.length;
+  const run = clamp01(speed / 1.25) * (u > 0 && u < 1 ? 1 : 0);
+  const phase = s * 6.4;
+  const by = bob ? Math.abs(Math.sin(phase)) * 0.035 * run : 0;
+  const sway = bob ? Math.sin(phase) * 0.012 * run : 0;
+  let pitch = lerp(TABLE_PITCH, -0.04, turn);
+  // in the room: face the altar, then kneel and look down
+  const inRoom = ease.inOut(seg(t, [H.travel[1] - 0.9, H.admire[0] + 0.4]));
+  yaw = angLerp(yaw, ROOM_YAW, inRoom);
+  // as she turns in through the arch her eyes go up to the idol (the floor beyond stays
+  // below the frame), then settle on the altar
+  pitch = lerp(pitch, 0.38, ease.inOut(seg(t, [H.travel[1] - 2.4, H.travel[1] - 1.55])));
+  pitch = lerp(pitch, 0.19, ease.inOut(seg(t, [H.admire[0], H.admire[0] + 0.9])));
+  const kneel = ease.inOut(seg(t, H.kneel));
+  const retreat = ease.inOut(seg(t, H.retreat));
+  let eye = lerp(EYE, KNEEL_EYE, kneel);
+  let [x, z] = [px, pz];
+  const kp = roomPt(0, ROOM.kneel), rp = roomPt(0, ROOM.retreat);
+  x = lerp(x, kp[0], kneel); z = lerp(z, kp[1], kneel);
+  pitch = lerp(pitch, -0.42, kneel);
+  // stand and step back to frame the whole rangoli with the altar beyond
+  eye = lerp(eye, EYE + 0.05, retreat);
+  x = lerp(x, rp[0], retreat); z = lerp(z, rp[1], retreat);
+  pitch = lerp(pitch, -0.22, retreat);
+  const r = [Math.cos(yaw), -Math.sin(yaw)];
+  return {
+    cam: cam(x + r[0] * sway, eye + by, z + r[1] * sway, yaw, pitch),
+    kneel, run, s,
+  };
+}

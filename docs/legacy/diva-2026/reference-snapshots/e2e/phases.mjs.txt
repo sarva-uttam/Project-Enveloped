@@ -1,0 +1,25 @@
+// Capture frames at given story moments via the dev route. Usage:
+// node e2e/phases.mjs outDir phase:t[:label] ...   (env W,H,DPR)
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const CHROME = path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
+const [out, ...moments] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const w = Number(process.env.W || 390), h = Number(process.env.H || 844), dpr = Number(process.env.DPR || 1);
+const browser = await chromium.launch({ executablePath: CHROME, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+page.on('console', (m) => { if (m.type() === 'error') console.log('CONSOLE', m.text().slice(0, 300)); });
+await page.goto(BASE + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 60000 });
+await page.evaluate(() => { window.__recipientManual = true; document.querySelector('body > div[style]').style.display = 'none'; });
+for (const m of moments) {
+  const [phase, t, label] = m.split(':');
+  const info = await page.evaluate(([p, tt]) => { window.__diag.jump(p, Number(tt)); const a = window.__recipient; return { owner: a.story.state.owner, mask: window.__diag.rangoliPixels(), pen: window.__diag.fingerPenetration(), reach: a.world.fp.reach() }; }, [phase, t]);
+  await page.evaluate(() => window.__recipient.step(0.02));
+  const file = path.join(out, `${label || phase + '-' + t}.png`);
+  await page.screenshot({ path: file });
+  console.log(file, JSON.stringify(info));
+}
+await browser.close();

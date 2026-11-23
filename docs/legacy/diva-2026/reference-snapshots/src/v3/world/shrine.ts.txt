@@ -1,0 +1,359 @@
+// Maa Lakshmi shrine (authority: "Pixel-art Lakshmi shrine with Diwali offerings-2"), built as
+// layered physical objects. The idol uses the same articulated rig as the characters: four arms
+// (upper pair holding pink lotuses, lower right in blessing, lower left pouring coins), seated on a
+// pink lotus. Faces local +Z (toward the room). Modelling is deliberately simplified and respectful.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { saree, shrineBack, carvedLotus, runner } from '../render/textures';
+import { PAL } from '../config/palette';
+import { V, box, tiledBox, woodMat, Batch, garlandDrop, garlandSwag, texRepeat } from './kit';
+import { lantern, planter, platter, floorDiya } from './props';
+import { joint, buildHand, poseHand, solveArm, handQuaternion, segment, type Arm } from '../chars/rig';
+import { Eye } from '../chars/characters';
+
+function lathe(pts: [number, number][], mat: THREE.Material, seg = 16): THREE.Mesh {
+  return new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat);
+}
+
+/** Pink lotus seat: two rings of petals around a cup. */
+export function lotusSeat(r: number): THREE.Group {
+  const g = new THREE.Group();
+  const pink = toon(PAL.lotusPink), pale = toon(PAL.lotusPale), deep = toon(0xc24d72);
+  g.add(lathe([[0, 0], [r * 0.7, 0], [r * 0.85, r * 0.2], [r * 0.8, r * 0.32], [0, r * 0.32]], deep, 20));
+  for (const [ring, n, tilt, sc] of [[0, 12, 1.0, 1.0], [1, 10, 0.55, 0.82]] as const) {
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + ring * 0.3;
+      const pet = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), i % 2 ? pink : (ring ? pale : pink));
+      pet.scale.set(r * 0.2 * sc, r * 0.4 * sc, r * 0.07);
+      pet.position.set(Math.cos(a) * r * 0.78 * sc, r * (0.22 + ring * 0.14), Math.sin(a) * r * 0.78 * sc);
+      pet.rotation.order = 'YXZ';
+      pet.rotation.y = -a + Math.PI / 2;
+      pet.rotation.x = -tilt;
+      g.add(pet);
+    }
+  }
+  return g;
+}
+
+function smallLotus(scale: number): THREE.Group {
+  const g = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const p = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 5), toon(i % 2 ? PAL.lotusPink : PAL.lotusPale));
+    p.scale.set(0.012, 0.03, 0.006);
+    p.position.set(Math.cos(a) * 0.012, 0.02, Math.sin(a) * 0.012);
+    p.rotation.set(-0.5 * Math.cos(a), 0, 0.5 * Math.sin(a));
+    p.rotation.y = -a;
+    g.add(p);
+  }
+  const bud = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5), toon(PAL.marigold));
+  bud.position.y = 0.022;
+  g.add(bud);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.12, 4), toon(PAL.leaf));
+  stem.position.y = -0.05;
+  g.add(stem);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+export interface Idol { group: THREE.Group; arms: Arm[] }
+
+/** Seated Lakshmi figure. Origin at the base of the lotus seat. */
+export function buildLakshmi(batch: Batch): Idol {
+  const g = new THREE.Group();
+  g.name = 'lakshmi';
+  const skin = toon(0xd9a271);
+  const sareeM = toon(0xffffff, { map: texRepeat(saree()) });
+  const gold = toon(PAL.goldHi);
+  const goldD = toon(PAL.gold2);
+  const green = toon(PAL.sareeGreen);
+  const seat = lotusSeat(0.36);
+  g.add(seat);
+  const base = joint('lakshmi.hips', g, 0, 0.13, 0);
+  // crossed legs / lap draped in the saree
+  const lap = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), sareeM);
+  lap.scale.set(0.27, 0.085, 0.2);
+  lap.position.set(0, 0.03, 0.04);
+  base.add(lap);
+  const pleat = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 8, 1, true), toon(PAL.sareeRed, { side: THREE.DoubleSide }));
+  pleat.position.set(0.0, 0.02, 0.2);
+  pleat.rotation.x = Math.PI / 2 + 0.5;
+  base.add(pleat);
+  for (const s of [-1, 1]) {
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), skin);
+    foot.scale.set(0.05, 0.022, 0.03);
+    foot.position.set(s * 0.1, 0.045, 0.19);
+    base.add(foot);
+  }
+  const chest = joint('lakshmi.chest', base, 0, 0.12, 0);
+  chest.add(lathe([[0.0, -0.08], [0.16, -0.08], [0.15, 0.02], [0.15, 0.12], [0.13, 0.2], [0.07, 0.25], [0.0, 0.26]], sareeM, 20));
+  // green blouse border and gold necklace
+  const neckl = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 5, 18, Math.PI), gold);
+  neckl.position.set(0, 0.2, 0.06);
+  neckl.rotation.set(-1.0, 0, Math.PI);
+  chest.add(neckl);
+  const neckl2 = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.01, 5, 18, Math.PI), goldD);
+  neckl2.position.set(0, 0.16, 0.08);
+  neckl2.rotation.set(-0.8, 0, Math.PI);
+  chest.add(neckl2);
+  box(0.24, 0.025, 0.02, green, 0, 0.05, 0.14, chest).rotation.x = -0.15;
+  // pallu draped over the left shoulder
+  const pallu = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.3, 8), sareeM);
+  pallu.position.set(0.07, 0.11, 0.09);
+  pallu.rotation.z = 0.7;
+  chest.add(pallu);
+  const neck = joint('lakshmi.neck', chest, 0, 0.26, 0);
+  neck.add(segment(0.05, 0.035, 0.035, skin));
+  const head = joint('lakshmi.head', neck, 0, 0.13, 0.005);
+  const R = 0.12;
+  head.add(new THREE.Mesh(new THREE.SphereGeometry(R, 20, 14), skin));
+  // serene face: eyes open with a gentle gaze, bindi, small red lips, black hair under the crown
+  for (const s of [-1, 1] as const) {
+    const e = new Eye(s, 0.02, 0.016, 0x140c08, true);
+    // eyes ~4.3 cm either side of centre on the 12 cm head (directions, not offsets)
+    const n = V(s * 0.36, 0.02, 0.93).normalize();
+    e.group.position.copy(n.clone().multiplyScalar(R * 0.98 + 0.002));
+    e.group.quaternion.setFromUnitVectors(V(0, 0, 1), n);
+    head.add(e.group);
+    const brow = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.003, 3, 8, Math.PI * 0.7).scale(1, 1, 0.2), glow(0x2a1a12));
+    const bn = V(s * 0.36, 0.3, 0.88).normalize();
+    brow.position.copy(bn.clone().multiplyScalar(R + 0.002));
+    brow.quaternion.setFromUnitVectors(V(0, 0, 1), bn);
+    brow.rotateZ(Math.PI * 0.15);
+    head.add(brow);
+  }
+  const bindi = new THREE.Mesh(new THREE.CircleGeometry(0.008, 8), glow(0xb81c2a));
+  bindi.position.set(0, 0.05, R + 0.001);
+  head.add(bindi);
+  const lips = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4), glow(0xb83a3a));
+  lips.scale.set(0.016, 0.006, 0.004);
+  lips.position.set(0, -0.055, R * 0.92);
+  head.add(lips);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 4), toon(0xc58d5e));
+  nose.position.set(0, -0.02, R * 0.98);
+  head.add(nose);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(R * 1.03, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.36), toon(PAL.hair));
+  hair.rotation.x = -0.35;
+  head.add(hair);
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), toon(PAL.hair));
+  hairBack.scale.set(0.13, 0.2, 0.08);
+  hairBack.position.set(0, -0.08, -0.08);
+  head.add(hairBack);
+  // gold crown (mukut): tiered band and tall central peak with side points
+  const crown = new THREE.Group();
+  crown.position.set(0, R * 0.55, -0.01);
+  crown.add(lathe([[0.09, 0], [0.1, 0.04], [0.085, 0.05], [0.0, 0.05]], gold, 14));
+  const peak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), gold);
+  peak.position.y = 0.14;
+  crown.add(peak);
+  for (const s of [-1, 1]) {
+    const side = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.12, 6), goldD);
+    side.position.set(s * 0.065, 0.09, 0.0);
+    side.rotation.z = -s * 0.25;
+    crown.add(side);
+  }
+  const gem = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), glow(0xd02a4a));
+  gem.position.set(0, 0.07, 0.05);
+  crown.add(gem);
+  head.add(crown);
+  // earrings
+  for (const s of [-1, 1]) {
+    const er = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 4), gold);
+    er.position.set(s * R * 0.98, -0.04, 0);
+    head.add(er);
+  }
+  // halo disc behind the head
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.2, 28), toon(PAL.gold2, { side: THREE.DoubleSide }));
+  halo.position.set(0, 0.06, -0.12);
+  head.add(halo);
+  const haloIn = new THREE.Mesh(new THREE.CircleGeometry(0.17, 28), toon(0xe9a94a, { emissive: 0x6a3a10, emissiveIntensity: 0.4 }));
+  haloIn.position.set(0, 0.06, -0.125);
+  head.add(haloIn);
+
+  // four arms from two shoulder pairs
+  const arms: Arm[] = [];
+  const mkArm = (name: string, side: 1 | -1, y: number, x: number): Arm => {
+    const sh = joint(`lakshmi.${name}.shoulder`, chest, side * -x, y, 0);
+    sh.add(new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 6), skin));
+    sh.add(segment(0.14, 0.032, 0.028, skin));
+    const el = joint(`lakshmi.${name}.elbow`, sh, 0, -0.14, 0);
+    el.add(segment(0.13, 0.028, 0.022, skin));
+    // gold bangles
+    for (let i = 0; i < 3; i++) {
+      const b = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.004, 4, 12), gold);
+      b.rotation.x = Math.PI / 2;
+      b.position.y = -0.1 - i * 0.01;
+      el.add(b);
+    }
+    const hand = buildHand(`lakshmi.${name}`, side, 0xd9a271, 0.75);
+    hand.root.position.y = -0.13;
+    el.add(hand.root);
+    const a: Arm = { shoulder: sh, elbow: el, wrist: hand.root, hand, upper: 0.14, fore: 0.13, side, lastReach: 0 };
+    arms.push(a);
+    return a;
+  };
+  const upR = mkArm('upperR', 1, 0.2, 0.13);
+  const upL = mkArm('upperL', -1, 0.2, 0.13);
+  const loR = mkArm('lowerR', 1, 0.17, 0.12);
+  const loL = mkArm('lowerL', -1, 0.17, 0.12);
+  g.updateWorldMatrix(true, true);
+  const L = (x: number, y: number, z: number): THREE.Vector3 => g.localToWorld(V(x, y, z));
+  // upper hands raised beside the head holding lotus flowers
+  poseHand(upR.hand, { curl: 0.65, spread: 0.05, thumbOut: 0.2, thumbCurl: 0.5 });
+  poseHand(upL.hand, { curl: 0.65, spread: 0.05, thumbOut: 0.2, thumbCurl: 0.5 });
+  solveArm(upR, L(-0.27, 0.64, 0.07), handQuaternion(V(0, 1, 0.2), V(1, 0, 0.2)), V(-1, -0.4, -0.3));
+  solveArm(upL, L(0.27, 0.64, 0.07), handQuaternion(V(0, 1, 0.2), V(-1, 0, 0.2)), V(1, -0.4, -0.3));
+  for (const a of [upR, upL]) {
+    const fl = smallLotus(1.8);
+    fl.position.set(0, -0.02, 0.04);
+    a.wrist.add(fl);
+    fl.quaternion.copy(a.wrist.getWorldQuaternion(new THREE.Quaternion()).invert());
+    fl.position.set(0, 0.0, 0.03);
+  }
+  // lower right: blessing (abhaya) — palm forward, fingers up
+  poseHand(loR.hand, { curl: 0.05, spread: 0.15, thumbOut: 0.4, thumbCurl: 0.0 });
+  solveArm(loR, L(-0.16, 0.4, 0.2), handQuaternion(V(0, 1, 0), V(0, 0, 1)), V(-1, -1, 0));
+  // lower left: palm down, gently pouring gold coins into a pot
+  poseHand(loL.hand, { curl: 0.2, spread: 0.2, thumbOut: 0.4, thumbCurl: 0.1 });
+  solveArm(loL, L(0.18, 0.3, 0.2), handQuaternion(V(0.2, -0.2, 1), V(0, -1, 0.2)), V(1, -1, 0));
+  const coinGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.004, 8);
+  for (let i = 0; i < 9; i++) {
+    const c = new THREE.Mesh(coinGeo, gold);
+    c.position.set(0.18 + Math.sin(i) * 0.008, 0.27 - i * 0.03, 0.27);
+    c.rotation.set(i * 0.7, i, 0);
+    g.add(c);
+  }
+  const pot = lathe([[0, 0], [0.04, 0], [0.06, 0.04], [0.05, 0.07], [0.04, 0.08], [0, 0.08]], goldD, 12);
+  pot.position.set(0.2, -0.02, 0.33);
+  g.add(pot);
+  void batch;
+  return { group: g, arms };
+}
+
+/** Whole altar: tiers, cloth, pillars, scalloped arch, lamps, kalash, flowers and offerings.
+ *  `at` = centre of the front step edge on the floor; faces +X (toward the room) via `yaw`. */
+export function buildShrine(batch: Batch, at: THREE.Vector3, yaw: number, parent: THREE.Object3D): THREE.Group {
+  const root = new THREE.Group();
+  root.name = 'shrine';
+  root.position.copy(at);
+  root.rotation.y = yaw;
+  parent.add(root);
+  root.updateWorldMatrix(true, true);
+  const wd = woodMat();
+  const cloth = texRepeat(runner().clone());
+  cloth.needsUpdate = true;
+  const clothM = toon(0xffffff, { map: cloth, key: 'shrineCloth' });
+  const gold = toon(PAL.gold2);
+  // three tiers (local: front = +Z, depth toward -Z)
+  const tiers: [number, number, number][] = [[2.2, 0.16, 1.15], [1.8, 0.16, 0.85], [1.3, 0.2, 0.6]];
+  let y = 0;
+  tiers.forEach(([w, h, d], i) => {
+    tiledBox(w, h, d, wd, 0.4, 0, y + h / 2, -d / 2 - (1.15 - d) * 0, root);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.86, h * 0.8), i === 0 ? toon(0xffffff, { map: carvedLotus('flower') }) : clothM);
+    front.position.set(0, y + h / 2, 0.003);
+    root.add(front);
+    box(w, 0.02, 0.03, gold, 0, y + h, -0.01, root);
+    y += h;
+    root.userData[`tier${i}`] = y;
+  });
+  const top = y;
+  const backZ = -1.1;
+  // carved back panel with red brocade and scalloped arch
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.75), toon(0xffffff, { map: texRepeat(shrineBack()) }));
+  back.position.set(0, top + 0.875, backZ);
+  root.add(back);
+  for (const s of [-1, 1]) {
+    const pillar = lathe([[0.0, 0], [0.09, 0], [0.09, 0.1], [0.06, 0.16], [0.07, 0.6], [0.05, 1.2], [0.07, 1.5], [0.09, 1.6], [0.0, 1.6]], wd, 10);
+    pillar.position.set(s * 0.82, top, backZ + 0.25);
+    root.add(pillar);
+    box(0.24, 0.05, 0.24, gold, s * 0.82, top + 1.62, backZ + 0.25, root);
+    garlandDrop(batch, root.localToWorld(V(s * 0.66, top + 1.55, backZ + 0.32)), 1.25, true);
+  }
+  const s = new THREE.Shape();
+  s.moveTo(-0.95, 0);
+  s.lineTo(-0.95, 0.5);
+  s.lineTo(0.95, 0.5);
+  s.lineTo(0.95, 0);
+  for (let i = 0; i <= 10; i++) { const t = i / 10; s.lineTo(0.75 - t * 1.5, Math.sin(t * Math.PI) * 0.34 + (i % 2 ? 0.04 : 0)); }
+  s.lineTo(-0.95, 0);
+  const archGeo = new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false });
+  archGeo.translate(0, top + 1.6, backZ + 0.17);
+  root.add(new THREE.Mesh(archGeo, toon(PAL.walnutMid)));
+  box(1.95, 0.04, 0.2, gold, 0, top + 2.1, backZ + 0.25, root);
+  const crestFlower = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), gold);
+  crestFlower.scale.set(0.12, 0.08, 0.03);
+  crestFlower.position.set(0, top + 2.0, backZ + 0.34);
+  root.add(crestFlower);
+  // marigold arch swag inside the shrine
+  root.updateWorldMatrix(true, true);
+  garlandSwag(batch, root.localToWorld(V(-0.7, top + 1.6, backZ + 0.36)), root.localToWorld(V(0.7, top + 1.6, backZ + 0.36)), -0.25);
+  // the idol on the top tier
+  const idol = buildLakshmi(batch);
+  idol.group.position.set(0, top, backZ + 0.42);
+  root.add(idol.group);
+  // brass samai lamp stands either side, with small flames
+  for (const sx of [-1, 1]) {
+    const st = lathe([[0, 0], [0.12, 0], [0.12, 0.03], [0.04, 0.07], [0.03, 0.5], [0.05, 0.55], [0.03, 0.6], [0.03, 0.95], [0.1, 1.0], [0.11, 1.03], [0, 1.03]], toon(PAL.gold2), 12);
+    st.position.set(sx * 0.98, 0, -0.25);
+    root.add(st);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.05, 5), glow(PAL.flameMid));
+      f.position.set(sx * 0.98 + Math.cos(a) * 0.08, 1.06, -0.25 + Math.sin(a) * 0.08);
+      root.add(f);
+    }
+    const bird = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6), toon(PAL.gold2));
+    bird.position.set(sx * 0.98, 1.1, -0.25);
+    root.add(bird);
+  }
+  // kalash with mango leaves and coconut on the middle tier
+  const kalashAt = V(-0.45, root.userData.tier1 as number, -0.62);
+  const kal = lathe([[0, 0], [0.06, 0], [0.11, 0.07], [0.1, 0.14], [0.05, 0.18], [0.06, 0.21], [0, 0.21]], toon(PAL.gold2), 14);
+  kal.position.copy(kalashAt);
+  root.add(kal);
+  const coco = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), toon(0x7a4a26));
+  coco.scale.y = 1.3;
+  coco.position.copy(kalashAt).add(V(0, 0.29, 0));
+  root.add(coco);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const lf = new THREE.Mesh(new THREE.SphereGeometry(1, 5, 4), toon(PAL.leaf2));
+    lf.scale.set(0.02, 0.07, 0.006);
+    lf.position.copy(kalashAt).add(V(Math.cos(a) * 0.06, 0.24, Math.sin(a) * 0.06));
+    lf.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+    root.add(lf);
+  }
+  // flower vases on the top tier
+  for (const sx of [-1, 1]) {
+    const v = lathe([[0, 0], [0.05, 0], [0.07, 0.08], [0.04, 0.16], [0.05, 0.2], [0, 0.2]], toon(PAL.gold2), 10);
+    v.position.set(sx * 0.48, top, backZ + 0.5);
+    root.add(v);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.9;
+      const fl = new THREE.Mesh(new THREE.IcosahedronGeometry(0.03, 0), toon(i % 3 ? 0xf3efe2 : PAL.marigold, { flat: true }));
+      fl.position.set(sx * 0.48 + Math.cos(a) * 0.06, top + 0.25 + (i % 3) * 0.04, backZ + 0.5 + Math.sin(a) * 0.05);
+      root.add(fl);
+    }
+  }
+  // offering platters on the tiers (abundant, outside the walking area)
+  root.updateWorldMatrix(true, true);
+  const W = (x: number, yy: number, z: number): THREE.Vector3 => root.localToWorld(V(x, yy, z));
+  const t0 = root.userData.tier0 as number, t1 = root.userData.tier1 as number;
+  const placeP = (k: 'rasgulla' | 'gulab' | 'jalebi' | 'halfmoon' | 'laddoo' | 'milk' | 'barfi', p: THREE.Vector3, silver = false, raised = false): void => platter(batch, k, p.x, p.y, p.z, silver, raised, 0.12);
+  placeP('barfi', W(-0.8, t0, -0.12), true);
+  placeP('jalebi', W(-0.48, t0, -0.14));
+  placeP('gulab', W(-0.16, t0, -0.14), true);
+  placeP('halfmoon', W(0.16, t0, -0.14));
+  placeP('laddoo', W(0.48, t0, -0.14), false, true);
+  placeP('rasgulla', W(0.8, t0, -0.12), true);
+  placeP('laddoo', W(0.15, t1, -0.45), false, true);
+  placeP('milk', W(0.5, t1, -0.45), true);
+  for (const x of [-0.95, -0.55, 0.55, 0.95]) { const p = W(x, 0.002, 0.18); floorDiya(batch, p.x, p.y, p.z, 1.1); }
+  for (const x of [-0.6, -0.2, 0.2, 0.6]) { const p = W(x, t1, -0.32); floorDiya(batch, p.x, p.y, p.z); }
+  // plants either side of the shrine
+  for (const sx of [-1, 1]) { const p = W(sx * 1.38, 0, -0.5); planter(batch, p.x, p.z, parent, 1.1, true, sx * 3); }
+  const hl = lantern(1.1, 0.4);
+  hl.position.set(0, top + 2.3, -0.4);
+  root.add(hl);
+  return root;
+}

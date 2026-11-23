@@ -1,0 +1,320 @@
+// The house interior, built from config/plan.ts as one traversable layout:
+// foyer (boy waits on the right, table on the west wall) -> hallway north that curves LEFT -> open
+// prayer-room doorway -> prayer room with the altar at the far (west) end and the rangoli before it.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { runner } from '../render/textures';
+import { FOYER, TABLE, HALL, HALL_CURVE_CENTRE as C, PRAYER } from '../config/plan';
+import { emitHangingLantern, marker, emitGarlandSwag, emitGarlandDrop, emitPlanter, emitPlatter } from './foyerProps';
+import { dressHall } from './hallDressing';
+import { buildCurvedWalls, hallTrim, hallArchV4, hallBeam, hallFloor, sill, prayerPortal } from './hallArch';
+import { buildOfferingTable } from './offeringTable';
+import { walnutTableV2, featurePanelFramed, framedPaintingV2, insetPanel, entranceFrameV2, foyerCeiling, foyerTrim } from './foyerArch';
+import { runnerV2, floorTilesV2, FLOOR_V2_REPEAT_M } from '../render/texturesFoyer';
+import { type WallStyle, originalPlasterMat, wallMat as wallMatClay, V, wall, floorRect, Batch, garlandDrop, stringLights, texRepeat, interiorMat } from './kit';
+import { lantern, sconce, planter, floorDiya, framedPainting, sideboard, platter, carvedDoubleDoor, ceiling, type DoubleDoor, type SweetKind } from './props';
+
+let _foyerFloor: THREE.Material | null = null;
+/** Foyer floor: the 2x2 tile family (foyer only; porch, hall and prayer keep the original tiles). */
+const foyerFloorMat = (): THREE.Material => (_foyerFloor ??= toon(0xffffff, { map: texRepeat(floorTilesV2()), key: 'foyerFloorV2' }));
+
+export interface Interior {
+  foyer: THREE.Group;
+  hall: THREE.Group;
+  prayer: THREE.Group;
+  frontDoor: DoubleDoor;
+  /** Carved doors of the prayer room (they swing open as Recipient approaches). */
+  prayerDoor: DoubleDoor;
+  table: THREE.Group;
+  /** Hallway centreline (for the camera route and clearance tests). */
+  hallPath: THREE.CurvePath<THREE.Vector3>;
+}
+
+/** Wall from p0 to p1 with the room on the side of `room` (auto inward sign). */
+function wallToward(x0: number, z0: number, x1: number, z1: number, h: number, parent: THREE.Object3D, room: THREE.Vector3, openings: { at: number; w: number; h: number }[] = [], style: WallStyle = {}): THREE.Group {
+  const ang = Math.atan2(z1 - z0, x1 - x0);
+  const lz = V(-Math.sin(ang), 0, Math.cos(ang));
+  const mid = V((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const inward = lz.dot(room.clone().sub(mid)) >= 0 ? 1 : -1;
+  const w = wall(x0, z0, x1, z1, h, parent, openings, inward, 0.14, style);
+  w.userData.inward = inward;
+  return w;
+}
+
+function runnerStrip(points: THREE.Vector3[], width: number, parent: THREE.Object3D, y = 0.006, art: THREE.Texture = runner()): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+  const steps = Math.max(8, Math.round(curve.getLength() / 0.15));
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  let acc = 0;
+  let prev = curve.getPointAt(0);
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const p = curve.getPointAt(t);
+    acc += p.distanceTo(prev);
+    prev = p;
+    const tan = curve.getTangentAt(t);
+    const side = V(-tan.z, 0, tan.x).normalize().multiplyScalar(width / 2);
+    pos.push(p.x - side.x, y, p.z - side.z, p.x + side.x, y, p.z + side.z);
+    uv.push(0, acc / width, 1, acc / width);
+    if (i < steps) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  const t = texRepeat(art.clone());
+  t.needsUpdate = true;
+  const m = new THREE.Mesh(g, toon(0xffffff, { map: t, key: `runnerStrip:${art.uuid}`, side: THREE.DoubleSide }));
+  m.name = 'runner';
+  parent.add(m);
+  return m;
+}
+
+export function buildInterior(b: { foyer: Batch; hall: Batch; prayer: Batch }): Interior {
+  let batch = b.foyer;
+  // ---------------- Foyer ----------------
+  const foyer = new THREE.Group();
+  foyer.name = 'zone:foyer';
+  const F = FOYER;
+  const fRoom = V(0, 0, -3);
+  // Stage 2: foyer-scoped floor (2x2 tile family), ceiling with corbelled beams, layered wall trim
+  floorRect(F.x0, F.z0, F.x1, F.z1, foyer, 0, foyerFloorMat(), FLOOR_V2_REPEAT_M);
+  foyerCeiling(F.x0, F.z0, F.x1, F.z1, F.h, foyer);
+  const fStyle: WallStyle = { trim: foyerTrim };
+  // the front wall's outer face is seen from outside through the entrance arch: keep its original look
+  const south = wallToward(F.x0, F.z0, F.x1, F.z0, F.h, foyer, fRoom, [{ at: -F.x0 + F.door.x, w: F.door.w, h: F.door.h }], { ...fStyle, outer: originalPlasterMat() });
+  const west = wallToward(F.x0, F.z0, F.x0, F.z1, F.h, foyer, fRoom, [], fStyle);
+  const east = wallToward(F.x1, F.z0, F.x1, F.z1, F.h, foyer, fRoom, [], fStyle);
+  const north = wallToward(F.x0, F.z1, F.x1, F.z1, F.h, foyer, fRoom, [{ at: HALL.cx - F.x0, w: HALL.w, h: 2.35 }], fStyle);
+  void north;
+  /** Attach an object to a wall at `along` (m) and height y, on the room side. */
+  const onWall = (w: THREE.Group, along: number, y: number, obj: THREE.Object3D, off = 0.075): void => {
+    const g = new THREE.Group();
+    const inw = w.userData.inward as number;
+    g.position.set(along, y, inw * off);
+    if (inw < 0) g.rotation.y = Math.PI;
+    g.add(obj);
+    w.add(g);
+  };
+  // moulded inset panels give structure to the long plain clay stretches
+  onWall(west, 1.15, 1.62, insetPanel(0.85, 1.25));
+  onWall(west, 5.3, 1.62, insetPanel(0.75, 1.25));
+  onWall(east, 0.95, 1.62, insetPanel(0.8, 1.25));
+  onWall(east, 5.2, 1.62, insetPanel(0.8, 1.25));
+  onWall(south, 1.35, 1.62, insetPanel(1.0, 1.25));
+  onWall(south, 5.05, 1.62, insetPanel(1.0, 1.25));
+  // front door (relief-carved v2) in the south wall; interior face of its layered frame
+  const frontDoor = carvedDoubleDoor(batch, F.door.w, F.door.h, 0.07, 'v2');
+  frontDoor.group.position.set(F.door.x, 0, F.z0);
+  foyer.add(frontDoor.group);
+  const innerFrame = entranceFrameV2(batch, F.door.w, F.door.h, false, false, { pos: V(F.door.x, 0, F.z0 - 0.02), rotY: Math.PI, scale: V(1, 1, 0.5) });
+  foyer.add(innerFrame);
+  // runner from the door into the room (foyer runner art, one square repeat per runner width)
+  runnerStrip([V(0, 0, -0.25), V(0.05, 0, -2.0), V(0.0, 0, -4.6)], 0.9, foyer, 0.006, runnerV2());
+  // central hanging lantern + cornice string lights
+  // Stage 3: central brass lantern on a chain from a ceiling rose
+  emitHangingLantern(batch, V(0, F.h, -3.0), F.h - 0.9, 1.3);
+  for (const [a, b] of [[V(F.x0 + 0.12, F.h - 0.2, F.z0 - 0.15), V(F.x0 + 0.12, F.h - 0.2, F.z1 + 0.15)], [V(F.x1 - 0.12, F.h - 0.2, F.z0 - 0.15), V(F.x1 - 0.12, F.h - 0.2, F.z1 + 0.15)], [V(F.x0 + 0.2, F.h - 0.2, F.z1 + 0.12), V(F.x1 - 0.2, F.h - 0.2, F.z1 + 0.12)]] as const) stringLights(batch, a, b);
+  // garland swags across the ceiling
+  // ceiling swags hung from nails just under the cornice
+  emitGarlandSwag(batch, V(F.x0 + 0.12, F.h - 0.2, -1.5), V(F.x1 - 0.12, F.h - 0.2, -1.5), 0.42, 1.05, 3);
+  emitGarlandSwag(batch, V(F.x0 + 0.12, F.h - 0.2, -4.6), V(F.x1 - 0.12, F.h - 0.2, -4.6), 0.38, 1.05, 7);
+
+  // West wall: the three-lamp table under a feature panel and lotus painting
+  const table = walnutTableV2(TABLE.len, TABLE.depth, TABLE.h);
+  table.position.set(TABLE.x, 0, TABLE.z);
+  table.rotation.y = Math.PI / 2; // long axis along z, front (+Z local) faces east (+x)
+  foyer.add(table);
+  const westIn = west.userData.inward as number;
+  // a framed panel proportioned to the table beneath it (narrower than before, lighter trim)
+  const panelW = featurePanelFramed(1.16, 1.3);
+  const pw = new THREE.Group();
+  pw.position.set(-F.z0 + -TABLE.z, 1.8, westIn * 0.075);
+  if (westIn < 0) pw.rotation.y = Math.PI;
+  west.add(pw);
+  pw.add(panelW);
+  const lotus = framedPaintingV2('lotus', 0.42, 0.58);
+  lotus.position.set(0, 0.02, 0.012);
+  pw.add(lotus);
+  for (const dz of [-1.05, 1.05]) {
+    // asymmetric pair: a tall areca palm on the near end, a low marigold bush on the far end
+    if (dz < 0) emitPlanter(batch, TABLE.x + 0.12, TABLE.z + dz, 'marigoldBush', 0.9, 0.4, 2);
+    else emitPlanter(batch, TABLE.x + 0.12, TABLE.z + dz, 'palm', 1.0, 1.1, 1);
+    const sc = marker('sconce', { scale: 1.05 });
+    sc.position.set(dz * 1.0, 0.05, 0.0);
+    pw.add(sc);
+  }
+  // strands framing the feature panel above the table (inside the sconces, ending above the table ends)
+  emitGarlandDrop(batch, V(F.x0 + 0.1, F.h - 0.17, TABLE.z - 0.73), 1.2, 1, 11);
+  emitGarlandDrop(batch, V(F.x0 + 0.1, F.h - 0.17, TABLE.z + 0.73), 1.2, 1, 12);
+
+  // East wall: the offering table under the peacock panel, planters, sconces
+  const eastIn = east.userData.inward as number;
+  const pe = new THREE.Group();
+  pe.position.set(3.0, 0, eastIn * 0.075);
+  if (eastIn < 0) pe.rotation.y = Math.PI;
+  east.add(pe);
+  const panelE = featurePanelFramed(1.24, 1.32);
+  panelE.position.y = 1.74;
+  pe.add(panelE);
+  const peacock = framedPaintingV2('peacock', 0.44, 0.64);
+  peacock.position.set(0, 1.76, 0.012);
+  pe.add(peacock);
+  // the offering table (with the lit portable diya's place) stands where the cushioned bench was
+  foyer.add(buildOfferingTable(batch));
+  for (const dz of [-1.0, 1.0]) { const sc = marker('sconce', { scale: 1.05 }); sc.position.set(dz, 1.75, 0.0); pe.add(sc); }
+  emitPlanter(batch, F.x1 - 0.35, -1.25, 'broadleaf', 1.0, 0.7, 3);
+  emitPlanter(batch, F.x1 - 0.35, -4.85, 'palm', 1.05, 2.1, 4);
+  // strands framing the waiting-area panel
+  emitGarlandDrop(batch, V(F.x1 - 0.1, F.h - 0.17, -3.0 + 0.74), 1.3, 1, 13);
+  emitGarlandDrop(batch, V(F.x1 - 0.1, F.h - 0.17, -3.0 - 0.74), 1.3, 1, 14);
+  // North wall: hallway arch opening with frame, planters either side
+  const hallFrame = entranceFrameV2(batch, HALL.w - 0.2, 2.35, true, true, { pos: V(HALL.cx, 0, F.z1 + 0.09), scale: V(1, 0.9, 0.5) });
+  foyer.add(hallFrame);
+  // hallway approach: a marigold bush and a broadleaf either side of the arch (different heights)
+  emitPlanter(batch, HALL.cx - 1.25, F.z1 + 0.35, 'marigoldBush', 0.95, 0.2, 5);
+  emitPlanter(batch, HALL.cx + 1.25, F.z1 + 0.35, 'broadleaf', 0.88, 1.9, 6);
+  const sb = sideboard(1.2, 0.42, 0.7);
+  sb.position.set(1.45, 0, F.z1 + 0.3);
+  foyer.add(sb);
+  // curated foyer sweets on the sideboard (Stage 3 platters; varied heights, not identical piles)
+  emitPlatter(batch, 'laddoo', 1.1, 0.7, F.z1 + 0.3, { raised: true, scale: 0.95 });
+  emitPlatter(batch, 'barfi', 1.47, 0.7, F.z1 + 0.32, { silver: true, scale: 0.92, yaw: 0.3 });
+  emitPlatter(batch, 'jalebi', 1.83, 0.7, F.z1 + 0.29, { raised: true, scale: 0.85 });
+  const pn = framedPaintingV2('lotus', 0.4, 0.56);
+  pn.position.set(1.45, 1.65, F.z1 + 0.075);
+  foyer.add(pn);
+  // floor diyas along the walls (decorative, separate from the three table lamps)
+  for (const [x, z] of [[F.x1 - 0.25, -0.6], [F.x1 - 0.25, -2.6], [F.x1 - 0.25, -4.4], [F.x0 + 0.3, -0.6], [F.x0 + 0.3, -5.4], [HALL.cx - 0.7, F.z1 + 0.25], [HALL.cx + 0.7, F.z1 + 0.25], [0.7, -0.35], [-0.7, -0.35]] as const) floorDiya(batch, x, 0, z);
+
+  // ---------------- Hallway ----------------
+  batch = b.hall;
+  const hall = new THREE.Group();
+  hall.name = 'zone:hall';
+  const hw = HALL.w / 2;
+  // Stage 4: floor on the foyer's tile grid (continuous through the arch), dark ceiling field
+  hallFloor(HALL.xDoor - 0.07, HALL.zStart, HALL.cx + hw + 0.07, HALL.zEnd - hw - 0.07, hall);
+  {
+    const cw = Math.abs(HALL.cx + hw + 0.1 - HALL.xDoor), cd = Math.abs(HALL.zEnd - hw - 0.1 - HALL.zStart);
+    const cp = new THREE.Mesh(new THREE.PlaneGeometry(cw, cd), interiorMat('ceiling'));
+    cp.rotation.x = Math.PI / 2;
+    cp.position.set((HALL.cx + hw + 0.1 + HALL.xDoor) / 2, HALL.h, (HALL.zEnd - hw - 0.1 + HALL.zStart) / 2);
+    hall.add(cp);
+  }
+  // straight walls (foyer-standard trim, cornice under the ceiling), true curved walls, west run
+  const hStyle: WallStyle = { trim: hallTrim };
+  const hallRoomA = V(HALL.cx, 0, (HALL.zStart + HALL.zCurve) / 2);
+  const hwW = wallToward(HALL.cx - hw, HALL.zStart, HALL.cx - hw, HALL.zCurve, HALL.h, hall, hallRoomA, [], hStyle);
+  const hwE = wallToward(HALL.cx + hw, HALL.zStart, HALL.cx + hw, HALL.zCurve, HALL.h, hall, hallRoomA, [], hStyle);
+  buildCurvedWalls(hall);
+  const N = 10; // decoration rhythm around the bend (string lights, swags)
+  const arc = (r: number, f: number): THREE.Vector3 => V(C.x + r * Math.cos(f), 0, C.z - r * Math.sin(f));
+  const hallRoomC = V((C.x + HALL.xDoor) / 2, 0, HALL.zEnd);
+  wallToward(C.x, HALL.zEnd - hw, HALL.xDoor, HALL.zEnd - hw, HALL.h, hall, hallRoomC, [], hStyle);
+  wallToward(C.x, HALL.zEnd + hw, HALL.xDoor, HALL.zEnd + hw, HALL.h, hall, hallRoomC, [], hStyle);
+  // designed threshold where the foyer opens into the hall
+  sill(hall, HALL.cx, HALL.zStart, HALL.w - 0.04, 0.14);
+  // centreline path
+  const hallPath = new THREE.CurvePath<THREE.Vector3>();
+  hallPath.add(new THREE.LineCurve3(V(HALL.cx, 0, HALL.zStart + 0.6), V(HALL.cx, 0, HALL.zCurve)));
+  const arcPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 16; i++) arcPts.push(arc(HALL.R, (i / 16) * (Math.PI / 2)));
+  hallPath.add(new THREE.CatmullRomCurve3(arcPts));
+  hallPath.add(new THREE.LineCurve3(V(C.x, 0, HALL.zEnd), V(PRAYER.x0 - 0.6, 0, HALL.zEnd)));
+  // runner along the centreline
+  const runPts: THREE.Vector3[] = [];
+  for (let z = HALL.zStart - 0.2; z > HALL.zCurve; z -= 0.25) runPts.push(V(HALL.cx, 0, z));
+  for (let i = 0; i <= 36; i++) runPts.push(arc(HALL.R, (i / 36) * (Math.PI / 2)));
+  for (let x = C.x - 0.25; x > HALL.xDoor + 0.3; x -= 0.25) runPts.push(V(x, 0, HALL.zEnd));
+  runPts.push(V(HALL.xDoor + 0.3, 0, HALL.zEnd));
+  runnerStrip(runPts, 0.78, hall, 0.006, runnerV2());
+  // knotted fringes at both runner ends
+  for (const [p, yaw] of [[V(HALL.cx, 0.008, HALL.zStart - 0.2), 0], [V(HALL.xDoor + 0.3, 0.008, HALL.zEnd), Math.PI / 2]] as const) {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.004, 0.035), toon(0xe2d2ae, { key: 'runnerFringe' }));
+    fr.position.copy(p); fr.rotation.y = yaw; hall.add(fr);
+  }
+  // repeated arches (Stage 4) and ceiling beams between them, radial through the bend
+  const archAt: [number, number, number][] = [[HALL.cx, HALL.zStart - 1.1, 0], [HALL.cx, HALL.zCurve + 0.2, 0]];
+  for (const f of [0.38, 0.78, 1.18]) { const p = arc(HALL.R, f); archAt.push([p.x, p.z, f]); }
+  archAt.push([C.x - 0.7, HALL.zEnd, Math.PI / 2]);
+  for (const [x, z, yaw] of archAt) hallArchV4(hall, V(x, 0, z), yaw);
+  for (const z of [HALL.zStart - 0.45, HALL.zStart - 1.95]) hallBeam(hall, V(HALL.cx, 0, z), 0);
+  for (const f of [0.17, 0.58, 0.98, 1.4]) hallBeam(hall, arc(HALL.R, f), f);
+  // Stage 5: festive dressing in three compositions (entry, bend, prayer-room approach)
+  dressHall(batch, hall);
+  void hwW; void hwE; void N;
+
+  // ---------------- Prayer room ----------------
+  batch = b.prayer;
+  const prayer = new THREE.Group();
+  prayer.name = 'zone:prayer';
+  const P = PRAYER;
+  const pRoom = V((P.x0 + P.x1) / 2, 0, (P.z0 + P.z1) / 2);
+  floorRect(P.x1, P.z0, P.x0, P.z1, prayer);
+  ceiling(P.x1, P.z0, P.x0, P.z1, P.h, prayer);
+  // prayer room keeps its original plaster in Stage 1 (out of scope); its hallway-facing side is clay
+  const pStyle: WallStyle = { mat: originalPlasterMat() };
+  wallToward(P.x0, P.z0, P.x0, P.z1, P.h, prayer, pRoom, [{ at: P.z0 - HALL.zEnd, w: P.door.w, h: P.door.h }], { mat: originalPlasterMat(), outer: wallMatClay() });
+  const pWest = wallToward(P.x1, P.z0, P.x1, P.z1, P.h, prayer, pRoom, [], pStyle);
+  const pNorth = wallToward(P.x0, P.z0, P.x1, P.z0, P.h, prayer, pRoom, [], pStyle);
+  const pSouth = wallToward(P.x0, P.z1, P.x1, P.z1, P.h, prayer, pRoom, [], pStyle);
+  void pWest;
+  // carved double doors in the doorway, swinging inward (west) into the prayer room
+  const prayerDoor = carvedDoubleDoor(batch, P.door.w, P.door.h);
+  prayerDoor.group.position.set(P.x0, 0, HALL.zEnd);
+  prayerDoor.group.rotation.y = Math.PI / 2;
+  prayer.add(prayerDoor.group);
+  // doorway frame on the hallway side, facing east
+  // Stage 4: fitted portal (pilasters set into the hall walls, arch backs inside the wall face). The old
+  // frame was coplanar with the wall and its jambs and lanterns cut into the side walls.
+  const portal = prayerPortal(prayer);
+  const pFront = P.x0 + 0.07 + 0.12 + 0.02;
+  // Stage 5: the portal's hall-side garlands are part of the hallway dressing (world/hallDressing.ts)
+  void pFront;
+  void portal;
+  // ceiling medallion lantern above the rangoli, string lights
+  const pl = lantern(1.25, 0.45);
+  pl.position.set(P.rangoli.x - 0.3, P.h - 0.85, P.rangoli.z);
+  prayer.add(pl);
+  for (const [a, b] of [[V(P.x0 - 0.15, P.h - 0.2, P.z0 + 0.12), V(P.x1 + 0.15, P.h - 0.2, P.z0 + 0.12)], [V(P.x0 - 0.15, P.h - 0.2, P.z1 - 0.12), V(P.x1 + 0.15, P.h - 0.2, P.z1 - 0.12)]] as const) stringLights(batch, a, b);
+  // side walls: paintings, sconces, garland drops
+  const hangP = (w: THREE.Group, along: number, y: number, obj: THREE.Object3D): void => {
+    const g = new THREE.Group();
+    const inw = w.userData.inward as number;
+    g.position.set(along, y, inw * 0.08);
+    if (inw < 0) g.rotation.y = Math.PI;
+    g.add(obj);
+    w.add(g);
+  };
+  hangP(pNorth, 1.5, 1.7, framedPainting('peacock', 0.5, 0.72));
+  hangP(pSouth, 1.5, 1.7, framedPainting('lotus', 0.5, 0.72));
+  hangP(pNorth, 2.6, 1.75, sconce(0.8));
+  hangP(pSouth, 2.6, 1.75, sconce(0.8));
+  for (const z of [P.z0 + 0.12, P.z1 - 0.12]) for (const x of [P.x0 - 0.5, P.x1 + 1.5]) garlandDrop(batch, V(x, P.h - 0.2, z), 1.7);
+  // side tables and floor offerings around the perimeter (outside the rangoli and kneeling area)
+  for (const [z, kinds] of [[P.z0 + 0.32, ['laddoo', 'rasgulla', 'barfi']], [P.z1 - 0.32, ['gulab', 'halfmoon', 'jalebi']]] as const) {
+    const s = sideboard(1.35, 0.42, 0.6);
+    s.position.set(P.rangoli.x - 0.1, 0, z);
+    s.rotation.y = z > pRoom.z ? Math.PI : 0;
+    prayer.add(s);
+    kinds.forEach((k, i) => platter(batch, k as SweetKind, P.rangoli.x - 0.1 + (i - 1) * 0.42, 0.6, z, i === 1, i !== 1, 0.13));
+  }
+  for (const [x, z] of [[P.x0 - 0.45, P.z0 + 0.45], [P.x0 - 0.45, P.z1 - 0.45], [P.altarFront + 0.25, P.z0 + 0.4], [P.altarFront + 0.25, P.z1 - 0.4]] as const) planter(batch, x, z, prayer, 1.0, true, x + z);
+  for (const [x, z] of [[P.x0 - 0.9, P.z0 + 0.35], [P.x0 - 0.9, P.z1 - 0.35], [P.rangoli.x + 1.2, P.z0 + 0.75], [P.rangoli.x + 1.2, P.z1 - 0.75]] as const) platter(batch, (['laddoo', 'milk', 'barfi', 'rasgulla'] as SweetKind[])[Math.abs(Math.round(x * 3 + z)) % 4], x, 0, z, false, true, 0.12);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    const r = P.rangoli.r + 0.42;
+    const x = P.rangoli.x + Math.cos(a) * r, z = P.rangoli.z + Math.sin(a) * r;
+    if (x > P.rangoli.x + 0.25) continue; // keep the kneeling side clear
+    floorDiya(batch, x, 0, z, 0.9);
+  }
+  for (const [x, z] of [[P.x0 - 0.25, HALL.zEnd - 0.9], [P.x0 - 0.25, HALL.zEnd + 0.9]] as const) floorDiya(batch, x, 0, z);
+
+  // hallway-to-prayer threshold step (stone)
+  sill(prayer, P.x0 + 0.02, HALL.zEnd, 0.18, HALL.w - 0.04);
+  void glow;
+  return { foyer, hall, prayer, frontDoor, prayerDoor, table, hallPath };
+}

@@ -1,0 +1,28 @@
+// Slow recording of the real story from the shut prayer-room doors through placement to the end of the
+// admiration shot (deterministic 1/30 s steps, one step per rendered frame). Hands and lamp visible.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/altarrecording.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-altar/video'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 60000 });
+await p.evaluate(() => { let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; window.__recipientManual = true; window.__diag.jump('depart', 7.4); });
+const steps = await p.evaluate(async () => {
+  const app = window.__recipient; let n = 0;
+  const raf = () => new Promise((r) => requestAnimationFrame(r));
+  while (n < 2000) {
+    app.step(1 / 30, 30); n++;
+    await raf();
+    const s = app.story.state;
+    if (s.phase !== 'depart' && s.phase !== 'arrive' && s.phase !== 'kneel' && s.phase !== 'admire') break;
+  }
+  return n;
+});
+const v = p.video(); await ctx.close();
+fs.renameSync(await v.path(), path.join(OUT, 'doorway-to-post-placement.webm'));
+console.log('steps', steps, 'story seconds', (steps / 30).toFixed(1), 'errors', errs);
+await b.close();

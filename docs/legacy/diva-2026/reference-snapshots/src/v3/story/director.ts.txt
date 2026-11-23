@@ -1,0 +1,574 @@
+// The director turns story state into the picture: camera route, character choreography, Recipient's
+// first-person arms and the single carried diya's ownership. Camera moves and poses are functions of
+// (phase, t) with eased segments; ownership changes preserve the diya's world transform exactly.
+import * as THREE from 'three';
+import type { World } from '../world/world';
+import type { Story, Owner } from './machine';
+import { IGNITE_TOTAL } from './machine';
+import { EYE, MEET, BOY, TABLE_STAND, HALL, HALL_CURVE_CENTRE as HC, PRAYER, GARDEN, FOYER } from '../config/plan';
+import { HANDOVER, IGNITE, KNEEL, KISS, PHASE_DURATION, REDUCED_MOTION, FIREWORKS } from '../config/timing';
+import { FP, holdFrameFromBody, type HoldFrame } from '../chars/fpArms';
+import { WICK_TIP } from '../chars/diya';
+import { solveArm, handQuaternion, poseHand, lerpPose, type HandPose, type Arm } from '../chars/rig';
+import type { Character } from '../chars/characters';
+import { planAscent, type AscentPlan } from '../world/greeting';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+export const seg = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
+export const ease = (x: number): number => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+const easeOut = (x: number): number => 1 - (1 - clamp01(x)) ** 2;
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** Shortest-path angle lerp. */
+function lerpAngle(a: number, b: number, t: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+const YAW_BOY = yawTo(MEET, BOY);
+const YAW_WEST = Math.PI / 2;
+const Y_AXIS = V(0, 1, 0);
+/** How far Recipient steps in to arm's reach during the handover (m). */
+const HANDOVER_STEP = 0.26;
+/** Where his lips meet her forehead (Recipient head-local): upper forehead toward him, above the glasses. */
+const KISS_POINT = V(-0.04, 0.085, 0.185);
+/** Her head during the kiss: dips forward a little and turns/tilts toward him. */
+const RECIPIENT_KISS_HEAD = new THREE.Euler(0.26, -0.24, -0.1);
+
+interface CamPose { pos: THREE.Vector3; yaw: number; pitch: number; roll?: number }
+
+/** Hand contact frames for the BOY, in diya-local coordinates (his hands under the bowl). */
+const BOY_HOLD: HandPose = { curl: 0.45, spread: 0.1, thumbOut: 0.35, thumbCurl: 0.3 };
+const BOY_OPEN: HandPose = { curl: 0.08, spread: 0.25, thumbOut: 0.6, thumbCurl: 0.05 };
+const BOY_REST: HandPose = { curl: 0.3, spread: 0.1, thumbOut: 0.3, thumbCurl: 0.2 };
+
+export class Director {
+  readonly w: World;
+  readonly story: Story;
+  reduced = false;
+  /** When true the director does not drive the camera (development orbit inspection). */
+  freeCamera = false;
+  private time = 0;
+  private hallCurve: THREE.CatmullRomCurve3;
+  private hallLen: number;
+  private hallVmax = 1;
+  private ascent: AscentPlan | null = null;
+  // diya ownership continuity
+  private owner: Owner = 'boy';
+  private capturedWorld = { pos: V(), q: new THREE.Quaternion() };
+  private capturedLocal = { pos: V(), yaw: 0 };
+  private kneelFrom: THREE.Vector3 | null = null;
+  private kissSolve: { lean: number; twist: number; neck: number; roll: number; turn: number; step: number } | null = null;
+  readonly ownershipLog: { owner: Owner; at: number; pos: THREE.Vector3; prevPos: THREE.Vector3 }[] = [];
+  private prevDiyaPos = V();
+
+  constructor(w: World, story: Story) {
+    this.w = w;
+    this.story = story;
+    const pts: THREE.Vector3[] = [V(TABLE_STAND.x, 0, TABLE_STAND.z), V(-1.76, 0, -4.3), V(HALL.cx, 0, HALL.zStart + 0.2), V(HALL.cx, 0, -7.6), V(HALL.cx, 0, HALL.zCurve)];
+    for (let i = 1; i <= 8; i++) { const f = (i / 8) * (Math.PI / 2); pts.push(V(HC.x + HALL.R * Math.cos(f), 0, HC.z - HALL.R * Math.sin(f))); }
+    pts.push(V(HC.x - 0.9, 0, HALL.zEnd), V(PRAYER.x0 - 0.25, 0, HALL.zEnd));
+    this.hallCurve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    this.hallLen = this.hallCurve.getLength();
+    // speed profile: accelerate into a light run, ease at the door; vmax solved so distance fits
+    let area = 0;
+    const T = PHASE_DURATION.depart;
+    for (let i = 0; i < 400; i++) area += this.speedShape(((i + 0.5) / 400) * T) * (T / 400);
+    this.hallVmax = this.hallLen / area;
+  }
+
+  /** Development: list of points on the walking route for clearance tests. */
+  routeSamples(n = 200): THREE.Vector3[] { return Array.from({ length: n + 1 }, (_, i) => this.hallCurve.getPointAt(i / n)); }
+
+  private speedShape(t: number): number { return ease(seg(t, 0.5, 2.6)) * (1 - 0.6 * ease(seg(t, PHASE_DURATION.depart - 1.4, PHASE_DURATION.depart))); }
+
+  private distanceAt(t: number): number {
+    let d = 0;
+    const n = 120;
+    for (let i = 0; i < n; i++) d += this.speedShape(((i + 0.5) / n) * t) * (t / n);
+    return Math.min(this.hallLen, d * this.hallVmax);
+  }
+
+  reset(): void {
+    this.owner = 'boy';
+    this.kneelFrom = null;
+    this.ascent = null;
+    this.ownershipLog.length = 0;
+    this.w.tableLamps.forEach((d) => d.setLit(false));
+    this.w.diya.setLit(true);
+    this.w.fireworks.reset();
+    this.w.interior.frontDoor.setOpen(0);
+    this.w.boy.setEyesClosed(false);
+    this.w.recipient.setEyesClosed(false);
+  }
+
+  fovFor(aspect: number): number {
+    // keep ~38-40 degrees horizontal on portrait phones, clamped so tall phones don't get fish-eyed
+    const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(39) / 2) / aspect));
+    return Math.min(68, Math.max(52, v));
+  }
+
+  // ---------------- per-frame ----------------
+  update(dt: number): void {
+    this.time += dt;
+    const s = this.story.state;
+    const w = this.w;
+    // zones
+    const zone = s.phase === 'intro' || s.phase === 'doors' || (s.phase === 'enter' && s.t < 2.2) ? 'entrance'
+      : ['awaitReceive', 'handover', 'toTable', 'table', 'enter'].includes(s.phase) ? 'foyer'
+      : s.phase === 'depart' ? (s.t < 3.5 ? 'foyer' : 'hall')
+      : s.phase === 'arrive' ? 'hall'
+      : s.phase === 'kneel' || s.phase === 'admire' || (s.phase === 'toGarden' && s.t < 1.0) ? 'prayer'
+      : 'garden';
+    w.setZone(zone);
+    // door
+    const doorOpen = s.phase === 'intro' ? 0 : s.phase === 'doors' ? ease(seg(s.t, 0.35, 2.5)) : zone === 'garden' ? 0 : 1;
+    w.interior.frontDoor.setOpen(doorOpen);
+    // prayer-room doors open in time as she approaches along the hallway (closed before that)
+    const pd = s.phase === 'depart' ? ease(seg(this.distanceAt(s.t) / this.hallLen, 0.84, 0.95)) : ['arrive', 'kneel', 'admire'].includes(s.phase) ? 1 : 0;
+    w.interior.prayerDoor.setOpen(pd);
+
+    const cam = this.cameraFor(s.phase, s.t);
+    if (!this.freeCamera) {
+      w.camera.position.copy(cam.pos);
+      w.camera.rotation.set(cam.pitch, cam.yaw, cam.roll ?? 0, 'YXZ');
+    }
+    w.camera.near = zone === 'garden' ? 0.25 : 0.03;
+    w.camera.updateProjectionMatrix();
+    w.camera.updateMatrixWorld(true);
+    w.sky.follow(w.camera);
+    w.fp.follow(w.camera);
+
+    this.updateBoy(s.phase, s.t);
+    this.updateDiyaAndHands(s.phase, s.t);
+    this.updateFinale(s.phase, s.t, dt);
+    w.diya.update(dt, this.reduced);
+    w.tableLamps.forEach((d) => d.update(dt, this.reduced));
+  }
+
+  // ---------------- camera ----------------
+  private bob(speed01: number, freq: number, amp: number): THREE.Vector3 {
+    const k = this.reduced ? REDUCED_MOTION.bob : 1;
+    const ph = this.time * freq * Math.PI * 2;
+    return V(Math.sin(ph / 2) * amp * 0.45 * speed01 * k, Math.abs(Math.sin(ph / 2)) * amp * speed01 * k - amp * 0.5 * speed01 * k, 0);
+  }
+
+  cameraFor(phase: string, t: number): CamPose {
+    const sway = Math.sin(this.time * 0.6) * 0.004;
+    switch (phase) {
+      case 'intro': return { pos: V(0, EYE.stand + 0.1, 4.6), yaw: sway * 0.3, pitch: 0.1 + sway };
+      case 'doors': { const k = ease(seg(t, 1.4, PHASE_DURATION.doors)); return { pos: V(0, EYE.stand + 0.1 - 0.1 * k, 4.6 - 0.9 * k), yaw: 0, pitch: lerp(0.1, 0.03, ease(seg(t, 1.6, 3.4))) }; }
+      case 'enter': {
+        const u = ease(seg(t, 0, PHASE_DURATION.enter));
+        const path = new THREE.CatmullRomCurve3([V(0, 0, 3.7), V(0, 0, 1.6), V(0, 0, 0.2), V(0.08, 0, -0.9), V(0.26, 0, -1.8), V(MEET.x, 0, MEET.z)]);
+        const p = path.getPointAt(u);
+        const speed = Math.sin(Math.PI * clamp01(t / PHASE_DURATION.enter));
+        const b = this.bob(speed, 1.7, 0.016);
+        return { pos: V(p.x, EYE.stand + b.y, p.z), yaw: lerpAngle(0, YAW_BOY, ease(seg(t, 2.2, PHASE_DURATION.enter))) + b.x * 0.5, pitch: lerp(0.04, -0.1, ease(seg(t, 3.0, PHASE_DURATION.enter))) };
+      }
+      case 'awaitReceive': return { pos: V(MEET.x, EYE.stand + sway * 0.5, MEET.z), yaw: YAW_BOY, pitch: -0.1 + sway * 0.5 };
+      case 'handover': {
+        // she steps in to arm's reach as he offers it, then eases back while drawing the lamp to her
+        const step = HANDOVER_STEP * ease(seg(t, 0.2, 1.8)) * (1 - ease(seg(t, 3.6, 5.4)));
+        const dir = V(BOY.x - MEET.x, 0, BOY.z - MEET.z).normalize();
+        return { pos: V(MEET.x + dir.x * step, EYE.stand - 0.04 * step / HANDOVER_STEP, MEET.z + dir.z * step), yaw: YAW_BOY, pitch: lerp(lerp(-0.1, -0.44, ease(seg(t, 0.4, 2.0))), FP.carryPitch, ease(seg(t, 3.6, 5.4))) };
+      }
+      case 'toTable': {
+        const u = ease(seg(t, 0.2, PHASE_DURATION.toTable));
+        const yaw = lerpAngle(YAW_BOY, YAW_WEST, ease(seg(t, 0, 2.6)));
+        const p = V(lerp(MEET.x, TABLE_STAND.x, u), 0, lerp(MEET.z, TABLE_STAND.z, u));
+        const b = this.bob(Math.sin(Math.PI * u), 1.7, 0.012);
+        return { pos: V(p.x, EYE.stand + b.y, p.z), yaw, pitch: lerp(FP.carryPitch, -0.25, ease(seg(t, 1.4, PHASE_DURATION.toTable))) };
+      }
+      case 'table': return this.tableCamera();
+      case 'depart': {
+        const d = this.distanceAt(t);
+        const u = d / this.hallLen;
+        const p = this.hallCurve.getPointAt(u);
+        const ahead = this.hallCurve.getPointAt(Math.min(1, u + 0.7 / this.hallLen));
+        const pathYaw = ahead.distanceToSquared(p) > 1e-6 ? yawTo(p, ahead) : 0;
+        const yaw = lerpAngle(YAW_WEST, pathYaw, ease(seg(t, 0.0, 1.0)));
+        const speed01 = this.speedShape(t);
+        const b = this.bob(speed01, 2.5, 0.024);
+        // as the prayer-room doorway comes into view, look up toward the altar (with the lamp raised)
+        const finalStraight = ease(seg(u, 0.56, 0.74));
+        const pitch = lerp(lerp(-0.4, -0.06, ease(seg(t, 0, 1.4))), 0.34, finalStraight);
+        const side = V(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(b.x);
+        return { pos: V(p.x + side.x, EYE.stand + b.y, p.z + side.z), yaw, pitch, roll: b.x * 0.6 };
+      }
+      case 'arrive': {
+        const k = easeOut(seg(t, 0, 2.2));
+        return { pos: V(lerp(PRAYER.x0 - 0.25, PRAYER.x0 - 0.62, k), EYE.stand, HALL.zEnd), yaw: YAW_WEST, pitch: 0.34 + Math.sin(t * 0.8) * 0.006 };
+      }
+      case 'kneel': {
+        const k = ease(seg(t, KNEEL.down[0], KNEEL.down[1] + 0.4));
+        const kx = PRAYER.rangoli.x + 0.34;
+        return { pos: V(lerp(PRAYER.x0 - 0.62, kx, k), lerp(EYE.stand, 0.47, k), HALL.zEnd), yaw: YAW_WEST, pitch: lerp(0.34, -0.95, ease(seg(t, 0.15, 1.9))) };
+      }
+      case 'admire': {
+        const k = ease(seg(t, 0.2, 3.6));
+        return { pos: V(lerp(PRAYER.rangoli.x + 0.34, PRAYER.x0 - 0.12, k), lerp(0.47, 1.45, k), HALL.zEnd), yaw: YAW_WEST, pitch: lerp(-0.95, -0.36, k) };
+      }
+      case 'toGarden': {
+        if (t < 1.0) { const a = this.cameraFor('admire', PHASE_DURATION.admire); return a; }
+        return this.cameraFor('kiss', 0);
+      }
+      case 'kiss': {
+        const c = GARDEN.closeCam;
+        const look = V(GARDEN.couple.x, 1.0, GARDEN.couple.z);
+        return { pos: V(c.x + Math.sin(this.time * 0.3) * 0.01, c.y, c.z), yaw: yawTo(c, look), pitch: -0.01 };
+      }
+      case 'pullback': {
+        const c = GARDEN.closeCam, f = GARDEN.farCam;
+        const k = ease(seg(t, 0, PHASE_DURATION.pullback));
+        const y0 = yawTo(c, V(GARDEN.couple.x, 1, GARDEN.couple.z));
+        return { pos: V(lerp(c.x, f.x, k), lerp(c.y, f.y, ease(seg(t, 0.8, PHASE_DURATION.pullback))), lerp(c.z, f.z, k)), yaw: lerpAngle(y0, 0, ease(seg(t, 0.5, PHASE_DURATION.pullback - 0.3))), pitch: lerp(-0.01, 0, k) };
+      }
+      case 'settle': { const f = GARDEN.farCam; return { pos: V(f.x, f.y, f.z), yaw: 0, pitch: 0 }; }
+      case 'ascent': case 'greeting': {
+        const f = GARDEN.farCam;
+        const plan = this.ensureAscent();
+        const T = this.story.state.ascentDuration;
+        const k = phase === 'greeting' ? 1 : ease(seg(t, 0, T));
+        return { pos: V(f.x, lerp(plan.startY, plan.finalY, k), f.z), yaw: 0, pitch: 0 };
+      }
+    }
+    return { pos: V(0, EYE.stand, 2.6), yaw: 0, pitch: 0 };
+  }
+
+  /** Solve the ascent once per run from the current projection; also sets the phase duration so the
+   *  sky-only interval lasts at least ~1.3 s at peak speed. */
+  ensureAscent(): AscentPlan {
+    if (this.ascent) return this.ascent;
+    const plan = planAscent(this.w.camera.fov, this.w.greeting, this.w.exterior.group);
+    const span = plan.finalY - plan.startY;
+    // smoothstep peak speed = 1.5 * span / T  ->  T >= 1.5 * span * minGapSeconds / gap
+    const T = Math.max(PHASE_DURATION.ascent, (1.5 * span * 1.3) / Math.max(1, plan.skyGap));
+    this.story.state.ascentDuration = T;
+    this.ascent = plan;
+    return plan;
+  }
+  get ascentPlan(): AscentPlan | null { return this.ascent; }
+
+  /** Table: standing pose, or a lean toward the target wick during ignition. */
+  private tableCamera(): CamPose {
+    const s = this.story.state;
+    const stand: CamPose = { pos: V(TABLE_STAND.x, EYE.stand + Math.sin(this.time * 0.7) * 0.003, TABLE_STAND.z), yaw: YAW_WEST, pitch: -0.25 };
+    if (s.act.kind !== 'igniting') return stand;
+    const lean = this.leanPose(s.act.lamp);
+    const t = s.act.t;
+    const k = ease(seg(t, 0, IGNITE.reach * 0.9)) * (1 - ease(seg(t, IGNITE.reach + IGNITE.hold, IGNITE_TOTAL)));
+    return { pos: stand.pos.clone().lerp(lean.pos, k), yaw: lerpAngle(stand.yaw, lean.yaw, k), pitch: lerp(stand.pitch, lean.pitch, k) };
+  }
+
+  /** Body/camera pose that brings the carried diya's wick tip to the target lamp's exposed wick. */
+  private leanPose(lamp: number): CamPose & { H: THREE.Vector3 } {
+    const target = this.w.tableLamps[lamp].tipWorld();
+    const yaw = lerpAngle(YAW_WEST, yawTo(TABLE_STAND, target), 0.55);
+    const q = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw);
+    const tipInH = WICK_TIP.clone().applyAxisAngle(Y_AXIS, Math.PI / 2); // spout points away
+    const towardUs = V(0, 0, 1).applyQuaternion(q);
+    const H = target.clone().add(V(0, 0.016, 0)).addScaledVector(towardUs, 0.006).sub(tipInH.applyQuaternion(q));
+    const body = H.clone().sub(V(0, -0.27, -0.37).applyQuaternion(q));
+    const pitch = -Math.atan2(body.y - target.y, Math.hypot(body.x - target.x, body.z - target.z)) + 0.3;
+    return { pos: body, yaw, pitch, H };
+  }
+
+  // ---------------- boy ----------------
+  private boyDiyaLocal(extend: number): THREE.Vector3 { return V(0, 0.705 + 0.03 * extend, 0.232 + 0.05 * extend); }
+
+  private updateBoy(phase: string, t: number): void {
+    const b = this.w.boy;
+    const inGarden = ['toGarden', 'kiss', 'pullback', 'settle', 'ascent', 'greeting'].includes(phase) && !(phase === 'toGarden' && t < 1.0);
+    if (inGarden) return; // finale choreography drives him there
+    b.root.position.set(BOY.x, 0, BOY.z);
+    b.root.rotation.set(0, Math.atan2(MEET.x - BOY.x, MEET.z - BOY.z), 0);
+    this.breathe(b, 0);
+    this.blink(b, 0.0);
+    // head and eyes follow Recipient (the camera) within natural limits
+    this.lookAt(b, this.w.camera.getWorldPosition(V()), 0.7);
+  }
+
+  private breathe(c: Character, phase: number): void {
+    const k = Math.sin(this.time * 1.6 + phase);
+    c.joints.chest.scale.set(1 + k * 0.008, 1 + k * 0.012, 1 + k * 0.01);
+    c.joints.chest.position.y = (c.root.name === 'boy' ? 0.17 : 0.15) + k * 0.002;
+  }
+
+  private blink(c: Character, offset: number): void {
+    const period = 3.7;
+    const ph = (this.time + offset) % period;
+    c.setEyesClosed(ph < 0.12);
+  }
+
+  private lookAt(c: Character, target: THREE.Vector3, weight: number, maxYaw = 0.5, maxPitch = 0.3): void {
+    const head = c.joints.head;
+    head.rotation.set(0, 0, 0);
+    head.updateWorldMatrix(true, false);
+    const local = head.worldToLocal(target.clone());
+    const yaw = Math.max(-maxYaw, Math.min(maxYaw, Math.atan2(local.x, local.z))) * weight;
+    const pitch = Math.max(-maxPitch, Math.min(maxPitch, -Math.atan2(local.y, Math.hypot(local.x, local.z)))) * weight;
+    head.rotation.set(pitch, yaw, 0, 'YXZ');
+    c.setGaze(Math.max(-1, Math.min(1, Math.atan2(local.x, local.z) * 2 - yaw * 2)), Math.max(-1, Math.min(1, -pitch * 2 + Math.atan2(local.y, local.z))));
+  }
+
+  private boyHandTargets(diyaPos: THREE.Vector3, diyaQ: THREE.Quaternion, arm: Arm, release: number): { wrist: THREE.Vector3; q: THREE.Quaternion } {
+    const s = arm.side; // +1 right (boy's right is local -x)
+    const c = V(-s * 0.038, -0.006 - 0.02 * release, -0.018).applyQuaternion(diyaQ).add(diyaPos);
+    const f = V(s * 0.25, 0.22, 1).applyQuaternion(diyaQ);
+    const n = V(s * 0.3, 1, -0.1).applyQuaternion(diyaQ);
+    const q = handQuaternion(f, n);
+    return { wrist: c.clone().sub(arm.hand.palmCentre.clone().applyQuaternion(q)), q };
+  }
+
+  private solveBoyArms(diyaPos: THREE.Vector3 | null, diyaQ: THREE.Quaternion | null, holdW: number, release: number): void {
+    const b = this.w.boy;
+    b.root.updateWorldMatrix(true, true);
+    for (const arm of [b.armL, b.armR]) {
+      const s = arm.side;
+      const restQ = handQuaternion(V(0, -1, 0.15).applyQuaternion(b.root.quaternion), V(s * 1, 0, 0.2).applyQuaternion(b.root.quaternion));
+      const restW = b.root.localToWorld(V(-s * 0.19, 0.5, 0.05));
+      let wrist = restW, q = restQ;
+      if (diyaPos && diyaQ && holdW > 0) {
+        const h = this.boyHandTargets(diyaPos, diyaQ, arm, release);
+        wrist = restW.clone().lerp(h.wrist, holdW);
+        q = restQ.clone().slerp(h.q, holdW);
+      }
+      poseHand(arm.hand, lerpPose(BOY_REST, lerpPose(BOY_HOLD, BOY_OPEN, release), holdW));
+      solveArm(arm, wrist, q, V(-s * 0.7, -1, -0.4).applyQuaternion(b.root.quaternion));
+    }
+  }
+
+  // ---------------- diya + hands ----------------
+  private setOwner(o: Owner, at: number): void {
+    if (o === this.owner) return;
+    const d = this.w.diya.group;
+    d.updateWorldMatrix(true, false);
+    const pos = d.getWorldPosition(V());
+    const q = d.getWorldQuaternion(new THREE.Quaternion());
+    this.capturedWorld = { pos, q };
+    const body = this.w.fp.group;
+    body.updateWorldMatrix(true, false);
+    this.capturedLocal.pos = body.worldToLocal(pos.clone());
+    const bodyYaw = new THREE.Euler().setFromQuaternion(body.quaternion, 'YXZ').y;
+    const dYaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
+    this.capturedLocal.yaw = dYaw - bodyYaw;
+    this.ownershipLog.push({ owner: o, at, pos: pos.clone(), prevPos: this.prevDiyaPos.clone() });
+    this.owner = o;
+  }
+
+  private placeDiya(pos: THREE.Vector3, q: THREE.Quaternion): void {
+    const d = this.w.diya.group;
+    d.position.copy(pos);
+    d.quaternion.copy(q);
+    d.updateWorldMatrix(true, true);
+  }
+
+  /** Diya pose while Recipient carries it: body-local position + relative yaw, upright. */
+  private carryPose(local: THREE.Vector3, relYaw: number): { pos: THREE.Vector3; q: THREE.Quaternion; H: HoldFrame } {
+    const H = holdFrameFromBody(this.w.fp.group, local);
+    const q = H.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, relYaw));
+    return { pos: H.pos, q, H };
+  }
+
+  private updateDiyaAndHands(phase: string, t: number): void {
+    const s = this.story.state;
+    const w = this.w;
+    const fp = w.fp;
+    const boy = w.boy;
+    const before = ['intro', 'doors', 'enter', 'awaitReceive'].includes(phase);
+    if (s.owner !== this.owner) this.setOwner(s.owner, t);
+    let H: HoldFrame | null = null;
+    let receive = 0, hold = 0, release = 0;
+    if (before || (phase === 'handover' && s.owner === 'boy') || (phase === 'handover' && s.owner === 'shared')) {
+      const extend = phase === 'handover' ? ease(seg(t, HANDOVER.extend[0], HANDOVER.extend[1])) : 0;
+      if (s.owner === 'boy') {
+        boy.root.updateWorldMatrix(true, true);
+        const pos = boy.root.localToWorld(this.boyDiyaLocal(extend));
+        const q = boy.root.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, 0)); // spout to his left
+        this.placeDiya(pos, q);
+      } else {
+        this.placeDiya(this.capturedWorld.pos, this.capturedWorld.q); // shared: held still by both
+      }
+      const boyRelease = phase === 'handover' ? ease(seg(t, HANDOVER.release[0], HANDOVER.release[1])) : 0;
+      this.solveBoyArms(w.diya.group.position, w.diya.group.quaternion, 1, boyRelease);
+      if (phase === 'handover') {
+        receive = ease(seg(t, HANDOVER.rise[0], HANDOVER.rise[1]));
+        hold = ease(seg(t, HANDOVER.settle[0], HANDOVER.settle[1]));
+        H = { pos: w.diya.group.position.clone(), q: w.fp.group.quaternion.clone() };
+      }
+    } else if (s.owner === 'recipient') {
+      // carry target in body space: normal, raised for the run and the prayer-room approach
+      const raisedK = phase === 'depart' ? ease(seg(t, 0.8, 3.0)) : phase === 'arrive' || phase === 'kneel' ? 1 : 0;
+      const lowK = phase === 'toTable' ? ease(seg(t, 1.6, PHASE_DURATION.toTable)) : phase === 'table' ? 1 : phase === 'depart' ? 1 - ease(seg(t, 0, 0.8)) : 0;
+      const offerK = phase === 'depart' ? ease(seg(this.distanceAt(t) / this.hallLen, 0.5, 0.68)) : phase === 'arrive' || phase === 'kneel' ? 1 : 0;
+      const target = FP.carry.clone().lerp(FP.carryLow, lowK).lerp(FP.carryRaised, raisedK).lerp(FP.carryOffer, offerK);
+      let local = target, relYaw = Math.PI / 2;
+      if (phase === 'handover') {
+        const k = ease(seg(t, HANDOVER.carry[0], HANDOVER.carry[1]));
+        local = this.capturedLocal.pos.clone().lerp(target, k);
+        relYaw = lerpAngle(this.capturedLocal.yaw, Math.PI / 2, ease(seg(t, HANDOVER.carry[0] + 0.5, HANDOVER.carry[1])));
+        const boyRelease = ease(seg(t, HANDOVER.release[0], HANDOVER.release[1]));
+        const withdraw = ease(seg(t, HANDOVER.withdraw[0], HANDOVER.withdraw[1]));
+        this.solveBoyArms(this.capturedWorld.pos, this.capturedWorld.q, 1 - withdraw, boyRelease);
+      } else this.solveBoyArms(null, null, 0, 0);
+      let pose = this.carryPose(local, relYaw);
+      // table ignition: bring the burning tip to the target wick and back
+      if (phase === 'table' && s.act.kind === 'igniting') {
+        const lean = this.leanPose(s.act.lamp);
+        const tt = s.act.t;
+        const k = ease(seg(tt, 0.05, IGNITE.reach)) * (1 - ease(seg(tt, IGNITE.reach + IGNITE.hold, IGNITE_TOTAL)));
+        const qT = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, lean.yaw + Math.PI / 2);
+        pose = { pos: pose.pos.clone().lerp(lean.H, k), q: pose.q.clone().slerp(qT, k), H: { pos: pose.pos.clone().lerp(lean.H, k), q: pose.H.q } };
+        pose.H.pos = pose.pos;
+      }
+      // kneel: lower both hands together until the base meets the rangoli centre exactly
+      if (phase === 'kneel') {
+        const k = ease(seg(t, KNEEL.lower[0], KNEEL.contact));
+        const centre = V(PRAYER.rangoli.x, 0, PRAYER.rangoli.z);
+        if (!this.kneelFrom || t < 0.05) this.kneelFrom = pose.pos.clone();
+        pose = { pos: pose.pos.clone().lerp(centre, k), q: pose.q, H: { pos: pose.pos.clone().lerp(centre, k), q: pose.H.q } };
+      }
+      this.placeDiya(pose.pos, pose.q);
+      H = pose.H;
+      receive = 1;
+      hold = 1;
+    } else if (s.owner === 'floor') {
+      const centre = V(PRAYER.rangoli.x, 0, PRAYER.rangoli.z);
+      this.placeDiya(centre, this.capturedWorld.q);
+      H = { pos: centre, q: w.fp.group.quaternion.clone() };
+      if (phase === 'kneel') {
+        release = ease(seg(t, KNEEL.release[0], KNEEL.release[1]));
+        const wd = ease(seg(t, KNEEL.withdraw[0], KNEEL.withdraw[1]));
+        hold = 1 - wd;
+        receive = 1 - wd;
+      }
+      this.solveBoyArms(null, null, 0, 0);
+    }
+    if (fp.group.visible) fp.solve(H, receive, hold, release, 0);
+    this.prevDiyaPos.copy(w.diya.group.position);
+    // garden: the carried diya stays on the rangoli; hide it from the garden view
+    w.diya.group.visible = !(w.zone === 'garden');
+  }
+
+  // ---------------- finale ----------------
+  private updateFinale(phase: string, t: number, dt: number): void {
+    const w = this.w;
+    if (w.zone !== 'garden') return;
+    const boy = w.boy, recipient = w.recipient;
+    const cx = GARDEN.couple.x, cz = GARDEN.couple.z;
+    // as in the couple references: he stands on the left, turned toward her; she faces mostly forward
+    boy.root.position.set(cx - 0.24, 0, cz - 0.12);
+    boy.root.rotation.set(0, 1.05, 0);
+    recipient.root.position.set(cx + 0.17, 0, cz + 0.02);
+    recipient.root.rotation.set(0, -0.38, 0);
+    this.breathe(boy, 0);
+    this.breathe(recipient, 1.3);
+    const kt = phase === 'kiss' ? t : phase === 'toGarden' ? 0 : PHASE_DURATION.kiss;
+    const lean = ease(seg(kt, KISS.lean[0], KISS.lean[1])) * (1 - ease(seg(kt, KISS.back[0], KISS.back[1])));
+    const contact = kt >= KISS.contact[0] - 0.25 && kt < KISS.back[0] + 0.1;
+    if (!this.kissSolve) this.kissSolve = this.solveKiss();
+    const K = this.kissSolve;
+    // boy: chest leans/twists toward her, neck bows so his lips meet her forehead
+    const fwd = V(Math.sin(boy.root.rotation.y), 0, Math.cos(boy.root.rotation.y));
+    boy.root.position.addScaledVector(fwd, K.step * lean);
+    boy.joints.spine.rotation.set(K.lean * lean * 0.5, K.twist * lean * 0.5, K.roll * lean * 0.5);
+    boy.joints.chest.rotation.set(K.lean * lean * 0.5, K.twist * lean * 0.5, K.roll * lean * 0.5);
+    boy.joints.head.rotation.set(K.neck * lean, K.turn * lean, 0, 'YXZ');
+    // Recipient: slight head tilt up toward him
+    recipient.joints.head.rotation.set(RECIPIENT_KISS_HEAD.x * lean, RECIPIENT_KISS_HEAD.y * lean, RECIPIENT_KISS_HEAD.z * lean);
+    // mutual gaze before and after; eyes close for the kiss; never at the viewer
+    boy.root.updateWorldMatrix(true, true);
+    recipient.root.updateWorldMatrix(true, true);
+    if (lean < 0.05) {
+      const bh = recipient.joints.head.localToWorld(recipient.points.eyeMid.clone());
+      const yh = boy.joints.head.localToWorld(boy.points.eyeMid.clone());
+      this.lookAt(boy, bh, 0.8);
+      this.lookAt(recipient, yh, 0.6, 0.5, 0.35);
+      recipient.joints.head.rotation.z += 0.06;
+      this.blink(boy, 0.0);
+      this.blink(recipient, 1.7);
+    } else {
+      boy.setGaze(0.6, -0.6);
+      recipient.setGaze(-0.5, 0.6);
+      boy.setEyesClosed(contact);
+      recipient.setEyesClosed(contact);
+    }
+    // his left hand rests on her upper back near the shoulder (stable contact target)
+    recipient.root.updateWorldMatrix(true, true);
+    const back = recipient.joints.chest.localToWorld(V(-0.09, 0.12, -0.1));
+    const qBack = handQuaternion(V(0, -0.6, 0.0).applyQuaternion(recipient.root.quaternion).add(V(0.3, 0, 0)), V(0, 0, 1).applyQuaternion(recipient.root.quaternion));
+    poseHand(boy.armL.hand, { curl: 0.35, spread: 0.15, thumbOut: 0.4, thumbCurl: 0.2 });
+    solveArm(boy.armL, back.clone().sub(boy.armL.hand.palmCentre.clone().applyQuaternion(qBack)), qBack, V(0, -1, -0.6));
+    // his right hand relaxed at his side; her hands softly clasped in front
+    const restR = boy.root.localToWorld(V(-0.19, 0.5, 0.05));
+    poseHand(boy.armR.hand, BOY_REST);
+    solveArm(boy.armR, restR, handQuaternion(V(0, -1, 0.15).applyQuaternion(boy.root.quaternion), V(1, 0, 0.2).applyQuaternion(boy.root.quaternion)), V(0.7, -1, -0.4).applyQuaternion(boy.root.quaternion));
+    const clasp = recipient.root.localToWorld(V(0, 0.44, 0.17));
+    for (const arm of [recipient.armL, recipient.armR]) {
+      const s = arm.side;
+      const q = handQuaternion(V(s * 0.9, -0.3, 0.3).applyQuaternion(recipient.root.quaternion), V(s * -0.2, 0.3, 1).applyQuaternion(recipient.root.quaternion));
+      poseHand(arm.hand, { curl: 0.45, spread: 0.05, thumbOut: 0.3, thumbCurl: 0.3 });
+      solveArm(arm, clasp.clone().add(V(s * 0.035, -0.01 * s, 0).applyQuaternion(recipient.root.quaternion)).sub(arm.hand.palmCentre.clone().applyQuaternion(q)), q, V(-s * 1, -1, -0.3).applyQuaternion(recipient.root.quaternion));
+    }
+    // fireworks after the greeting is fully framed and the camera has stopped
+    if (phase === 'greeting') {
+      const f = w.fireworks;
+      if (!f.active) {
+        f.active = true;
+        f.reduced = this.reduced;
+        const g = w.greeting;
+        f.centre.set(0, (g.bottomY + g.topY) / 2, g.group.position.z);
+        f.span.set(g.width * 1.15, (g.topY - g.bottomY) * 1.2);
+        f.textBox.set(new THREE.Vector2(-g.width / 2, g.bottomY), new THREE.Vector2(g.width / 2, g.topY));
+      }
+      f.update(dt, t);
+    }
+    void FIREWORKS;
+    void FOYER;
+  }
+
+  /** Find his step toward her, chest lean/twist/roll and neck bow/turn that bring his lips to her
+   *  forehead (solved once by coordinate descent on the real rig). */
+  private solveKiss(): { lean: number; twist: number; neck: number; roll: number; turn: number; step: number } {
+    const boy = this.w.boy, recipient = this.w.recipient;
+    recipient.joints.head.rotation.copy(RECIPIENT_KISS_HEAD);
+    recipient.root.updateWorldMatrix(true, true);
+    const target = recipient.joints.head.localToWorld(KISS_POINT.clone());
+    const base = boy.root.position.clone();
+    const fwd = V(Math.sin(boy.root.rotation.y), 0, Math.cos(boy.root.rotation.y));
+    type P = { lean: number; twist: number; neck: number; roll: number; turn: number; step: number };
+    let best: P = { lean: 0.3, twist: 0, neck: 0.3, roll: 0, turn: 0, step: 0.03 };
+    let bestD = Infinity;
+    const limits: Record<keyof P, [number, number]> = { lean: [0, 0.7], twist: [-0.5, 0.5], neck: [-0.2, 0.6], roll: [-0.4, 0.4], turn: [-0.5, 0.5], step: [0, 0.16] };
+    const evalP = (p: P): number => {
+      boy.root.position.copy(base).addScaledVector(fwd, p.step);
+      boy.joints.spine.rotation.set(p.lean * 0.5, p.twist * 0.5, p.roll * 0.5);
+      boy.joints.chest.rotation.set(p.lean * 0.5, p.twist * 0.5, p.roll * 0.5);
+      boy.joints.head.rotation.set(p.neck, p.turn, 0, 'YXZ');
+      boy.root.updateWorldMatrix(true, true);
+      const d = boy.joints.head.localToWorld(boy.points.lips.clone()).distanceTo(target);
+      // prefer the gentlest pose that makes contact
+      return d + 0.004 * (Math.abs(p.lean) + Math.abs(p.twist) + Math.abs(p.roll) + Math.abs(p.turn));
+    };
+    for (let it = 0; it < 7; it++) {
+      const step = 0.2 / (it + 1);
+      for (const key of Object.keys(limits) as (keyof P)[]) {
+        const scale = key === 'step' ? 0.02 : 0.35;
+        for (let k = -6; k <= 6; k++) {
+          const v = Math.min(limits[key][1], Math.max(limits[key][0], best[key] + k * step * scale));
+          const p = { ...best, [key]: v };
+          const d = evalP(p);
+          if (d < bestD) { bestD = d; best = p; }
+        }
+      }
+    }
+    evalP(best);
+    this.kissDistance = boy.joints.head.localToWorld(boy.points.lips.clone()).distanceTo(target);
+    boy.root.position.copy(base);
+    return best;
+  }
+  kissDistance = 0;
+}

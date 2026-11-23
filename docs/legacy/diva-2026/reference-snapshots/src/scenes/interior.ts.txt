@@ -1,0 +1,199 @@
+// Every scene inside the house, rendered from one 3D world along one camera route:
+// the closed door and its opening, the walk to the boy, the handover, the left turn to the
+// table, the three lamps and their smoke messages, the right turn into the hallway, the
+// prayer room, the placement on the rangoli and the step back to admire it.
+//
+// Lamp ownership is visual as well as logical: the single carried lamp is drawn in the boy's
+// hands, then in both pairs of hands, then in Recipient's, then on the rangoli - never twice.
+import { TIMING, WORLD } from '../config/story';
+import { A, ANCHORS } from '../art/assets';
+import { diyaStats } from '../art/diyas';
+import { BOWL_PX, carriedFlame, drawHeld, drawReceive, drawRelease, restRim, wickOffset } from '../art/handsFP';
+import { drawCloud, drawCloudBreak, drawTrail } from '../art/smoke';
+import { project } from '../engine/raster3d';
+import { ease, lerp, seg } from '../engine/timeline';
+import { BOWL_WIDTH, RANGOLI_CENTRE } from '../world/plan';
+import { START, TABLE_CAM, approachCam, handoverCam, hallCam, lightingCam, welcomeCam } from '../world/route';
+import { drawBowlAt, renderWorld, type BoyState, type WorldOut, type WorldState } from '../world/view';
+import type { FrameCtx } from './common';
+
+const CX = WORLD.w / 2;
+const DOOR_OPEN = 1.78; // radians the leaves swing into the house
+
+function base(f: FrameCtx, door: number, boy: BoyState | null, extra: Partial<WorldState> = {}): WorldState {
+  const s = f.state;
+  return { now: f.now, door, boy, lit: s.lit, grow: [0, 0, 0], next: -1, placed: null, reduced: f.reduced, ...extra };
+}
+
+const HOLDING: BoyState = { holding: true, lower: 0, offer: 0 };
+const LET_GO: BoyState = { holding: false, lower: 1, offer: 0 };
+
+/** The carried lamp drawn on its own (in the boy's hands, or on the floor). */
+function carriedBowl(f: FrameCtx, x: number, rimY: number, w: number): void {
+  drawBowlAt(f.buf, x, rimY, w, true, f.now, 1.7);
+  diyaStats.carriedDrawsThisFrame++;
+}
+
+const REST_W = BOWL_PX;
+const restPose = (): [number, number] => [CX, restRim('support', REST_W)];
+
+// ---------------------------------------------------------------- welcome and handover
+
+function renderWelcome(f: FrameCtx): void {
+  const s = f.state;
+  const playing = s.scene === 'welcome_play';
+  const t = playing ? s.t : 0;
+  const door = playing ? ease.inOut(seg(t, TIMING.welcome.doors)) * DOOR_OPEN : 0;
+  const cam = playing ? welcomeCam(t, !f.reduced) : START;
+  const out = renderWorld(f.buf, cam, base(f, door, HOLDING));
+  if (out.boyBowl) carriedBowl(f, out.boyBowl.x, out.boyBowl.y, out.boyBowl.w);
+}
+
+function renderHandover(f: FrameCtx): void {
+  const s = f.state;
+  const H = TIMING.handover;
+  const t = s.scene === 'handover_play' ? s.t : 0;
+  const cam = s.scene === 'handover_play' ? handoverCam(t) : welcomeCam(TIMING.welcome.total, false);
+  const released = t >= H.release[0];
+  // he keeps the lamp in his hands until she holds it too; after letting go his hands settle
+  const boy: BoyState = { holding: !released, lower: ease.inOut(seg(t, H.withdraw)), offer: 0 };
+  const out = renderWorld(f.buf, cam, base(f, DOOR_OPEN, boy));
+  if (!out.boyBowl) return;
+  const bw = out.boyBowl.w;
+  const bx = out.boyBowl.x, by = out.boyBowl.y;
+  if (t < H.share[0]) {
+    // her open hands rise from below and her palms come under the bowl
+    const rise = ease.out(seg(t, H.handsIn)), cup = ease.inOut(seg(t, H.cup));
+    const sr = (bw / BOWL_PX) * 1.2;
+    const palmY = lerp(WORLD.h + 40 * sr, by + bw * 0.62, rise) - cup * bw * 0.14;
+    const gap = lerp(bw * 1.75, bw * 1.05, rise) - cup * bw * 0.22;
+    if (rise > 0) drawReceive(f.buf, bx, palmY, gap, sr);
+    carriedBowl(f, bx, by, bw);
+    return;
+  }
+  // both hold it, he lets go, she draws it toward herself
+  const d = ease.inOut(seg(t, H.draw));
+  const [rx, ry] = restPose();
+  drawHeld(f.buf, 'support', lerp(bx, rx, d), lerp(by, ry, d), lerp(bw, REST_W, d), f.now);
+}
+
+// ---------------------------------------------------------------- the table and its lamps
+
+function renderApproach(f: FrameCtx): void {
+  const cam = approachCam(f.state.t);
+  renderWorld(f.buf, cam, base(f, DOOR_OPEN, LET_GO));
+  const [rx, ry] = restPose();
+  const bob = f.reduced ? 0 : Math.round(Math.sin(f.state.t * 7) * 1.2);
+  drawHeld(f.buf, 'support', rx, ry + bob, REST_W, f.now);
+}
+
+/** How far she leans toward the lamp being lit (0 rest .. 1 at the wick). */
+export function leanAmount(t: number): number {
+  const L = TIMING.lighting;
+  return ease.inOut(seg(t, L.reach)) * (1 - ease.inOut(seg(t, L.back)));
+}
+
+/** The carried lamp's rim position and width while lighting lamp i (from the target wick). */
+export function lightingPose(k: number, target: { x: number; y: number }): { x: number; y: number; w: number } {
+  const w = lerp(REST_W, REST_W * 0.86, k);
+  const [ox, oy] = wickOffset('support', w);
+  const fh = carriedFlame(w).h;
+  // the carried flame's tip meets the target wick from just below
+  const cx = target.x - ox, cy = target.y + fh - 1 - oy;
+  const [rx, ry] = restPose();
+  return { x: lerp(rx, cx, k), y: lerp(ry, cy, k), w };
+}
+
+function renderWishes(f: FrameCtx): void {
+  const s = f.state;
+  const R = f.message;
+  const L = TIMING.lighting;
+  let cam = TABLE_CAM;
+  let lean = 0;
+  const grow: number[] = [0, 0, 0];
+  if (s.scene === 'wish_lighting') {
+    lean = leanAmount(s.t);
+    cam = lightingCam(s.wishIndex, lean);
+    grow[s.wishIndex] = ease.out(seg(s.t, L.ignite));
+  }
+  const next = s.scene === 'wish_ready' ? s.wishIndex : -1;
+  const out: WorldOut = renderWorld(f.buf, cam, base(f, DOOR_OPEN, LET_GO, { grow, next }));
+  let pose = { x: restPose()[0], y: restPose()[1], w: REST_W };
+  if (s.scene === 'wish_lighting') {
+    const target = out.lamps[s.wishIndex];
+    pose = lightingPose(lean, target);
+    const fh = Math.max(3, target.w * 0.26);
+    if (s.t > L.smoke[0]) drawTrail(f.buf, target.x, target.y - fh, R, s.t - L.smoke[0], seg(s.t, [L.cloud[1] - 0.25, L.cloud[1]]), f.now);
+    drawCloud(f.buf, R, seg(s.t, L.cloud), f.now, s.wishIndex + 1);
+  } else if (s.scene === 'wish_message') {
+    drawCloud(f.buf, R, 1, f.now, s.wishIndex + 1);
+  } else if (s.scene === 'wish_dissolve') {
+    drawCloudBreak(f.buf, R, seg(s.t, [0, TIMING.dissolve.total]), f.now, s.wishIndex + 1);
+  }
+  drawHeld(f.buf, 'support', pose.x, pose.y, pose.w, f.now);
+}
+
+// ---------------------------------------------------------------- hallway and prayer room
+
+/** Where the carried bowl lands on the rangoli for a camera: rim centre and on-screen width. */
+function placement(cam: ReturnType<typeof hallCam>['cam']): { x: number; y: number; w: number } | null {
+  const pr = project(cam, RANGOLI_CENTRE[0], 0, RANGOLI_CENTRE[1]);
+  if (!pr) return null;
+  const w = (cam.f * BOWL_WIDTH) / pr[2];
+  const sc = w / A.bowl.w;
+  return { x: pr[0], y: pr[1] - (A.bowl.h - ANCHORS.bowl.rim[1]) * sc, w };
+}
+
+function renderHall(f: FrameCtx): void {
+  const s = f.state;
+  const H = TIMING.hallway;
+  const t = s.scene === 'rangoli_idle' ? H.total : s.t;
+  const v = hallCam(t, !f.reduced);
+  const placed = t >= H.release[0];
+  renderWorld(f.buf, v.cam, base(f, DOOR_OPEN, LET_GO, { lit: [true, true, true], placed: placed ? { x: RANGOLI_CENTRE[0], z: RANGOLI_CENTRE[1], lit: true } : null }));
+  if (placed) {
+    diyaStats.carriedDrawsThisFrame++;
+    if (t < H.withdraw[1]) {
+      const p = placement(v.cam);
+      if (p) drawRelease(f.buf, p.x, p.y, p.w, ease.inOut(seg(t, H.release)) * 0.3 + ease.in(seg(t, H.withdraw)) * 0.7);
+    }
+    return;
+  }
+  const [rx, ry] = restPose();
+  // carrying while she runs (raised), held in front of her otherwise
+  const travelling = t > H.turn[1] * 0.6 && t < H.travel[1] - 0.6;
+  if (travelling) {
+    const bobY = Math.round(Math.abs(Math.sin(v.s * 6.4)) * 4 * v.run);
+    const swayX = Math.round(Math.sin(v.s * 6.4) * 2 * v.run);
+    drawHeld(f.buf, 'carry', rx + swayX, restRim('carry', REST_W) + 3 - bobY, REST_W, f.now);
+    return;
+  }
+  const low = ease.inOut(seg(t, H.lower));
+  const p = low > 0 ? placement(v.cam) : null;
+  if (p) drawHeld(f.buf, 'support', lerp(rx, p.x, low), lerp(ry, p.y, low), lerp(REST_W, p.w, low), f.now);
+  else drawHeld(f.buf, 'support', rx, ry, REST_W, f.now);
+}
+
+export function renderInterior(f: FrameCtx): void {
+  switch (f.state.scene) {
+    case 'welcome_idle':
+    case 'welcome_play':
+      return renderWelcome(f);
+    case 'handover_ready':
+    case 'handover_play':
+      return renderHandover(f);
+    case 'approach_play':
+      return renderApproach(f);
+    case 'wish_ready':
+    case 'wish_lighting':
+    case 'wish_message':
+    case 'wish_dissolve':
+    case 'hall_ready':
+      return renderWishes(f);
+    case 'hall_play':
+    case 'rangoli_idle':
+      return renderHall(f);
+    default:
+      return;
+  }
+}

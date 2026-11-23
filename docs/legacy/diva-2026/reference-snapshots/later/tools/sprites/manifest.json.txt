@@ -1,0 +1,3132 @@
+{
+ "version": 1,
+ "sourceRoot": "../source/sprites-2026-11-03/original",
+ "outRoot": "sprites",
+ "defaults": {
+  "tol": 48,
+  "fringe": 2,
+  "fringeTol": 150,
+  "fringeSat": 60,
+  "cropPad": 8,
+  "keepPad": 4,
+  "dropBorder": true,
+  "minSpeck": 6,
+  "blendPasses": 2
+ },
+ "sheets": [
+  {
+   "file": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png",
+   "sprites": [
+    {
+     "id": "idol_lakshmi_front",
+     "rect": [
+      8,
+      3,
+      584,
+      801
+     ],
+     "category": "idol",
+     "use": "Seated Lakshmi, front view (falling coins included as part of the drawing)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "idol_lakshmi_angled",
+     "rect": [
+      627,
+      29,
+      421,
+      586
+     ],
+     "category": "idol",
+     "use": "Seated Lakshmi, angled view (a separate view, not a motion frame)",
+     "anchor": "bottom",
+     "holeRects": [
+      [
+       60,
+       175,
+       75,
+       115
+      ]
+     ],
+     "reviewedEnclosed": "Background pockets removed by explicit hole rectangles; remaining pale areas are highlights."
+    },
+    {
+     "id": "halo_gold_prabhavali",
+     "rect": [
+      1034,
+      4,
+      486,
+      442
+     ],
+     "category": "altar-structure",
+     "use": "Gold halo/arch behind the idol (open at the bottom)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "column_gold_a",
+     "rect": [
+      1208,
+      479,
+      151,
+      508
+     ],
+     "category": "altar-structure",
+     "use": "Gold column",
+     "anchor": "bottom"
+    },
+    {
+     "id": "column_gold_b",
+     "rect": [
+      1381,
+      479,
+      148,
+      508
+     ],
+     "category": "altar-structure",
+     "use": "Gold column (second drawing; not a mirror)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "pedestal_gold_round_low",
+     "rect": [
+      747,
+      678,
+      317,
+      126
+     ],
+     "category": "altar-structure",
+     "use": "Low round gold pedestal",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "flower_lotus_small",
+     "rect": [
+      1087,
+      757,
+      128,
+      107
+     ],
+     "category": "flowers",
+     "use": "Small lotus with leaves",
+     "anchor": "bottom"
+    },
+    {
+     "id": "lotus_seat_large",
+     "rect": [
+      9,
+      819,
+      404,
+      203
+     ],
+     "category": "altar-structure",
+     "use": "Large lotus seat for the idol",
+     "anchor": "bottom"
+    },
+    {
+     "id": "lotus_seat_open",
+     "rect": [
+      428,
+      825,
+      330,
+      187
+     ],
+     "category": "altar-structure",
+     "use": "Open lotus seat (bowl visible)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "pedestal_gold_round_tall",
+     "rect": [
+      796,
+      843,
+      290,
+      151
+     ],
+     "category": "altar-structure",
+     "use": "Taller round gold pedestal",
+     "anchor": "bottom"
+    }
+   ]
+  },
+  {
+   "file": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png",
+   "sprites": [
+    {
+     "id": "table_walnut_long",
+     "rect": [
+      11,
+      18,
+      675,
+      325
+     ],
+     "category": "furniture",
+     "use": "Long carved walnut altar table",
+     "anchor": "bottom"
+    },
+    {
+     "id": "table_walnut_square",
+     "rect": [
+      718,
+      20,
+      446,
+      316
+     ],
+     "category": "furniture",
+     "use": "Square carved walnut table (perspective)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "bell_brass_hanging",
+     "rect": [
+      1268,
+      5,
+      137,
+      289
+     ],
+     "category": "ritual",
+     "use": "Hanging brass bell with chain",
+     "anchor": "top",
+     "holeRects": [
+      [
+       0,
+       0,
+       400,
+       150
+      ]
+     ],
+     "notes": [
+      "Chain-link holes removed by an explicit rectangle over the chain only; rim and clapper highlights kept."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "cloth_burgundy_draped",
+     "rect": [
+      10,
+      354,
+      589,
+      247
+     ],
+     "category": "cloth",
+     "use": "Embroidered burgundy cloth draped over a table, tassels",
+     "anchor": "bottom"
+    },
+    {
+     "id": "pedestal_walnut_stepped",
+     "rect": [
+      620,
+      354,
+      362,
+      223
+     ],
+     "category": "furniture",
+     "use": "Three-step walnut pedestal",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "arch_walnut_carved",
+     "rect": [
+      1000,
+      304,
+      515,
+      527
+     ],
+     "category": "altar-structure",
+     "use": "Carved walnut and gold arch (open at the bottom)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "backdrop_burgundy_panel",
+     "rect": [
+      17,
+      629,
+      437,
+      360
+     ],
+     "category": "cloth",
+     "use": "Embroidered burgundy backdrop panel",
+     "anchor": "bottom"
+    },
+    {
+     "id": "column_walnut_a",
+     "rect": [
+      479,
+      618,
+      88,
+      388
+     ],
+     "category": "altar-structure",
+     "use": "Carved walnut column",
+     "anchor": "bottom"
+    },
+    {
+     "id": "column_walnut_b",
+     "rect": [
+      574,
+      618,
+      89,
+      388
+     ],
+     "category": "altar-structure",
+     "use": "Carved walnut column (second drawing)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "valance_burgundy_swag",
+     "rect": [
+      668,
+      640,
+      340,
+      164
+     ],
+     "category": "cloth",
+     "use": "Burgundy swag valance with tassels",
+     "anchor": "top"
+    },
+    {
+     "id": "cushion_burgundy",
+     "rect": [
+      700,
+      856,
+      302,
+      151
+     ],
+     "category": "cloth",
+     "use": "Burgundy cushion with tassels",
+     "anchor": "bottom"
+    },
+    {
+     "id": "stool_walnut_low",
+     "rect": [
+      1073,
+      863,
+      355,
+      143
+     ],
+     "category": "furniture",
+     "use": "Low carved walnut stool",
+     "anchor": "bottom"
+    }
+   ]
+  },
+  {
+   "file": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png",
+   "sprites": [
+    {
+     "id": "lamp_standing_tall",
+     "rect": [
+      33,
+      13,
+      285,
+      826
+     ],
+     "category": "lamps",
+     "use": "Tall brass standing oil lamp (rim cones have bright painted tips)",
+     "anchor": "bottom",
+     "limits": [
+      "Wick-holder cones on the rim carry bright painted cores; use the __unlit_tips derivative under separate flames."
+     ],
+     "derivatives": [
+      {
+       "suffix": "unlit_tips",
+       "op": "tame_highlights",
+       "band": [
+        0,
+        165,
+        285,
+        215
+       ],
+       "minLum": 215,
+       "color": [
+        221,
+        163,
+        52
+       ],
+       "minBlue": 170
+      }
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept.",
+     "labels": [
+      {
+       "kind": "painted-flame",
+       "text": "Rim cones have bright painted tips (use __unlit_tips)",
+       "region": "rect",
+       "rect": [
+        0,
+        165,
+        285,
+        215
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lamp_standing_short",
+     "rect": [
+      362,
+      10,
+      294,
+      624
+     ],
+     "category": "lamps",
+     "use": "Short brass standing oil lamp (rim cones have bright painted tips)",
+     "anchor": "bottom",
+     "limits": [
+      "Wick-holder cones on the rim carry bright painted cores; use the __unlit_tips derivative under separate flames."
+     ],
+     "derivatives": [
+      {
+       "suffix": "unlit_tips",
+       "op": "tame_highlights",
+       "band": [
+        0,
+        160,
+        294,
+        215
+       ],
+       "minLum": 215,
+       "color": [
+        221,
+        163,
+        52
+       ],
+       "minBlue": 170
+      }
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept.",
+     "labels": [
+      {
+       "kind": "painted-flame",
+       "text": "Rim cones have bright painted tips (use __unlit_tips)",
+       "region": "rect",
+       "rect": [
+        0,
+        160,
+        294,
+        215
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lantern_brass_glow",
+     "rect": [
+      695,
+      0,
+      185,
+      449
+     ],
+     "category": "lamps",
+     "use": "Hanging brass lantern, glowing interior painted in",
+     "anchor": "top",
+     "limits": [
+      "Chain runs off the top edge of the source sheet (clipped).",
+      "Interior glow is painted: do not add a second flame inside."
+     ],
+     "holeRects": [
+      [
+       0,
+       0,
+       400,
+       118
+      ]
+     ],
+     "notes": [
+      "Chain-link holes removed by an explicit rectangle over the chain and ring only."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the painted glowing glass: artwork, kept (do not add a second flame inside).",
+     "labels": [
+      {
+       "kind": "incomplete",
+       "text": "Chain clipped at the top edge of the source sheet",
+       "region": "top-edge"
+      },
+      {
+       "kind": "painted-flame",
+       "text": "Interior light painted in: do not add a flame inside",
+       "region": "bright",
+       "search": [
+        40,
+        200,
+        150,
+        420
+       ]
+      }
+     ]
+    },
+    {
+     "id": "lantern_brass_amber",
+     "rect": [
+      940,
+      0,
+      184,
+      449
+     ],
+     "category": "lamps",
+     "use": "Hanging brass lantern, amber glass",
+     "anchor": "top",
+     "limits": [
+      "Chain runs off the top edge of the source sheet (clipped)."
+     ],
+     "holeRects": [
+      [
+       0,
+       0,
+       400,
+       118
+      ]
+     ],
+     "notes": [
+      "Chain-link holes removed by an explicit rectangle over the chain and ring only."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the painted glowing glass: artwork, kept (do not add a second flame inside).",
+     "labels": [
+      {
+       "kind": "incomplete",
+       "text": "Chain clipped at the top edge of the source sheet",
+       "region": "top-edge"
+      }
+     ]
+    },
+    {
+     "id": "diya_clay_a",
+     "rect": [
+      1200,
+      43,
+      286,
+      154
+     ],
+     "category": "lamps",
+     "use": "Clay diya, side view, wick at the spout (no flame)",
+     "anchor": "bottom",
+     "anchorWick": true,
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_clay_b",
+     "rect": [
+      1204,
+      210,
+      284,
+      167
+     ],
+     "category": "lamps",
+     "use": "Clay diya, lower side view, wick at the spout (no flame)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_clay_top",
+     "rect": [
+      1200,
+      395,
+      284,
+      209
+     ],
+     "category": "lamps",
+     "use": "Clay diya seen from above, wick at the spout (no flame)",
+     "anchor": "center"
+    },
+    {
+     "id": "candelabra_five_cup",
+     "rect": [
+      686,
+      462,
+      400,
+      181
+     ],
+     "category": "lamps",
+     "use": "Five-cup brass candelabra (empty cups, no wicks painted)",
+     "anchor": "bottom",
+     "limits": [
+      "Cups have no painted wicks; place flames by eye.",
+      "A few tiny enclosed pockets (< 70 px) between the arms remain white; too small to judge at native size, flagged for review."
+     ],
+     "labels": [
+      {
+       "kind": "questionable",
+       "text": "Small pale pocket: background or highlight? (kept)",
+       "region": "enclosed"
+      },
+      {
+       "kind": "questionable",
+       "text": "Cups have no painted wicks",
+       "region": "rect",
+       "rect": [
+        8,
+        8,
+        400,
+        70
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kalash_brass",
+     "rect": [
+      343,
+      648,
+      200,
+      194
+     ],
+     "category": "vessels",
+     "use": "Brass kalash (pot)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "incense_sticks",
+     "rect": [
+      1091,
+      629,
+      98,
+      199
+     ],
+     "category": "ritual",
+     "use": "Bundle of incense sticks (unlit)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "lota_spouted_brass",
+     "rect": [
+      563,
+      666,
+      228,
+      177
+     ],
+     "category": "vessels",
+     "use": "Spouted brass lota",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "tumbler_silver",
+     "rect": [
+      795,
+      698,
+      125,
+      142
+     ],
+     "category": "vessels",
+     "use": "Silver tumbler with lotus engraving",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are silver highlights: artwork, kept."
+    },
+    {
+     "id": "dhoop_burner_brass",
+     "rect": [
+      940,
+      671,
+      146,
+      169
+     ],
+     "category": "ritual",
+     "use": "Lidded brass dhoop burner",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "bowl_kumkum",
+     "rect": [
+      1196,
+      709,
+      151,
+      119
+     ],
+     "category": "offerings",
+     "use": "Brass bowl of kumkum (red)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "bowl_haldi",
+     "rect": [
+      1354,
+      709,
+      151,
+      119
+     ],
+     "category": "offerings",
+     "use": "Brass bowl of haldi (yellow)",
+     "anchor": "bottom"
+    },
+    {
+     "id": "flame_a",
+     "rect": [
+      129,
+      895,
+      70,
+      106
+     ],
+     "category": "flame",
+     "use": "Flame frame 1",
+     "anchor": "wick",
+     "seq": "flames",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "flame_b",
+     "rect": [
+      263,
+      883,
+      73,
+      118
+     ],
+     "category": "flame",
+     "use": "Flame frame 2",
+     "anchor": "wick",
+     "seq": "flames",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "flame_c",
+     "rect": [
+      399,
+      871,
+      72,
+      130
+     ],
+     "category": "flame",
+     "use": "Flame frame 3",
+     "anchor": "wick",
+     "seq": "flames",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "flame_d",
+     "rect": [
+      538,
+      874,
+      79,
+      127
+     ],
+     "category": "flame",
+     "use": "Flame frame 4",
+     "anchor": "wick",
+     "seq": "flames",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "smoke_a",
+     "rect": [
+      805,
+      916,
+      31,
+      89
+     ],
+     "category": "smoke",
+     "use": "Smoke wisp 1 (smallest)",
+     "anchor": "bottom",
+     "tol": 14,
+     "fringe": 0,
+     "minSpeck": 12,
+     "seq": "smoke",
+     "limits": [
+      "Pale grey wisp with no outline: edges were kept conservatively (low tolerance); check on dark backgrounds."
+     ]
+    },
+    {
+     "id": "smoke_b",
+     "rect": [
+      928,
+      882,
+      50,
+      123
+     ],
+     "category": "smoke",
+     "use": "Smoke wisp 2",
+     "anchor": "bottom",
+     "tol": 14,
+     "fringe": 0,
+     "minSpeck": 12,
+     "seq": "smoke",
+     "limits": [
+      "Pale grey wisp with no outline: edges were kept conservatively (low tolerance); check on dark backgrounds."
+     ]
+    },
+    {
+     "id": "smoke_c",
+     "rect": [
+      1062,
+      865,
+      54,
+      140
+     ],
+     "category": "smoke",
+     "use": "Smoke wisp 3",
+     "anchor": "bottom",
+     "tol": 14,
+     "fringe": 0,
+     "minSpeck": 12,
+     "seq": "smoke",
+     "limits": [
+      "Pale grey wisp with no outline: edges were kept conservatively (low tolerance); check on dark backgrounds."
+     ]
+    },
+    {
+     "id": "smoke_d",
+     "rect": [
+      1189,
+      852,
+      68,
+      153
+     ],
+     "category": "smoke",
+     "use": "Smoke wisp 4 (largest)",
+     "anchor": "bottom",
+     "tol": 14,
+     "fringe": 0,
+     "minSpeck": 12,
+     "seq": "smoke",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept.",
+     "limits": [
+      "Pale grey wisp with no outline: edges were kept conservatively (low tolerance); check on dark backgrounds."
+     ]
+    }
+   ]
+  },
+  {
+   "file": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png",
+   "sprites": [
+    {
+     "id": "toran_marigold_tassels",
+     "rect": [
+      13,
+      8,
+      671,
+      444
+     ],
+     "category": "garlands",
+     "use": "Marigold toran swag with bead tassels and hanging rings",
+     "anchor": "top",
+     "holeRects": [
+      [
+       0,
+       0,
+       2000,
+       48
+      ],
+      [
+       112,
+       212,
+       30,
+       42
+      ],
+      [
+       543,
+       212,
+       30,
+       42
+      ]
+     ],
+     "notes": [
+      "Hanging-ring holes (top band) removed by an explicit hole rectangle."
+     ],
+     "reviewedEnclosed": "Background pockets removed by explicit hole rectangles; remaining pale areas are highlights."
+    },
+    {
+     "id": "garland_rose_jasmine",
+     "rect": [
+      704,
+      7,
+      496,
+      333
+     ],
+     "category": "garlands",
+     "use": "Rose and jasmine U-garland with hanging rings",
+     "anchor": "top",
+     "holeRects": [
+      [
+       0,
+       0,
+       2000,
+       48
+      ]
+     ],
+     "notes": [
+      "Hanging-ring holes (top band) removed by an explicit hole rectangle."
+     ],
+     "reviewedEnclosed": "Enclosed near-white areas are jasmine petals: artwork, kept."
+    },
+    {
+     "id": "garland_marigold_string_a",
+     "rect": [
+      1261,
+      6,
+      95,
+      605
+     ],
+     "category": "garlands",
+     "use": "Vertical marigold string with ring and tassel",
+     "anchor": "top",
+     "tiling": {
+      "axis": "y"
+     },
+     "holeRects": [
+      [
+       0,
+       0,
+       2000,
+       48
+      ]
+     ],
+     "notes": [
+      "Hanging-ring holes (top band) removed by an explicit hole rectangle."
+     ]
+    },
+    {
+     "id": "garland_marigold_string_b",
+     "rect": [
+      1415,
+      6,
+      94,
+      608
+     ],
+     "category": "garlands",
+     "use": "Vertical marigold string (second drawing)",
+     "anchor": "top",
+     "tiling": {
+      "axis": "y"
+     },
+     "holeRects": [
+      [
+       0,
+       0,
+       2000,
+       48
+      ]
+     ],
+     "notes": [
+      "Hanging-ring holes (top band) removed by an explicit hole rectangle."
+     ]
+    },
+    {
+     "id": "garland_marigold_strip",
+     "rect": [
+      673,
+      346,
+      527,
+      83
+     ],
+     "category": "garlands",
+     "use": "Horizontal marigold strip with gold end caps",
+     "anchor": "center",
+     "tiling": {
+      "axis": "x"
+     }
+    },
+    {
+     "id": "flower_marigold_orange",
+     "rect": [
+      31,
+      449,
+      170,
+      159
+     ],
+     "category": "flowers",
+     "use": "Orange marigold",
+     "anchor": "bottom"
+    },
+    {
+     "id": "flower_marigold_yellow",
+     "rect": [
+      216,
+      460,
+      148,
+      148
+     ],
+     "category": "flowers",
+     "use": "Yellow marigold",
+     "anchor": "bottom"
+    },
+    {
+     "id": "flower_jasmine_cluster",
+     "rect": [
+      377,
+      463,
+      142,
+      132
+     ],
+     "category": "flowers",
+     "use": "Jasmine cluster with leaves",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are jasmine petals: artwork, kept."
+    },
+    {
+     "id": "flower_rose_pink",
+     "rect": [
+      527,
+      450,
+      159,
+      154
+     ],
+     "category": "flowers",
+     "use": "Pink rose with leaves",
+     "anchor": "bottom"
+    },
+    {
+     "id": "flower_lotus_open",
+     "rect": [
+      703,
+      454,
+      207,
+      150
+     ],
+     "category": "flowers",
+     "use": "Open pink lotus",
+     "anchor": "bottom"
+    },
+    {
+     "id": "petals_marigold_orange",
+     "rect": [
+      923,
+      479,
+      91,
+      91
+     ],
+     "category": "flowers",
+     "use": "Scattered orange marigold petals (separate pieces kept together)",
+     "anchor": "center"
+    },
+    {
+     "id": "petals_marigold_yellow",
+     "rect": [
+      1029,
+      480,
+      93,
+      94
+     ],
+     "category": "flowers",
+     "use": "Scattered yellow marigold petals (separate pieces kept together)",
+     "anchor": "center"
+    },
+    {
+     "id": "petals_rose_pink",
+     "rect": [
+      1136,
+      480,
+      94,
+      94
+     ],
+     "category": "flowers",
+     "use": "Scattered pink rose petals (separate pieces kept together)",
+     "anchor": "center"
+    },
+    {
+     "id": "vase_flowers_brass",
+     "rect": [
+      12,
+      604,
+      320,
+      405
+     ],
+     "category": "flowers",
+     "use": "Brass vase with roses, marigolds and jasmine",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are jasmine petals: artwork, kept."
+    },
+    {
+     "id": "plant_banana_vase",
+     "rect": [
+      320,
+      600,
+      316,
+      406
+     ],
+     "category": "foliage",
+     "use": "Banana leaves in a brass vase",
+     "anchor": "bottom",
+     "holeRects": [
+      [
+       80,
+       238,
+       40,
+       45
+      ],
+      [
+       205,
+       238,
+       35,
+       50
+      ]
+     ],
+     "reviewedEnclosed": "Background pockets removed by explicit hole rectangles; remaining pale areas are highlights."
+    },
+    {
+     "id": "toran_mango_leaf",
+     "rect": [
+      649,
+      625,
+      873,
+      154
+     ],
+     "category": "garlands",
+     "use": "Mango-leaf toran with gold beads and flowers",
+     "anchor": "top",
+     "tiling": {
+      "axis": "x"
+     },
+     "reviewedEnclosed": "Background pockets between the leaf tops and the bead string removed by an explicit hole band (they showed as white triangles when tiled); remaining pale areas are bead highlights.",
+     "holeRects": [
+      [
+       0,
+       25,
+       2000,
+       40
+      ]
+     ]
+    },
+    {
+     "id": "flower_mound_a",
+     "rect": [
+      592,
+      799,
+      264,
+      183
+     ],
+     "category": "flowers",
+     "use": "Mound of marigolds, jasmine and a rose",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "flower_mound_b",
+     "rect": [
+      871,
+      799,
+      268,
+      182
+     ],
+     "category": "flowers",
+     "use": "Mound of marigolds and roses",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "leaf_sprig_a",
+     "rect": [
+      1162,
+      833,
+      118,
+      122
+     ],
+     "category": "foliage",
+     "use": "Leaf sprig",
+     "anchor": "bottom"
+    },
+    {
+     "id": "leaf_sprig_b",
+     "rect": [
+      1276,
+      812,
+      139,
+      147
+     ],
+     "category": "foliage",
+     "use": "Leaf sprig",
+     "anchor": "bottom"
+    },
+    {
+     "id": "tulsi_sprig",
+     "rect": [
+      1419,
+      817,
+      102,
+      138
+     ],
+     "category": "foliage",
+     "use": "Tulsi / flowering sprig",
+     "anchor": "bottom"
+    }
+   ]
+  },
+  {
+   "file": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png",
+   "sprites": [
+    {
+     "id": "platter_laddoo_gold",
+     "rect": [
+      12,
+      7,
+      365,
+      249
+     ],
+     "category": "sweets",
+     "use": "Laddoo on a gold platter",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "platter_rasgulla_silver",
+     "rect": [
+      400,
+      6,
+      362,
+      249
+     ],
+     "category": "sweets",
+     "use": "Rasgulla on a silver platter (white sweets)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "bowl_gulab_jamun_gold",
+     "rect": [
+      780,
+      8,
+      307,
+      260
+     ],
+     "category": "sweets",
+     "use": "Gulab jamun in a footed gold bowl",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "platter_jalebi_gold",
+     "rect": [
+      1101,
+      6,
+      426,
+      254
+     ],
+     "category": "sweets",
+     "use": "Jalebi on a gold platter",
+     "anchor": "bottom"
+    },
+    {
+     "id": "platter_barfi_silver",
+     "rect": [
+      28,
+      252,
+      458,
+      252
+     ],
+     "category": "sweets",
+     "use": "Barfi on a silver platter (pale sweets)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "platter_peda_gold",
+     "rect": [
+      518,
+      256,
+      450,
+      248
+     ],
+     "category": "sweets",
+     "use": "Peda on a gold platter (pale sweets)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "platter_gujiya_gold",
+     "rect": [
+      994,
+      260,
+      488,
+      244
+     ],
+     "category": "sweets",
+     "use": "Gujiya on a gold platter",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "platter_empty_gold",
+     "rect": [
+      22,
+      520,
+      428,
+      154
+     ],
+     "category": "vessels",
+     "use": "Empty gold platter",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "platter_empty_silver",
+     "rect": [
+      482,
+      522,
+      433,
+      153
+     ],
+     "category": "vessels",
+     "use": "Empty silver platter",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are silver highlights: artwork, kept."
+    },
+    {
+     "id": "bowl_empty_gold",
+     "rect": [
+      948,
+      532,
+      198,
+      156
+     ],
+     "category": "vessels",
+     "use": "Empty footed gold bowl",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "kalash_coconut_mango",
+     "rect": [
+      1168,
+      496,
+      354,
+      367
+     ],
+     "category": "vessels",
+     "use": "Kalash with coconut and mango leaves",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "fruit_bananas",
+     "rect": [
+      39,
+      676,
+      263,
+      177
+     ],
+     "category": "offerings",
+     "use": "Bunch of bananas",
+     "anchor": "bottom"
+    },
+    {
+     "id": "fruit_coconuts",
+     "rect": [
+      339,
+      690,
+      287,
+      172
+     ],
+     "category": "offerings",
+     "use": "Whole and halved coconut (white flesh)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "fruit_apple",
+     "rect": [
+      676,
+      679,
+      162,
+      176
+     ],
+     "category": "offerings",
+     "use": "Red apple",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "coins_gold_pile",
+     "rect": [
+      853,
+      709,
+      321,
+      143
+     ],
+     "category": "offerings",
+     "use": "Pile of gold coins",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "sweet_laddoo",
+     "rect": [
+      32,
+      870,
+      153,
+      144
+     ],
+     "category": "sweets",
+     "use": "Single laddoo",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "sweet_rasgulla",
+     "rect": [
+      229,
+      875,
+      150,
+      135
+     ],
+     "category": "sweets",
+     "use": "Single rasgulla (white)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "sweet_gulab_jamun",
+     "rect": [
+      410,
+      872,
+      167,
+      142
+     ],
+     "category": "sweets",
+     "use": "Single gulab jamun",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "sweet_jalebi",
+     "rect": [
+      600,
+      870,
+      196,
+      143
+     ],
+     "category": "sweets",
+     "use": "Single jalebi",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    },
+    {
+     "id": "sweet_barfi",
+     "rect": [
+      823,
+      870,
+      179,
+      144
+     ],
+     "category": "sweets",
+     "use": "Single barfi (pale)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "sweet_peda",
+     "rect": [
+      1035,
+      875,
+      170,
+      135
+     ],
+     "category": "sweets",
+     "use": "Single peda (pale)",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed near-white areas are the white/pale sweets or coconut flesh: artwork, kept."
+    },
+    {
+     "id": "sweet_gujiya",
+     "rect": [
+      1226,
+      870,
+      275,
+      139
+     ],
+     "category": "sweets",
+     "use": "Single gujiya",
+     "anchor": "bottom",
+     "reviewedEnclosed": "Enclosed pale areas are specular highlights / glints painted on the object: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "boy/Eight Boy Sprites, Tightly Packed.png",
+   "cropPad": 12,
+   "sprites": [
+    {
+     "id": "boy_dirA_01",
+     "rect": [
+      305,
+      7,
+      196,
+      500
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 1 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 0,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_02",
+     "rect": [
+      522,
+      7,
+      202,
+      501
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 2 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 1,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_03",
+     "rect": [
+      741,
+      7,
+      200,
+      501
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 3 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 2,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_04",
+     "rect": [
+      962,
+      7,
+      195,
+      500
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 4 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 3,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_05",
+     "rect": [
+      299,
+      520,
+      200,
+      506
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 5 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 4,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_06",
+     "rect": [
+      518,
+      520,
+      198,
+      507
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 6 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 5,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_07",
+     "rect": [
+      734,
+      520,
+      198,
+      506
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 7 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 6,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirA_08",
+     "rect": [
+      958,
+      520,
+      196,
+      506
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet A (\"tightly packed\"), pose 8 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirA",
+     "frame": 7,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "boy/Eight-angle right-facing chibi man sprites.png",
+   "cropPad": 12,
+   "sprites": [
+    {
+     "id": "boy_dirB_01",
+     "rect": [
+      275,
+      5,
+      195,
+      500
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 1 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 0,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_02",
+     "rect": [
+      507,
+      4,
+      198,
+      501
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 2 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 1,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_03",
+     "rect": [
+      739,
+      4,
+      195,
+      501
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 3 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 2,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_04",
+     "rect": [
+      967,
+      4,
+      196,
+      501
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 4 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 3,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_05",
+     "rect": [
+      275,
+      518,
+      196,
+      509
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 5 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 4,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_06",
+     "rect": [
+      510,
+      518,
+      195,
+      510
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 6 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 5,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_07",
+     "rect": [
+      740,
+      518,
+      189,
+      510
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 7 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 6,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "boy_dirB_08",
+     "rect": [
+      969,
+      516,
+      185,
+      512
+     ],
+     "category": "boy",
+     "use": "Boy directional sheet B (\"right-facing\"), pose 8 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "boy_dirB",
+     "frame": 7,
+     "notes": [
+      "Background between the legs removed by an explicit hole rectangle (lower legs only); eye whites and highlights kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       380,
+       160,
+       140
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "recipient/Recipient\u2019s Eight-Angle Pixel Sprite Sheet-1.png",
+   "cropPad": 12,
+   "sprites": [
+    {
+     "id": "recipient_dirA_01",
+     "rect": [
+      222,
+      6,
+      242,
+      518
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 1 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 0,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_02",
+     "rect": [
+      479,
+      6,
+      240,
+      518
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 2 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 1,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_03",
+     "rect": [
+      739,
+      6,
+      236,
+      518
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 3 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 2,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_04",
+     "rect": [
+      999,
+      6,
+      234,
+      518
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 4 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 3,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_05",
+     "rect": [
+      214,
+      539,
+      237,
+      523
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 5 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 4,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_06",
+     "rect": [
+      474,
+      539,
+      239,
+      523
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 6 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 5,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_07",
+     "rect": [
+      736,
+      539,
+      240,
+      523
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 7 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 6,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirA_08",
+     "rect": [
+      999,
+      539,
+      243,
+      523
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet A (sprite sheet-1), pose 8 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirA",
+     "frame": 7,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "recipient/Recipient's Eight-Angle Pixel Turnaround-2.png",
+   "cropPad": 12,
+   "sprites": [
+    {
+     "id": "recipient_dirB_01",
+     "rect": [
+      195,
+      6,
+      235,
+      516
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 1 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 0,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_02",
+     "rect": [
+      451,
+      6,
+      245,
+      516
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 2 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 1,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_03",
+     "rect": [
+      713,
+      6,
+      249,
+      516
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 3 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 2,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_04",
+     "rect": [
+      976,
+      6,
+      252,
+      516
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 4 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 3,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_05",
+     "rect": [
+      187,
+      536,
+      244,
+      524
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 5 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 4,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_06",
+     "rect": [
+      446,
+      536,
+      252,
+      524
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 6 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 5,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_07",
+     "rect": [
+      710,
+      536,
+      257,
+      524
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 7 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 6,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "recipient_dirB_08",
+     "rect": [
+      975,
+      535,
+      258,
+      525
+     ],
+     "category": "recipient",
+     "use": "Recipient directional sheet B (turnaround-2), pose 8 of 8 (reading order)",
+     "anchor": "feet",
+     "seq": "recipient_dirB",
+     "frame": 7,
+     "notes": [
+      "Hair-loop hole removed by an explicit rectangle at the top; pale ivory skirt, dupatta, eye whites and jhumka highlights kept."
+     ],
+     "holeRects": [
+      [
+       50,
+       0,
+       170,
+       45
+      ]
+     ],
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "couple/Chibi Couple Forehead Kiss Sprite Sheet-1.png",
+   "cropPad": 16,
+   "sprites": [
+    {
+     "id": "couple_kiss_01",
+     "rect": [
+      215,
+      7,
+      347,
+      489
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 1 of 8 (sheet 1, pose 1)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 0,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_02",
+     "rect": [
+      896,
+      9,
+      334,
+      487
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 2 of 8 (sheet 1, pose 2)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 1,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_03",
+     "rect": [
+      221,
+      565,
+      332,
+      479
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 3 of 8 (sheet 1, pose 3)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 2,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_04",
+     "rect": [
+      896,
+      559,
+      326,
+      485
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 4 of 8 (sheet 1, pose 4)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 3,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "couple/Tender forehead kiss sprite sequence-2.png",
+   "cropPad": 16,
+   "sprites": [
+    {
+     "id": "couple_kiss_05",
+     "rect": [
+      215,
+      7,
+      340,
+      489
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 5 of 8 (sheet 2, pose 1)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 4,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_06",
+     "rect": [
+      897,
+      8,
+      334,
+      488
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 6 of 8 (sheet 2, pose 2)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 5,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_07",
+     "rect": [
+      216,
+      561,
+      336,
+      483
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 7 of 8 (sheet 2, pose 3)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 6,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    },
+    {
+     "id": "couple_kiss_08",
+     "rect": [
+      888,
+      560,
+      342,
+      484
+     ],
+     "category": "couple",
+     "use": "Couple forehead kiss, frame 8 of 8 (sheet 2, pose 4)",
+     "anchor": "feet",
+     "seq": "couple_kiss",
+     "frame": 7,
+     "notes": [
+      "Background enclosed between the faces (>=1000 px, near-pure white) removed; the boy's leg gap and Recipient's hair-loop hole removed by explicit rectangles; pale skirt, dupatta and eye whites kept."
+     ],
+     "holeRects": [
+      [
+       30,
+       395,
+       110,
+       90
+      ],
+      [
+       180,
+       25,
+       110,
+       70
+      ]
+     ],
+     "holesAuto": {
+      "minArea": 1000,
+      "maxArea": 20000,
+      "pureTol": 12
+     },
+     "reviewedEnclosed": "Remaining enclosed near-white areas are eye whites, highlights, ivory borders and jhumka glints: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "Recipient\u2019s hands and lamps/First-person diya carry reference panels.png",
+   "dropBorder": false,
+   "tol": 40,
+   "sprites": [
+    {
+     "id": "fp_hands_diya_lit_near",
+     "rect": [
+      12,
+      9,
+      934,
+      802
+     ],
+     "category": "hands-lamps",
+     "use": "First-person hands cupping a lit diya (near); combined drawing",
+     "anchor": "bottom",
+     "status": "usable-combined-pose",
+     "limits": [
+      "Hands, bowl and flame are one drawing: no hidden hand or bowl artwork for articulation.",
+      "Sleeves/arms run off the panel edge (cut at the frame)."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the ivory cuff borders and bangle glints: artwork, kept.",
+     "labels": [
+      {
+       "kind": "cropped",
+       "text": "Arms cut at the panel edge",
+       "region": "cut-edges"
+      },
+      {
+       "kind": "painted-flame",
+       "text": "Flame and reflection painted into the drawing",
+       "region": "bright",
+       "searchFrac": [
+        0.36,
+        0.0,
+        0.64,
+        0.5
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_hands_diya_lit_far",
+     "rect": [
+      969,
+      9,
+      934,
+      802
+     ],
+     "category": "hands-lamps",
+     "use": "First-person hands holding a lit diya (extended); combined drawing",
+     "anchor": "bottom",
+     "status": "usable-combined-pose",
+     "limits": [
+      "Combined drawing; arms cut at the panel edge."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the ivory cuff borders and bangle glints: artwork, kept.",
+     "labels": [
+      {
+       "kind": "cropped",
+       "text": "Arms cut at the panel edge",
+       "region": "cut-edges"
+      },
+      {
+       "kind": "painted-flame",
+       "text": "Flame and reflection painted into the drawing",
+       "region": "bright",
+       "searchFrac": [
+        0.36,
+        0.0,
+        0.64,
+        0.5
+       ]
+      }
+     ]
+    }
+   ],
+   "cropPad": 0,
+   "bgFrom": "crop"
+  },
+  {
+   "file": "Recipient\u2019s hands and lamps/Three-panel pixel art diya sequence.png",
+   "dropBorder": false,
+   "tol": 40,
+   "sprites": [
+    {
+     "id": "fp_hands_open",
+     "rect": [
+      5,
+      5,
+      712,
+      714
+     ],
+     "category": "hands-lamps",
+     "use": "First-person open cupped hands (no lamp)",
+     "anchor": "bottom",
+     "status": "usable-combined-pose",
+     "limits": [
+      "Arms cut at the panel edge; fingers are drawn, palms visible only from this angle."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the ivory cuff borders and bangle glints: artwork, kept.",
+     "labels": [
+      {
+       "kind": "cropped",
+       "text": "Arms cut at the panel edge",
+       "region": "cut-edges"
+      }
+     ]
+    },
+    {
+     "id": "fp_hands_diya_lit_small",
+     "rect": [
+      734,
+      5,
+      705,
+      714
+     ],
+     "category": "hands-lamps",
+     "use": "First-person hands holding a lit diya (small); combined drawing",
+     "anchor": "bottom",
+     "status": "usable-combined-pose",
+     "limits": [
+      "Combined drawing; arms cut at the panel edge."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the ivory cuff borders and bangle glints: artwork, kept.",
+     "labels": [
+      {
+       "kind": "cropped",
+       "text": "Arms cut at the panel edge",
+       "region": "cut-edges"
+      },
+      {
+       "kind": "painted-flame",
+       "text": "Flame and reflection painted into the drawing",
+       "region": "bright",
+       "searchFrac": [
+        0.36,
+        0.0,
+        0.64,
+        0.5
+       ]
+      }
+     ]
+    },
+    {
+     "id": "fp_hands_diya_lit_large",
+     "rect": [
+      1456,
+      5,
+      711,
+      714
+     ],
+     "category": "hands-lamps",
+     "use": "First-person hands holding a lit diya (large); combined drawing",
+     "anchor": "bottom",
+     "status": "usable-combined-pose",
+     "limits": [
+      "Combined drawing; arms cut at the panel edge."
+     ],
+     "reviewedEnclosed": "Enclosed pale areas are the ivory cuff borders and bangle glints: artwork, kept.",
+     "labels": [
+      {
+       "kind": "cropped",
+       "text": "Arms cut at the panel edge",
+       "region": "cut-edges"
+      },
+      {
+       "kind": "painted-flame",
+       "text": "Flame and reflection painted into the drawing",
+       "region": "bright",
+       "searchFrac": [
+        0.36,
+        0.0,
+        0.64,
+        0.5
+       ]
+      }
+     ]
+    }
+   ],
+   "cropPad": 0,
+   "bgFrom": "crop"
+  },
+  {
+   "file": "Recipient\u2019s hands and lamps/Five-view pixel art diya reference.png",
+   "tol": 40,
+   "sprites": [
+    {
+     "id": "diya_ref5_carry_lit",
+     "rect": [
+      239,
+      13,
+      454,
+      487
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, carry view, flame painted in",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "limits": [
+      "Flame is painted into this drawing: do not add a separate flame."
+     ],
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept.",
+     "labels": [
+      {
+       "kind": "painted-flame",
+       "text": "Flame painted into the drawing",
+       "region": "bright",
+       "search": [
+        150,
+        0,
+        330,
+        160
+       ]
+      }
+     ]
+    },
+    {
+     "id": "diya_ref5_overhead",
+     "rect": [
+      859,
+      17,
+      425,
+      493
+     ],
+     "category": "hands-lamps",
+     "use": "Diya from overhead, wick at the spout",
+     "anchor": "center",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_ref5_left",
+     "rect": [
+      29,
+      585,
+      476,
+      313
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, spout to the right",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_ref5_back",
+     "rect": [
+      548,
+      578,
+      429,
+      321
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, spout toward the viewer",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_ref5_right",
+     "rect": [
+      1028,
+      583,
+      477,
+      315
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, spout to the left",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    }
+   ]
+  },
+  {
+   "file": "Recipient\u2019s hands and lamps/Pixel diya six-view reference sheet.png",
+   "tol": 40,
+   "sprites": [
+    {
+     "id": "diya_ref6_front_oblique",
+     "rect": [
+      32,
+      28,
+      475,
+      381
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, front oblique",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_ref6_top",
+     "rect": [
+      560,
+      8,
+      406,
+      427
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, top",
+     "anchor": "center",
+     "status": "usable-standalone-lamp"
+    },
+    {
+     "id": "diya_ref6_side",
+     "rect": [
+      1014,
+      137,
+      501,
+      258
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, side",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp"
+    },
+    {
+     "id": "diya_ref6_rear_oblique",
+     "rect": [
+      36,
+      452,
+      451,
+      299
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, rear oblique",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp",
+     "reviewedEnclosed": "Enclosed pale areas are the cotton wick / oil highlights: artwork, kept."
+    },
+    {
+     "id": "diya_ref6_low_side",
+     "rect": [
+      538,
+      522,
+      480,
+      225
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, low side",
+     "anchor": "bottom",
+     "status": "usable-standalone-lamp"
+    },
+    {
+     "id": "diya_ref6_underside",
+     "rect": [
+      1074,
+      446,
+      427,
+      305
+     ],
+     "category": "hands-lamps",
+     "use": "Diya, underside (no wick visible)",
+     "anchor": "center",
+     "status": "usable-standalone-lamp"
+    },
+    {
+     "id": "flame_ref6_a",
+     "rect": [
+      458,
+      817,
+      82,
+      157
+     ],
+     "category": "flame",
+     "use": "Older-reference flame 1 (with dark wick base)",
+     "anchor": "wick",
+     "seq": "flames_ref6",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "flame_ref6_b",
+     "rect": [
+      720,
+      817,
+      90,
+      156
+     ],
+     "category": "flame",
+     "use": "Older-reference flame 2",
+     "anchor": "wick",
+     "seq": "flames_ref6",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    },
+    {
+     "id": "flame_ref6_c",
+     "rect": [
+      996,
+      828,
+      82,
+      146
+     ],
+     "category": "flame",
+     "use": "Older-reference flame 3",
+     "anchor": "wick",
+     "seq": "flames_ref6",
+     "reviewedEnclosed": "Enclosed near-white area is the flame core: artwork, kept."
+    }
+   ]
+  }
+ ],
+ "sequences": [
+  {
+   "id": "boy_dirA",
+   "type": "directional",
+   "label": "Boy, directional sheet A",
+   "frames": [
+    "boy_dirA_01",
+    "boy_dirA_02",
+    "boy_dirA_03",
+    "boy_dirA_04",
+    "boy_dirA_05",
+    "boy_dirA_06",
+    "boy_dirA_07",
+    "boy_dirA_08"
+   ]
+  },
+  {
+   "id": "boy_dirB",
+   "type": "directional",
+   "label": "Boy, directional sheet B",
+   "frames": [
+    "boy_dirB_01",
+    "boy_dirB_02",
+    "boy_dirB_03",
+    "boy_dirB_04",
+    "boy_dirB_05",
+    "boy_dirB_06",
+    "boy_dirB_07",
+    "boy_dirB_08"
+   ]
+  },
+  {
+   "id": "recipient_dirA",
+   "type": "directional",
+   "label": "Recipient, directional sheet A",
+   "frames": [
+    "recipient_dirA_01",
+    "recipient_dirA_02",
+    "recipient_dirA_03",
+    "recipient_dirA_04",
+    "recipient_dirA_05",
+    "recipient_dirA_06",
+    "recipient_dirA_07",
+    "recipient_dirA_08"
+   ]
+  },
+  {
+   "id": "recipient_dirB",
+   "type": "directional",
+   "label": "Recipient, directional sheet B",
+   "frames": [
+    "recipient_dirB_01",
+    "recipient_dirB_02",
+    "recipient_dirB_03",
+    "recipient_dirB_04",
+    "recipient_dirB_05",
+    "recipient_dirB_06",
+    "recipient_dirB_07",
+    "recipient_dirB_08"
+   ]
+  },
+  {
+   "id": "couple_kiss",
+   "type": "couple",
+   "label": "Couple forehead kiss (8 frames from two sheets)",
+   "frames": [
+    "couple_kiss_01",
+    "couple_kiss_02",
+    "couple_kiss_03",
+    "couple_kiss_04",
+    "couple_kiss_05",
+    "couple_kiss_06",
+    "couple_kiss_07",
+    "couple_kiss_08"
+   ],
+   "holdsMs": [
+    700,
+    500,
+    500,
+    1400,
+    1400,
+    600,
+    500,
+    1600
+   ]
+  },
+  {
+   "id": "flames",
+   "type": "flame",
+   "label": "Flame frames (altar sheet)",
+   "frames": [
+    "flame_a",
+    "flame_b",
+    "flame_c",
+    "flame_d"
+   ]
+  },
+  {
+   "id": "flames_ref6",
+   "type": "flame",
+   "label": "Flame frames (older six-view reference)",
+   "frames": [
+    "flame_ref6_a",
+    "flame_ref6_b",
+    "flame_ref6_c"
+   ]
+  },
+  {
+   "id": "smoke",
+   "type": "smoke",
+   "label": "Smoke wisps (possible effect sequence; not a seamless loop)",
+   "frames": [
+    "smoke_a",
+    "smoke_b",
+    "smoke_c",
+    "smoke_d"
+   ]
+  }
+ ],
+ "referenceOnly": {
+  "Recipient\u2019s hands and lamps/Screenshot 2026-11-02 132825.png": [
+   "hands-lamps",
+   "reference-only",
+   "In-game screenshot over the terracotta floor: no separable artwork."
+  ]
+ },
+ "inventoryBackground": {
+  "Recipient\u2019s hands and lamps/First-person diya carry reference panels.png": "cream panels inside grey frame lines (two panels)",
+  "Recipient\u2019s hands and lamps/Three-panel pixel art diya sequence.png": "cream panels inside grey frame lines (three panels)",
+  "Recipient\u2019s hands and lamps/Screenshot 2026-11-02 132825.png": "in-game screenshot (terracotta floor)"
+ }
+}

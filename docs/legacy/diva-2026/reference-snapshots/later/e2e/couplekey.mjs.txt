@@ -1,0 +1,40 @@
+// Couple keying close-ups (dev.html). Usage: node e2e/couplekey.mjs outDir
+// Renders the keyed couple at chosen clip times against the real garden, plain navy and a magenta
+// diagnostic background, at the game's pixel resolution and at native resolution, from close cameras.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const [out] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 60000 });
+await page.evaluate(async () => { window.__recipientManual = true; document.querySelector('body > div[style]').style.display = 'none'; document.querySelectorAll('.hud').forEach((e) => (e.style.display = 'none')); const c = window.__recipient.world.couple; c.preload(); for (let i = 0; i < 100 && !(c.videoReady && c.revealReady); i++) await new Promise((r) => setTimeout(r, 100)); });
+const views = { full: [0.15, 0.68, 6.95, 0.15, 0.68, 5.6], heads: [0.12, 1.1, 6.35, 0.12, 1.08, 5.6], hands: [0.12, 0.55, 6.25, 0.12, 0.55, 5.6], feet: [0.15, 0.12, 6.3, 0.15, 0.1, 5.6] };
+for (const [clipT, tag] of [[0.3, 'start'], [4.0, 'kiss'], [9.99, 'final']]) {
+  for (const [vn, v] of Object.entries(views)) {
+    for (const bg of ['garden', 'navy', 'magenta']) for (const res of ['game', 'native']) {
+      await page.evaluate(async ([t, v, bg, res]) => {
+        const a = window.__recipient, w = a.world, T = window.__THREE;
+        const phase = t < 6.4 ? 'couple' : 'pullback', pt = t < 6.4 ? t : t - 6.4;
+        window.__diag.jump(phase, pt);
+        await new Promise((r) => setTimeout(r, 350));
+        a.director.freeCamera = true;
+        a.step(1 / 60, 60);
+        w.couple.sync(t, false);
+        await new Promise((r) => setTimeout(r, 250));
+        w.camera.position.set(v[0], v[1], v[2]); w.camera.lookAt(new T.Vector3(v[3], v[4], v[5])); w.camera.updateMatrixWorld(true);
+        const only = bg !== 'garden';
+        w.scene.children.forEach((o) => { if (o.userData.__vis === undefined) o.userData.__vis = o.visible; o.visible = only ? !!(o === w.couple.group || o.isLight || o.isCamera) : o.userData.__vis; });
+        w.scene.background = new T.Color(bg === 'navy' ? 0x070b22 : bg === 'magenta' ? 0xff00ff : 0x070b22);
+        a.pixel.targetWidth = res === 'native' ? 100000 : 288; window.dispatchEvent(new Event('resize'));
+        a.pixel.render(w.scene, w.camera);
+      }, [clipT, v, bg, res]);
+      await page.waitForTimeout(120);
+      await page.screenshot({ path: path.join(out, `${tag}-${vn}-${bg}-${res}.png`) });
+    }
+  }
+}
+console.log('done', errs.slice(0, 3));
+await browser.close();

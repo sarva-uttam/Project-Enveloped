@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { Story, initialState, type Action, type SceneId } from '../src/story/state';
+import { TIMING } from '../src/config/story';
+
+function run(story: Story, seconds: number, dt = 1 / 60): void {
+  for (let t = 0; t < seconds; t += dt) story.update(dt);
+}
+
+function waitFor(story: Story, scene: SceneId, limit = 60): void {
+  for (let i = 0; i < limit * 60 && story.state.scene !== scene; i++) story.update(1 / 60);
+  expect(story.state.scene).toBe(scene);
+}
+
+/** Drive one whole journey, returning the story. */
+function playThrough(story: Story): void {
+  expect(story.dispatch({ type: 'begin' })).toBe(true);
+  waitFor(story, 'handover_ready');
+  expect(story.dispatch({ type: 'take' })).toBe(true);
+  waitFor(story, 'wish_ready');
+  for (let i = 0; i < 3; i++) {
+    expect(story.dispatch({ type: 'light', index: i })).toBe(true);
+    waitFor(story, 'wish_message');
+    run(story, TIMING.message.reveal + TIMING.message.minRead + 0.1);
+    expect(story.dispatch({ type: 'continue' })).toBe(true);
+    waitFor(story, i < 2 ? 'wish_ready' : 'hall_ready');
+  }
+  expect(story.dispatch({ type: 'follow' })).toBe(true);
+  waitFor(story, 'rangoli_idle');
+  expect(story.dispatch({ type: 'finale' })).toBe(true);
+  waitFor(story, 'finale_idle');
+}
+
+describe('story state machine', () => {
+  it('starts at the closed door waiting only for begin', () => {
+    const s = new Story();
+    expect(s.state.scene).toBe('welcome_idle');
+    expect(s.expected()).toBe('begin');
+    for (const a of [{ type: 'take' }, { type: 'follow' }, { type: 'continue' }, { type: 'replay' }, { type: 'light', index: 0 }] as Action[]) {
+      expect(s.dispatch(a)).toBe(false);
+    }
+  });
+
+  it('ignores rapid repeated taps while a transition plays', () => {
+    const s = new Story();
+    expect(s.dispatch({ type: 'begin' })).toBe(true);
+    for (let i = 0; i < 20; i++) {
+      expect(s.dispatch({ type: 'begin' })).toBe(false);
+      expect(s.dispatch({ type: 'take' })).toBe(false);
+      s.update(0.01);
+    }
+    expect(s.state.scene).toBe('welcome_play');
+    waitFor(s, 'handover_ready');
+    expect(s.dispatch({ type: 'take' })).toBe(true);
+    expect(s.dispatch({ type: 'take' })).toBe(false);
+    expect(s.state.scene).toBe('handover_play');
+  });
+
+  it('transfers the single lamp from the boy only after the release begins', () => {
+    const s = new Story();
+    s.dispatch({ type: 'begin' });
+    waitFor(s, 'handover_ready');
+    s.dispatch({ type: 'take' });
+    run(s, TIMING.handover.release[0] - 0.05);
+    expect(s.state.owner).toBe('boy');
+    run(s, 0.1);
+    expect(s.state.owner).toBe('recipient');
+    const owners = s.drainEvents().filter((e) => e.type === 'owner');
+    expect(owners).toEqual([{ type: 'owner', owner: 'recipient' }]);
+  });
+
+  it('lights lamps only in order and only at the ignition moment', () => {
+    const s = new Story();
+    s.dispatch({ type: 'begin' });
+    waitFor(s, 'handover_ready');
+    s.dispatch({ type: 'take' });
+    waitFor(s, 'wish_ready');
+    expect(s.dispatch({ type: 'light', index: 2 })).toBe(false);
+    expect(s.dispatch({ type: 'light', index: 1 })).toBe(false);
+    expect(s.dispatch({ type: 'light', index: 0 })).toBe(true);
+    expect(s.dispatch({ type: 'light', index: 0 })).toBe(false);
+    run(s, TIMING.lighting.ignite[0] - 0.05);
+    expect(s.state.lit).toEqual([false, false, false]);
+    run(s, 0.1);
+    expect(s.state.lit).toEqual([true, false, false]);
+    expect(s.drainEvents().filter((e) => e.type === 'ignite')).toEqual([{ type: 'ignite', index: 0 }]);
+  });
+
+  it('keeps each message up for at least the minimum reading time', () => {
+    const s = new Story();
+    s.dispatch({ type: 'begin' });
+    waitFor(s, 'handover_ready');
+    s.dispatch({ type: 'take' });
+    waitFor(s, 'wish_ready');
+    s.dispatch({ type: 'light', index: 0 });
+    waitFor(s, 'wish_message');
+    // the minimum starts once the text has fully faded in
+    run(s, TIMING.message.reveal + TIMING.message.minRead - 0.2);
+    expect(s.dispatch({ type: 'continue' })).toBe(false);
+    // after the minimum the message waits for her: nothing dismisses it automatically
+    run(s, 30);
+    expect(s.state.scene).toBe('wish_message');
+    expect(s.dispatch({ type: 'continue' })).toBe(true);
+  });
+
+  it('reading time is not shortened by reduced motion', () => {
+    const s = new Story();
+    s.setReducedMotion(true);
+    s.dispatch({ type: 'begin' });
+    waitFor(s, 'handover_ready');
+    s.dispatch({ type: 'take' });
+    waitFor(s, 'wish_ready');
+    s.dispatch({ type: 'light', index: 0 });
+    waitFor(s, 'wish_message');
+    run(s, TIMING.message.reveal + TIMING.message.minRead - 0.2);
+    expect(s.dispatch({ type: 'continue' })).toBe(false);
+  });
+
+  it('places the lamp on the floor during the hallway and completes the journey', () => {
+    const s = new Story();
+    playThrough(s);
+    expect(s.state.lit).toEqual([true, true, true]);
+    expect(s.state.owner).toBe('floor');
+    expect(s.expected()).toBe('replay');
+  });
+
+  it('replay resets every story state cleanly', () => {
+    const s = new Story();
+    playThrough(s);
+    expect(s.dispatch({ type: 'replay' })).toBe(true);
+    expect(s.state).toEqual(initialState(1));
+    expect(s.dispatch({ type: 'replay' })).toBe(false);
+    playThrough(s);
+    expect(s.state.run).toBe(1);
+  });
+});

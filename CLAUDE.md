@@ -102,3 +102,11 @@ Music and guest-initiated WhatsApp RSVP exist on the experiment branch. Automati
 Music fades, configurable invitation/wish response presets and discreet stacked branding are latest requested refinements, not verified implemented features at the documented head. Use supplied selected brand assets; do not invent an exact logo from coordinate annotations.
 
 Before release, confirm real-device checks, media permissions, public configuration and owner approval. Documentation work does not authorise deployment.
+
+## Recovered Divali reference privacy
+
+Use docs/legacy/diva-2026/README.md for the privacy-clean source/asset recovery and the six-phase Divali plan. Its .txt snapshots are inactive historical references, not an executable task or a new runtime.
+
+Do not restore excluded personal names, dedications, portrait/couple media, old personal social-preview images or private source sheets to satisfy missing imports/tests. Port generic mechanisms deliberately and use new client-approved configuration. Recorded audio remains excluded pending privacy/rights review.
+
+The recovered arm model is a styled alternative reference; retain neutral defaults for the universal hand component. Never claim old checks prove the new template works. A new Divali template still requires all six phases and owner review.

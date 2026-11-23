@@ -1,0 +1,8 @@
+// The message panel's rectangle in world pixels, measured from the real HTML text so the
+// canvas cloud can be shaped around it. Shared between the UI and the renderer.
+export interface WorldRect { x: number; y: number; w: number; h: number }
+
+/** Fallback used before the panel is measured (and by unit tests). */
+export const DEFAULT_MESSAGE_RECT: WorldRect = { x: 16, y: 16, w: 156, h: 120 };
+
+export const messageGeometry: { rect: WorldRect } = { rect: { ...DEFAULT_MESSAGE_RECT } };

@@ -1,0 +1,28 @@
+// Pointer + keyboard input. The canvas itself is never the only way to act: every action
+// also has a real HTML button. Taps on the canvas trigger the current primary action.
+
+export type ActionHandler = () => void;
+
+export function bindStageTap(stage: HTMLElement, canvas: HTMLCanvasElement, onPrimary: ActionHandler): void {
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    onPrimary();
+  });
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+export function bindKeys(onPrimary: ActionHandler, onToggleSound: ActionHandler): void {
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const target = e.target as HTMLElement | null;
+    // Buttons already handle Enter/Space natively.
+    if (target && (target.tagName === 'BUTTON' || target.tagName === 'INPUT')) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onPrimary();
+    } else if (e.key === 'm' || e.key === 'M') {
+      onToggleSound();
+    }
+  });
+}

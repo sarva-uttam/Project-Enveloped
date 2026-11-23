@@ -1,0 +1,57 @@
+// Real-time demo recordings (dev.html, Playwright page video; SwiftShader frame rate).
+// Usage: node e2e/demorecord.mjs outDir pause|share|fireworks
+//   fireworks: the game's own audio mix is recorded in the page (MediaRecorder on the final mix) and
+//   muxed with the page video; nothing is uploaded anywhere.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const [outDir, mode] = process.argv.slice(2);
+fs.mkdirSync(outDir, { recursive: true });
+const FF = path.resolve('../.venv/lib/python3.14/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2');
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'recipient-demo-'));
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, recordVideo: { dir: tmp, size: { width: 390, height: 844 } } });
+const t0 = Date.now();
+const page = await ctx.newPage();
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+await page.evaluate(() => { document.querySelector('body > div[style*="monospace"]').style.display = 'none'; });
+await page.mouse.click(195, 500); // the first gesture: audio + couple preload
+await page.evaluate(async () => { const c = window.__recipient.world.couple; for (let i = 0; i < 150 && !(c.videoReady && c.revealReady); i++) await new Promise((r) => setTimeout(r, 100)); });
+const jump = (p, t) => page.evaluate(([p, t]) => { window.__recipientManual = true; window.__diag.jump(p, t); window.__recipientManual = false; }, [p, t]);
+let startAt = 0, audioFile = null;
+if (mode === 'pause') {
+  await jump('table', 0.5);
+  startAt = Date.now();
+  await page.evaluate(() => { const a = window.__recipient; window.__recipientManual = true; a.story.tap(0); a.step(3.0, 30); window.__recipientManual = false; });
+  await page.waitForTimeout(1500); await page.click('#pause'); await page.waitForTimeout(2500); await page.click('#resume');
+  await page.waitForTimeout(2500);
+  await jump('couple', 2.6); await page.waitForTimeout(1600); await page.click('#pause'); await page.waitForTimeout(2500); await page.click('#resume'); await page.waitForTimeout(3500);
+} else if (mode === 'share') {
+  await jump('greeting', 3.5);
+  startAt = Date.now();
+  await page.waitForTimeout(1500); await page.click('#share'); await page.waitForTimeout(1800);
+  await page.waitForTimeout(2200); await page.click('#share-close'); await page.waitForTimeout(1800);
+} else if (mode === 'fireworks') {
+  await page.evaluate(() => {
+    const s = window.__recipient.sound.captureStream();
+    window.__rec = { chunks: [], r: new MediaRecorder(s, { mimeType: 'audio/webm;codecs=opus' }) };
+    window.__rec.r.ondataavailable = (e) => window.__rec.chunks.push(e.data);
+  });
+  await jump('greeting', 0.2);
+  startAt = await page.evaluate(() => { window.__rec.r.start(); return Date.now(); });
+  await page.waitForTimeout(24000);
+  const b64 = await page.evaluate(() => new Promise((res) => { window.__rec.r.onstop = async () => { const b = new Blob(window.__rec.chunks, { type: 'audio/webm' }); const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); res(btoa(s)); }; window.__rec.r.stop(); }));
+  audioFile = path.join(tmp, 'audio.webm');
+  fs.writeFileSync(audioFile, Buffer.from(b64, 'base64'));
+}
+const video = page.video();
+await ctx.close();
+const raw = await video.path();
+const offset = Math.max(0, (startAt - t0) / 1000);
+const out = path.join(outDir, `${mode === 'fireworks' ? 'fireworks-with-sound' : mode === 'pause' ? 'pause-resume' : 'share'}.mp4`);
+const args = ['-y', '-loglevel', 'error', '-ss', offset.toFixed(2), '-i', raw];
+if (audioFile) args.push('-i', audioFile, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '160k', '-shortest');
+args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', out);
+execFileSync(FF, args);
+console.log(out, 'offset', offset.toFixed(2));
+await browser.close();

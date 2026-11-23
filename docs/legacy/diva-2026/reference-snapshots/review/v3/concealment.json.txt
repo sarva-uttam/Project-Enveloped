@@ -1,0 +1,38 @@
+[
+  {
+    "viewport": "390x844",
+    "samplesBeforeKneel": 128,
+    "framesWithRangoliBeforeKneel": 0,
+    "maxLeakPixels": 0,
+    "rangoliExistsThroughout": true,
+    "firstVisibleAtKneelSeconds": 0.5,
+    "visibleAtKneel3s": 246058
+  },
+  {
+    "viewport": "360x640",
+    "samplesBeforeKneel": 128,
+    "framesWithRangoliBeforeKneel": 0,
+    "maxLeakPixels": 0,
+    "rangoliExistsThroughout": true,
+    "firstVisibleAtKneelSeconds": 0.6,
+    "visibleAtKneel3s": 175540
+  },
+  {
+    "viewport": "430x932",
+    "samplesBeforeKneel": 128,
+    "framesWithRangoliBeforeKneel": 0,
+    "maxLeakPixels": 0,
+    "rangoliExistsThroughout": true,
+    "firstVisibleAtKneelSeconds": 0.5,
+    "visibleAtKneel3s": 299663
+  },
+  {
+    "viewport": "600x900",
+    "samplesBeforeKneel": 128,
+    "framesWithRangoliBeforeKneel": 0,
+    "maxLeakPixels": 0,
+    "rangoliExistsThroughout": true,
+    "firstVisibleAtKneelSeconds": 0.6,
+    "visibleAtKneel3s": 86722
+  }
+]

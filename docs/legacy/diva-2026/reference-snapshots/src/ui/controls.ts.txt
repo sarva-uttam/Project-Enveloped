@@ -1,0 +1,142 @@
+// Accessible HTML controls beside the canvas. They mirror the story state machine:
+// a control is only visible and enabled while the story is waiting for that action.
+import { LAMP_NAMES, PROMPTS, SCENE_DESCRIPTIONS } from '../config/messages';
+import { tableLampScreen } from '../world/route';
+import type { Action, SceneId, Story } from '../story/state';
+import { MessagePanel } from './messages';
+
+const PRIMARY: Partial<Record<SceneId, { action: Action['type']; label: string }>> = {
+  welcome_idle: { action: 'begin', label: PROMPTS.begin },
+  handover_ready: { action: 'take', label: PROMPTS.take },
+  hall_ready: { action: 'follow', label: PROMPTS.follow },
+  rangoli_idle: { action: 'finale', label: PROMPTS.finale },
+  finale_idle: { action: 'replay', label: PROMPTS.replay },
+};
+
+const DESCRIBE: Partial<Record<SceneId, string>> = {
+  welcome_idle: SCENE_DESCRIPTIONS.welcome,
+  welcome_play: SCENE_DESCRIPTIONS.opening,
+  handover_ready: SCENE_DESCRIPTIONS.handover,
+  handover_play: SCENE_DESCRIPTIONS.handoverPlay,
+  approach_play: SCENE_DESCRIPTIONS.approach,
+  hall_ready: SCENE_DESCRIPTIONS.lit,
+  hall_play: SCENE_DESCRIPTIONS.hallway,
+  rangoli_idle: SCENE_DESCRIPTIONS.rangoli,
+  finale_play: SCENE_DESCRIPTIONS.finale,
+};
+
+/** Centre of the tap target for a tabletop lamp, in world pixels (on the bowl). */
+export function lampTargetCentre(i: number): [number, number] {
+  const [x, y] = tableLampScreen(i);
+  return [x, y - 8];
+}
+
+export class Controls {
+  private stage = document.getElementById('stage') as HTMLElement;
+  private primary = document.getElementById('primary') as HTMLButtonElement;
+  private title = document.getElementById('title') as HTMLElement;
+  private hint = document.getElementById('hint') as HTMLElement;
+  private live = document.getElementById('live') as HTMLElement;
+  private lamps: HTMLButtonElement[];
+  private messages: MessagePanel;
+  private lastScene: SceneId | null = null;
+  private lastWish = -1;
+  /** CSS pixels per world pixel (kept current by the layout). */
+  cssScale = 1;
+
+  constructor(private story: Story, private onAction: (a: Action) => void) {
+    this.messages = new MessagePanel(
+      this.stage,
+      document.getElementById('message') as HTMLElement,
+      document.getElementById('message-text') as HTMLElement,
+      document.getElementById('continue') as HTMLButtonElement,
+    );
+    this.primary.addEventListener('click', () => {
+      const p = PRIMARY[this.story.state.scene];
+      if (p) this.onAction({ type: p.action } as Action);
+    });
+    (document.getElementById('continue') as HTMLButtonElement).addEventListener('click', () => this.onAction({ type: 'continue' }));
+    const host = document.getElementById('lamps') as HTMLElement;
+    this.lamps = [0, 1, 2].map((i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'lamp-target';
+      b.setAttribute('aria-label', LAMP_NAMES[i]);
+      const [x, y] = lampTargetCentre(i);
+      b.style.left = `calc(${x} * var(--px))`;
+      b.style.top = `calc(${y} * var(--px))`;
+      b.hidden = true;
+      b.addEventListener('click', () => this.onAction({ type: 'light', index: i }));
+      host.appendChild(b);
+      return b;
+    });
+    (document.getElementById('message-text') as HTMLElement).setAttribute('aria-live', 'polite');
+  }
+
+  /** The action a tap on the canvas or Enter should trigger right now (lamps included). */
+  primaryAction(): Action | null {
+    const s = this.story.state;
+    const p = PRIMARY[s.scene];
+    if (p && this.story.expected() === p.action) return { type: p.action } as Action;
+    if (s.scene === 'wish_ready') return { type: 'light', index: s.wishIndex };
+    if (s.scene === 'wish_message' && s.continueEnabled) return { type: 'continue' };
+    return null;
+  }
+
+  /** Re-measure after a layout change (the message cloud follows the HTML panel). */
+  relayout(cssScale: number): void {
+    this.cssScale = cssScale;
+    const s = this.story.state.scene;
+    if (s === 'wish_lighting' || s === 'wish_message') this.messages.measure(cssScale);
+  }
+
+  update(): void {
+    const s = this.story.state;
+    const sceneChanged = s.scene !== this.lastScene;
+    if (sceneChanged) {
+      this.lastScene = s.scene;
+      const p = PRIMARY[s.scene];
+      this.primary.hidden = !p;
+      if (p) {
+        this.primary.textContent = p.label;
+        this.primary.disabled = false;
+        if (s.scene !== 'welcome_idle') this.primary.focus({ preventScroll: true });
+      }
+      this.title.hidden = s.scene !== 'welcome_idle';
+      const desc = DESCRIBE[s.scene];
+      if (desc) this.live.textContent = desc;
+      if (s.scene === 'wish_lighting') this.messages.prepare(s.wishIndex, this.cssScale);
+    }
+    if (sceneChanged || s.wishIndex !== this.lastWish) {
+      this.lastWish = s.wishIndex;
+      const ready = s.scene === 'wish_ready';
+      this.lamps.forEach((b, i) => {
+        const active = ready && i === s.wishIndex;
+        b.hidden = !active;
+        b.disabled = !active;
+      });
+      this.hint.hidden = !ready;
+      if (ready) {
+        this.hint.textContent = PROMPTS.lightWish;
+        this.live.textContent = `${SCENE_DESCRIPTIONS.wishes} ${LAMP_NAMES[s.wishIndex]}.`;
+        this.lamps[s.wishIndex].focus({ preventScroll: true });
+      }
+    }
+    if (s.scene === 'wish_message') {
+      this.messages.show(s.wishIndex, this.cssScale);
+      if (s.continueEnabled) this.messages.enableContinue();
+    } else if (s.scene === 'wish_dissolve') {
+      this.messages.leave();
+      if (s.t > 0.45) this.messages.hide();
+    } else {
+      this.messages.hide();
+    }
+  }
+
+  /** Forget cached UI state (used after replay). */
+  reset(): void {
+    this.lastScene = null;
+    this.lastWish = -1;
+    this.messages.hide();
+  }
+}

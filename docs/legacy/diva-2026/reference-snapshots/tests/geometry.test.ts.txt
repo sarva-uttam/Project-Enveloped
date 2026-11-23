@@ -1,0 +1,89 @@
+import { describe, expect, test } from 'vitest';
+import { TIMING, WORLD } from '../src/config/story';
+import { PixBuf } from '../src/engine/pixbuf';
+import { Raster3D, project, type Cam3 } from '../src/engine/raster3d';
+import { makeTex } from '../src/engine/texture';
+import { TAG, buildHouse } from '../src/world/house';
+import { BOY, RANGOLI_CENTRE, ROOM_YAW, TABLE, walkable } from '../src/world/plan';
+import { BOY_STOP, BOY_YAW, TABLE_YAW, approachCam, hallCam, lightingCam, welcomeCam } from '../src/world/route';
+
+const solid = (w: number, h: number) => makeTex(w, h, new Uint32Array(w * h).fill(0xff336699));
+const house = buildHouse({
+  bowl: solid(72, 40), rangoli: solid(64, 64), altar: solid(68, 88), altarFlames: [[10, 10]],
+  sweets: [solid(30, 26)],
+});
+
+function render(cam: Cam3): Raster3D {
+  const r = new Raster3D(WORLD.w, WORLD.h);
+  r.begin(new PixBuf(WORLD.w, WORLD.h), cam);
+  for (const p of house.polys) r.poly(p);
+  for (const p of house.props) r.sprite(p.tex, p.x, p.y, p.z, p.height, p.ax, p.ay, { tag: p.tag });
+  return r;
+}
+
+const samples = (seg: readonly [number, number], n = 40) => Array.from({ length: n + 1 }, (_, i) => seg[0] + ((seg[1] - seg[0]) * i) / n);
+const angDiff = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+describe('route and floor plan', () => {
+  test('the boy waits on the right of the entrance and stays where he is', () => {
+    expect(BOY.x).toBeGreaterThan(0.6);
+    // the camera ends facing him; his feet are never moved by any scene (a constant in the plan)
+    const end = welcomeCam(TIMING.welcome.total, false);
+    const toBoy = Math.atan2(BOY.x - end.x, BOY.z - end.z);
+    expect(Math.abs(angDiff(end.yaw, toBoy))).toBeLessThan(0.05);
+    expect(BOY_YAW).toBeGreaterThan(0.3); // turned right from the doorway
+  });
+
+  test('the table is to her LEFT when she has the lamp, and the turn to it goes left', () => {
+    const cx = (TABLE.x0 + TABLE.x1) / 2, cz = (TABLE.z0 + TABLE.z1) / 2;
+    const dx = cx - BOY_STOP[0], dz = cz - BOY_STOP[1];
+    const right = [Math.cos(BOY_YAW), -Math.sin(BOY_YAW)];
+    expect(dx * right[0] + dz * right[1]).toBeLessThan(0); // negative = left
+    let prev = approachCam(0).yaw;
+    for (const t of samples([0, TIMING.approach.total])) {
+      const y = approachCam(t).yaw;
+      expect(angDiff(prev, y)).toBeLessThanOrEqual(1e-6); // yaw only ever decreases: a left turn
+      prev = y;
+    }
+    expect(Math.abs(angDiff(approachCam(TIMING.approach.total).yaw, TABLE_YAW))).toBeLessThan(1e-6);
+  });
+
+  test('after the lamps she turns RIGHT into the hallway, and enters the prayer room with a left turn', () => {
+    const H = TIMING.hallway;
+    const y0 = hallCam(0, false).cam.yaw, y1 = hallCam(H.turn[1], false).cam.yaw;
+    expect(angDiff(y0, y1)).toBeGreaterThan(1.0); // a right turn of more than 57 degrees
+    const yAdmire = hallCam(H.admire[0] + 0.5, false).cam.yaw;
+    expect(Math.abs(angDiff(yAdmire, ROOM_YAW))).toBeLessThan(0.05);
+  });
+
+  test('the camera never enters a wall, the table or a closed space', () => {
+    const cams: Cam3[] = [
+      ...samples([0, TIMING.welcome.total], 80).map((t) => welcomeCam(t)),
+      ...samples([0, TIMING.approach.total]).map((t) => approachCam(t)),
+      ...[0, 1, 2].flatMap((i) => samples([0, 1], 10).map((k) => lightingCam(i, k))),
+      ...samples([0, TIMING.hallway.total], 200).map((t) => hallCam(t).cam),
+    ];
+    for (const c of cams) expect(walkable(c.x, c.z, 0.12), `camera at ${c.x.toFixed(2)}, ${c.z.toFixed(2)}`).toBe(true);
+  });
+
+  test('the rangoli stays out of view through the hallway and on arrival, and appears on the tilt down', () => {
+    const H = TIMING.hallway;
+    for (const t of samples([0, H.kneel[0]], 70)) {
+      const r = render(hallCam(t, false).cam);
+      expect(r.countTag(TAG.rangoli), `t=${t.toFixed(2)}`).toBe(0);
+    }
+    expect(render(hallCam(H.kneel[1], false).cam).countTag(TAG.rangoli)).toBeGreaterThan(1500);
+    // the final step-back frames the whole rangoli with the altar beyond
+    const last = render(hallCam(H.total, false).cam);
+    expect(last.countTag(TAG.rangoli)).toBeGreaterThan(800);
+    expect(last.countTag(TAG.altar)).toBeGreaterThan(2000);
+  });
+
+  test('the placement point is in the lower part of the frame when kneeling (no long reach)', () => {
+    const c = hallCam(TIMING.hallway.lower[1], false).cam;
+    const p = project(c, RANGOLI_CENTRE[0], 0, RANGOLI_CENTRE[1]);
+    expect(p).not.toBeNull();
+    expect(p![1]).toBeGreaterThan(WORLD.h * 0.55);
+    expect(Math.abs(p![0] - WORLD.w / 2)).toBeLessThan(4);
+  });
+});

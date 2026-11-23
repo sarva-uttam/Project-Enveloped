@@ -1,0 +1,205 @@
+// Finale scenery, painted at any camera scale: the night sky, the two-storey house (big
+// forms first: dome, parapet, eaves, recessed arched windows, a jharokha balcony and the
+// lit doorway) and the near garden (path, edged flowerbeds, grouped bushes, trees, lamps).
+// Authored at the final wide-shot coordinates (scale 1). Light comes from the lamps below
+// and a little from the moon at the upper right, so overhangs cast shadow downward.
+import { C } from '../config/palette';
+import { WORLD } from '../config/story';
+import { PixBuf, bayer, mix } from '../engine/pixbuf';
+import type { Painter } from '../engine/painter';
+import { mulberry32 } from '../engine/rng';
+import { archProfile, garlandString, garlandSwag, marigold } from './architecture';
+import { drawLight, drawSmallDiya } from './diyas';
+
+export const HOUSE = { x0: 16, x1: 172, roofTop: 104, parapetY: 124, eaveY: 132, upperY: 136, corniceY: 176, lowerY: 182, baseY: 226 } as const;
+export const GARDEN_TOP = 230;
+
+// ---------------------------------------------------------------- sky
+
+const SKY = new PixBuf(WORLD.w, WORLD.h);
+let skyReady = false;
+
+export const STARS: readonly [number, number, number][] = (() => {
+  const rnd = mulberry32(77);
+  const out: [number, number, number][] = [];
+  for (let i = 0; i < 40; i++) {
+    const x = Math.floor(rnd() * WORLD.w), y = Math.floor(rnd() * 150);
+    out.push([x, y, rnd()]);
+  }
+  return out;
+})();
+
+export function drawSky(out: PixBuf, t: number): void {
+  if (!skyReady) {
+    const bands = [C.skyHigh, C.skyHigh, C.indigo, C.skyLow];
+    for (let y = 0; y < WORLD.h; y++) {
+      const f = Math.min(0.999, y / 200) * (bands.length - 1);
+      const i = Math.floor(f), frac = f - i;
+      for (let x = 0; x < WORLD.w; x++) SKY.data[y * WORLD.w + x] = frac > 0.65 && bayer(x, y) < (frac - 0.65) * 2.8 ? bands[Math.min(bands.length - 1, i + 1)] : bands[i];
+    }
+    // a thin crescent moon, upper right
+    SKY.ellipse(166, 22, 7, 7, C.ivory);
+    SKY.ellipse(163, 20, 6.4, 6.4, C.skyHigh);
+    skyReady = true;
+  }
+  out.copyFrom(SKY);
+  for (const [x, y, p] of STARS) {
+    const tw = Math.sin(t * (0.8 + p) + p * 40);
+    if (tw > -0.2) out.set(x, y, tw > 0.75 ? C.flame : mix(C.silver, C.indigo, 0.35));
+  }
+}
+
+// ---------------------------------------------------------------- house
+
+function archedWindow(p: Painter, cx: number, top: number, w: number, h: number): void {
+  const half = w / 2;
+  // recess (shadow), lit glass, mullion and a sill with a projecting shadow beneath
+  p.rect(cx - half - 2, top - 1, w + 4, h + 3, C.deepRed);
+  for (let i = 0; i <= 12; i++) {
+    const u = -1 + i / 6;
+    const x = cx + u * half;
+    const yy = top + (1 - archProfile(u)) * w * 0.55;
+    p.rect(x - half / 6, yy, half / 3 + 0.2, top + h - yy, Math.abs(u) < 0.4 ? C.flame : C.gold);
+  }
+  p.rect(cx - half, top + h * 0.45, w, 1, C.antiqueGold);
+  p.rect(cx - 0.5, top + w * 0.4, 1, h - w * 0.4, C.antiqueGold);
+  p.rect(cx - half - 3, top + h, w + 6, 2, C.antiqueGold);
+  p.rect(cx - half - 3, top + h + 2, w + 6, 1.4, C.burgundy);
+}
+
+export function drawHouse(p: Painter): void {
+  const H = HOUSE;
+  // Lawn behind the garden layer (it reaches the frame edges at every scale).
+  p.rect(-200, H.baseY, 600, 260, C.leafShadow);
+  // Central chhatri: a gold dome on slim pillars, a finial and a small marigold string.
+  p.rect(93.5, H.roofTop - 6, 1, 6, C.gold);
+  p.ellipse(94, H.roofTop + 9, 12, 10, C.antiqueGold);
+  p.ellipse(90, H.roofTop + 6, 4.5, 5, C.gold);
+  p.ellipse(97, H.roofTop + 10, 6, 6, mix(C.antiqueGold, C.wood, 0.4)); // shaded side of the dome
+  p.rect(80, H.roofTop + 11, 28, 3, C.terracotta);
+  p.rect(80, H.roofTop + 14, 28, 1.5, C.burgundy);
+  for (const x of [81, 92.5, 104]) p.rect(x, H.roofTop + 14, 3, H.parapetY - H.roofTop - 14, C.antiqueGold);
+  // Parapet with merlons, and the eave (chajja) that throws a shadow on the wall below.
+  p.rect(H.x0, H.parapetY, H.x1 - H.x0, H.eaveY - H.parapetY, C.terracotta);
+  for (let x = H.x0; x < H.x1; x += 8) { p.rect(x, H.parapetY - 4, 4, 4, C.terracotta); p.rect(x, H.parapetY - 4, 4, 1, C.antiqueGold); }
+  p.rect(H.x0 - 4, H.eaveY, H.x1 - H.x0 + 8, 4, C.antiqueGold);
+  p.rect(H.x0 - 4, H.eaveY + 1, H.x1 - H.x0 + 8, 1, C.gold);
+  p.rect(H.x0, H.eaveY + 4, H.x1 - H.x0, 3, C.burgundy);
+  // Walls: the right side in moonlit shade, corner pillars.
+  p.rect(H.x0 + 3, H.upperY, H.x1 - H.x0 - 6, H.baseY - H.upperY, C.terracotta);
+  p.rect(H.x0 + 3, H.eaveY + 7, H.x1 - H.x0 - 6, 2, mix(C.terracotta, C.burgundy, 0.5));
+  for (const [px, shade] of [[H.x0, false], [H.x1 - 6, true]] as const) {
+    p.rect(px, H.upperY - 1, 6, H.baseY - H.upperY + 1, shade ? mix(C.orange, C.deepRed, 0.4) : C.orange);
+    p.rect(shade ? px + 4 : px, H.upperY - 1, 2, H.baseY - H.upperY + 1, shade ? C.deepRed : mix(C.orange, C.gold, 0.3));
+  }
+  // Upper storey: arched windows and a projecting jharokha balcony at the centre.
+  for (const cx of [34, 58, 130, 154]) archedWindow(p, cx, 142, 12, 24);
+  p.rect(78, 139, 32, 32, C.deepRed);
+  archedWindow(p, 94, 142, 18, 22);
+  p.rect(76, 164, 36, 4, C.antiqueGold);
+  p.pattern(77, 168, 34, 6, (u) => (Math.floor(u / 2.5) % 2 ? C.antiqueGold : C.burgundy));
+  p.rect(76, 174, 36, 2, C.wood);
+  p.ellipse(94, 139, 18, 4, C.antiqueGold);
+  p.rect(76, 137, 36, 2, C.gold);
+  // Cornice (second chajja) with dentils and garland swags.
+  p.rect(H.x0 - 3, H.corniceY, H.x1 - H.x0 + 6, 4, C.antiqueGold);
+  p.pattern(H.x0 - 2, H.corniceY + 3, H.x1 - H.x0 + 4, 2, (u) => (Math.floor(u / 3) % 2 ? C.wood : C.antiqueGold));
+  p.rect(H.x0, H.corniceY + 5, H.x1 - H.x0, 2, C.burgundy);
+  for (let x = H.x0 + 6; x < H.x1 - 12; x += 16) garlandSwag(p, x, H.corniceY + 5, x + 16, H.corniceY + 5, 3, x);
+  // Lower storey: windows, the recessed arched doorway (lit, doors open) and a toran.
+  for (const cx of [36, 60, 128, 152]) archedWindow(p, cx, 190, 11, 20);
+  p.rect(76, 186, 36, H.baseY - 186, C.deepRed);
+  for (let i = 0; i <= 14; i++) {
+    const u = -1 + i / 7;
+    const x = 94 + u * 13;
+    const top = 190 + (1 - archProfile(u)) * 10;
+    p.rect(x - 1, top, 2, H.baseY - top, Math.abs(u) > 0.88 ? C.antiqueGold : Math.abs(u) < 0.42 ? C.flame : C.gold);
+  }
+  p.rect(82, 199, 3, H.baseY - 199, C.wood);
+  p.rect(103, 199, 3, H.baseY - 199, C.wood);
+  garlandSwag(p, 80, 191, 108, 191, 3.5, 5, 0, true);
+  garlandString(p, 79, 192, 214, 9);
+  garlandString(p, 109, 192, 214, 13);
+  // Plinth and steps.
+  p.rect(H.x0 - 2, H.baseY - 1, H.x1 - H.x0 + 4, 4, C.stone);
+  p.rect(H.x0 - 2, H.baseY - 1, H.x1 - H.x0 + 4, 1, C.stoneLight);
+  p.rect(80, H.baseY + 3, 28, 3, C.stoneLight);
+  p.rect(76, H.baseY + 6, 36, 3, C.stone);
+  // Grouped shrubs along the front of the house (masses, not specks).
+  const rnd = mulberry32(5);
+  for (const [x, w] of [[30, 26], [62, 14], [126, 14], [158, 26]] as const) {
+    p.ellipse(x, H.baseY + 1, w / 2 + 2, 7, C.leafShadow);
+    p.ellipse(x - 2, H.baseY - 1, w / 2 - 1, 4.6, C.leaf);
+    for (let k = 0; k < 4; k++) marigold(p.buf, p.X(x - w / 3 + rnd() * w * 0.66), p.Y(H.baseY - 2 + rnd() * 4), p.s > 1.2, x + k);
+  }
+}
+
+/** Live flames on the house: diyas on the steps and the window sills (house layer painter). */
+export function animateHouse(p: Painter, t: number): void {
+  for (const [i, [x, y]] of ([[84, 229], [104, 229], [80, 232], [108, 232], [34, 168], [58, 168], [130, 168], [154, 168]] as const).entries()) {
+    drawSmallDiya(p.buf, p.X(x), p.Y(y), 1.6 * p.s, t, i * 3);
+  }
+  drawLight(p.buf, p.X(94), p.Y(205), 30 * p.s, 26 * p.s, 0.8);
+}
+
+// ---------------------------------------------------------------- near garden
+
+export function drawGarden(p: Painter, t: number): void {
+  const top = GARDEN_TOP;
+  p.rect(-300, top, 788, 400, C.leafShadow);
+  p.pattern(-60, top, 308, 200, (u, v) => (((Math.floor(u / 3) * 7 + Math.floor(v / 2) * 3) % 11 === 0) ? C.leaf : 0));
+  // Stone path from the steps, widening toward the viewer, with gold-lit edges.
+  const pathAt = (y: number): [number, number] => {
+    const f = (y - top) / (WORLD.h - top);
+    return [80 - f * 22, 108 + f * 22];
+  };
+  for (let y = top; y < top + 200; y += 6) {
+    const [a, b] = pathAt(y);
+    const [a2, b2] = pathAt(y + 6);
+    p.poly([[a, y], [b, y], [b2, y + 6], [a2, y + 6]], C.stoneLight);
+    p.poly([[a, y + 5.2], [b, y + 5.2], [b2, y + 6], [a2, y + 6]], C.stone);
+    const mid = (a + b) / 2 + ((Math.floor(y / 6) % 2) ? 3 : -3);
+    p.rect(mid, y, 0.8, 5.2, C.stone);
+  }
+  // Flowerbeds with a defined stone edging on each side of the path.
+  for (const side of [-1, 1]) {
+    const bed = (y: number): [number, number] => {
+      const [a, b] = pathAt(y);
+      return side < 0 ? [a - 26, a - 4] : [b + 4, b + 26];
+    };
+    const y0 = top + 8, y1 = top + 200;
+    const pts: [number, number][] = [];
+    for (let y = y0; y <= y1; y += 10) pts.push([bed(y)[0], y]);
+    for (let y = y1; y >= y0; y -= 10) pts.push([bed(y)[1], y]);
+    p.poly(pts, C.stone);
+    const inner = pts.map(([x, y], i) => [x + (i < pts.length / 2 ? 1.6 : -1.6), y + (y === y0 ? 1.6 : 0)] as [number, number]);
+    p.poly(inner, mix(C.woodDark, C.leafShadow, 0.5));
+    const rnd = mulberry32(side < 0 ? 12 : 21);
+    for (let y = y0 + 4; y < y1; y += 5) {
+      const [a, b] = bed(y);
+      for (let x = a + 3; x < b - 2; x += 4.2) {
+        const r = rnd();
+        if (r < 0.3) p.ellipse(x, y, 2.2, 1.6, C.leaf);
+        else if (r < 0.75) marigold(p.buf, p.X(x), p.Y(y), p.s > 1.3, x * 3 + y);
+        else p.dot(x, y, r < 0.88 ? C.pink : C.ivory, 1.4);
+      }
+    }
+  }
+  // Trees at the sides: trunk and layered foliage masses.
+  for (const [tx, ty, flip] of [[10, 300, -1], [178, 304, 1]] as const) {
+    p.rect(tx - 2.5, ty - 30, 5, 32, C.wood);
+    p.rect(tx + (flip < 0 ? 1 : -2.5), ty - 30, 1.5, 32, C.woodLight);
+    p.ellipse(tx, ty - 44, 20, 17, C.leafShadow);
+    p.ellipse(tx - flip * 4, ty - 50, 14, 11, C.leaf);
+    p.ellipse(tx - flip * 8, ty - 54, 6, 5, mix(C.leaf, C.pistachio, 0.4));
+    for (let k = 0; k < 5; k++) marigold(p.buf, p.X(tx - 12 + k * 5), p.Y(ty - 38 - (k % 2) * 6), p.s > 1.3, tx + k);
+  }
+  // Path lamps: brass posts with small diyas (flames are live).
+  for (const [x, y] of PATH_LAMPS) {
+    p.rect(x - 1.5, y, 3, 14, C.antiqueGold);
+    p.rect(x - 3, y + 13, 6, 3, C.wood);
+    drawSmallDiya(p.buf, p.X(x), p.Y(y - 1), 2.2 * p.s, t, x + y);
+  }
+}
+
+export const PATH_LAMPS: readonly [number, number][] = [[52, 258], [136, 258], [40, 300], [148, 300]];

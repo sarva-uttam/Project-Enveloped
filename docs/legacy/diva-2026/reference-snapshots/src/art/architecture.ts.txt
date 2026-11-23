@@ -1,0 +1,124 @@
+// Reusable architecture pieces, painted through a Painter so they stay crisp at any
+// camera scale: stepped Indian arches, marigold garlands, brass lanterns and potted plants.
+import { C } from '../config/palette';
+import { PixBuf, mix } from '../engine/pixbuf';
+import type { Painter } from '../engine/painter';
+import { hash2, mulberry32 } from '../engine/rng';
+import { drawLight } from './diyas';
+
+// ----------------------------------------------------------------- arches
+
+/** Height profile (0..1) of a cusped Indian arch across u in [-1, 1]. */
+export function archProfile(u: number): number {
+  const a = Math.abs(u);
+  if (a >= 1) return 0;
+  const base = Math.pow(1 - a * a, 0.6);
+  const cusp = 0.09 * Math.max(0, Math.cos(a * Math.PI * 2.6)) * (1 - a);
+  return Math.min(1, base - cusp + (a < 0.08 ? 0.05 * (1 - a / 0.08) : 0)); // small point at the crown
+}
+
+/**
+ * Fill the wall above an arched opening (from wallTop down to the arch edge) and trim the
+ * edge in gold. Coordinates are authored (y down); the opening itself is left untouched.
+ */
+export function drawArchOpening(p: Painter, cx: number, springY: number, halfW: number, rise: number, wallTop: number, wall: number, trim = C.antiqueGold): void {
+  const px0 = Math.floor(p.X(cx - halfW)), px1 = Math.ceil(p.X(cx + halfW));
+  const lo = Math.min(px0, px1), hi = Math.max(px0, px1);
+  const yTop = Math.round(p.Y(wallTop));
+  for (let x = lo; x <= hi; x++) {
+    const u = ((x + 0.5 - p.X(cx)) / (halfW * p.s));
+    if (Math.abs(u) > 1) continue;
+    const edge = Math.round(p.Y(springY - rise * archProfile(u)));
+    p.buf.rect(x, yTop, 1, Math.max(0, edge - yTop), wall);
+    p.buf.set(x, edge - 1, trim);
+    if (Math.abs(u) < 0.97 && p.s > 0.8) p.buf.set(x, edge - 2, mix(trim, wall, 0.5));
+  }
+}
+
+// ----------------------------------------------------------------- marigolds
+
+/** A single marigold head on screen: a 2x2 or 3x3 cluster in amber/orange/gold. */
+export function marigold(buf: PixBuf, x: number, y: number, big: boolean, seed: number): void {
+  const h = hash2(Math.round(seed * 13), Math.round(seed * 7) + 3, 11);
+  const body = h < 0.45 ? C.marigold : h < 0.8 ? C.orange : C.gold;
+  x = Math.round(x); y = Math.round(y);
+  if (big) {
+    buf.rect(x - 1, y - 1, 3, 3, body);
+    buf.set(x - 1, y - 1, h < 0.5 ? C.gold : C.marigold);
+    buf.set(x + 1, y + 1, C.terracotta);
+  } else {
+    buf.rect(x, y, 2, 2, body);
+    buf.set(x + 1, y + 1, C.terracotta);
+  }
+}
+
+/** A hanging swag of marigolds (authored coordinates) sagging by `sag`, with a few leaves. */
+export function garlandSwag(p: Painter, x0: number, y0: number, x1: number, y1: number, sag: number, seed: number, sway = 0, big = false): void {
+  const len = Math.hypot(x1 - x0, y1 - y0) * p.s;
+  const bigHead = big ? p.s > 0.7 : p.s > 1.4;
+  const n = Math.max(2, Math.ceil(len / (bigHead ? 2.6 : 1.8)));
+  for (let i = 0; i <= n; i++) {
+    const s = i / n;
+    const x = x0 + (x1 - x0) * s + sway * Math.sin(Math.PI * s);
+    const y = y0 + (y1 - y0) * s + sag * 4 * s * (1 - s);
+    if (i % 5 === 2) p.buf.set(p.X(x), p.Y(y) + (bigHead ? 2 : 1.5), C.leaf);
+    marigold(p.buf, p.X(x), p.Y(y), bigHead, seed * 31 + i);
+  }
+}
+
+/** A vertical string of marigolds ending in a small brass bell. */
+export function garlandString(p: Painter, x: number, y0: number, y1: number, seed: number, sway = 0, big = false): void {
+  const bigHead = big ? p.s > 0.7 : p.s > 1.4;
+  const step = (bigHead ? 2.8 : 2) / p.s;
+  for (let y = y0, i = 0; y <= y1; y += step, i++) {
+    const sx = x + sway * ((y - y0) / Math.max(1, y1 - y0));
+    if (i % 6 === 3) p.buf.set(p.X(sx) - 1, p.Y(y), C.leaf);
+    marigold(p.buf, p.X(sx), p.Y(y), bigHead, seed * 17 + i);
+  }
+  const bx = p.X(x + sway), by = p.Y(y1) + 2;
+  p.buf.rect(bx - 1, by, 3, 2, C.antiqueGold);
+  p.buf.set(bx - 1, by, C.gold);
+}
+
+// ----------------------------------------------------------------- lanterns
+
+/** A brass hanging lantern on screen; k is an integer size multiplier. */
+export function lantern(buf: PixBuf, x: number, y: number, k: number, t: number, chainTop: number | null, seed = 0, glow = true): void {
+  x = Math.round(x); y = Math.round(y);
+  if (chainTop !== null) for (let cy = chainTop; cy < y; cy += 2) buf.set(x, cy, C.antiqueGold);
+  if (glow) drawLight(buf, x + 0.5, y + 5 * k, 7 * k + 3, 6 * k + 3, 0.8);
+  buf.rect(x - k, y, 3 * k, k, C.antiqueGold);
+  buf.rect(x - 2 * k, y + k, 5 * k, k, C.antiqueGold);
+  buf.set(x - k, y + k, C.gold);
+  const bx = x - 2 * k, by = y + 2 * k, bw = 5 * k, bh = 6 * k;
+  buf.rect(bx, by, bw, bh, C.antiqueGold);
+  buf.rect(bx + 1, by + 1, bw - 2, bh - 2, C.gold);
+  buf.rect(bx + 1 + Math.floor((bw - 2) / 3), by + 1, Math.max(1, Math.ceil((bw - 2) / 3)), bh - 2, C.flame);
+  if (k > 1) buf.rect(x, by + 1, 1, bh - 2, C.antiqueGold);
+  if (Math.sin(t * 3 + seed) > 0.8) buf.set(x, by + bh - 2, C.ivory);
+  buf.rect(bx, by + bh, bw, k, C.antiqueGold);
+  buf.rect(x - (k > 1 ? 1 : 0), by + bh + k, k > 1 ? 3 : 1, k, C.antiqueGold);
+  buf.set(x, by + bh + 2 * k, C.antiqueGold);
+}
+
+// ----------------------------------------------------------------- plants
+
+/** Brass pot with a grouped leafy plant; (x, y) is the pot's base centre (authored units). */
+export function pottedPlant(p: Painter, x: number, y: number, seed: number, k = 1): void {
+  const rnd = mulberry32(seed);
+  // foliage as grouped masses, dark behind and lit in front
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i - 1) * 0.7;
+    p.ellipse(x + Math.cos(a) * 7 * k, y - 15 * k + Math.sin(a) * 5 * k, 6.5 * k, 7 * k, C.leafShadow);
+  }
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + (i - 1) * 0.7;
+    p.ellipse(x + Math.cos(a) * 7 * k - 1, y - 16.5 * k + Math.sin(a) * 5 * k, 4.4 * k, 4.8 * k, C.leaf);
+  }
+  for (let i = 0; i < 5; i++) p.dot(x + (rnd() - 0.5) * 16 * k, y - 18 * k + (rnd() - 0.5) * 10 * k, mix(C.leaf, C.pistachio, 0.5));
+  p.ellipse(x, y - 4.5 * k, 5.5 * k, 4.8 * k, C.antiqueGold);
+  p.ellipse(x - 1.6 * k, y - 5.4 * k, 1.8 * k, 2.6 * k, C.gold);
+  p.ellipse(x + 2.6 * k, y - 4 * k, 1.8 * k, 2.8 * k, mix(C.antiqueGold, C.wood, 0.5));
+  p.rect(x - 4.5 * k, y - 10 * k, 9 * k, 1.6 * k, C.antiqueGold);
+  p.rect(x - 3 * k, y - 1, 6 * k, 1, C.wood);
+}

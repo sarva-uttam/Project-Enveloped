@@ -1,0 +1,103 @@
+// Visual inspection helper: drives the real page through the story and saves canvas
+// screenshots at chosen scene times. Usage: node e2e/capture.mjs [outDir] [speed]
+import { chromium } from 'playwright-core';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'e2e/shots');
+const SPEED = Number(process.argv[3] || 1);
+const CHROME = path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
+fs.mkdirSync(OUT, { recursive: true });
+
+const SHOTS = [
+  ['01-closed-door', 'welcome_idle', 0.5],
+  ['02-doors-opening', 'welcome_play', 1.4],
+  ['03-doors-open', 'welcome_play', 2.8],
+  ['04-through-door', 'welcome_play', 4.0],
+  ['05-approach-boy', 'welcome_play', 5.4],
+  ['06-his-smile', 'welcome_play', 6.6],
+  ['07-take-light', 'handover_ready', 0.3],
+  ['08-hands-rise', 'handover_play', 1.0],
+  ['09-palms-under', 'handover_play', 2.0],
+  ['10-both-hold', 'handover_play', 2.6],
+  ['11-he-lets-go', 'handover_play', 3.5],
+  ['12-drawn-in', 'handover_play', 4.5],
+  ['13-turn-left', 'approach_play', 1.2],
+  ['14-to-table', 'approach_play', 2.6],
+  ['15-three-lamps', 'wish_ready', 0.3],
+  ['16-reach', 'wish_lighting', 0.7],
+  ['17-contact', 'wish_lighting', 1.4],
+  ['18-ignite', 'wish_lighting', 2.0],
+  ['19-smoke', 'wish_lighting', 2.8],
+  ['20-cloud', 'wish_lighting', 3.8],
+  ['21-message', 'wish_message', 0.8],
+  ['22-dissolve', 'wish_dissolve', 0.5],
+  ['23-second-ready', 'wish_ready', 0.3],
+  ['24-second-contact', 'wish_lighting', 1.4],
+  ['25-all-lit', 'hall_ready', 0.3],
+  ['26-turn-right', 'hall_play', 0.9],
+  ['27-hall-entry', 'hall_play', 2.0],
+  ['28-run', 'hall_play', 3.6],
+  ['29-bend', 'hall_play', 5.4],
+  ['30-arch', 'hall_play', 7.0],
+  ['31-altar', 'hall_play', 8.6],
+  ['32-kneel', 'hall_play', 10.6],
+  ['33-lower', 'hall_play', 11.9],
+  ['34-release', 'hall_play', 12.9],
+  ['35-withdraw', 'hall_play', 13.6],
+  ['36-retreat', 'hall_play', 15.2],
+  ['37-rangoli', 'rangoli_idle', 0.3],
+  ['38-fade', 'finale_play', 0.5],
+  ['39-close-gaze', 'finale_play', 2.0],
+  ['40-lean', 'finale_play', 3.2],
+  ['41-kiss', 'finale_play', 4.2],
+  ['42-gaze-again', 'finale_play', 6.2],
+  ['43-pull', 'finale_play', 9.0],
+  ['44-text', 'finale_play', 12.0],
+  ['45-final', 'finale_idle', 0.5],
+];
+
+const T0 = Date.now();
+const browser = await chromium.launch({ executablePath: CHROME });
+const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(`${BASE}?speed=${SPEED}`);
+await page.waitForFunction(() => window.__recipient);
+
+async function drive() {
+  // click whatever the story is waiting for
+  return page.evaluate(() => {
+    const s = window.__recipient.state;
+    const exp = window.__recipient.expected;
+    if (!exp) return null;
+    if (exp === 'light') { document.querySelectorAll('.lamp-target')[s.wishIndex].click(); return 'light'; }
+    if (exp === 'continue') { document.getElementById('continue').click(); return 'continue'; }
+    if (exp === 'replay') return null;
+    document.getElementById('primary').click();
+    return exp;
+  });
+}
+
+for (const [name, scene, t] of SHOTS) {
+  for (;;) {
+    const s = await page.evaluate(() => ({ scene: window.__recipient.state.scene, t: window.__recipient.state.t }));
+    if (s.scene === scene && s.t >= t) break;
+    if (s.scene !== scene) {
+      // only advance when the current scene is not the one we are waiting for
+      const exp = await page.evaluate(() => window.__recipient.expected);
+      if (exp && exp !== 'continue') await drive();
+      else if (exp === 'continue') await drive();
+    }
+    await page.waitForTimeout(16);
+  }
+  await page.locator("#world").screenshot({ path: path.join(OUT, `${name}.png`) });
+  console.log(name, ((Date.now() - T0) / 1000).toFixed(1));
+}
+await page.screenshot({ path: path.join(OUT, 'page-final.png') });
+console.log('errors:', errors.length ? errors : 'none');
+console.log('carried lamp max draws per frame:', await page.evaluate(() => window.__recipient.diyaStats.maxCarriedDrawsPerFrame));
+await browser.close();

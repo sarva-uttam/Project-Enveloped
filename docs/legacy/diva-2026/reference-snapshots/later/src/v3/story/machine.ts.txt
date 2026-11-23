@@ -1,0 +1,318 @@
+// The journey's state machine. Pure logic, no rendering: visuals are derived from this state.
+// Every phase has explicit enter/exit through `go()`. Input is accepted only where a phase expects it,
+// so repeated, stale or queued taps can never skip, duplicate or overlap anything.
+import { PHASE_DURATION, PICKUP, IGNITE, WISH, TABLE, KNEEL } from '../config/timing';
+
+export type Phase =
+  | 'intro' | 'doors' | 'enter' | 'awaitPickup' | 'pickup' | 'toTable' | 'table'
+  | 'depart' | 'arrive' | 'kneel' | 'admire' | 'toGarden' | 'couple' | 'pullback' | 'settle' | 'ascent' | 'greeting';
+
+export const PHASES: Phase[] = ['intro', 'doors', 'enter', 'awaitPickup', 'pickup', 'toTable', 'table', 'depart', 'arrive', 'kneel', 'admire', 'toGarden', 'couple', 'pullback', 'settle', 'ascent', 'greeting'];
+
+/** Who holds the one portable diya: the offering table, Recipient's hands, then the rangoli floor. */
+export type Owner = 'table' | 'hands' | 'floor';
+
+/** What the table is doing (input rules derive from this). The message effect itself is `wish`. */
+export type TableAct =
+  | { kind: 'idle' }
+  | { kind: 'igniting'; lamp: number; t: number } // camera lean + hands (story clock); input locked
+  | { kind: 'message'; lamp: number; first: boolean } // a wish is rising / forming / reading
+  | { kind: 'dismissing'; lamp: number; first: boolean } // its wish is dissipating
+  | { kind: 'grace'; t: number };
+
+export type WishPhase = 'rising' | 'forming' | 'reading' | 'dissipating';
+/** The one active smoke-to-message effect. `t` = visible seconds in the current phase. */
+export interface Wish {
+  lamp: number;
+  first: boolean;
+  phase: WishPhase;
+  t: number;
+  /** Visible clock (s) when the effect started / when the text became fully readable (fresh-tap rule). */
+  startedAt: number;
+  readAt: number;
+  /** Visible seconds the text was fully readable before dissipation began (measured, for tests). */
+  heldFor: number;
+  auto: boolean;
+}
+
+export type StoryEvent =
+  | { type: 'phase'; phase: Phase; prev: Phase }
+  | { type: 'owner'; owner: Owner; prev: Owner }
+  | { type: 'ignite'; lamp: number }
+  | { type: 'wishStart'; lamp: number; first: boolean } // smoke starts at the lamp's wick
+  | { type: 'messageOpen'; lamp: number; first: boolean } // text begins to fade in (forming)
+  | { type: 'messageRead'; lamp: number; first: boolean } // text fully readable: the hold starts
+  | { type: 'messageClose'; lamp: number; first: boolean; auto: boolean; heldFor: number } // dissipation starts
+  | { type: 'wishEnd'; lamp: number; first: boolean }
+  | { type: 'hintNext'; lamp: number }
+  | { type: 'reset'; run: number };
+
+export interface StoryState {
+  phase: Phase;
+  /** Seconds inside the current phase. */
+  t: number;
+  /** Total running story clock (seconds; per-frame clamped). */
+  clock: number;
+  /** Visible, unpaused wall-clock seconds: drives the wish lifecycle and judges whether a tap is fresh. */
+  vclock: number;
+  run: number;
+  owner: Owner;
+  lit: [boolean, boolean, boolean];
+  /** First-time message for each lamp has been shown and closed. */
+  done: [boolean, boolean, boolean];
+  next: number;
+  act: TableAct;
+  /** The single active wish effect (null when none). */
+  wish: Wish | null;
+  /** Accessibility: disable automatic message dismissal. */
+  keepOpen: boolean;
+  /** Ascent duration is solved from projection when the ascent begins. */
+  ascentDuration: number;
+}
+
+export const IGNITE_TOTAL = IGNITE.reach + IGNITE.hold + IGNITE.back;
+/** Visible seconds from the smoke's first wisp to a fully readable message. */
+export const WISH_REVEAL = WISH.rise + WISH.form;
+
+export function initialState(run = 0, keepOpen = false): StoryState {
+  return {
+    phase: 'intro', t: 0, clock: 0, vclock: 0, run, owner: 'table', wish: null, lit: [false, false, false], done: [false, false, false],
+    next: 0, act: { kind: 'idle' }, keepOpen, ascentDuration: PHASE_DURATION.ascent,
+  };
+}
+
+const TIMED: Partial<Record<Phase, { d: () => number; next: Phase }>> = {};
+
+export class Story {
+  state: StoryState = initialState();
+  private events: StoryEvent[] = [];
+  /** Every event ever emitted in this run (for tests and diagnostics). */
+  readonly log: StoryEvent[] = [];
+
+  constructor() {
+    const S = this;
+    const set = (p: Phase, d: () => number, next: Phase): void => { TIMED[p] = { d, next }; };
+    set('doors', () => PHASE_DURATION.doors, 'enter');
+    set('enter', () => PHASE_DURATION.enter, 'awaitPickup');
+    set('pickup', () => PHASE_DURATION.pickup, 'toTable');
+    set('toTable', () => PHASE_DURATION.toTable, 'table');
+    set('depart', () => PHASE_DURATION.depart, 'arrive');
+    set('arrive', () => PHASE_DURATION.arrive, 'kneel');
+    set('kneel', () => PHASE_DURATION.kneel, 'admire');
+    set('admire', () => PHASE_DURATION.admire, 'toGarden');
+    set('toGarden', () => PHASE_DURATION.toGarden, 'couple');
+    set('couple', () => PHASE_DURATION.couple, 'pullback');
+    set('pullback', () => PHASE_DURATION.pullback, 'settle');
+    set('settle', () => PHASE_DURATION.settle, 'ascent');
+    set('ascent', () => S.state.ascentDuration, 'greeting');
+  }
+
+  setKeepOpen(on: boolean): void { this.state.keepOpen = on; }
+
+  /** What the journey is waiting for right now (for UI affordances). */
+  expects(): 'start' | 'pickup' | 'lamp' | 'dismiss' | 'replay' | null {
+    const s = this.state;
+    if (s.phase === 'intro') return 'start';
+    if (s.phase === 'awaitPickup') return 'pickup';
+    if (s.phase === 'greeting') return 'replay';
+    if (s.phase === 'table') {
+      if (s.wish?.phase === 'reading') return 'dismiss';
+      if (s.act.kind === 'idle' || s.act.kind === 'grace') return 'lamp';
+    }
+    return null;
+  }
+
+  start(): boolean {
+    if (this.state.phase !== 'intro') return false;
+    this.go('doors');
+    return true;
+  }
+
+  /** "Take the light": one interaction starts the pickup; repeats are ignored until it has finished. */
+  pickup(): boolean {
+    if (this.state.phase !== 'awaitPickup') return false;
+    this.go('pickup');
+    return true;
+  }
+
+  /**
+   * A tap on lamp `i` (or null for a tap elsewhere). `at` is the VISIBLE clock when the pointer went
+   * down. Only a tap that began after the message became fully readable can dismiss it (so the
+   * lighting tap, a held pointer or taps spammed during the rise/formation never close it), and it
+   * starts the same smooth dissipation as the timeout. Taps during transitions are dropped, never queued.
+   */
+  tap(i: number | null, at = this.state.vclock): boolean {
+    const s = this.state;
+    if (s.phase !== 'table') return false;
+    const a = s.act;
+    const w = s.wish;
+    if (w) {
+      if (w.phase !== 'reading' || at < w.readAt) return false; // not fresh, or still forming / dissolving
+      this.dissipate(false);
+      return true;
+    }
+    if (a.kind !== 'idle' && a.kind !== 'grace') return false; // igniting: locked; nothing is queued
+    if (i === null || i < 0 || i > 2) return false;
+    if (s.lit[i]) {
+      this.startWish(i, false); // reread from that lamp's wick: no relight, no advancement; pauses departure
+      s.act = { kind: 'message', lamp: i, first: false };
+      return true;
+    }
+    if (i === s.next) {
+      s.act = { kind: 'igniting', lamp: i, t: 0 };
+      return true;
+    }
+    this.emit({ type: 'hintNext', lamp: s.next });
+    return false;
+  }
+
+  dismiss(at = this.state.vclock): boolean { return this.tap(null, at); }
+
+  replay(): boolean {
+    if (this.state.phase !== 'greeting') return false;
+    const keep = this.state.keepOpen;
+    const run = this.state.run + 1;
+    this.state = initialState(run, keep);
+    this.emit({ type: 'reset', run });
+    return true;
+  }
+
+  /**
+   * Advance the story by `dt` (per-frame clamped story seconds: camera, choreography) and the wish
+   * lifecycle by `vdt` (visible, unpaused wall-clock seconds; defaults to `dt` for deterministic stepping).
+   */
+  update(dt: number, vdt = dt): void {
+    if (!(dt > 0)) return;
+    const s = this.state;
+    s.clock += dt;
+    s.vclock += Math.max(0, vdt);
+    s.t += dt;
+    const prevT = s.t - dt;
+    const crossed = (x: number): boolean => prevT < x && s.t >= x;
+    // the hands take the lamp only at the lift, after the support has formed
+    if (s.phase === 'pickup' && crossed(PICKUP.lift[0])) this.setOwner('hands');
+    if (s.phase === 'kneel' && crossed(KNEEL.contact)) this.setOwner('floor');
+    if (s.phase === 'table') this.updateTable(dt, Math.max(0, vdt));
+    const timed = TIMED[s.phase];
+    if (timed && s.t >= timed.d()) this.go(timed.next);
+  }
+
+  private updateTable(dt: number, vdt: number): void {
+    const s = this.state;
+    const a = s.act;
+    if (a.kind === 'igniting') {
+      const prev = a.t;
+      a.t += dt;
+      const catchAt = IGNITE.reach + IGNITE.catchAt;
+      if (prev < catchAt && a.t >= catchAt && !s.lit[a.lamp]) {
+        s.lit[a.lamp] = true;
+        this.emit({ type: 'ignite', lamp: a.lamp });
+        this.startWish(a.lamp, true); // the smoke starts at the wick the moment it catches
+      }
+    } else if (a.kind === 'grace') {
+      a.t += dt;
+      if (a.t >= TABLE.allLitHold) { this.go('depart'); return; }
+    }
+    this.updateWish(vdt);
+    // the lean/withdraw ends on the story clock; the wish carries on independently
+    if (s.act.kind === 'igniting' && s.act.t >= IGNITE_TOTAL) {
+      const w = s.wish;
+      s.act = w ? { kind: w.phase === 'dissipating' ? 'dismissing' : 'message', lamp: w.lamp, first: w.first } : this.restAct();
+    }
+  }
+
+  /** Wish phases on visible time; leftover time carries into the next phase (exact on slow frames). */
+  private updateWish(vdt: number): void {
+    const s = this.state;
+    let w = s.wish;
+    if (!w) return;
+    w.t += vdt;
+    for (let guard = 0; guard < 4 && w; guard++) {
+      if (w.phase === 'rising' && w.t >= WISH.rise) {
+        w.t -= WISH.rise; w.phase = 'forming';
+        this.emit({ type: 'messageOpen', lamp: w.lamp, first: w.first });
+      } else if (w.phase === 'forming' && w.t >= WISH.form) {
+        w.t -= WISH.form; w.phase = 'reading';
+        w.readAt = s.vclock - w.t;
+        this.emit({ type: 'messageRead', lamp: w.lamp, first: w.first });
+      } else if (w.phase === 'reading' && !s.keepOpen && w.t >= WISH.hold) {
+        const over = w.t - WISH.hold;
+        this.dissipate(true);
+        w = s.wish!;
+        w.t = over;
+      } else if (w.phase === 'dissipating' && w.t >= WISH.dissipate) {
+        this.finishWish();
+        w = null;
+      } else break;
+    }
+  }
+
+  private startWish(lamp: number, first: boolean): void {
+    const s = this.state;
+    s.wish = { lamp, first, phase: 'rising', t: 0, startedAt: s.vclock, readAt: Infinity, heldFor: 0, auto: false };
+    this.emit({ type: 'wishStart', lamp, first });
+  }
+
+  private dissipate(auto: boolean): void {
+    const s = this.state;
+    const w = s.wish;
+    if (!w || w.phase !== 'reading') return;
+    w.heldFor = auto ? WISH.hold : w.t;
+    w.phase = 'dissipating';
+    w.t = 0;
+    w.auto = auto;
+    if (s.act.kind === 'message') s.act = { kind: 'dismissing', lamp: w.lamp, first: w.first };
+    this.emit({ type: 'messageClose', lamp: w.lamp, first: w.first, auto, heldFor: w.heldFor });
+  }
+
+  private finishWish(): void {
+    const s = this.state;
+    const w = s.wish;
+    if (!w) return;
+    s.wish = null;
+    if (w.first) {
+      s.done[w.lamp] = true;
+      s.next = Math.min(3, w.lamp + 1);
+    }
+    this.emit({ type: 'wishEnd', lamp: w.lamp, first: w.first });
+    if (s.act.kind !== 'igniting') s.act = this.restAct();
+  }
+
+  private restAct(): TableAct { return this.state.done.every(Boolean) ? { kind: 'grace', t: 0 } : { kind: 'idle' }; }
+
+  private go(phase: Phase): void {
+    const s = this.state;
+    const prev = s.phase;
+    // exit (the table never hands a smoke effect to the next scene)
+    if (prev === 'table') { s.act = { kind: 'idle' }; s.wish = null; }
+    s.phase = phase;
+    s.t = 0;
+    // enter
+    this.emit({ type: 'phase', phase, prev });
+  }
+
+  /** Jump (development scrubbing only): reconstruct a consistent state for `phase` at time `t`. */
+  devJump(phase: Phase, t = 0): void {
+    const idx = PHASES.indexOf(phase);
+    const s = initialState(this.state.run, this.state.keepOpen);
+    s.phase = phase;
+    s.t = t;
+    const after = (p: Phase): boolean => idx > PHASES.indexOf(p);
+    if (after('pickup') || (phase === 'pickup' && t >= PICKUP.lift[0])) s.owner = 'hands';
+    if (after('table')) { s.lit = [true, true, true]; s.done = [true, true, true]; s.next = 3; }
+    if (after('kneel') || (phase === 'kneel' && t >= KNEEL.contact)) s.owner = 'floor';
+    this.state = s;
+    this.emit({ type: 'phase', phase, prev: phase });
+  }
+
+  private setOwner(owner: Owner): void {
+    const prev = this.state.owner;
+    if (prev === owner) return;
+    this.state.owner = owner;
+    this.emit({ type: 'owner', owner, prev });
+  }
+
+  private emit(e: StoryEvent): void { this.events.push(e); this.log.push(e); }
+
+  drain(): StoryEvent[] { return this.events.splice(0, this.events.length); }
+}

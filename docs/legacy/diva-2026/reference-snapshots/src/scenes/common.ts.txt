@@ -1,0 +1,44 @@
+// Shared scene plumbing: the per-frame context, scratch buffers and small composite helpers.
+import { WORLD } from '../config/story';
+import { PixBuf, bayer } from '../engine/pixbuf';
+import type { StoryState } from '../story/state';
+import type { WorldRect } from '../ui/messageGeometry';
+
+export interface FrameCtx {
+  buf: PixBuf;
+  state: StoryState;
+  /** Global clock in seconds (keeps flames alive while a scene waits for input). */
+  now: number;
+  reduced: boolean;
+  /** The HTML message panel's rectangle in world pixels (the smoke cloud forms around it). */
+  message: WorldRect;
+}
+
+/** Scratch buffers reused every frame (no per-frame allocation). */
+export const scratch = {
+  a: new PixBuf(WORLD.w, WORLD.h),
+  b: new PixBuf(WORLD.w, WORLD.h),
+  overlay: new PixBuf(WORLD.w, WORLD.h),
+};
+
+/** Copy src into dst moved by whole pixels (dx, dy); uncovered pixels take `fill`. */
+export function shiftCopy(dst: PixBuf, src: PixBuf, dx: number, dy: number, fill: number): void {
+  dx = Math.round(dx); dy = Math.round(dy);
+  const { w, h } = dst;
+  for (let y = 0; y < h; y++) {
+    const sy = y - dy;
+    for (let x = 0; x < w; x++) {
+      const sx = x - dx;
+      dst.data[y * w + x] = sx >= 0 && sy >= 0 && sx < w && sy < h ? src.data[sy * w + sx] : fill;
+    }
+  }
+}
+
+/** Blit the opaque pixels of `over` only where the ordered-dither threshold is below t. */
+export function maskedBlit(dst: PixBuf, over: PixBuf, t: number): void {
+  const { w, h } = dst;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = over.data[y * w + x];
+    if (c && bayer(x, y) < t) dst.data[y * w + x] = c;
+  }
+}

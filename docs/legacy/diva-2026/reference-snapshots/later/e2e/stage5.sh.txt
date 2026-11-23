@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Stage 5 capture set: hallway route views, door states, component close-ups, plus gameplay frames.
+set -e
+export STAGE_DIR=review/stage5
+export VIEWS="${VIEWS:-foyer-to-hall,hall-start,hall-curve-entry,hall-bend,hall-curve-middle,hall-curve-exit,hall-exit,prayer-threshold~0,prayer-threshold~0.5,prayer-threshold~1,prayer-threshold-reverse,foyer,table,hall-bay,hall-bay-oblique,hall-bay-close,hall-niche,hall-niche-oblique,hall-niche-close,hall-sweets,hall-sweets-close,hall-lantern-close,hall-garland-close,hall-planter,hall-portal,hall-portal-oblique,hall-reverse,hallway-overview}"
+node e2e/envreview.mjs "$1"
+node e2e/gameplayhall.mjs "review/stage5/$1-gameplay"

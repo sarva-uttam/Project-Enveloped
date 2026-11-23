@@ -1,0 +1,709 @@
+{
+ "canvas": {
+  "fullW": 880,
+  "fullH": 2180,
+  "pad": [
+   40,
+   900
+  ],
+  "exportScale": 1.0,
+  "note": "All rects/anchors in FULL-canvas pixels at source resolution; textures are exported at exportScale."
+ },
+ "layers": {
+  "boy_patch_A": {
+   "file": "boy_patch_A.png",
+   "x": 132,
+   "y": 928,
+   "w": 627,
+   "h": 486,
+   "exportW": 627,
+   "exportH": 486,
+   "pose": 1
+  },
+  "boy_front_A": {
+   "file": "boy_front_A.png",
+   "x": 312,
+   "y": 1090,
+   "w": 269,
+   "h": 143,
+   "exportW": 269,
+   "exportH": 143,
+   "pose": 1,
+   "note": "his fingers painted in front of the bowl"
+  },
+  "boy_patch_B": {
+   "file": "boy_patch_B.png",
+   "x": 120,
+   "y": 928,
+   "w": 654,
+   "h": 486,
+   "exportW": 654,
+   "exportH": 486,
+   "pose": 6
+  },
+  "boy_patch_C": {
+   "file": "boy_patch_C.png",
+   "x": 106,
+   "y": 928,
+   "w": 678,
+   "h": 486,
+   "exportW": 678,
+   "exportH": 486,
+   "pose": 7
+  },
+  "boy_patch_D": {
+   "file": "boy_patch_D.png",
+   "x": 124,
+   "y": 928,
+   "w": 643,
+   "h": 486,
+   "exportW": 643,
+   "exportH": 486,
+   "pose": 8
+  },
+  "bowl": {
+   "file": "bowl.png",
+   "x": 312,
+   "y": 1090,
+   "w": 269,
+   "h": 161,
+   "exportW": 269,
+   "exportH": 161
+  },
+  "flame": {
+   "file": "flame.png",
+   "x": 424,
+   "y": 1028,
+   "w": 41,
+   "h": 72,
+   "exportW": 41,
+   "exportH": 72,
+   "anchor": [
+    445.8,
+    1097.0
+   ]
+  },
+  "recipient_2": {
+   "file": "recipient_2.png",
+   "x": 216,
+   "y": 1260,
+   "w": 454,
+   "h": 160,
+   "exportW": 454,
+   "exportH": 160,
+   "pose": 2,
+   "panelBottom": 1418
+  },
+  "recipient_3": {
+   "file": "recipient_3.png",
+   "x": 212,
+   "y": 1234,
+   "w": 464,
+   "h": 188,
+   "exportW": 464,
+   "exportH": 188,
+   "pose": 3,
+   "panelBottom": 1420
+  },
+  "recipient_4": {
+   "file": "recipient_4.png",
+   "x": 228,
+   "y": 1184,
+   "w": 431,
+   "h": 238,
+   "exportW": 431,
+   "exportH": 238,
+   "pose": 4,
+   "panelBottom": 1420
+  },
+  "recipient_5": {
+   "file": "recipient_5.png",
+   "x": 230,
+   "y": 1184,
+   "w": 435,
+   "h": 236,
+   "exportW": 435,
+   "exportH": 236,
+   "pose": 5,
+   "panelBottom": 1418
+  },
+  "recipient_6": {
+   "file": "recipient_6.png",
+   "x": 226,
+   "y": 1184,
+   "w": 438,
+   "h": 236,
+   "exportW": 438,
+   "exportH": 236,
+   "pose": 6,
+   "panelBottom": 1418
+  },
+  "recipient_7": {
+   "file": "recipient_7.png",
+   "x": 228,
+   "y": 1188,
+   "w": 438,
+   "h": 234,
+   "exportW": 438,
+   "exportH": 234,
+   "pose": 7,
+   "panelBottom": 1420
+  },
+  "boy_base": {
+   "file": "boy_base.png",
+   "x": 16,
+   "y": 30,
+   "w": 824,
+   "h": 2129,
+   "exportW": 824,
+   "exportH": 2129,
+   "seamTop": 930,
+   "seamBottom": 1412,
+   "source": "sprites/png/boy_dirA_08.png",
+   "scale": 4.2,
+   "taper": 0.88
+  }
+ },
+ "anchors": {
+  "wick": [
+   445.8,
+   1097.0
+  ],
+  "bowlBase": [
+   445.0,
+   1247.0
+  ],
+  "bowlCentre": [
+   445.0,
+   1164.0
+  ],
+  "bowlWidth": 262.0,
+  "feet": [
+   445.0,
+   2157.0
+  ],
+  "headTop": [
+   445.0,
+   32.0
+  ],
+  "boyWrists_A": [
+   [
+    341.3,
+    1087.8
+   ],
+   [
+    556.5,
+    1096.8
+   ]
+  ],
+  "boyContacts_A": [
+   [
+    352.2,
+    1186.6
+   ],
+   [
+    549.9,
+    1181.8
+   ]
+  ],
+  "boyWrists_B": [
+   [
+    333.8,
+    1035.5
+   ],
+   [
+    555.0,
+    1038.4
+   ]
+  ],
+  "boyContacts_B": [
+   [
+    401.2,
+    1177.8
+   ],
+   [
+    485.9,
+    1168.5
+   ]
+  ],
+  "boyWrists_C": [
+   [
+    301.9,
+    1062.4
+   ],
+   [
+    577.2,
+    1044.4
+   ]
+  ],
+  "boyContacts_C": [
+   [
+    410.6,
+    1147.8
+   ],
+   [
+    497.8,
+    1222.9
+   ]
+  ],
+  "boyWrists_D": [
+   [
+    318.4,
+    1097.2
+   ],
+   [
+    563.4,
+    1090.0
+   ]
+  ],
+  "boyContacts_D": [
+   [
+    341.9,
+    1173.9
+   ],
+   [
+    475.6,
+    1134.4
+   ]
+  ],
+  "recipientWrists_2": [
+   [
+    304.9,
+    1356.1
+   ],
+   [
+    582.5,
+    1362.7
+   ]
+  ],
+  "recipientContacts_2": [
+   null,
+   null
+  ],
+  "recipientWrists_3": [
+   [
+    329.4,
+    1342.5
+   ],
+   [
+    562.8,
+    1339.0
+   ]
+  ],
+  "recipientContacts_3": [
+   [
+    400.4,
+    1245.8
+   ],
+   [
+    495.7,
+    1247.4
+   ]
+  ],
+  "recipientWrists_4": [
+   [
+    357.5,
+    1331.9
+   ],
+   [
+    527.4,
+    1326.8
+   ]
+  ],
+  "recipientContacts_4": [
+   [
+    361.4,
+    1208.6
+   ],
+   [
+    527.1,
+    1210.9
+   ]
+  ],
+  "recipientWrists_5": [
+   [
+    359.4,
+    1330.0
+   ],
+   [
+    533.3,
+    1330.0
+   ]
+  ],
+  "recipientContacts_5": [
+   [
+    367.1,
+    1208.4
+   ],
+   [
+    524.8,
+    1214.7
+   ]
+  ],
+  "recipientWrists_6": [
+   [
+    357.6,
+    1329.5
+   ],
+   [
+    531.9,
+    1324.6
+   ]
+  ],
+  "recipientContacts_6": [
+   [
+    372.4,
+    1212.2
+   ],
+   [
+    519.5,
+    1213.4
+   ]
+  ],
+  "recipientWrists_7": [
+   [
+    359.1,
+    1332.5
+   ],
+   [
+    532.4,
+    1329.6
+   ]
+  ],
+  "recipientContacts_7": [
+   [
+    362.8,
+    1210.6
+   ],
+   [
+    524.4,
+    1211.9
+   ]
+  ]
+ },
+ "reconstructed": {
+  "torsoPlatePixels": 38360,
+  "bowlPixels": 905,
+  "bowlSources": {
+   "1": 28725,
+   "2": 33,
+   "3": 27,
+   "4": 10,
+   "5": 76,
+   "6": 45,
+   "7": 1855
+  }
+ },
+ "sleeves": {
+  "sleeve_2_L": {
+   "file": "sleeve_2_L.png",
+   "pose": 2,
+   "side": -1,
+   "cut": [
+    [
+     221,
+     1416
+    ],
+    [
+     345,
+     1416
+    ]
+   ],
+   "slope": -0.4715,
+   "band": 9,
+   "w": 124,
+   "h": 9
+  },
+  "sleeve_2_R": {
+   "file": "sleeve_2_R.png",
+   "pose": 2,
+   "side": 1,
+   "cut": [
+    [
+     545,
+     1416
+    ],
+    [
+     668,
+     1416
+    ]
+   ],
+   "slope": 0.4858,
+   "band": 10,
+   "w": 123,
+   "h": 10
+  },
+  "sleeve_3_L": {
+   "file": "sleeve_3_L.png",
+   "pose": 3,
+   "side": -1,
+   "cut": [
+    [
+     214,
+     1417
+    ],
+    [
+     427,
+     1417
+    ]
+   ],
+   "slope": -0.1857,
+   "band": 35,
+   "w": 213,
+   "h": 35
+  },
+  "sleeve_3_R": {
+   "file": "sleeve_3_R.png",
+   "pose": 3,
+   "side": 1,
+   "cut": [
+    [
+     468,
+     1417
+    ],
+    [
+     674,
+     1417
+    ]
+   ],
+   "slope": 0.1395,
+   "band": 34,
+   "w": 206,
+   "h": 34
+  },
+  "sleeve_4_L": {
+   "file": "sleeve_4_L.png",
+   "pose": 4,
+   "side": -1,
+   "cut": [
+    [
+     233,
+     1418
+    ],
+    [
+     428,
+     1418
+    ]
+   ],
+   "slope": -0.3127,
+   "band": 53,
+   "w": 195,
+   "h": 53
+  },
+  "sleeve_4_R": {
+   "file": "sleeve_4_R.png",
+   "pose": 4,
+   "side": 1,
+   "cut": [
+    [
+     467,
+     1418
+    ],
+    [
+     657,
+     1418
+    ]
+   ],
+   "slope": 0.3298,
+   "band": 51,
+   "w": 190,
+   "h": 51
+  },
+  "sleeve_5_L": {
+   "file": "sleeve_5_L.png",
+   "pose": 5,
+   "side": -1,
+   "cut": [
+    [
+     233,
+     1415
+    ],
+    [
+     402,
+     1415
+    ]
+   ],
+   "slope": -0.3551,
+   "band": 53,
+   "w": 169,
+   "h": 53
+  },
+  "sleeve_5_R": {
+   "file": "sleeve_5_R.png",
+   "pose": 5,
+   "side": 1,
+   "cut": [
+    [
+     489,
+     1415
+    ],
+    [
+     660,
+     1415
+    ]
+   ],
+   "slope": 0.2924,
+   "band": 53,
+   "w": 171,
+   "h": 53
+  },
+  "sleeve_6_L": {
+   "file": "sleeve_6_L.png",
+   "pose": 6,
+   "side": -1,
+   "cut": [
+    [
+     232,
+     1416
+    ],
+    [
+     428,
+     1416
+    ]
+   ],
+   "slope": -0.3745,
+   "band": 56,
+   "w": 196,
+   "h": 56
+  },
+  "sleeve_6_R": {
+   "file": "sleeve_6_R.png",
+   "pose": 6,
+   "side": 1,
+   "cut": [
+    [
+     490,
+     1415
+    ],
+    [
+     662,
+     1415
+    ]
+   ],
+   "slope": 0.3551,
+   "band": 54,
+   "w": 172,
+   "h": 54
+  },
+  "sleeve_7_L": {
+   "file": "sleeve_7_L.png",
+   "pose": 7,
+   "side": -1,
+   "cut": [
+    [
+     230,
+     1417
+    ],
+    [
+     401,
+     1417
+    ]
+   ],
+   "slope": -0.3787,
+   "band": 52,
+   "w": 171,
+   "h": 52
+  },
+  "sleeve_7_R": {
+   "file": "sleeve_7_R.png",
+   "pose": 7,
+   "side": 1,
+   "cut": [
+    [
+     488,
+     1417
+    ],
+    [
+     663,
+     1417
+    ]
+   ],
+   "slope": 0.3119,
+   "band": 53,
+   "w": 175,
+   "h": 53
+  }
+ },
+ "sleeveFabric": {
+  "sleeve_fabric_L": {
+   "file": "sleeve_fabric_L.png",
+   "fromPose": 5,
+   "band": 53,
+   "w": 169,
+   "clean": 0.381
+  },
+  "sleeve_fabric_R": {
+   "file": "sleeve_fabric_R.png",
+   "fromPose": 6,
+   "band": 54,
+   "w": 172,
+   "clean": 0.388
+  }
+ },
+ "fabric": [
+  1,
+  95,
+  141
+ ],
+ "registration": {
+  "offsets": [
+   [
+    0,
+    0
+   ],
+   [
+    -11,
+    0
+   ],
+   [
+    0,
+    -4
+   ],
+   [
+    -11,
+    -4
+   ],
+   [
+    -1,
+    0
+   ],
+   [
+    -12,
+    0
+   ],
+   [
+    0,
+    -4
+   ],
+   [
+    -12,
+    -4
+   ]
+  ],
+  "ncc": [
+   1.0,
+   0.96,
+   0.9644,
+   0.9467,
+   0.9485,
+   0.9352,
+   0.9343,
+   0.9122
+  ],
+  "canvas": [
+   800,
+   540
+  ],
+  "origin": [
+   16,
+   14
+  ]
+ },
+ "sources": {
+  "boy.zip": "60c13de2b11af43f5aea757f92a70c4aa17558f7a92740e8b2d0549e99d2e06e",
+  "boy/Four-frame diya handover close-up-1.png": "8a39d0b02507bc29d451c175414ac9daed50f42851228bf30d717d303441e501",
+  "boy/Eight-angle right-facing chibi man sprites.png": "0a1001595a1613f377c1678a754d09e7c4a2874f35ab0e68ebee2bb92323db76",
+  "boy/Eight Boy Sprites, Tightly Packed.png": "9c08be6fb140c9db103f839096737b79633407e8675513926fc445b9507c93b7",
+  "boy/Pixel Art Lamp Handover Sequence-2.png": "29115f06f69da14fcdb1ff2b44bf6eca011a4af128fee8aa3db6c3ff900973c9"
+ }
+}

@@ -1,0 +1,247 @@
+// The journey's state machine. Pure logic, no rendering: visuals are derived from this state.
+// Every phase has explicit enter/exit through `go()`. Input is accepted only where a phase expects it,
+// so repeated, stale or queued taps can never skip, duplicate or overlap anything.
+import { PHASE_DURATION, HANDOVER, IGNITE, MESSAGE, TABLE, KNEEL } from '../config/timing';
+
+export type Phase =
+  | 'intro' | 'doors' | 'enter' | 'awaitReceive' | 'handover' | 'toTable' | 'table'
+  | 'depart' | 'arrive' | 'kneel' | 'admire' | 'toGarden' | 'kiss' | 'pullback' | 'settle' | 'ascent' | 'greeting';
+
+export const PHASES: Phase[] = ['intro', 'doors', 'enter', 'awaitReceive', 'handover', 'toTable', 'table', 'depart', 'arrive', 'kneel', 'admire', 'toGarden', 'kiss', 'pullback', 'settle', 'ascent', 'greeting'];
+
+/** Who holds the one carried diya. */
+export type Owner = 'boy' | 'shared' | 'recipient' | 'floor';
+
+export type TableAct =
+  | { kind: 'idle' }
+  | { kind: 'igniting'; lamp: number; t: number }
+  | { kind: 'message'; lamp: number; first: boolean; t: number; openedAt: number }
+  | { kind: 'dismissing'; lamp: number; first: boolean; t: number }
+  | { kind: 'grace'; t: number };
+
+export type StoryEvent =
+  | { type: 'phase'; phase: Phase; prev: Phase }
+  | { type: 'owner'; owner: Owner; prev: Owner }
+  | { type: 'ignite'; lamp: number }
+  | { type: 'messageOpen'; lamp: number; first: boolean }
+  | { type: 'messageClose'; lamp: number; first: boolean; auto: boolean }
+  | { type: 'hintNext'; lamp: number }
+  | { type: 'reset'; run: number };
+
+export interface StoryState {
+  phase: Phase;
+  /** Seconds inside the current phase. */
+  t: number;
+  /** Total running clock (seconds) used to judge whether a tap is fresh. */
+  clock: number;
+  run: number;
+  owner: Owner;
+  lit: [boolean, boolean, boolean];
+  /** First-time message for each lamp has been shown and closed. */
+  done: [boolean, boolean, boolean];
+  next: number;
+  act: TableAct;
+  /** Accessibility: disable automatic message dismissal. */
+  keepOpen: boolean;
+  /** Ascent duration is solved from projection when the ascent begins. */
+  ascentDuration: number;
+}
+
+export const IGNITE_TOTAL = IGNITE.reach + IGNITE.hold + IGNITE.back;
+
+export function initialState(run = 0, keepOpen = false): StoryState {
+  return {
+    phase: 'intro', t: 0, clock: 0, run, owner: 'boy', lit: [false, false, false], done: [false, false, false],
+    next: 0, act: { kind: 'idle' }, keepOpen, ascentDuration: PHASE_DURATION.ascent,
+  };
+}
+
+const TIMED: Partial<Record<Phase, { d: () => number; next: Phase }>> = {};
+
+export class Story {
+  state: StoryState = initialState();
+  private events: StoryEvent[] = [];
+  /** Every event ever emitted in this run (for tests and diagnostics). */
+  readonly log: StoryEvent[] = [];
+
+  constructor() {
+    const S = this;
+    const set = (p: Phase, d: () => number, next: Phase): void => { TIMED[p] = { d, next }; };
+    set('doors', () => PHASE_DURATION.doors, 'enter');
+    set('enter', () => PHASE_DURATION.enter, 'awaitReceive');
+    set('handover', () => PHASE_DURATION.handover, 'toTable');
+    set('toTable', () => PHASE_DURATION.toTable, 'table');
+    set('depart', () => PHASE_DURATION.depart, 'arrive');
+    set('arrive', () => PHASE_DURATION.arrive, 'kneel');
+    set('kneel', () => PHASE_DURATION.kneel, 'admire');
+    set('admire', () => PHASE_DURATION.admire, 'toGarden');
+    set('toGarden', () => PHASE_DURATION.toGarden, 'kiss');
+    set('kiss', () => PHASE_DURATION.kiss, 'pullback');
+    set('pullback', () => PHASE_DURATION.pullback, 'settle');
+    set('settle', () => PHASE_DURATION.settle, 'ascent');
+    set('ascent', () => S.state.ascentDuration, 'greeting');
+  }
+
+  setKeepOpen(on: boolean): void { this.state.keepOpen = on; }
+
+  /** What the journey is waiting for right now (for UI affordances). */
+  expects(): 'start' | 'receive' | 'lamp' | 'dismiss' | 'replay' | null {
+    const s = this.state;
+    if (s.phase === 'intro') return 'start';
+    if (s.phase === 'awaitReceive') return 'receive';
+    if (s.phase === 'greeting') return 'replay';
+    if (s.phase === 'table') {
+      if (s.act.kind === 'message' && s.act.t >= MESSAGE.freshTapGuard) return 'dismiss';
+      if (s.act.kind === 'idle' || s.act.kind === 'grace') return 'lamp';
+    }
+    return null;
+  }
+
+  start(): boolean {
+    if (this.state.phase !== 'intro') return false;
+    this.go('doors');
+    return true;
+  }
+
+  receive(): boolean {
+    if (this.state.phase !== 'awaitReceive') return false;
+    this.go('handover');
+    return true;
+  }
+
+  /**
+   * A tap on lamp `i` (or null for a tap elsewhere). `at` is the story clock when the pointer went
+   * down; taps that began before the current message opened (plus a guard) are not fresh.
+   */
+  tap(i: number | null, at = this.state.clock): boolean {
+    const s = this.state;
+    if (s.phase !== 'table') return false;
+    const a = s.act;
+    if (a.kind === 'message') {
+      if (at < a.openedAt + MESSAGE.freshTapGuard) return false; // stale or the lighting tap itself
+      this.closeMessage(false);
+      return true;
+    }
+    if (a.kind === 'igniting' || a.kind === 'dismissing') return false; // locked; nothing is queued
+    if (i === null || i < 0 || i > 2) return false;
+    if (s.lit[i]) {
+      this.openMessage(i, false); // reread: no relight, no advancement; cancels pending departure
+      return true;
+    }
+    if (i === s.next) {
+      s.act = { kind: 'igniting', lamp: i, t: 0 };
+      return true;
+    }
+    this.emit({ type: 'hintNext', lamp: s.next });
+    return false;
+  }
+
+  dismiss(at = this.state.clock): boolean { return this.tap(null, at); }
+
+  replay(): boolean {
+    if (this.state.phase !== 'greeting') return false;
+    const keep = this.state.keepOpen;
+    const run = this.state.run + 1;
+    this.state = initialState(run, keep);
+    this.emit({ type: 'reset', run });
+    return true;
+  }
+
+  /** Advance by real elapsed seconds. */
+  update(dt: number): void {
+    if (!(dt > 0)) return;
+    const s = this.state;
+    s.clock += dt;
+    s.t += dt;
+    const prevT = s.t - dt;
+    const crossed = (x: number): boolean => prevT < x && s.t >= x;
+    if (s.phase === 'handover') {
+      if (crossed(HANDOVER.share[0])) this.setOwner('shared');
+      if (crossed(HANDOVER.release[0])) this.setOwner('recipient');
+    }
+    if (s.phase === 'kneel' && crossed(KNEEL.contact)) this.setOwner('floor');
+    if (s.phase === 'table') this.updateTable(dt);
+    const timed = TIMED[s.phase];
+    if (timed && s.t >= timed.d()) this.go(timed.next);
+  }
+
+  private updateTable(dt: number): void {
+    const s = this.state;
+    const a = s.act;
+    if (a.kind === 'igniting') {
+      const prev = a.t;
+      a.t += dt;
+      const catchAt = IGNITE.reach + IGNITE.catchAt;
+      if (prev < catchAt && a.t >= catchAt && !s.lit[a.lamp]) {
+        s.lit[a.lamp] = true;
+        this.emit({ type: 'ignite', lamp: a.lamp });
+      }
+      if (a.t >= IGNITE_TOTAL + IGNITE.smokeLead) this.openMessage(a.lamp, true);
+    } else if (a.kind === 'message') {
+      a.t += dt;
+      if (!s.keepOpen && a.t >= MESSAGE.reveal + MESSAGE.hold) this.closeMessage(true);
+    } else if (a.kind === 'dismissing') {
+      a.t += dt;
+      if (a.t >= MESSAGE.dissolve) {
+        if (a.first) {
+          s.done[a.lamp] = true;
+          s.next = Math.min(3, a.lamp + 1);
+        }
+        s.act = s.done.every(Boolean) ? { kind: 'grace', t: 0 } : { kind: 'idle' };
+      }
+    } else if (a.kind === 'grace') {
+      a.t += dt;
+      if (a.t >= TABLE.allLitHold) this.go('depart');
+    }
+  }
+
+  private openMessage(lamp: number, first: boolean): void {
+    this.state.act = { kind: 'message', lamp, first, t: 0, openedAt: this.state.clock };
+    this.emit({ type: 'messageOpen', lamp, first });
+  }
+
+  private closeMessage(auto: boolean): void {
+    const a = this.state.act;
+    if (a.kind !== 'message') return;
+    this.state.act = { kind: 'dismissing', lamp: a.lamp, first: a.first, t: 0 };
+    this.emit({ type: 'messageClose', lamp: a.lamp, first: a.first, auto });
+  }
+
+  private go(phase: Phase): void {
+    const s = this.state;
+    const prev = s.phase;
+    // exit
+    if (prev === 'table') s.act = { kind: 'idle' };
+    s.phase = phase;
+    s.t = 0;
+    // enter
+    if (phase === 'handover') s.owner = 'boy';
+    this.emit({ type: 'phase', phase, prev });
+  }
+
+  /** Jump (development scrubbing only): reconstruct a consistent state for `phase` at time `t`. */
+  devJump(phase: Phase, t = 0): void {
+    const idx = PHASES.indexOf(phase);
+    const s = initialState(this.state.run, this.state.keepOpen);
+    s.phase = phase;
+    s.t = t;
+    const after = (p: Phase): boolean => idx > PHASES.indexOf(p);
+    if (after('handover') || (phase === 'handover' && t >= HANDOVER.release[0])) s.owner = 'recipient';
+    else if (phase === 'handover' && t >= HANDOVER.share[0]) s.owner = 'shared';
+    if (after('table')) { s.lit = [true, true, true]; s.done = [true, true, true]; s.next = 3; }
+    if (after('kneel') || (phase === 'kneel' && t >= KNEEL.contact)) s.owner = 'floor';
+    this.state = s;
+    this.emit({ type: 'phase', phase, prev: phase });
+  }
+
+  private setOwner(owner: Owner): void {
+    const prev = this.state.owner;
+    if (prev === owner) return;
+    this.state.owner = owner;
+    this.emit({ type: 'owner', owner, prev });
+  }
+
+  private emit(e: StoryEvent): void { this.events.push(e); this.log.push(e); }
+
+  drain(): StoryEvent[] { return this.events.splice(0, this.events.length); }
+}

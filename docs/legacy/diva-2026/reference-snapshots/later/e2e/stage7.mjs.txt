@@ -1,0 +1,91 @@
+// Stage 7 (boy appearance checkpoint) captures.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/stage7.mjs [outDir] [--video]
+//  - model lab: old/new compare (identical camera, light, pose, scale, pixel settings) in 8 views, and the
+//    improved boy alone in neutral light
+//  - real foyer at gameplay eye height (390x844 @3 = the game's pixel pipeline), boy=old and boy=new
+//  - optional slow turntable recording (webm) of the compare lab
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/stage7/checkpoint1');
+const video = process.argv.includes('--video');
+fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const errors = [];
+const meta = { when: new Date().toISOString(), base: BASE, captures: [], stats: {} };
+const watch = (page) => { page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); }); };
+
+// ---- lab
+{
+  const page = await (await browser.newContext({ viewport: { width: 640, height: 640 }, deviceScaleFactor: 1 })).newPage();
+  watch(page);
+  const shots = [];
+  for (const v of ['front', 'q3r', 'q3l', 'side', 'sideL', 'back', 'face', 'face-q3', 'face-side']) shots.push([`compare-${v}`, `lab.html?obj=compare&view=${v}&px=256`]);
+  for (const v of ['front', 'q3r', 'q3l', 'side', 'sideL', 'back', 'face', 'face-q3']) shots.push([`new-${v}`, `lab.html?obj=boy2&view=${v}&px=256`]);
+  shots.push(['new-face-hires', 'lab.html?obj=boy2&view=face&px=320&dist=0.75&ty=1.06']);
+  shots.push(['compare-front-warm', 'lab.html?obj=compare&view=front&px=256&light=warm']);
+  for (const [name, url] of shots) {
+    await page.goto(BASE + url);
+    await page.waitForFunction(() => window.__labReady, null, { timeout: 60000 });
+    await page.waitForTimeout(300);
+    const file = path.join(OUT, `lab-${name}.png`);
+    await page.screenshot({ path: file });
+    meta.captures.push({ file: path.relative(process.cwd(), file), url });
+  }
+  // geometry / material cost of each model (same runtime builders)
+  await page.goto(BASE + 'lab.html?obj=compare&view=front&px=256');
+  await page.waitForFunction(() => window.__labReady, null, { timeout: 60000 });
+  meta.stats = await page.evaluate(() => window.__labModels.map((m) => {
+    let meshes = 0, tris = 0; const mats = new Set(), texs = new Set();
+    m.root.traverse((o) => {
+      if (!o.isMesh) return; meshes++;
+      const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      ms.forEach((x) => { mats.add(x.uuid); if (x.map) texs.add(x.map.uuid); });
+    });
+    const box = { min: 1e9, max: -1e9 };
+    m.root.updateWorldMatrix(true, true);
+    m.root.traverse((o) => { if (o.isMesh && o.name !== 'contactShadow') { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld); box.min = Math.min(box.min, b.min.y); box.max = Math.max(box.max, b.max.y); } });
+    return { model: m.root.userData.model ?? 'boy-original', meshes, drawCalls: meshes, triangles: Math.round(tris), materials: mats.size, textures: texs.size, heightM: +(box.max - box.min).toFixed(3) };
+  }));
+  if (video) {
+    const ctx = await browser.newContext({ viewport: { width: 640, height: 640 }, recordVideo: { dir: OUT, size: { width: 640, height: 640 } } });
+    const vp = await ctx.newPage();
+    watch(vp);
+    await vp.goto(BASE + 'lab.html?obj=compare&view=front&px=256&spin=0.42');
+    await vp.waitForFunction(() => window.__labReady, null, { timeout: 60000 });
+    await vp.waitForTimeout(16000); // > one full turn at 0.42 rad/s
+    const v = vp.video();
+    await ctx.close();
+    fs.renameSync(await v.path(), path.join(OUT, 'turntable-compare.webm'));
+    const ctx2 = await browser.newContext({ viewport: { width: 480, height: 640 }, recordVideo: { dir: OUT, size: { width: 480, height: 640 } } });
+    const vp2 = await ctx2.newPage();
+    await vp2.goto(BASE + 'lab.html?obj=boy2&view=front&px=200&spin=0.42');
+    await vp2.waitForFunction(() => window.__labReady, null, { timeout: 60000 });
+    await vp2.waitForTimeout(16000);
+    const v2 = vp2.video();
+    await ctx2.close();
+    fs.renameSync(await v2.path(), path.join(OUT, 'turntable-new.webm'));
+  }
+}
+
+// ---- real foyer, gameplay pixel pipeline (390x844 @ DPR 3)
+{
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })).newPage();
+  watch(page);
+  for (const view of ['boy-approach', 'boy-meet', 'boy-face']) for (const boy of ['old', 'new']) {
+    const url = `dev.html?review=environment&view=${view}&boy=${boy}&overlay=0`;
+    await page.goto(BASE + url);
+    await page.waitForFunction(() => window.__review, null, { timeout: 60000 });
+    await page.evaluate(() => { const p = document.getElementById('rv'); if (p) p.classList.add('hidden'); });
+    await page.waitForTimeout(500);
+    const file = path.join(OUT, `foyer-${view}-${boy}.png`);
+    await page.screenshot({ path: file });
+    const st = await page.evaluate(() => { const s = window.__recipient.pixel.stats; return { logical: [s.logicalW, s.logicalH], scale: s.scale }; });
+    meta.captures.push({ file: path.relative(process.cwd(), file), url, ...st });
+  }
+}
+meta.errors = errors;
+fs.writeFileSync(path.join(OUT, 'capture.json'), JSON.stringify(meta, null, 1));
+console.log(JSON.stringify({ captures: meta.captures.length, stats: meta.stats, errors }, null, 1));
+await browser.close();

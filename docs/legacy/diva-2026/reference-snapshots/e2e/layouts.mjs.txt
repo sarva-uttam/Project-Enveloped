@@ -1,0 +1,36 @@
+// Layout checks: narrow / common / large phones (real DPRs), desktop portrait framing, landscape.
+// Captures the opening and the longest message, checks overflow, sizes, and resize without reset.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const OUT = path.resolve(process.argv[2] || 'review/v3/layouts'); fs.mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const VIEWS = [['narrow-phone', 360, 640, 2, true], ['common-phone', 390, 844, 3, true], ['large-phone', 430, 932, 3, true], ['desktop', 1440, 900, 1, false], ['landscape-phone', 844, 390, 3, true]];
+for (const [name, w, h, dpr, mobile] of VIEWS) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, isMobile: mobile, hasTouch: mobile })).newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+  await page.goto(BASE + 'dev.html');
+  await page.waitForFunction(() => window.__diag, null, { timeout: 60000 });
+  await page.evaluate(() => { window.__recipientManual = true; document.querySelector('body > div[style]').style.display = 'none'; window.__recipient.step(0.1); });
+  await page.screenshot({ path: path.join(OUT, `${name}-opening.png`) });
+  const info = await page.evaluate(() => {
+    const a = window.__recipient; const st = document.getElementById('stage').getBoundingClientRect();
+    return { stage: [Math.round(st.width), Math.round(st.height)], logical: [a.pixel.stats.logicalW, a.pixel.stats.logicalH], scale: a.pixel.stats.scale, overflowX: document.documentElement.scrollWidth - innerWidth, start: document.getElementById('start').getBoundingClientRect().height };
+  });
+  // longest message open
+  await page.evaluate(() => { window.__diag.jump('table', 0.2); const a = window.__recipient; a.story.tap(0); a.step(4.5, 30); a.step(1.2, 30); });
+  await page.screenshot({ path: path.join(OUT, `${name}-message1.png`) });
+  const msg = await page.evaluate(() => { const t = document.getElementById('message-text'); const r = t.getBoundingClientRect(); const st = document.getElementById('stage').getBoundingClientRect(); return { fontPx: parseFloat(getComputedStyle(t).fontSize), inside: r.top >= st.top && r.bottom <= st.bottom && r.left >= st.left && r.right <= st.right, noScroll: t.scrollHeight <= t.clientHeight + 1, lines: Math.round(r.height / parseFloat(getComputedStyle(t).lineHeight)) }; });
+  // resize mid-story: state must not reset and the lamp hit targets must follow
+  const before = await page.evaluate(() => ({ phase: window.__recipient.story.state.phase, lit: [...window.__recipient.story.state.lit] }));
+  await page.setViewportSize({ width: h > w ? Math.round(w * 0.92) : w, height: h > w ? Math.round(h * 0.9) : h });
+  await page.waitForTimeout(150);
+  const after = await page.evaluate(() => { const a = window.__recipient; a.step(0.05); return { phase: a.story.state.phase, lit: [...a.story.state.lit], lamp1: a.lampScreen(1) }; });
+  const ok = info.overflowX <= 0 && msg.inside && msg.noScroll && msg.fontPx >= (w > h ? 14 : 16) && before.phase === after.phase && JSON.stringify(before.lit) === JSON.stringify(after.lit) && errs.length === 0;
+  results.push({ name, viewport: `${w}x${h}@${dpr}`, ...info, message: msg, resizeKeptState: before.phase === after.phase, errors: errs, pass: ok });
+  console.log(ok ? 'PASS' : 'FAIL', name, JSON.stringify({ ...info, msg }));
+  await page.close();
+}
+fs.writeFileSync(path.join(OUT, 'layouts.json'), JSON.stringify(results, null, 2));
+await browser.close();

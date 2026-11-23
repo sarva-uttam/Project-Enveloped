@@ -1,0 +1,259 @@
+// The approved couple animation (Final video (2).mp4, audio removed, video stream unchanged) shown in
+// the garden as a fixed world-space vertical plane with a GPU chroma key. It is never billboarded.
+//
+// Keying (measured on the clip, see review/couple-music-hud/REPORT.md):
+//   background sampled from the frames: sRGB (16, 243, 17); in YCbCr chroma the background stays
+//   within 0.22 of it (99.9th pct) and the nearest true foreground (cyan sherwani shadows) begins at
+//   0.42. Alpha ramps over [0.24, 0.34]; spill suppression acts only on pixels within [0.34, 0.42]
+//   (antialiased edges), so olive embroidery, cyan, skin, hair and silver keep their colour.
+//   The shader samples four taps across each screen pixel's footprint (the plane is minified ~5x by
+//   the pixel renderer), averages coverage and premultiplied colour, then cuts at 50% coverage, so the
+//   couple draws in the OPAQUE pass with depth writes: no transparent sorting, correct occlusion.
+// Colour: the texture is read raw (sRGB-encoded) for keying, decoded to linear in the shader and
+// re-encoded by the renderer's colour-space chunk: unlit, no tone mapping, no second lighting pass.
+//
+// Frames: a lossless still of the first frame is shown until the video's first frame has decoded and
+// playback starts; after the last frame the plane switches to a lossless still of the last frame and
+// the video is paused (no decode work), so the final pose holds exactly.
+import * as THREE from 'three';
+import videoUrl from '../assets/couple/couple-kiss.mp4?url';
+import firstUrl from '../assets/couple/couple-first.webp?url';
+import lastUrl from '../assets/couple/couple-last.webp?url';
+import { shadowDecal } from '../render/materials';
+import { GARDEN } from '../config/plan';
+
+/** Measured from the clip (gemini_generated_video_51686baf.mp4, 1280 x 720 px, 24 fps, 10 s). The
+ *  characters fill only the middle of the frame (wide green margins). */
+export const CLIP = {
+  w: 1280, h: 720, duration: 10.0, fps: 24,
+  keyRGB: [14 / 255, 244 / 255, 19 / 255] as const,
+  /** Lowest shoe row (px from the top) and the boy's head top (tallest point of the couple). */
+  feetRow: 589, boyTop: 128,
+  /** Foot centres (px from the left): boy, Recipient (from the last frame's shoe band, x 488..783). */
+  boyFeetX: 575, recipientFeetX: 715,
+  /** Nothing touches the frame edges in this clip (whole hair, hands, clothing and shoes visible). */
+  clipped: [] as string[],
+} as const;
+
+/** World size: the boy stands 1.30 m, exactly as with the previous clip (same apparent height from the
+ *  same cameras). Previous plane: 1.3238 m tall, visible fraction 1257/1280; new visible fraction
+ *  461/720 -> plane 1.3238 * 0.982 / 0.640 = 2.030 m tall, width from the 16:9 aspect (uniform scale). */
+export const COUPLE_SCALE = 1.3 / (CLIP.feetRow - CLIP.boyTop); // metres per clip pixel
+export const COUPLE_PLANE = { w: CLIP.w * COUPLE_SCALE, h: CLIP.h * COUPLE_SCALE } as const;
+/** Ground height of the garden path under the couple. */
+const GROUND_Y = 0.004;
+
+const VERT = /* glsl */ `
+varying vec2 vUv;
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}`;
+const FRAG = /* glsl */ `
+uniform sampler2D map;
+uniform vec3 keyRGB;
+uniform float sim;
+uniform float soft;
+uniform float spill;
+uniform float spillTo;
+uniform vec3 diag;      // diagnostic background colour (development); diagMix 0 in the game
+uniform float diagMix;
+varying vec2 vUv;
+#include <common>
+#include <logdepthbuf_pars_fragment>
+vec2 chroma(vec3 c) { float y = dot(c, vec3(0.299, 0.587, 0.114)); return vec2((c.b - y) * 0.565, (c.r - y) * 0.713); }
+vec3 srgbToLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c)); }
+void tap(vec2 uv, inout vec3 col, inout float cov) {
+  vec3 c = texture2D(map, uv).rgb;            // raw sRGB-encoded values
+  float d = distance(chroma(c), chroma(keyRGB));
+  float a = smoothstep(sim, sim + soft, d);
+  // restrained spill suppression on edge pixels only (between the key ramp and true foreground)
+  float s = spill * (1.0 - smoothstep(sim + soft, spillTo, d));
+  float m = max(c.r, c.b);
+  c.g = mix(c.g, min(c.g, m), s);
+  // translucent fabric (dupatta) and hair fringes let green through: clamp a clear green EXCESS over
+  // max(r, b) (olive / gold embroidery has only a small excess and is untouched)
+  float ex = c.g - m;
+  float lim = dot(c, vec3(0.299, 0.587, 0.114)) > 0.5 ? 0.012 : 0.03;
+  if (ex > lim && d < 0.7) c.g = m + lim + (ex - lim) * 0.15;
+  col += c * a;
+  cov += a;
+}
+void main() {
+  #include <logdepthbuf_fragment>
+  vec2 du = dFdx(vUv) * 0.25, dv = dFdy(vUv) * 0.25;
+  vec3 col = vec3(0.0); float cov = 0.0;
+  tap(vUv - du - dv, col, cov); tap(vUv + du - dv, col, cov);
+  tap(vUv - du + dv, col, cov); tap(vUv + du + dv, col, cov);
+  float a = cov * 0.25;
+  if (diagMix < 0.5 && a < 0.5) discard;
+  vec3 c = cov > 0.0 ? col / cov : vec3(0.0);
+  c = mix(diag, c, diagMix > 0.5 ? a : 1.0);
+  gl_FragColor = vec4(srgbToLinear(c), 1.0);
+  #include <colorspace_fragment>
+}`;
+
+export interface CoupleKey { sim: number; soft: number; spill: number; spillTo: number }
+export const KEY_DEFAULT: CoupleKey = { sim: 0.24, soft: 0.10, spill: 0.85, spillTo: 0.42 };
+
+export class Couple {
+  readonly group = new THREE.Group();
+  readonly plane: THREE.Mesh;
+  readonly material: THREE.ShaderMaterial;
+  readonly video: HTMLVideoElement;
+  private readonly videoTex: THREE.VideoTexture;
+  private firstTex: THREE.Texture | null = null;
+  private lastTex: THREE.Texture | null = null;
+  /** 'idle' (first still) | 'playing' (video frames) | 'held' (last still, video stopped). */
+  state: 'idle' | 'playing' | 'held' = 'idle';
+  /** True once the video can show its first frame (decoded). */
+  videoReady = false;
+  private loadStarted = false;
+  private wantPlay = false;
+  /** Development diagnostics. */
+  readonly stats = { seeks: 0, frames: 0 };
+  /** Review recording only: frames are stepped by the recorder (`seekExact`), never played. */
+  manualFrames = false;
+
+  /** Review recording only: show exactly the frame at clip time t (resolves once it is decoded). */
+  async seekExact(t: number): Promise<void> {
+    const v = this.video;
+    if (t >= CLIP.duration - 1 / CLIP.fps) { this.hold(); return; }
+    if (t < 0 || !this.videoReady) { this.showFirst(); return; }
+    this.state = 'playing';
+    this.material.uniforms.map.value = this.videoTex;
+    if (!v.paused) v.pause();
+    if (Math.abs(v.currentTime - t) < 1e-3) return;
+    await new Promise<void>((res) => { const done = (): void => { v.removeEventListener('seeked', done); res(); }; v.addEventListener('seeked', done); v.currentTime = t; });
+    this.videoTex.needsUpdate = true;
+  }
+
+  constructor(parent: THREE.Object3D) {
+    this.group.name = 'couple';
+    const v = document.createElement('video');
+    v.muted = true; // the clip's audio is not used (it is also stripped from the asset)
+    v.defaultMuted = true;
+    v.playsInline = true;
+    v.setAttribute('playsinline', '');
+    v.setAttribute('muted', '');
+    v.preload = 'none';
+    v.crossOrigin = 'anonymous';
+    v.loop = false;
+    this.video = v;
+    this.videoTex = new THREE.VideoTexture(v);
+    this.prepTex(this.videoTex);
+    this.material = new THREE.ShaderMaterial({
+      vertexShader: VERT, fragmentShader: FRAG,
+      uniforms: {
+        map: { value: null }, keyRGB: { value: new THREE.Vector3(...CLIP.keyRGB) },
+        sim: { value: KEY_DEFAULT.sim }, soft: { value: KEY_DEFAULT.soft }, spill: { value: KEY_DEFAULT.spill }, spillTo: { value: KEY_DEFAULT.spillTo },
+        diag: { value: new THREE.Color(0xff00ff) }, diagMix: { value: 0 },
+      },
+      side: THREE.FrontSide, transparent: false, depthWrite: true, depthTest: true, toneMapped: false,
+    });
+    this.material.name = 'coupleKey';
+    this.plane = new THREE.Mesh(new THREE.PlaneGeometry(COUPLE_PLANE.w, COUPLE_PLANE.h), this.material);
+    this.plane.name = 'couplePlane';
+    // feet centred on the former couple position; the shoe bottoms (not the plane edge) rest on the path
+    const feetMidPx = (CLIP.boyFeetX + CLIP.recipientFeetX) / 2;
+    const cx = GARDEN.couple.x - (feetMidPx - CLIP.w / 2) * COUPLE_SCALE;
+    const bottom = GROUND_Y - (CLIP.h - CLIP.feetRow) * COUPLE_SCALE;
+    this.plane.position.set(cx, bottom + COUPLE_PLANE.h / 2, GARDEN.couple.z);
+    // faces +z: the garden camera looks back at the house along -z (fixed orientation)
+    this.group.add(this.plane);
+    // restrained grounding: one soft contact shadow under each pair of shoes (not the plane's rectangle)
+    for (const px of [CLIP.boyFeetX, CLIP.recipientFeetX]) {
+      const s = shadowDecal(0.15, 0.06);
+      s.position.set(cx + (px - CLIP.w / 2) * COUPLE_SCALE, GROUND_Y + 0.004, GARDEN.couple.z + 0.03);
+      s.name = 'coupleShadow';
+      this.group.add(s);
+    }
+    parent.add(this.group);
+  }
+
+  private prepTex(t: THREE.Texture): void {
+    t.colorSpace = THREE.NoColorSpace; // raw values: keyed in sRGB, decoded in the shader
+    t.minFilter = THREE.LinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.generateMipmaps = false;
+  }
+
+  /** Load the stills and start buffering the video (call early, e.g. right after the first tap). */
+  preload(): void {
+    if (this.loadStarted) return;
+    this.loadStarted = true;
+    const loader = new THREE.TextureLoader();
+    loader.load(firstUrl, (t) => { this.prepTex(t); this.firstTex = t; if (this.state === 'idle') this.material.uniforms.map.value = t; });
+    loader.load(lastUrl, (t) => { this.prepTex(t); this.lastTex = t; if (this.state === 'held') this.material.uniforms.map.value = t; });
+    const v = this.video;
+    const markReady = (): void => { this.videoReady = true; };
+    v.addEventListener('loadeddata', markReady, { once: true });
+    v.preload = 'auto';
+    v.src = videoUrl;
+    v.load();
+  }
+
+  /** World height of the shoe bottoms (the clip's lowest shoe row), for alignment checks. */
+  get shoeY(): number { return this.plane.position.y - COUPLE_PLANE.h / 2 + (CLIP.h - CLIP.feetRow) * COUPLE_SCALE; }
+  /** World x of the midpoint between the two pairs of shoes. */
+  get feetX(): number { return this.plane.position.x + (((CLIP.boyFeetX + CLIP.recipientFeetX) / 2) - CLIP.w / 2) * COUPLE_SCALE; }
+
+  /** Ready to be revealed: at least the first still is decoded. */
+  get revealReady(): boolean { return this.firstTex !== null; }
+
+  /**
+   * Drive playback from the story clock: `t` = seconds since the couple scene began. The video plays
+   * once; it is kept within ~2 frames of the story time (pause / resume and slow frames never desync),
+   * and after the end the last still is held.
+   */
+  sync(t: number, running: boolean): void {
+    if (this.manualFrames) return;
+    if (t >= CLIP.duration - 1 / CLIP.fps) { this.hold(); return; }
+    if (t < 0) { this.showFirst(); return; }
+    const v = this.video;
+    if (!this.videoReady) { this.showFirst(); return; }
+    if (this.state !== 'playing') {
+      this.state = 'playing';
+      this.material.uniforms.map.value = this.videoTex;
+      if (Math.abs(v.currentTime - t) > 0.05) { v.currentTime = t; this.stats.seeks++; }
+    }
+    if (running) {
+      if (Math.abs(v.currentTime - t) > 2 / CLIP.fps + 0.06) { v.currentTime = t; this.stats.seeks++; }
+      if (v.paused && !this.wantPlay) { this.wantPlay = true; v.play().then(() => { this.wantPlay = false; }, () => { this.wantPlay = false; }); }
+    } else if (!v.paused) v.pause();
+    this.stats.frames++;
+  }
+
+  private showFirst(): void {
+    if (this.state === 'idle') return;
+    this.state = 'idle';
+    if (this.firstTex) this.material.uniforms.map.value = this.firstTex;
+  }
+
+  /** Final pose: exact last still, video stopped (no decode work after the end). */
+  hold(): void {
+    if (this.state === 'held') return;
+    this.state = 'held';
+    if (!this.video.paused) this.video.pause();
+    this.material.uniforms.map.value = this.lastTex ?? this.videoTex;
+  }
+
+  /** Pause video decode (experience paused / scene hidden). */
+  pause(): void { if (!this.video.paused) this.video.pause(); }
+
+  /** Replay: back to the first still, video rewound and paused. */
+  reset(): void {
+    this.state = 'idle';
+    this.material.uniforms.map.value = this.firstTex;
+    const v = this.video;
+    if (!v.paused) v.pause();
+    if (this.videoReady) { try { v.currentTime = 0; } catch { /* not seekable yet */ } }
+  }
+
+  setKey(k: Partial<CoupleKey>): void { for (const [n, val] of Object.entries(k)) this.material.uniforms[n].value = val; }
+  /** Development: show coverage over a diagnostic colour instead of cutting. */
+  setDiagnostic(on: boolean, colour = 0xff00ff): void { this.material.uniforms.diagMix.value = on ? 1 : 0; (this.material.uniforms.diag.value as THREE.Color).set(colour); }
+}

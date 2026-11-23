@@ -1,0 +1,205 @@
+// Development-only viewer for Recipient's rigged first-person arms (hands.html; not part of the production
+// build). It loads the same runtime GLB and the same ArmRig / contact solve as the game, and poses the
+// rig with the same HandPose controls: every view is a pose of ONE articulated model.
+// URL: ?view=<preset> &mat=final|grey|wire &render=native|game &anchors=1 &ui=0
+//      sliders: flex/dev/twist (wrist, degrees), curl/spread/thumbOpp/thumbCurl/thumbOpen/cup (0..1)
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { PixelRenderer } from './render/pixel';
+import { RecipientArms, POSES, lerpPose, handFrame, type HandPose, type Side, type ArmTarget, type ArmMaterialMode } from './chars/recipient/arms';
+import { Diya } from './chars/diya';
+import { FP, gripTarget, anchor } from './chars/recipient/carry';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c') as HTMLCanvasElement;
+const panel = document.getElementById('panel')!;
+const pixel = new PixelRenderer(canvas);
+const renderer = pixel.renderer;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x2b2e34);
+const hemi = new THREE.HemisphereLight(0xf4f1ea, 0x3a3836, 1.1);
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(-1.2, 2.4, 1.6);
+const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(1.8, 0.6, 1.2);
+const rim = new THREE.DirectionalLight(0xffffff, 0.7); rim.position.set(0.3, 1.0, -2.2);
+scene.add(hemi, key, fill, rim);
+// the "body": eye at the origin of this frame, facing -Z (first-person layout, as in the game)
+const body = new THREE.Object3D();
+body.position.set(0, 1.2, 0);
+scene.add(body);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+// Each preset: a pose, which hand to frame (R / L / both), the BODY-space direction from that hand's palm
+// centre to the camera, and the distance. The eye-level presets look from her eye instead.
+type Preset = { pose: string; side: 'R' | 'L' | 'both'; dir?: [number, number, number]; dist?: number; eye?: boolean; fov?: number; note: string; palmsDown?: boolean; grip?: boolean };
+const PRESETS: Record<string, Preset> = {
+  'first-person': { pose: 'relaxed', side: 'both', eye: true, fov: 58, note: 'both hands from her eye (receiving)' },
+  'left-palm': { pose: 'relaxed', side: 'L', dir: [0.15, 1, 0.35], dist: 0.24, note: 'left palm' },
+  'right-palm': { pose: 'relaxed', side: 'R', dir: [-0.15, 1, 0.35], dist: 0.24, note: 'right palm' },
+  back: { pose: 'relaxed', side: 'R', palmsDown: true, dir: [0.1, 1, 0.45], dist: 0.24, note: 'back of the right hand (palm down): soft knuckles' },
+  side: { pose: 'relaxed', side: 'R', dir: [1, 0.25, 0.1], dist: 0.24, note: 'right hand from the little-finger side' },
+  'side-thumb': { pose: 'relaxed', side: 'R', dir: [-1, 0.35, 0.2], dist: 0.24, note: 'right hand from the thumb side' },
+  top: { pose: 'cup', side: 'R', dir: [0.05, 1, -0.15], dist: 0.24, note: 'overhead: the cupped palm forms a shallow bowl' },
+  thumb: { pose: 'thumb', side: 'R', dir: [0.2, 1, 0.5], dist: 0.24, note: 'thumb opposition (rotates across toward the fingers)' },
+  curl: { pose: 'curl', side: 'R', dir: [1, 0.4, 0.3], dist: 0.26, note: 'finger curl: staggered, never a single comb' },
+  wrist: { pose: 'relaxed', side: 'R', dir: [1, 0.5, 0.9], dist: 0.32, note: 'wrist deformation: flex / deviation / twist sliders' },
+  cuff: { pose: 'relaxed', side: 'R', dir: [0.9, 0.6, 1.1], dist: 0.26, note: 'cuff and bangles (gaps, tilt, silver)' },
+  grip: { pose: 'grip', side: 'both', grip: true, eye: true, fov: 58, note: 'grip around the actual lamp (contact solve), first-person' },
+  'grip-side': { pose: 'grip', side: 'both', grip: true, dir: [1, 0.35, 0.05], dist: 0.42, note: 'grip from the side: palms under the flared wall' },
+  'grip-front': { pose: 'grip', side: 'both', grip: true, dir: [0, 0.35, -1], dist: 0.42, note: 'grip from in front (opposite Recipient): fingers wrap, thumbs on the outer sides' },
+  'grip-below': { pose: 'grip', side: 'both', grip: true, dir: [0.25, -1, -0.15], dist: 0.38, note: 'grip from below: palms and fingers under the bowl' },
+  'grip-top': { pose: 'grip', side: 'both', grip: true, dir: [0, 1, 0.12], dist: 0.42, note: 'grip overhead: contact around the lower bowl, clear of the flame' },
+};
+const POSE_EXTRA: Record<string, HandPose> = {
+  cup: { curl: [0.32, 0.34, 0.38, 0.44], spread: -0.15, thumbOpp: 0.35, thumbCurl: 0.2, thumbOpen: 0.25, cup: 1.0 },
+  thumb: { curl: [0.25, 0.3, 0.35, 0.4], spread: 0, thumbOpp: 1.0, thumbCurl: 0.6, thumbOpen: 0.0, cup: 0.4 },
+  curl: { curl: [0.75, 0.82, 0.88, 0.95], spread: -0.1, thumbOpp: 0.6, thumbCurl: 0.5, thumbOpen: 0.1, cup: 0.4 },
+  grip: POSES.hold,
+};
+const st = {
+  view: q.get('view') || 'first-person',
+  mat: (q.get('mat') as ArmMaterialMode) || 'final',
+  render: (q.get('render') as 'native' | 'game') || 'native',
+  anchors: q.get('anchors') === '1',
+  flex: Number(q.get('flex') ?? 0), dev: Number(q.get('dev') ?? 0), twist: Number(q.get('twist') ?? 0),
+  over: {} as Partial<Record<keyof HandPose, number>>,
+};
+for (const k of ['curl', 'spread', 'thumbOpp', 'thumbCurl', 'thumbOpen', 'cup'] as const) if (q.get(k) !== null) st.over[k] = Number(q.get(k));
+
+let arms: RecipientArms;
+const lamp = new Diya({ name: 'portableDiya', lit: true, withLight: true, foot: 0.02 });
+scene.add(lamp.group);
+const markers = new THREE.Group();
+scene.add(markers);
+const mk = (c: number, r = 0.004): THREE.Mesh => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: c, depthTest: false })); m.renderOrder = 99; markers.add(m); return m; };
+
+function poseFor(name: string): HandPose {
+  let p = POSE_EXTRA[name] ?? (POSES as Record<string, HandPose>)[name] ?? POSES.relaxed;
+  if (Object.keys(st.over).length) {
+    p = { ...p, curl: [...p.curl] as HandPose['curl'] };
+    if (st.over.curl !== undefined) p.curl = [st.over.curl * 0.9, st.over.curl, st.over.curl * 1.05, st.over.curl * 1.1];
+    for (const k of ['spread', 'thumbOpp', 'thumbCurl', 'thumbOpen', 'cup'] as const) if (st.over[k] !== undefined) (p as unknown as Record<string, number>)[k] = st.over[k]!;
+  }
+  return p;
+}
+
+function wristRot(side: Side, qh: THREE.Quaternion): THREE.Quaternion {
+  // flex about the hand's X, deviation about its Z, twist about the forearm-ish Y (degrees)
+  const d = Math.PI / 180;
+  return qh.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-st.flex * d, st.twist * d * side, st.dev * d * side, 'YXZ')));
+}
+
+function solve(): void {
+  const P = PRESETS[st.view] ?? PRESETS['first-person'];
+  body.updateMatrixWorld(true);
+  const bw = (x: number, y: number, z: number): THREE.Vector3 => body.localToWorld(V(x, y, z));
+  const bd = (x: number, y: number, z: number): THREE.Vector3 => V(x, y, z).applyQuaternion(body.quaternion).normalize();
+  lamp.group.visible = !!P.grip;
+  lamp.group.position.copy(bw(FP.carry.x, FP.carry.y, FP.carry.z));
+  lamp.group.quaternion.setFromAxisAngle(V(0, 1, 0), Math.PI / 2);
+  lamp.group.updateMatrixWorld(true);
+  const field = (p: THREE.Vector3, r: number): number => lamp.penetration(p, r);
+  markers.clear();
+  for (const side of [1, -1] as Side[]) {
+    const arm = arms.arm(side);
+    const shoulder = bw(side * FP.shoulder.x, FP.shoulder.y, FP.shoulder.z);
+    let tg: ArmTarget;
+    if (P.grip) {
+      const g = gripTarget(lamp, side);
+      tg = { wrist: g.wrist, q: wristRot(side, g.q), pose: poseFor(P.pose), grip: 1, pole: bd(side * 0.75, -0.65, 0.25) };
+    } else {
+      const fingers = P.palmsDown ? bd(-side * 0.1, 0.0, -1) : bd(-side * 0.15, 0.25, -1);
+      const back = P.palmsDown ? bd(0, 1, 0.1) : bd(side * 0.45, -1, 0.15);
+      tg = { wrist: bw(side * 0.07, -0.3, -0.31), q: wristRot(side, handFrame(fingers, back)), pose: poseFor(P.pose), grip: 0, pole: bd(side * 0.7, -0.6, 0.35) };
+    }
+    arm.solveArm(shoulder, tg);
+    if (tg.grip) arm.solveContact(shoulder, tg, field, 1);
+    arm.updateBangles(1 / 60, false, true);
+    if (st.anchors) {
+      mk(0x44ff88, 0.005).position.copy(arm.handPoint([0, 0.034, -0.0135])); // palm contact point
+      if (P.grip) { const a = anchor(lamp, side); mk(0xff44aa, 0.005).position.copy(a.point); }
+      mk(0xffff00, 0.003).position.copy(arm.b('hand').getWorldPosition(V())); // wrist
+    }
+  }
+  arms.syncBangles();
+  if (st.anchors && P.grip) mk(0x00ffff, 0.004).position.copy(lamp.tipWorld());
+  report = { penetrationMm: Math.max(arms.right.lastPenetration, arms.left.lastPenetration) * 1000, wristBend: Math.max(arms.right.lastWristBend, arms.left.lastWristBend), reach: Math.max(arms.right.lastReach, arms.left.lastReach) };
+}
+let report: Record<string, number> = {};
+
+function setView(name: string): void {
+  st.view = name;
+  const P = PRESETS[name] ?? PRESETS['first-person'];
+  camera.fov = P.fov ?? 34;
+  solve();
+  body.updateMatrixWorld(true);
+  if (P.eye) {
+    camera.position.copy(body.localToWorld(V(0, 0, 0.001)));
+    controls.target.copy(body.localToWorld(V(0, -0.3, -0.37)));
+  } else {
+    const pc = (side: Side): THREE.Vector3 => arms.arm(side).handPoint([0, 0.04, -0.005]);
+    const t = P.side === 'both' ? (P.grip ? lamp.group.getWorldPosition(V()).add(V(0, 0.03, 0)) : pc(1).add(pc(-1)).multiplyScalar(0.5)) : pc(P.side === 'R' ? 1 : -1);
+    const d = V(...P.dir!).applyQuaternion(body.quaternion).normalize();
+    controls.target.copy(t);
+    camera.position.copy(t).addScaledVector(d, P.dist ?? 0.25);
+  }
+  camera.updateProjectionMatrix();
+  controls.update();
+  ui();
+}
+
+const statsEl = document.createElement('div');
+function ui(): void {
+  if (q.get('ui') === '0') { panel.style.display = 'none'; return; }
+  const P = PRESETS[st.view];
+  panel.innerHTML = `<div class="row"><b>Recipient hands (dev)</b> ${P?.note ?? ''}</div>
+  <div class="row">${Object.keys(PRESETS).map((k) => `<button data-v="${k}" class="${k === st.view ? 'on' : ''}">${k}</button>`).join('')}</div>
+  <div class="row">${(['final', 'grey', 'wire'] as const).map((m) => `<button data-m="${m}" class="${m === st.mat ? 'on' : ''}">${m}</button>`).join('')}
+   ${(['native', 'game'] as const).map((m) => `<button data-r="${m}" class="${m === st.render ? 'on' : ''}">${m}</button>`).join('')}
+   <button data-a="1" class="${st.anchors ? 'on' : ''}">anchors</button></div>
+  <div class="row">${(['flex', 'dev', 'twist'] as const).map((k) => `${k} <input type="range" min="-70" max="70" value="${st[k]}" data-s="${k}">`).join('')}</div>`;
+  panel.appendChild(statsEl);
+  panel.querySelectorAll('button[data-v]').forEach((b) => b.addEventListener('click', () => setView((b as HTMLElement).dataset.v!)));
+  panel.querySelectorAll('button[data-m]').forEach((b) => b.addEventListener('click', () => { st.mat = (b as HTMLElement).dataset.m as ArmMaterialMode; arms.setMaterialMode(st.mat); ui(); }));
+  panel.querySelectorAll('button[data-r]').forEach((b) => b.addEventListener('click', () => { st.render = (b as HTMLElement).dataset.r as 'native' | 'game'; ui(); }));
+  panel.querySelector('button[data-a]')?.addEventListener('click', () => { st.anchors = !st.anchors; solve(); ui(); });
+  panel.querySelectorAll('input[data-s]').forEach((i) => i.addEventListener('input', () => { (st as unknown as Record<string, number>)[(i as HTMLInputElement).dataset.s!] = Number((i as HTMLInputElement).value); solve(); }));
+}
+
+function resize(): void {
+  const r = canvas.parentElement!.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  pixel.resize(r.width, r.height, dpr);
+  canvas.style.width = `${r.width}px`; canvas.style.height = `${r.height}px`;
+  renderer.setSize(r.width * dpr, r.height * dpr, false);
+  camera.aspect = r.width / r.height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+
+async function main(): Promise<void> {
+  arms = await RecipientArms.load(scene);
+  arms.visible = true;
+  arms.setMaterialMode(st.mat);
+  resize();
+  setView(st.view);
+  const loop = (): void => {
+    requestAnimationFrame(loop);
+    controls.update();
+    lamp.update(1 / 60);
+    statsEl.textContent = `arms: ${Math.round(arms.stats.triangles).toLocaleString()} tris · GLB ${(arms.stats.bytes / 1048576).toFixed(2)} MB\npenetration ${report.penetrationMm?.toFixed(2)} mm · wrist bend ${report.wristBend?.toFixed(0)}° · reach ${report.reach?.toFixed(2)}`;
+    if (st.render === 'game') pixel.render(scene, camera);
+    else { renderer.setRenderTarget(null); renderer.setViewport(0, 0, canvas.width, canvas.height); renderer.render(scene, camera); }
+  };
+  loop();
+  (window as unknown as { __hands: unknown }).__hands = {
+    ready: true, presets: Object.keys(PRESETS), report: () => report,
+    setView, setMat: (m: ArmMaterialMode) => { st.mat = m; arms.setMaterialMode(m); }, setRender: (r: 'native' | 'game') => { st.render = r; },
+    setAnchors: (b: boolean) => { st.anchors = b; solve(); }, setWrist: (f: number, d: number, t: number) => { st.flex = f; st.dev = d; st.twist = t; solve(); },
+  };
+}
+void main();
+void lerpPose;

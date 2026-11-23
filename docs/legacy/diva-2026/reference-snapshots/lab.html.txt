@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model lab (development only)</title>
+<style>html,body{margin:0;height:100%;background:#1a1010;overflow:hidden}canvas{display:block;image-rendering:pixelated}#info{position:fixed;left:6px;top:6px;color:#fff;font:12px monospace;background:#0008;padding:4px}</style>
+</head><body><canvas id="c"></canvas><div id="info"></div><script type="module" src="/src/v3/lab.ts"></script></body></html>

@@ -1,0 +1,183 @@
+// Entry point: wires the story state machine, the pixel renderer, input, sound and the
+// accessible HTML controls, and runs the delta-time animation loop.
+import './styles.css';
+import { PROMPTS } from './config/messages';
+import { WORLD } from './config/story';
+import { Renderer, fitScale } from './engine/renderer';
+import { Sound } from './engine/audio';
+import { bindKeys, bindStageTap } from './engine/input';
+import { Story, type Action } from './story/state';
+import { renderStory } from './scenes';
+import { diyaStats } from './art/diyas';
+import { Controls } from './ui/controls';
+import { messageGeometry } from './ui/messageGeometry';
+import { loadAssets } from './art/assets';
+import { getHouse, viewStats } from './world/view';
+
+const params = new URLSearchParams(location.search);
+// Test-only acceleration hook (?speed=4), honoured on the dev server only; the built gift always runs at 1.
+const speed = import.meta.env.DEV ? Math.min(8, Math.max(0.25, Number(params.get('speed')) || 1)) : 1;
+
+const app = document.getElementById('app') as HTMLElement;
+const stage = document.getElementById('stage') as HTMLElement;
+const canvas = document.getElementById('world') as HTMLCanvasElement;
+const soundButton = document.getElementById('sound') as HTMLButtonElement;
+const soundLabel = document.getElementById('sound-label') as HTMLElement;
+
+const story = new Story();
+const renderer = new Renderer(canvas, stage);
+const sound = new Sound();
+const stats = { accepted: 0, ignored: 0, frames: 0 };
+
+const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+let reduced = motionQuery.matches;
+story.setReducedMotion(reduced);
+motionQuery.addEventListener('change', (e) => {
+  reduced = e.matches;
+  story.setReducedMotion(reduced);
+});
+
+function act(a: Action): void {
+  // Sound may only start from a user gesture: the first "begin" tap.
+  if (a.type === 'begin') sound.init();
+  if (story.dispatch(a)) stats.accepted++;
+  else stats.ignored++;
+}
+
+const controls = new Controls(story, act);
+
+bindStageTap(stage, canvas, () => {
+  const a = controls.primaryAction();
+  // Replay and Continue are deliberate: only their buttons trigger them.
+  if (a && a.type !== 'replay' && a.type !== 'continue') act(a);
+});
+bindKeys(() => {
+  const a = controls.primaryAction();
+  if (a) act(a);
+}, toggleSound);
+
+function toggleSound(): void {
+  const on = !sound.enabled;
+  sound.setEnabled(on);
+  soundButton.setAttribute('aria-pressed', String(on));
+  soundLabel.textContent = on ? PROMPTS.soundOn : PROMPTS.soundOff;
+}
+soundButton.setAttribute('aria-label', 'Sound');
+soundLabel.textContent = PROMPTS.soundOn;
+soundButton.addEventListener('click', toggleSound);
+
+// ---------------------------------------------------------------- layout
+
+/** Space kept free for the sound control above the stage and the primary action below it. */
+const TOP_BAND = 60;
+const BOTTOM_BAND = 92;
+/** On short phones the band shrinks to just the 48 px button, if that buys a bigger whole-pixel scale. */
+const TIGHT_BAND = 62;
+const SIDE_COLUMN = 220;
+
+function layout(): void {
+  const cs = getComputedStyle(app);
+  const pad = (k: string) => parseFloat(cs.getPropertyValue(k)) || 0;
+  // Safe areas come from the padding the stylesheet applies (env() insets).
+  app.classList.remove('stacked', 'side', 'sound-over', 'tight');
+  app.style.setProperty('--top-band', '0px');
+  const w = window.innerWidth - pad('padding-left') - pad('padding-right');
+  const h = window.innerHeight - pad('padding-top') - pad('padding-bottom');
+  const dpr = window.devicePixelRatio || 1;
+  // Candidate arrangements; the biggest whole-pixel scale wins (ties keep the earlier one).
+  const options = [
+    { name: 'stacked', scale: fitScale(w, h - TOP_BAND - BOTTOM_BAND, dpr) },
+    { name: 'side', scale: fitScale(w - SIDE_COLUMN - 20, h - 8, dpr) },
+    { name: 'sound-over', scale: fitScale(w, h - BOTTOM_BAND, dpr) },
+    { name: 'tight', scale: fitScale(w, h - TIGHT_BAND, dpr) },
+  ];
+  let best = options[0];
+  for (const o of options) if (o.scale > best.scale + 1e-6) best = o;
+  if (best.name === 'stacked') {
+    app.classList.add('stacked');
+    app.style.setProperty('--top-band', `${TOP_BAND}px`);
+    // Centre the stage + bottom band in the space under the top band.
+  } else if (best.name === 'side') {
+    app.classList.add('side');
+  } else {
+    app.classList.add('stacked', 'sound-over');
+  }
+  app.style.setProperty('--bottom-band', `${best.name === 'tight' ? TIGHT_BAND : BOTTOM_BAND}px`);
+  renderer.apply(best.scale);
+  if (best.name === 'sound-over' || best.name === 'tight') {
+    // keep the message panel clear of the sound control that now sits over the stage
+    const top = soundButton.getBoundingClientRect().bottom - stage.getBoundingClientRect().top + 6;
+    app.style.setProperty('--msg-top', `${Math.max(top, 14 * renderer.cssScale)}px`);
+  }
+  controls.relayout(renderer.cssScale);
+}
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', layout);
+window.visualViewport?.addEventListener('resize', layout);
+layout();
+
+// ---------------------------------------------------------------- loop
+
+let clock = 0;
+let last = performance.now();
+let running = true;
+let rafId = 0;
+
+function frame(nowMs: number): void {
+  if (!running) return;
+  const dt = Math.min(0.1, Math.max(0, (nowMs - last) / 1000)) * speed;
+  last = nowMs;
+  clock += dt;
+  story.update(dt);
+  for (const e of story.drainEvents()) {
+    if (e.type === 'ignite') sound.bell(660 + e.index * 110);
+    else if (e.type === 'scene' && (e.scene === 'approach_play' || e.scene === 'finale_play')) sound.whoosh();
+    else if (e.type === 'scene' && e.scene === 'finale_idle') sound.bell(523, 0.12);
+    else if (e.type === 'reset') { controls.reset(); clock = 0; }
+  }
+  controls.update();
+  renderStory({ buf: renderer.buf, state: story.state, now: clock, reduced, message: messageGeometry.rect });
+  renderer.present();
+  stats.frames++;
+  rafId = requestAnimationFrame(frame);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    running = false;
+    cancelAnimationFrame(rafId);
+    sound.suspend();
+  } else if (!running) {
+    running = true;
+    last = performance.now();
+    sound.resume();
+    rafId = requestAnimationFrame(frame);
+  }
+});
+
+// The prepared sprites load first; the house is then built once and the story starts.
+loadAssets()
+  .then(() => {
+    getHouse();
+    (document.getElementById('loading') as HTMLElement).hidden = true;
+    last = performance.now();
+    rafId = requestAnimationFrame(frame);
+  })
+  .catch((e: unknown) => {
+    (document.getElementById('loading') as HTMLElement).textContent = 'The lamps could not be lit. Please reload.';
+    console.error(e);
+  });
+
+// Read-only hooks for automated checks (no effect on the experience).
+Object.defineProperty(window, '__recipient', {
+  value: Object.freeze({
+    get state() { return story.state; },
+    get expected() { return story.expected(); },
+    stats,
+    diyaStats,
+    viewStats,
+    get scale() { return { device: renderer.scale, css: renderer.cssScale }; },
+    get message() { return { ...messageGeometry.rect }; },
+    world: WORLD,
+  }),
+});

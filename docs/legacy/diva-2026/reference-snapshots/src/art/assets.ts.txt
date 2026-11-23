@@ -1,0 +1,56 @@
+// Prepared raster sprites (extracted from the reference sheets by tools/extract_assets.py)
+// and their anchors. Loaded once before the story starts.
+import { flipTex, loadTex, type Tex } from '../engine/texture';
+import anchorsJson from '../assets/anchors.json';
+
+const urls = import.meta.glob('../assets/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+function url(name: string): string {
+  const u = urls[`../assets/${name}.png`];
+  if (!u) throw new Error(`missing asset ${name}`);
+  return u;
+}
+
+type Pt = [number, number];
+interface Placed { origin: Pt; f: number }
+export const ANCHORS = anchorsJson as unknown as {
+  hands_support: Placed & { wick: Pt; rim: Pt };
+  hands_carry: Placed & { wick: Pt; rim: Pt };
+  hand_receive_l: Placed & { palm: Pt };
+  hand_receive_r: Placed & { palm: Pt };
+  hand_release_l: Placed;
+  hand_release_r: Placed;
+  bowl: Placed & { wick: Pt; rim: Pt };
+  boy_34: { lamp: Pt; size: Pt };
+  boy_side: { lamp: Pt; size: Pt; lips: Pt; eye: Pt };
+  recipient_front: { size: Pt; eyes: Pt[]; forehead: Pt; bindi: Pt };
+  altar: { size: Pt; flames: Pt[] };
+};
+
+const NAMES = [
+  'hands_support', 'hands_carry', 'hand_receive_l', 'hand_receive_r', 'hand_release_l', 'hand_release_r', 'bowl',
+  'boy_34', 'boy_side', 'recipient_front', 'recipient_front_gaze', 'recipient_front_closed', 'rangoli', 'altar',
+  'sweet_rasgulla', 'sweet_gulab_jamun', 'sweet_jalebi', 'sweet_half_moons', 'sweet_laddoo', 'sweet_milk_balls', 'sweet_barfi',
+] as const;
+export type AssetName = (typeof NAMES)[number];
+
+export const SWEET_SPRITES = ['sweet_jalebi', 'sweet_gulab_jamun', 'sweet_rasgulla', 'sweet_laddoo', 'sweet_barfi', 'sweet_half_moons', 'sweet_milk_balls'] as const;
+
+/** Loaded textures, plus mirrored copies where a view is needed facing the other way. */
+export const A = {} as Record<AssetName, Tex> & { boy_34_left: Tex; boy_side_left: Tex };
+
+let ready: Promise<void> | null = null;
+
+export function loadAssets(): Promise<void> {
+  if (!ready) {
+    ready = Promise.all(NAMES.map(async (n) => { A[n] = await loadTex(url(n)); })).then(() => {
+      A.boy_34_left = flipTex(A.boy_34);
+      A.boy_side_left = flipTex(A.boy_side);
+    });
+  }
+  return ready;
+}
+
+export function assetsLoaded(): boolean {
+  return !!A.bowl;
+}

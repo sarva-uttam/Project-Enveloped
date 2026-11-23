@@ -1,0 +1,27 @@
+// Material colours. Starting anchors from the brief, adjusted for coherent lighting.
+export const PAL = {
+  terracotta: 0xb9653c, terracotta2: 0xaa5435, terracotta3: 0x975035, tileGrout: 0x6e3622,
+  burgundy: 0x682925, burgundy2: 0x77372d, wine: 0x4a1418, wineDeep: 0x34100f,
+  walnut: 0x4a2716, walnutMid: 0x6b3b20, walnutLight: 0x8a5230, walnutDark: 0x2c150b,
+  gold: 0xb88a43, gold2: 0xd0a35b, goldHi: 0xf0c66a, amber: 0xf2b24a,
+  marigold: 0xe9b943, marigoldOrange: 0xcf7026, marigoldDeep: 0xb4561c,
+  leaf: 0x536b32, leaf2: 0x71833f, leafDark: 0x34461f, leafLight: 0x8fa04f,
+  cyan: 0x1ea2e4, cyanDark: 0x0a74ac, cyanLight: 0x6fd0ea,
+  ice: 0xbddcf0, iceDark: 0x8cb7cf, ivory: 0xe5e8d9, cream: 0xefe3c4, creamDark: 0xd6c39a,
+  pink: 0xcd9299, sage: 0x718e78,
+  skin: 0xcb986b, skinShade: 0xae754e, skinDeep: 0x8f5a38, lip: 0x9c5a44,
+  hair: 0x151b17, hairHi: 0x2c302d,
+  silver: 0xbfc6be, silverHi: 0xe5e9df,
+  brownShoe: 0x5a311b, eyeBrown: 0x5b3418, eyeWhite: 0xf4efe6,
+  plaster: 0xe9d6ae, plasterShade: 0xc9ae80, roof: 0xa3412a, roofDark: 0x7a2d1f,
+  navy: 0x0d1638, navyDeep: 0x070b22, indigo: 0x1d2a66, cloud: 0x26357a,
+  wallWarm: 0xe8cfa2, wallShade: 0xc69f6c, ceiling: 0x3b1f12,
+  rangoliTeal: 0x0f8f86, rangoliEmerald: 0x1f8a3a, rangoliCobalt: 0x1d4fbf, rangoliPink: 0xd8457a,
+  rangoliYellow: 0xf2c230, rangoliIvory: 0xf3ead2, rangoliMagenta: 0xa61d4f, rangoliWine: 0x5b1530,
+  lotusPink: 0xe0708f, lotusPale: 0xf2b4c4, sareeRed: 0xc0283a, sareeGreen: 0x2f7a3e,
+  flameCore: 0xfff6d0, flameMid: 0xffc94a, flameOuter: 0xf07a1c,
+  smoke: 0xefe8dc, smokeGray: 0xb9ada0,
+  sweetsOrange: 0xe58a22, jamun: 0x5c2410, barfi: 0xf1e7c8, laddoo: 0xe0a33a, rasgulla: 0xf6f1e2,
+} as const;
+
+export const css = (c: number): string => '#' + c.toString(16).padStart(6, '0');

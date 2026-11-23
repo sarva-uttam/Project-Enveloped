@@ -1,0 +1,48 @@
+// Presents the logical pixel buffer on a canvas and sizes it with whole-device-pixel
+// enlargement so every world pixel becomes an identical square block.
+import { PixBuf } from './pixbuf';
+import { WORLD } from '../config/story';
+
+/** Largest scale (device pixels per world pixel) that fits; whole numbers when at least 2. */
+export function fitScale(availW: number, availH: number, dpr: number): number {
+  const fit = Math.min((availW * dpr) / WORLD.w, (availH * dpr) / WORLD.h);
+  // Whole device pixels per block keep blocks identical. Only a tiny low-density screen
+  // that cannot fit two device pixels per block falls back to the exact fit.
+  return fit >= 2 ? Math.floor(fit) : fit;
+}
+
+export class Renderer {
+  readonly buf = new PixBuf(WORLD.w, WORLD.h);
+  private ctx: CanvasRenderingContext2D;
+  private image: ImageData;
+  scale = 1; // device pixels per world pixel
+  cssScale = 1; // CSS pixels per world pixel
+
+  constructor(readonly canvas: HTMLCanvasElement, private stage: HTMLElement) {
+    canvas.width = WORLD.w;
+    canvas.height = WORLD.h;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('Canvas 2D unavailable');
+    this.ctx = ctx;
+    ctx.imageSmoothingEnabled = false;
+    this.image = new ImageData(new Uint8ClampedArray(this.buf.data.buffer as ArrayBuffer), WORLD.w, WORLD.h);
+  }
+
+  /** Apply a device-pixel scale chosen by the layout. */
+  apply(scale: number): void {
+    const dpr = window.devicePixelRatio || 1;
+    this.scale = scale;
+    this.cssScale = scale / dpr;
+    const w = WORLD.w * this.cssScale;
+    const h = WORLD.h * this.cssScale;
+    this.stage.style.width = `${w}px`;
+    this.stage.style.height = `${h}px`;
+    const root = document.documentElement.style;
+    root.setProperty('--px', `${this.cssScale}px`);
+    root.setProperty('--stage-w', `${w}px`);
+  }
+
+  present(): void {
+    this.ctx.putImageData(this.image, 0, 0);
+  }
+}

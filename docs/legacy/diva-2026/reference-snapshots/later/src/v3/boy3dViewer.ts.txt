@@ -1,0 +1,361 @@
+// Development-only viewer for the static 3D boy prototype (boy3d.html; not part of the production build).
+// Loads the real GLB (models/boy3d/boy3d.glb) - never a billboard or prerendered turntable - and shows it
+// in a neutral studio or inside the actual game foyer (the real world, lights and zone), with orbit/zoom,
+// view presets, turntable, grey / wireframe / game-toon material modes, and native vs game pixel render.
+// URL: ?model=v2|v1 &pose=apose|relaxed|bowl (v2) &view=front|back|left|right|tq-left|tq-right|head|...
+//      &env=studio|foyer &mat=tex|grey|wire|toon &render=native|game &cam=persp|ortho &hide=beard,hair
+//      &turn=1 &ui=0
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+// every exported version/pose: models/boy3d/boy3d.glb (v1), models/boy3d/<v>/boy3d-<v>[-<pose>].glb
+const GLBS = import.meta.glob('../../models/boy3d/**/*.glb', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+import { PixelRenderer } from './render/pixel';
+import { toon } from './render/materials';
+import { BOY, MEET } from './config/plan';
+
+const REFS = import.meta.glob('../../models/boy3d/refs/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c') as HTMLCanvasElement;
+const panel = document.getElementById('panel')!;
+const pixel = new PixelRenderer(canvas);
+const renderer = pixel.renderer;
+
+type Env = 'studio' | 'foyer';
+type Mat = 'tex' | 'grey' | 'wire' | 'toon';
+const state = {
+  env: (q.get('env') as Env) || 'studio',
+  mat: (q.get('mat') as Mat) || 'tex',
+  render: (q.get('render') as 'native' | 'game') || 'native',
+  turn: q.get('turn') === '1',
+  view: q.get('view') || 'front',
+  model: q.get('model') || 'v3',
+  pose: q.get('pose') || 'apose',
+  cam: (q.get('cam') as 'persp' | 'ortho') || 'persp',
+  hide: new Set((q.get('hide') || '').split(',').filter(Boolean)),
+};
+function glbFor(model: string, pose: string): string {
+  const key = model === 'v1' ? '../../models/boy3d/boy3d.glb' : `../../models/boy3d/${model}/boy3d-${model}${pose === 'apose' ? '' : '-' + pose}.glb`;
+  return GLBS[key] ?? GLBS[`../../models/boy3d/${model}/boy3d-${model}.glb`];
+}
+const glbUrl = glbFor(state.model, state.pose);
+
+// ---------------- scenes ----------------
+const studio = new THREE.Scene();
+studio.background = new THREE.Color(0x2b2e34);
+{
+  const hemi = new THREE.HemisphereLight(0xf4f1ea, 0x3a3836, 0.9);
+  const key = new THREE.DirectionalLight(0xffffff, 1.7); key.position.set(-1.6, 2.6, 2.4);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.55); fill.position.set(2.2, 1.4, 1.6);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.8); rim.position.set(0.6, 2.2, -2.6);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 48), new THREE.MeshStandardMaterial({ color: 0x3a3d43, roughness: 1 }));
+  floor.rotation.x = -Math.PI / 2;
+  studio.add(hemi, key, fill, rim, floor);
+}
+const persp = new THREE.PerspectiveCamera(30, 1, 0.02, 200);
+const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 200);
+let camera: THREE.PerspectiveCamera | THREE.OrthographicCamera = state.cam === 'ortho' ? ortho : persp;
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+
+let world: import('./world/world').World | null = null;
+const holder = new THREE.Group(); // the model's placement (origin = floor between the feet)
+const spin = new THREE.Group(); // turntable rotation
+holder.add(spin);
+
+// ---------------- model + material modes ----------------
+const original = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+const grey = new THREE.MeshStandardMaterial({ color: 0xa9a9a9, roughness: 0.75, metalness: 0 });
+const toonCache = new Map<THREE.Material, THREE.Material>();
+let modelStats = { tris: 0, meshes: 0, materials: 0, textures: [] as string[], bytes: 0 };
+let wire: THREE.LineSegments[] = [];
+
+function applyMaterials(): void {
+  wire.forEach((w) => w.removeFromParent());
+  wire = [];
+  original.forEach((orig, mesh) => {
+    if (state.mat === 'tex' || state.mat === 'wire') mesh.material = orig;
+    else if (state.mat === 'grey') {
+      // alpha-clipped parts (the beard) keep their cut-out so the grey view shows their real extent
+      const o = (Array.isArray(orig) ? orig[0] : orig) as THREE.MeshStandardMaterial;
+      mesh.material = o.alphaTest > 0 ? new THREE.MeshStandardMaterial({ color: 0x8a8a8a, roughness: 0.75, map: o.map, alphaTest: o.alphaTest }) : grey;
+    }
+    else {
+      const list = Array.isArray(orig) ? orig : [orig];
+      const conv = list.map((m) => {
+        let t = toonCache.get(m);
+        if (!t) {
+          const s = m as THREE.MeshStandardMaterial;
+          // the game's look: toon gradient, same base colour / pixel texture
+          t = new THREE.MeshToonMaterial({ color: s.color?.clone() ?? new THREE.Color(0xffffff), map: s.map ?? null, gradientMap: (toon(0xffffff) as THREE.MeshToonMaterial).gradientMap, side: s.side, alphaTest: s.alphaTest, transparent: s.transparent });
+          toonCache.set(m, t);
+        }
+        return t;
+      });
+      mesh.material = Array.isArray(orig) ? conv : conv[0];
+    }
+    if (state.mat === 'wire') {
+      const w = new THREE.LineSegments(new THREE.WireframeGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: 0x1a1a1a, transparent: true, opacity: 0.55 }));
+      mesh.add(w);
+      wire.push(w);
+    }
+  });
+}
+
+async function loadModel(): Promise<THREE.Object3D> {
+  const res = await fetch(glbUrl);
+  const buf = await res.arrayBuffer();
+  const gltf = await new GLTFLoader().parseAsync(buf, '');
+  const root = gltf.scene;
+  const mats = new Set<THREE.Material>();
+  const texs = new Set<THREE.Texture>();
+  let tris = 0, meshes = 0;
+  root.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    meshes++;
+    const g = m.geometry;
+    tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    original.set(m, m.material);
+    (Array.isArray(m.material) ? m.material : [m.material]).forEach((mt) => {
+      mats.add(mt);
+      const map = (mt as THREE.MeshStandardMaterial).map;
+      if (map) {
+        texs.add(map);
+        // crisp pixel texture up close, mipmapped at a distance (same policy as the game's sprites)
+        map.magFilter = THREE.NearestFilter;
+        map.minFilter = THREE.LinearMipmapLinearFilter;
+        map.generateMipmaps = true;
+        map.needsUpdate = true;
+      }
+    });
+  });
+  // hand close-up targets from the actual geometry: the lowest 5 cm of each arm mesh (his hands)
+  root.updateMatrixWorld(true);
+  for (const [name, key] of [['ArmR', 'R'], ['ArmL', 'L']] as const) { // GLTFLoader strips '.' from node names
+    const node = root.getObjectByName(name) ?? root.getObjectByName(name.replace(/(R|L)$/, '.$1'));
+    if (!node) continue;
+    // a multi-material arm (skin + nails) loads as a group of meshes
+    const pts: THREE.Vector3[] = [];
+    node.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const pos = m.geometry.attributes.position as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) pts.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+    });
+    if (!pts.length) continue;
+    const minY = Math.min(...pts.map((p) => p.y));
+    const c = new THREE.Vector3(); let n = 0;
+    for (const v of pts) if (v.y < minY + 0.06) { c.add(v); n++; }
+    HANDS[key] = c.divideScalar(Math.max(1, n));
+  }
+  modelStats = { tris, meshes, materials: mats.size, textures: [...texs].map((t) => { const im = t.image as { width?: number; height?: number }; return `${t.name || '?'} ${im?.width}x${im?.height}`; }), bytes: buf.byteLength };
+  return root;
+}
+
+// ---------------- presets ----------------
+const HANDS: Record<'L' | 'R', THREE.Vector3> = { L: new THREE.Vector3(0.33, 0.56, 0), R: new THREE.Vector3(-0.33, 0.56, 0) };
+// The model faces +Z (glTF). "left"/"right" are HIS sides.
+// pos: fixed camera position (model-local) instead of dir/dist; fov: vertical field of view for that preset
+const PRESETS: Record<string, { dir: [number, number, number]; target: [number, number, number]; dist: number; pos?: [number, number, number]; fov?: number }> = {
+  front: { dir: [0, 0.05, 1], target: [0, 0.70, 0], dist: 3.3 },
+  // approximate cameras of the references (not solved): concept image; near-frontal video frame t=10.467 s
+  concept: { dir: [0.36, 0.30, 0.93], target: [0, 0.70, 0], dist: 3.6 },
+  'video-front': { dir: [-0.08, 0.24, 0.97], target: [0, 0.70, 0], dist: 3.6 },
+  back: { dir: [0, 0.05, -1], target: [0, 0.70, 0], dist: 3.3 },
+  left: { dir: [1, 0.05, 0], target: [0, 0.70, 0], dist: 3.3 }, // his left side
+  right: { dir: [-1, 0.05, 0], target: [0, 0.70, 0], dist: 3.3 },
+  'tq-left': { dir: [0.72, 0.08, 0.72], target: [0, 0.70, 0], dist: 3.3 },
+  'tq-right': { dir: [-0.72, 0.08, 0.72], target: [0, 0.70, 0], dist: 3.3 },
+  'back-tq': { dir: [0.6, 0.1, -0.8], target: [0, 0.70, 0], dist: 3.3 },
+  head: { dir: [0, 0.02, 1], target: [0, 1.15, 0], dist: 1.05 },
+  'head-tq': { dir: [0.65, 0.05, 0.76], target: [0, 1.15, 0], dist: 1.05 },
+  'head-profile': { dir: [1, 0.02, 0], target: [0, 1.15, 0], dist: 1.05 },
+  face: { dir: [0.12, 0.0, 1], target: [0, 1.06, 0], dist: 0.5 },
+  // fixed head cameras for the face-refinement before/after comparisons (do not change)
+  'head-tq-right': { dir: [-0.65, 0.05, 0.76], target: [0, 1.15, 0], dist: 1.05 },
+  'head-profile-right': { dir: [-1, 0.02, 0], target: [0, 1.15, 0], dist: 1.05 },
+  'head-low': { dir: [0.12, -0.32, 0.94], target: [0, 1.13, 0], dist: 1.05 },
+  // the game's standing view of the boy: camera at MEET (0.94 m away, eye 0.945 m, pitch -0.1 rad), portrait fov
+  gameplay: { dir: [0, 0, 1], target: [0, 0.851, 0], dist: 0.94, pos: [0, 0.945, 0.94], fov: 58 },
+  'head-back': { dir: [0.2, 0.15, -1], target: [0, 1.17, 0], dist: 1.05 },
+  shoulder: { dir: [-0.55, 0.1, 0.83], target: [-0.17, 0.82, 0], dist: 0.75 },
+  underarm: { dir: [-0.4, -0.75, 0.5], target: [-0.17, 0.8, 0], dist: 0.7 },
+  'hand-tq': { dir: [-0.6, 0.2, 0.75], target: [0, 0, 0], dist: 0.26 },
+  'head-top': { dir: [0.0, 0.85, 0.5], target: [0, 1.2, 0], dist: 1.2 },
+  'hand-palm': { dir: [0.30, -0.80, 0.52], target: [0, 0, 0], dist: 0.24 },
+  'hand-back': { dir: [-0.90, 0.25, 0.20], target: [0, 0, 0], dist: 0.26 },
+  'hand-side': { dir: [0.05, 0.05, 1], target: [0, 0, 0], dist: 0.26 },
+  feet: { dir: [0.3, 0.35, 1], target: [0, 0.08, 0.02], dist: 0.95 },
+  'low-angle': { dir: [0.2, -0.25, 1], target: [0, 0.55, 0], dist: 2.8 },
+};
+let orthoHalf = 0.9;
+function updateProjection(): void {
+  const r = (canvas.parentElement as HTMLElement).getBoundingClientRect();
+  const aspect = r.width / Math.max(1, r.height);
+  persp.aspect = aspect;
+  persp.updateProjectionMatrix();
+  ortho.top = orthoHalf; ortho.bottom = -orthoHalf; ortho.left = -orthoHalf * aspect; ortho.right = orthoHalf * aspect;
+  ortho.updateProjectionMatrix();
+}
+function setCam(c: 'persp' | 'ortho'): void {
+  state.cam = c;
+  const pos = camera.position.clone();
+  camera = c === 'ortho' ? ortho : persp;
+  camera.position.copy(pos);
+  controls.object = camera;
+  setView(state.view);
+}
+function applyHide(): void {
+  original.forEach((_, mesh) => {
+    const n = mesh.name.replace(/[._]/g, '');
+    mesh.visible = !((state.hide.has('beard') && n.startsWith('Beard')) || (state.hide.has('hair') && n.startsWith('Hair')));
+  });
+}
+function setView(name: string): void {
+  const p = PRESETS[name] ?? PRESETS.front;
+  state.view = name;
+  holder.updateMatrixWorld(true);
+  const local = name.startsWith('hand-') ? HANDS.R.clone() : new THREE.Vector3(...p.target);
+  const target = local.applyMatrix4(holder.matrixWorld);
+  const dir = new THREE.Vector3(...p.dir).normalize().transformDirection(holder.matrixWorld);
+  camera.position.copy(target).addScaledVector(dir, state.env === 'foyer' ? Math.min(p.dist, 2.75) : p.dist);
+  if (p.pos) camera.position.copy(new THREE.Vector3(...p.pos).applyMatrix4(holder.matrixWorld));
+  persp.fov = p.fov ?? 30;
+  controls.target.copy(target);
+  camera.near = p.dist < 0.6 ? 0.01 : 0.03;
+  orthoHalf = p.dist * Math.tan(THREE.MathUtils.degToRad(15)); // same framing as the 30-degree perspective
+  updateProjection();
+  controls.update();
+  sync();
+}
+
+// ---------------- environments ----------------
+async function setEnv(env: Env): Promise<void> {
+  state.env = env;
+  if (env === 'foyer') {
+    if (!world) {
+      const { buildWorld } = await import('./world/world');
+      world = await buildWorld();
+      // the prototype stands exactly where the game's boy waits, facing Recipient's approach; the game's own
+      // boy, hands and carried lamp are hidden in this preview only
+      world.arms.visible = false;
+      world.diya.group.visible = false;
+    }
+    world.setZone('foyer');
+    world.snapLights();
+    world.interior.frontDoor.setOpen(1);
+    holder.position.set(BOY.x, 0, BOY.z);
+    holder.rotation.set(0, Math.atan2(MEET.x - BOY.x, MEET.z - BOY.z), 0);
+    world.scene.add(holder);
+  } else {
+    holder.position.set(0, 0, 0);
+    holder.rotation.set(0, 0, 0);
+    studio.add(holder);
+  }
+  setView(state.view);
+}
+
+// ---------------- UI ----------------
+function button(label: string, on: () => boolean, act: () => void): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.addEventListener('click', () => { act(); sync(); });
+  (b as unknown as { _on: () => boolean })._on = on;
+  return b;
+}
+function row(title: string, items: HTMLElement[]): HTMLDivElement {
+  const d = document.createElement('div');
+  d.className = 'row';
+  const t = document.createElement('b'); t.textContent = title; d.appendChild(t);
+  items.forEach((i) => d.appendChild(i));
+  return d;
+}
+const allButtons: HTMLButtonElement[] = [];
+function mk(label: string, on: () => boolean, act: () => void): HTMLButtonElement { const b = button(label, on, act); allButtons.push(b); return b; }
+const stats = document.createElement('div');
+stats.id = 'stats';
+panel.append(
+  row('view', ['front', 'back', 'left', 'right', 'tq-left', 'tq-right', 'back-tq', 'low-angle', 'concept', 'video-front'].map((v) => mk(v, () => state.view === v, () => setView(v)))),
+  row('close', ['head', 'head-tq', 'head-tq-right', 'head-profile', 'head-profile-right', 'head-low', 'head-top', 'head-back', 'face', 'gameplay', 'shoulder', 'underarm', 'hand-palm', 'hand-back', 'hand-side', 'hand-tq', 'feet'].map((v) => mk(v, () => state.view === v, () => setView(v)))),
+  row('light', [mk('studio', () => state.env === 'studio', () => void setEnv('studio')), mk('foyer (game)', () => state.env === 'foyer', () => void setEnv('foyer'))]),
+  row('material', (['tex', 'grey', 'wire', 'toon'] as Mat[]).map((m) => mk(m === 'toon' ? 'game toon' : m, () => state.mat === m, () => { state.mat = m; applyMaterials(); }))),
+  row('model', [
+    ...([['v3', 'apose', 'v3'], ['v3', 'presentation', 'v3 presentation'], ['v3', 'relaxed', 'v3 relaxed'], ['v2', 'apose', 'v2'], ['v2', 'relaxed', 'v2 relaxed'], ['v2', 'bowl', 'v2 bowl test'], ['v1', 'apose', 'v1']] as const)
+      .filter(([m, p]) => m === 'v1' || GLBS[`../../models/boy3d/${m}/boy3d-${m}${p === 'apose' ? '' : '-' + p}.glb`])
+      .map(([m, p, label]) => mk(label, () => state.model === m && (m === 'v1' || state.pose === p), () => go({ model: m, pose: p }))),
+  ]),
+  row('camera', [mk('perspective', () => state.cam === 'persp', () => setCam('persp')), mk('orthographic', () => state.cam === 'ortho', () => setCam('ortho'))]),
+  row('hide', [mk('beard', () => state.hide.has('beard'), () => { toggle('beard'); }), mk('hair', () => state.hide.has('hair'), () => { toggle('hair'); })]),
+  row('render', [mk('native', () => state.render === 'native', () => { state.render = 'native'; resize(); }), mk('game pixels', () => state.render === 'game', () => { state.render = 'game'; resize(); })]),
+  row('motion', [mk('turntable', () => state.turn, () => { state.turn = !state.turn; }), mk('reset', () => false, () => { spin.rotation.y = 0; setView(state.view); })]),
+  stats,
+);
+function go(p: { model: string; pose?: string }): void {
+  // the model is a separate GLB: reload with the same view settings
+  state.model = p.model; if (p.pose) state.pose = p.pose;
+  sync();
+  location.reload();
+}
+function toggle(h: string): void { if (state.hide.has(h)) state.hide.delete(h); else state.hide.add(h); applyHide(); }
+function sync(): void {
+  allButtons.forEach((b) => b.classList.toggle('on', (b as unknown as { _on: () => boolean })._on()));
+  const s = modelStats;
+  stats.textContent = `${state.model}${state.model !== 'v1' ? ' ' + state.pose : ''} · GLB ${(s.bytes / 1048576).toFixed(2)} MB · ${s.meshes} meshes · ${Math.round(s.tris).toLocaleString()} tris · ${s.materials} materials\n${s.textures.join('\n')}\nenv=${state.env} mat=${state.mat} render=${state.render}${state.render === 'game' ? ` (${pixel.stats.logicalW}x${pixel.stats.logicalH} x${pixel.stats.scale})` : ''}`;
+  const qs = new URLSearchParams({ model: state.model, ...(state.model !== 'v1' ? { pose: state.pose } : {}), view: state.view, env: state.env, mat: state.mat, render: state.render, cam: state.cam, ...(state.hide.size ? { hide: [...state.hide].join(',') } : {}), ...(state.turn ? { turn: '1' } : {}) });
+  history.replaceState(null, '', `?${qs}`);
+}
+if (q.get('ui') === '0') panel.classList.add('hidden');
+window.addEventListener('keydown', (e) => { if (e.key === 'h') panel.classList.toggle('hidden'); });
+
+// references beside the viewer (images only; the model itself is always the GLB)
+const refs = document.getElementById('refs')!;
+const CAPTION: Record<string, string> = {
+  'concept-empty-hands': 'Concept (principal target: face, hair, colours, silhouette)',
+  'concept-diya': 'Concept with diya (future holding pose reference)',
+};
+Object.entries(REFS).sort(([a], [b]) => a.localeCompare(b)).forEach(([path, url]) => {
+  const name = path.split('/').pop()!.replace('.png', '');
+  const f = document.createElement('figure');
+  f.innerHTML = `<img src="${url}" alt="${name}" loading="lazy"><figcaption>${CAPTION[name] ?? name.replace('video-', 'Rotation video: ')}</figcaption>`;
+  refs.appendChild(f);
+});
+
+// ---------------- render loop ----------------
+function resize(): void {
+  const r = (canvas.parentElement as HTMLElement).getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (state.render === 'game') {
+    pixel.resize(r.width, r.height, dpr);
+  } else {
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(r.width * dpr), Math.round(r.height * dpr), false);
+  }
+  updateProjection();
+  sync();
+}
+window.addEventListener('resize', resize);
+
+let last = performance.now();
+function frame(now: number): void {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  if (state.turn) spin.rotation.y += dt * 0.35; // slow turntable (~18 s per turn)
+  controls.update();
+  const scene = state.env === 'foyer' && world ? world.scene : studio;
+  if (state.render === 'game') pixel.render(scene, camera);
+  else { renderer.setRenderTarget(null); renderer.render(scene, camera); }
+}
+
+(async () => {
+  const model = await loadModel();
+  spin.add(model);
+  applyMaterials();
+  applyHide();
+  await setEnv(state.env);
+  resize();
+  setView(state.view);
+  requestAnimationFrame(frame);
+  (window as unknown as { __boy3d: unknown }).__boy3d = { state, setView, setEnv, stats: () => modelStats, setMat: (m: Mat) => { state.mat = m; applyMaterials(); sync(); }, setRender: (r: 'native' | 'game') => { state.render = r; resize(); }, setTurn: (t: boolean) => { state.turn = t; }, setCam, lookAt: (dir: [number, number, number], target: [number, number, number], dist: number) => { const t = new THREE.Vector3(...target); camera.position.copy(t).addScaledVector(new THREE.Vector3(...dir).normalize(), dist); camera.near = 0.01; controls.target.copy(t); orthoHalf = dist * Math.tan(THREE.MathUtils.degToRad(15)); updateProjection(); controls.update(); }, setHide: (h: string[]) => { state.hide = new Set(h); applyHide(); sync(); }, spin, ready: true };
+})();

@@ -1,0 +1,23 @@
+// Captures the hands viewer presets (hands.html, dev server). Usage: node e2e/handsviews.mjs outDir [mat] [render]
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const [out, mat = 'final', render = 'native'] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: +(process.env.W || 520), height: +(process.env.H || 640) } })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + `hands.html?ui=0&mat=${mat}&render=${render}${process.env.ANCHORS ? '&anchors=1' : ''}`);
+await page.waitForFunction(() => window.__hands?.ready, null, { timeout: 60000 });
+const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const presets = (await page.evaluate(() => window.__hands.presets)).filter((p) => !only || only.includes(p));
+const rep = {};
+for (const p of presets) {
+  await page.evaluate((v) => window.__hands.setView(v), p);
+  if (process.env.WRIST && p === 'wrist') await page.evaluate((w) => window.__hands.setWrist(...w.split(',').map(Number)), process.env.WRIST);
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: path.join(out, `${p}--${mat}-${render}.png`) });
+  rep[p] = await page.evaluate(() => window.__hands.report());
+}
+fs.writeFileSync(path.join(out, `report-${mat}-${render}.json`), JSON.stringify({ rep, errors: errs }, null, 1));
+console.log(JSON.stringify(rep), errs.slice(0, 3));
+await browser.close();

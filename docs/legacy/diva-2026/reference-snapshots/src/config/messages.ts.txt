@@ -1,0 +1,46 @@
+// All words shown in the experience live here, so they can be edited in one place.
+
+/** The three messages revealed by the three lamps, in lighting order (left, back-centre, right). */
+export const WISHES: readonly [string, string, string] = [
+  'May the light of Divali bring peace and joy to your home.',
+  'May this season bring warmth, kindness and new beginnings.',
+  "Wishing you and your loved ones a bright and beautiful Divali.",
+];
+
+export const PROMPTS = {
+  title: 'A little light for you',
+  begin: 'Tap to begin',
+  take: 'Take the light',
+  lightWish: 'Tap the glowing lamp',
+  continue: 'Continue',
+  follow: 'Follow the light',
+  finale: 'One last little wish',
+  replay: 'Replay our little journey',
+  soundOn: 'Sound on',
+  soundOff: 'Sound off',
+  loading: 'Lighting the lamps…',
+} as const;
+
+/** Accessible names for the three tabletop lamps. */
+export const LAMP_NAMES: readonly [string, string, string] = [
+  'Light the left lamp',
+  'Light the lamp at the back',
+  'Light the right lamp',
+];
+
+/** The greeting built from pixel letters in the finale sky (three lines). */
+export const GREETING: readonly string[] = ['Happy', 'Divali', ''];
+
+/** Short scene descriptions announced politely to screen readers once per scene. */
+export const SCENE_DESCRIPTIONS = {
+  welcome: 'A carved wooden door decorated with marigold garlands, brass lanterns and small lamps.',
+  opening: 'The doors open. He walks toward you holding a lit clay lamp.',
+  handover: 'He holds the lamp out to you.',
+  handoverPlay: 'He turns the lamp carefully and places it in your hands.',
+  approach: 'The flame grows bright, and you carry the lamp to a table with three unlit lamps.',
+  wishes: 'Three small lamps wait on a crimson tablecloth.',
+  lit: 'All three lamps are glowing.',
+  hallway: 'You turn and follow a lantern-lit hallway lined with sweets, through a curtain of marigolds.',
+  rangoli: 'You kneel and place the lamp at the centre of a peacock rangoli, ringed with sweets.',
+  finale: 'The view opens onto the garden and a Divali greeting above the roof.',
+} as const;

@@ -1,0 +1,22 @@
+// Captures in-game hands review presets (dev.html?review=hands). Usage: node e2e/handsreview.mjs outDir [mat] [preset,...]
+// env W,H (default 390x844), ANCHORS=1
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const [out, mat = 'final', list] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const W = +(process.env.W || 390), H = +(process.env.H || 844);
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +(process.env.DPR || 1) })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html?review=hands&ui=0');
+await page.waitForFunction(() => window.__handsReview, null, { timeout: 90000 });
+const presets = list ? list.split(',') : await page.evaluate(() => window.__handsReview.presets);
+const info = {};
+for (const p of presets) {
+  info[p] = await page.evaluate(([pp, m, an]) => { const r = window.__handsReview; r.setMat(m); r.go(pp); r.setAnchors(an); window.__recipient.step(1 / 60, 60); const a = window.__recipient.director.armState; return { ...a, phase: window.__recipient.story.state.phase, t: window.__recipient.story.state.t, owner: window.__recipient.story.state.owner }; }, [p, mat, !!process.env.ANCHORS]);
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: path.join(out, `${p}--${mat}${process.env.ANCHORS ? '-anchors' : ''}-${W}x${H}.png`) });
+}
+fs.writeFileSync(path.join(out, `review-${mat}-${W}x${H}.json`), JSON.stringify({ info, errors: errs }, null, 1));
+console.log(Object.keys(info).length, 'captured', errs.slice(0, 3));
+await browser.close();

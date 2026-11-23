@@ -1,0 +1,33 @@
+// Rendering cost of representative scenes (dev.html). Usage: node e2e/perf.mjs out.json label phase:t[:name] ...
+// Triangles / draw calls from renderer.info after one render; frame time = mean of N full renders
+// (scene + pixel pass, gl.finish via readPixels). SwiftShader software rendering: relative numbers only.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const [out, label, ...moments] = process.argv.slice(2);
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+await page.evaluate(() => { window.__recipientManual = true; });
+const res = { label, renderer: await page.evaluate(() => { const gl = window.__recipient.pixel.renderer.getContext(); const d = gl.getExtension('WEBGL_debug_renderer_info'); return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; }), scenes: {} };
+for (const m of moments) {
+  const [phase, t, name] = m.split(':');
+  res.scenes[name || `${phase}@${t}`] = await page.evaluate(async ([p, tt]) => {
+    const a = window.__recipient; window.__diag.jump(p, Number(tt)); a.step(1 / 60, 60);
+    const r = a.pixel.renderer; const gl = r.getContext();
+    r.info.autoReset = false; r.info.reset();
+    a.pixel.render(a.world.scene, a.world.camera);
+    const info = { triangles: r.info.render.triangles, calls: r.info.render.calls };
+    r.info.autoReset = true;
+    // the arms' share (if present)
+    if (a.world.arms) { let t = 0; a.world.arms.group.traverse((o) => { if (o.isMesh && o.visible && a.world.arms.visible) { const g = o.geometry; t += ((g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1); } }); info.armsTriangles = Math.round(t); info.armsVisible = a.world.arms.visible; }
+    const px = new Uint8Array(4); const N = 12; const t0 = performance.now();
+    for (let i = 0; i < N; i++) { a.pixel.render(a.world.scene, a.world.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    info.frameMs = +((performance.now() - t0) / N).toFixed(2);
+    info.logical = `${a.pixel.stats.logicalW}x${a.pixel.stats.logicalH}`;
+    return info;
+  }, [phase, t]);
+  console.log(label, m, JSON.stringify(res.scenes[name || `${phase}@${t}`]));
+}
+fs.writeFileSync(out, JSON.stringify(res, null, 1));
+await browser.close();

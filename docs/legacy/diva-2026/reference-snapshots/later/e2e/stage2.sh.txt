@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stage 2 capture set: room views, side angles, and door states from both sides.
+set -e
+export STAGE_DIR=review/stage2
+export VIEWS="entrance@0,entrance@0.5,entrance@1,entrance-side,foyer,foyer-side,waiting,waiting-side,table,table-side,reverse@0,reverse@0.5,reverse@1,reverse-side,hall-start,hall-bend"
+node e2e/envreview.mjs "$1"

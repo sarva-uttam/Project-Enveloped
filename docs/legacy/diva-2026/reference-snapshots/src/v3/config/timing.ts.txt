@@ -1,0 +1,73 @@
+// All journey timings in seconds. Tune here while watching real-time playback.
+
+export const PHASE_DURATION = {
+  doors: 3.4, // doors swing open, welcoming hold
+  enter: 5.2, // walk through the doorway and approach the waiting boy
+  handover: 5.6, // continuous handover (sub-beats below)
+  toTable: 3.6, // turn LEFT and approach the table
+  depart: 9.5, // turn RIGHT, rhythmic run along the left-curving hallway, through the open prayer-room door
+  arrive: 3.2, // slow down, attention on the altar
+  kneel: 5.6, // kneel, lower, reveal rangoli, place diya, release, withdraw
+  admire: 5.5, // retreat backward and up, hold
+  toGarden: 2.4, // soft cross-fade to the garden
+  kiss: 7.2, // mutual gaze, lean, forehead contact, hold, withdraw, gaze
+  pullback: 7.5, // camera pulls back to show couple, garden and whole house
+  settle: 1.2, // complete orientation to horizontal before ascent (if needed)
+  ascent: 10.0, // height-only rise; actual heights are solved from projection (see world/greeting.ts)
+} as const;
+
+/** Beats inside the handover phase, as [start, end] seconds from phase start. */
+export const HANDOVER = {
+  extend: [0.0, 1.3], // boy extends his hands toward her; she steps in
+  rise: [0.3, 1.9], // Recipient's hands rise together from the lower centre
+  settle: [1.6, 2.4], // palms settle under and around the bowl
+  share: [2.4, 3.2], // brief shared support
+  release: [3.2, 3.7], // boy's fingers open; ownership passes to Recipient at the start
+  withdraw: [3.5, 4.6], // his hands withdraw
+  carry: [3.5, 5.4], // Recipient draws the diya into a stable carry (yaw so the spout points away)
+} as const;
+
+/** Beats for one table ignition. */
+export const IGNITE = {
+  reach: 1.1, // hands and diya travel to the target wick
+  hold: 1.05, // flame held near the target wick (about one second)
+  catchAt: 0.75, // inside the hold, the wick catches
+  back: 0.9, // withdraw to carry
+  smokeLead: 0.7, // smoke rises from the lamp before the cloud frames the text
+} as const;
+
+export const MESSAGE = {
+  reveal: 0.9, // text and cloud fully revealed after this
+  hold: 6.0, // hold after full reveal, then dissolve
+  dissolve: 1.0,
+  freshTapGuard: 0.2, // taps beginning earlier than this after the cloud appears are not "fresh"
+} as const;
+
+export const TABLE = {
+  allLitHold: 2.6, // admire all three lit lamps before departing
+} as const;
+
+export const KNEEL = {
+  down: [0.0, 1.4], // camera height lowers, pitch tilts down
+  lower: [0.5, 2.6], // both hands lower together; the lamp clears the sightline
+  contact: 2.6, // bowl base meets the floor: ownership -> floor
+  release: [2.6, 3.2], // fingers open after contact
+  withdraw: [3.1, 4.4],
+} as const;
+
+export const KISS = {
+  gaze: [0.0, 1.4],
+  lean: [1.4, 2.6],
+  contact: [2.6, 4.4], // forehead contact, eyes closed, held
+  back: [4.4, 5.4],
+  gaze2: [5.4, 7.2],
+} as const;
+
+export const FIREWORKS = {
+  sparkleStart: 0.6, // after the greeting is fully framed and the camera stops
+  richStart: 3.5,
+  maxParticles: 900,
+} as const;
+
+/** Reduced motion: no bob, gentler run, sparkles only. Story timings are unchanged. */
+export const REDUCED_MOTION = { bob: 0.12, runSpeedScale: 0.85 } as const;

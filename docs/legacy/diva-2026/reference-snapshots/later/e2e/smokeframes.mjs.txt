@@ -1,0 +1,36 @@
+// Wish-lamp smoke: deterministic frames of each lamp's effect at fixed lifecycle moments.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ [VPS=390x844] [LAMPS=0,1,2] node e2e/smokeframes.mjs <outDir>
+// Times are seconds after the lamp tap (story clock, 1/30 s steps).
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/wish-smoke/frames'); fs.mkdirSync(OUT, { recursive: true });
+const ALL_VPS = [['390x844', 390, 844, 3], ['360x640', 360, 640, 2], ['430x932', 430, 932, 3], ['desktop-1440x900', 1440, 900, 1]];
+const VPS = process.env.VPS ? ALL_VPS.filter((v) => process.env.VPS.split(',').includes(v[0])) : ALL_VPS;
+const LAMPS = (process.env.LAMPS || '0,1,2').split(',').map(Number);
+const TIMES = (process.env.TIMES || '2.0,2.6,3.2,3.8,4.6,7.0,10.6,11.2,11.8,12.6').split(',').map(Number);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const meta = [];
+for (const [name, w, h, dpr] of VPS) {
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}dev.html`);
+  await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 90000 });
+  await p.evaluate(() => { window.__recipientManual = true; let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; });
+  for (const lamp of LAMPS) {
+    let tPrev = 0;
+    await p.evaluate((L) => { const a = window.__recipient; window.__diag.jump('table', 0.3); for (let i = 0; i < L; i++) { a.story.tap(i); a.step(4.5, 30); a.story.dismiss(); a.step(2, 30); } a.story.tap(L); }, lamp);
+    for (const t of TIMES) {
+      const info = await p.evaluate(([dt]) => { const a = window.__recipient; a.step(dt, 30); const s = a.story.state; return { act: s.act.kind, at: +(s.act.t ?? 0).toFixed(2) }; }, [t - tPrev]);
+      tPrev = t;
+      await p.waitForTimeout(150);
+      const file = path.join(OUT, `${name}-lamp${lamp}-t${t.toFixed(1)}.png`);
+      await p.locator('#stage').screenshot({ path: file });
+      meta.push({ viewport: name, lamp, t, ...info, file: path.basename(file) });
+    }
+  }
+  meta.filter((m) => m.viewport === name).forEach((m) => { m.pageErrors = errs.length; });
+  await p.close();
+}
+fs.writeFileSync(path.join(OUT, 'frames.json'), JSON.stringify(meta, null, 2));
+console.log(meta.length, 'frames');
+await b.close();

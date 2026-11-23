@@ -1,0 +1,161 @@
+// The floor plan: every room, prop anchor and walkway in one coordinate system (metres).
+// x right, y up, z forward from the front door; yaw 0 looks along +z, positive yaw turns right.
+//
+//          prayer room (altar on its far wall)
+//               |  open arch
+//   end wall ===+=====  hallway (bends gently left)
+//                 ||
+//                 ||
+//   foyer:  table (left)    boy (right)
+//                 front door
+//              courtyard / start
+//
+// Pure data and maths only: shared by the renderer, the camera route and the tests.
+
+export type V2 = [number, number]; // (x, z)
+
+export const EYE = 1.4; // Recipient's standing eye height
+export const KNEEL_EYE = 0.5;
+
+// ---------------------------------------------------------------- entrance and foyer
+
+export const DOOR = { half: 0.85, height: 2.5, leafZ: 0.1, leafT: 0.06, wallT: 0.3, facadeTop: 4.8 } as const;
+
+export const FOYER = { x0: -3.0, x1: 3.0, z0: DOOR.wallT, z1: 6.3, height: 3.6 } as const;
+
+/** The boy waits on the right, holding the lamp. Feet position and facing (yaw toward the room centre). */
+export const BOY = { x: 1.2, z: 3.25, height: 1.95, yaw: -2.3 } as const;
+
+/** The three-lamp table on the left, long side facing the room (+x). */
+export const TABLE = { x0: -2.4, x1: -1.6, z0: 1.9, z1: 3.3, top: 0.75, drape: 0.38 } as const;
+
+/** Tabletop lamps in lighting order: left, back-centre, right (as seen facing the table, -x). */
+export const TABLE_LAMP_POS: readonly [number, number][] = [
+  [-1.76, 2.26],
+  [-2.04, 2.6],
+  [-1.76, 2.94],
+];
+export const BOWL_WIDTH = 0.2; // every diya bowl is the same 20 cm clay lamp
+
+/** Hallway opening in the foyer's back wall. */
+export const HALL = { cx: -1.0, half: 1.1, height: 3.2 } as const;
+
+// ---------------------------------------------------------------- hallway path
+
+const HALL_START: V2 = [HALL.cx, FOYER.z1];
+const STRAIGHT = 5.0;
+const BEND_STEPS = 4;
+const BEND_LEN = 1.0; // per step
+const BEND = -0.38; // radians: a gentle left bend
+const FINAL = 3.6;
+
+/** Centreline vertices of the hallway (x, z) and the heading of each segment. */
+export const HALL_PATH: V2[] = (() => {
+  const pts: V2[] = [HALL_START];
+  let [x, z] = HALL_START;
+  const step = (h: number, len: number) => {
+    x += Math.sin(h) * len;
+    z += Math.cos(h) * len;
+    pts.push([x, z]);
+  };
+  step(0, STRAIGHT);
+  for (let i = 0; i < BEND_STEPS; i++) step((BEND * (i + 0.5)) / BEND_STEPS, BEND_LEN);
+  step(BEND, FINAL);
+  return pts;
+})();
+export const HALL_HEADINGS: number[] = HALL_PATH.slice(1).map((p, i) => Math.atan2(p[0] - HALL_PATH[i][0], p[1] - HALL_PATH[i][1]));
+
+export const fwd = (h: number): V2 => [Math.sin(h), Math.cos(h)];
+export const rightOf = (h: number): V2 => [Math.cos(h), -Math.sin(h)];
+
+/** Hallway walls: the centreline offset by +-half width with mitred corners. side -1 left, +1 right. */
+export function hallWall(side: -1 | 1): V2[] {
+  return HALL_PATH.map((p, i) => {
+    const h0 = HALL_HEADINGS[Math.max(0, i - 1)], h1 = HALL_HEADINGS[Math.min(HALL_HEADINGS.length - 1, i)];
+    const hm = (h0 + h1) / 2;
+    const k = HALL.half / Math.cos((h1 - h0) / 2);
+    const r = rightOf(hm);
+    return [p[0] + r[0] * k * side, p[1] + r[1] * k * side] as V2;
+  });
+}
+
+// ---------------------------------------------------------------- prayer room
+
+/** Final hallway segment frame: origin at the room's arch on the left wall. a forward, b into the room (left). */
+export const ROOM_FRAME = (() => {
+  const end = HALL_PATH[HALL_PATH.length - 1];
+  const h = BEND;
+  const a = fwd(h);
+  const b: V2 = [-rightOf(h)[0], -rightOf(h)[1]];
+  const o: V2 = [end[0] - a[0] * 1.15 + b[0] * HALL.half, end[1] - a[1] * 1.15 + b[1] * HALL.half];
+  return { o, a, b, heading: h };
+})();
+
+/** World (x, z) of a point given in the room frame. */
+export function roomPt(a: number, b: number): V2 {
+  const F = ROOM_FRAME;
+  return [F.o[0] + F.a[0] * a + F.b[0] * b, F.o[1] + F.a[1] * a + F.b[1] * b];
+}
+
+/** Heading (yaw) looking into the room, toward the altar. */
+export const ROOM_YAW = BEND - Math.PI / 2;
+
+export const ROOM = {
+  half: 2.0, // along a
+  wallT: 0.25, // wall between hallway and room
+  depth: 4.3, // far wall at b = depth
+  height: 3.6,
+  arch: { half: 0.75, height: 2.7 },
+  altar: { width: 2.7, b: 4.24 },
+  rangoli: { b: 1.55, r: 0.55 },
+  platterRing: 0.97,
+  platterSize: 0.3,
+  stop: 0.42, // b of the camera stop (standing)
+  kneel: 1.09, // b of the eye when kneeling over the rangoli's near edge
+  retreat: -0.5, // b of the final admiring viewpoint (framed by the arch)
+} as const;
+
+/** Rangoli centre in world coordinates. */
+export const RANGOLI_CENTRE: V2 = roomPt(0, ROOM.rangoli.b);
+
+/** Platter positions around the rangoli (room frame angle 0 = toward the altar). */
+export const PLATTER_ANGLES: readonly number[] = [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7];
+export function platterPos(i: number): V2 {
+  const a = PLATTER_ANGLES[i];
+  return roomPt(Math.sin(a) * ROOM.platterRing, ROOM.rangoli.b + Math.cos(a) * ROOM.platterRing);
+}
+
+// ---------------------------------------------------------------- walkable space
+
+/** Is (x, z) inside a walkable area (with a body margin)? Used to prove the camera never enters a wall. */
+export function walkable(x: number, z: number, margin = 0.2): boolean {
+  // courtyard in front of the house
+  if (z < -margin && z > -8 && Math.abs(x) < 4) return true;
+  // through the doorway
+  if (z >= -margin - 0.01 && z <= DOOR.wallT + margin && Math.abs(x) <= DOOR.half - margin) return true;
+  // foyer (minus the table)
+  if (x > FOYER.x0 + margin && x < FOYER.x1 - margin && z > FOYER.z0 + margin && z < FOYER.z1 + margin) {
+    const inTable = x > TABLE.x0 - margin && x < TABLE.x1 + margin && z > TABLE.z0 - margin && z < TABLE.z1 + margin;
+    if (!inTable) {
+      if (z < FOYER.z1 - margin) return true;
+      return Math.abs(x - HALL.cx) < HALL.half - margin; // into the hall opening
+    }
+    return false;
+  }
+  // hallway: distance to the centreline polyline
+  for (let i = 0; i + 1 < HALL_PATH.length; i++) {
+    const [ax, az] = HALL_PATH[i], [bx, bz] = HALL_PATH[i + 1];
+    const dx = bx - ax, dz = bz - az;
+    const L2 = dx * dx + dz * dz;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+    const px = ax + dx * t, pz = az + dz * t;
+    if (Math.hypot(x - px, z - pz) < HALL.half - margin && (i > 0 || z > FOYER.z1 - 1)) return true;
+  }
+  // room arch and room
+  const F = ROOM_FRAME;
+  const rx = x - F.o[0], rz = z - F.o[1];
+  const a = rx * F.a[0] + rz * F.a[1], b = rx * F.b[0] + rz * F.b[1];
+  if (b > -margin - 0.01 && b < ROOM.wallT + margin && Math.abs(a) < ROOM.arch.half - margin) return true;
+  if (b >= ROOM.wallT && b < ROOM.depth - margin && Math.abs(a) < ROOM.half - margin) return true;
+  return false;
+}

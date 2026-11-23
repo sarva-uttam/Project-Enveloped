@@ -1,0 +1,164 @@
+// Pixel smoke: wisps rise from the lamp that was lit and gather into an organic oval frame of
+// off-white and warm grey puffs around a calm centre for the message text. Drawn on a canvas at the
+// world's logical resolution and enlarged with the same integer scale, so it belongs to the pixel world.
+import { rng } from '../render/textures';
+
+interface Wisp { x: number; y: number; vx: number; vy: number; r: number; life: number; max: number; tone: number; tx: number; ty: number }
+
+const TONES = ['#efe8dc', '#e2d8c8', '#c9bcab', '#b9ada0'];
+
+export class SmokeLayer {
+  readonly canvas: HTMLCanvasElement;
+  private readonly g: CanvasRenderingContext2D;
+  private w = 1;
+  private h = 1;
+  private wisps: Wisp[] = [];
+  private rand = rng(99);
+  /** Cloud geometry in logical pixels. */
+  cx = 0; cy = 0; rx = 0; ry = 0;
+  /** 0..1 formation progress, 0..1 dissolve progress. */
+  form = 0;
+  dissolve = 0;
+  source: { x: number; y: number } | null = null;
+  active = false;
+  private puffs: { a: number; r: number; tone: number; jitter: number }[] = [];
+  private t = 0;
+  private img: ImageData | null = null;
+  private px: Uint32Array | null = null;
+  private dirty = false;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.g = canvas.getContext('2d')!;
+    for (let i = 0; i < 50; i++) this.puffs.push({ a: (i / 50) * Math.PI * 2 + (this.rand() - 0.5) * 0.1, r: 0.5 + this.rand() * 1.0, tone: Math.floor(this.rand() * 4), jitter: this.rand() * 6.28 });
+  }
+
+  resize(w: number, h: number): void {
+    this.w = w;
+    this.h = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.img = this.g.createImageData(w, h);
+    this.px = new Uint32Array(this.img.data.buffer);
+  }
+
+  /** Start smoke from a lamp at screen-logical (x, y); the cloud frames (cx, cy, rx, ry). */
+  begin(src: { x: number; y: number }, cx: number, cy: number, rx: number, ry: number): void {
+    this.source = src;
+    this.cx = cx; this.cy = cy; this.rx = rx; this.ry = ry;
+    this.form = 0;
+    this.dissolve = 0;
+    this.active = true;
+    this.wisps = [];
+  }
+
+  setFrame(cx: number, cy: number, rx: number, ry: number): void { this.cx = cx; this.cy = cy; this.rx = rx; this.ry = ry; }
+
+  clear(): void { this.active = false; this.wisps = []; this.px?.fill(0); this.g.clearRect(0, 0, this.w, this.h); this.dirty = false; }
+
+  update(dt: number, rising: boolean): void {
+    this.t += dt;
+    if (!this.active || !this.px || !this.img) { if (this.dirty) { this.g.clearRect(0, 0, this.w, this.h); this.dirty = false; } return; }
+    this.px.fill(0);
+    this.draw(dt, rising);
+    this.g.putImageData(this.img, 0, 0);
+    this.dirty = true;
+  }
+
+  private draw(dt: number, rising: boolean): void {
+    const R = this.rand;
+    // wisps: rise from the lamp toward points on the ring, swirling
+    if (rising && this.source && this.dissolve === 0) {
+      for (let i = 0; i < 3; i++) {
+        const a = Math.PI * (0.55 + R() * 0.9) + (R() < 0.5 ? Math.PI : 0) * 0;
+        const side = R() < 0.5 ? -1 : 1;
+        const ang = Math.PI / 2 + side * (0.4 + R() * 2.4);
+        void a;
+        this.wisps.push({ x: this.source.x + (R() - 0.5) * 2, y: this.source.y - 2, vx: (R() - 0.5) * 6, vy: -18 - R() * 14, r: 2 + R() * 2, life: 0, max: 1.5 + R() * 0.8, tone: Math.floor(R() * 4), tx: this.cx + Math.cos(ang) * this.rx, ty: this.cy + Math.sin(ang) * this.ry });
+      }
+    }
+    this.wisps = this.wisps.filter((p) => p.life < p.max);
+    for (const p of this.wisps) {
+      p.life += dt;
+      const k = p.life / p.max;
+      // steer toward its ring target while drifting upward
+      p.vx += ((p.tx - p.x) * 1.6 - p.vx * 0.9) * dt + Math.sin(this.t * 3 + p.tone) * 6 * dt;
+      p.vy += ((p.ty - p.y) * 1.6 - p.vy * 0.9) * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += dt * 3.2;
+      this.blob(p.x, p.y, p.r, TONES[p.tone], 1 - k * 0.55);
+    }
+    // the oval frame
+    const f = this.form * (1 - this.dissolve);
+    if (f <= 0) return;
+    const lift = this.dissolve * 10;
+    // calm interior: cream fill with a dithered soft edge
+    this.ellipseFill(this.cx, this.cy - lift, this.rx * 0.93, this.ry * 0.9, '#f1eadd', Math.min(1, f * 1.15));
+    // ring of puffs: appear from the bottom (where the smoke rises) around both sides to the top
+    for (const pf of this.puffs) {
+      // angular distance from the bottom of the oval (canvas y grows downward, so the bottom is +PI/2)
+      let dA = Math.abs(pf.a - Math.PI / 2) % (Math.PI * 2);
+      if (dA > Math.PI) dA = Math.PI * 2 - dA;
+      const fromBottom = 1 - dA / Math.PI; // 1 at the bottom (where the smoke arrives), 0 at the top
+      const appear = Math.min(1, Math.max(0, this.form * 1.9 - (1 - fromBottom) * 0.9));
+      if (appear <= 0) continue;
+      const wob = Math.sin(this.t * 0.9 + pf.jitter) * 1.2;
+      const x = this.cx + Math.cos(pf.a) * (this.rx + wob);
+      const y = this.cy - lift + Math.sin(pf.a) * (this.ry + wob) - this.dissolve * 6 * pf.r;
+      const r = (4.5 + pf.r * 5.5) * (0.35 + 0.65 * appear) * (1 + this.dissolve * 0.5);
+      this.blob(x, y + r * 0.15, r, TONES[2 + (pf.tone % 2)], (1 - this.dissolve * 0.8) * Math.min(1, appear * 1.5));
+      this.blob(x - r * 0.12, y - r * 0.12, r * 0.8, TONES[pf.tone % 2], (1 - this.dissolve * 0.8) * Math.min(1, appear * 1.5));
+    }
+  }
+
+  private put(x: number, y: number, col: number): void {
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    this.px![y * this.w + x] = col;
+  }
+
+  /** Pixel-dithered disc (no smooth anti-aliasing). */
+  private blob(cx: number, cy: number, r: number, col: string, alpha: number): void {
+    if (alpha <= 0.02 || r < 0.5) return;
+    const c = rgba(col);
+    const ri = Math.ceil(r);
+    const x0 = Math.round(cx), y0 = Math.round(cy);
+    for (let y = -ri; y <= ri; y++) for (let x = -ri; x <= ri; x++) {
+      const d = Math.sqrt(x * x + y * y) / r;
+      if (d > 1) continue;
+      const px = x0 + x, py = y0 + y;
+      // ordered dither for the soft edge and for fading
+      // solid body; only the outermost rim is dithered, and fading shrinks the puff instead
+      if (d > alpha) continue;
+      if (d > 0.82 * alpha && ((px + py) & 1)) continue;
+      this.put(px, py, c);
+    }
+  }
+
+  private ellipseFill(cx: number, cy: number, rx: number, ry: number, col: string, alpha: number): void {
+    const c = rgba(col);
+    const cEdge = rgba('#e4dccd');
+    for (let y = Math.floor(-ry); y <= Math.ceil(ry); y++) {
+      const half = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2));
+      const py = Math.round(cy + y);
+      for (let x = Math.floor(-half); x <= Math.ceil(half); x++) {
+        const d = Math.hypot(x / rx, y / ry);
+        const px = Math.round(cx + x);
+        if (d > alpha) continue;
+        this.put(px, py, d > 0.9 ? cEdge : c);
+      }
+    }
+  }
+}
+
+const rgbaCache = new Map<string, number>();
+/** '#rrggbb' -> little-endian ABGR uint32 for ImageData. */
+function rgba(hex: string): number {
+  let v = rgbaCache.get(hex);
+  if (v === undefined) {
+    const n = parseInt(hex.slice(1), 16);
+    v = (0xff << 24 | (n & 0xff) << 16 | (n >> 8 & 0xff) << 8 | (n >> 16 & 0xff)) >>> 0;
+    rgbaCache.set(hex, v);
+  }
+  return v;
+}

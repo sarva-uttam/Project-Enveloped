@@ -1,0 +1,36 @@
+// Stage 5: lighting continuity across zone changes during ordinary play. Steps the real story at 30 fps
+// (deterministic) from the end of the table scene through the departure and arrival, reads the logical
+// frame each step and records mean luminance and mean hue/chroma, the zone, and the frame-to-frame
+// change. Large single-frame changes at a zone switch would be a pop. Usage: node e2e/lighttransitions.mjs [out.json]
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 60000 });
+const rows = await p.evaluate(() => {
+  window.__recipientManual = true;
+  const app = window.__recipient, w = app.world;
+  const out = [];
+  const read = (label) => {
+    const buf = app.pixel.readLogical(w.scene, w.camera);
+    let L = 0, r = 0, g = 0, bl = 0, n = 0;
+    // upper 55% of the frame: the environment above the hands and lamp
+    const W = app.pixel.stats.logicalW, H = app.pixel.stats.logicalH;
+    for (let y = Math.floor(H * 0.45); y < H; y += 2) for (let x = 0; x < W; x += 2) {
+      const i = (y * W + x) * 4; r += buf[i]; g += buf[i + 1]; bl += buf[i + 2]; n++;
+    }
+    r /= n; g /= n; bl /= n; L = 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    out.push({ label, zone: w.zone, L: +L.toFixed(2), rgb: [r, g, bl].map((v) => +v.toFixed(1)), hemi: +w.hemi.intensity.toFixed(3) });
+  };
+  window.__diag.jump('depart', 0);
+  for (let i = 0; i <= 9.5 * 30; i++) { if (i) app.step(1 / 30, 30); read(`depart@${(i / 30).toFixed(2)}`); }
+  for (let i = 1; i <= 7 * 30; i++) { app.step(1 / 30, 30); read(`after+${(i / 30).toFixed(2)}`); }
+  return out;
+});
+for (let i = 1; i < rows.length; i++) { rows[i].dL = +(rows[i].L - rows[i - 1].L).toFixed(2); rows[i].zoneChange = rows[i].zone !== rows[i - 1].zone; }
+const changes = rows.filter((r) => r.zoneChange).map((r) => { const i = rows.indexOf(r); return { at: r.label, from: rows[i - 1].zone, to: r.zone, around: rows.slice(Math.max(0, i - 3), i + 6).map((q) => `${q.label} L${q.L} d${q.dL}`) }; });
+const maxStep = rows.slice(1).reduce((m, r) => (Math.abs(r.dL) > Math.abs(m.dL) ? r : m), rows[1]);
+console.log(JSON.stringify({ frames: rows.length, zoneChanges: changes, largestFrameStep: { at: maxStep.label, dL: maxStep.dL, zone: maxStep.zone } }, null, 1));
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify({ rows, changes }, null, 1));
+await b.close();

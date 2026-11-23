@@ -1,0 +1,215 @@
+:root {
+  --bg: #140605;
+  --ivory: #E5E2CD;
+  --flame: #FFF1B8;
+  --gold: #FFD34E;
+  --antique: #B88A43;
+  --wood: #4B2417;
+  --shadow: #250A09;
+  --burgundy: #430812;
+  --px: 2px; /* CSS pixels per world pixel, set by the renderer */
+  --stage-w: 376px;
+  --top-band: 0px; /* reserved above the stage for the sound control */
+  --bottom-band: 92px; /* reserved below the stage for the primary action */
+  --ui-font: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ivory);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body { font-family: var(--ui-font); }
+
+#app {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  background: radial-gradient(ellipse at 50% 40%, #2a0c08 0%, var(--bg) 70%);
+}
+/* Stacked: [top band] [stage] [bottom band]. Side: [stage][controls column]. */
+#app.stacked { padding-top: calc(env(safe-area-inset-top) + var(--top-band)); }
+#app.side { flex-direction: row; gap: 20px; }
+
+#stage {
+  position: relative;
+  flex: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: calc(var(--px) * 1) solid var(--shadow);
+}
+#world {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+
+/* --- one button system ---------------------------------------------------------- */
+.pixel-button {
+  font: inherit;
+  cursor: pointer;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 10px 22px;
+  border: 0;
+  color: var(--shadow);
+  background: var(--gold);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  clip-path: polygon(0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px), calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px));
+  box-shadow: inset 0 -4px 0 var(--antique), inset 0 3px 0 var(--flame);
+  transition: none;
+}
+.pixel-button:hover:not(:disabled) { background: var(--flame); }
+.pixel-button:active:not(:disabled), .pixel-button[aria-pressed="false"]:active { transform: translateY(2px); box-shadow: inset 0 3px 0 var(--antique); }
+.pixel-button:focus-visible { outline: 3px solid var(--flame); outline-offset: 3px; }
+/* clip-path hides an outer outline; draw the focus ring inside the stepped shape too */
+.pixel-button:focus-visible { box-shadow: inset 0 0 0 3px var(--shadow), inset 0 0 0 5px var(--flame); }
+.pixel-button[hidden] { display: none; }
+
+#bar {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--bottom-band);
+  padding: 6px 12px 0;
+}
+#app.side #bar { height: auto; width: 200px; }
+#hint {
+  margin: 0;
+  max-width: 22em;
+  text-align: center;
+  font-size: 17px;
+  color: var(--flame);
+}
+
+#sound {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 5;
+  width: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  color: var(--shadow);
+}
+#sound .sound-icon { width: 24px; height: 20px; fill: currentColor; }
+#sound .mute { display: none; }
+#sound[aria-pressed="false"] { background: var(--ivory); }
+#sound[aria-pressed="false"] .waves { display: none; }
+#sound[aria-pressed="false"] .mute { display: inline; }
+
+#title {
+  position: absolute;
+  left: 0; right: 0;
+  top: calc(var(--px) * 6);
+  margin: 0;
+  padding: 0 56px;
+  text-align: center;
+  font-size: clamp(19px, calc(var(--stage-w) * 0.062), 32px);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--flame);
+  text-shadow: 0 2px 0 var(--shadow), 0 -1px 0 var(--shadow), 2px 0 0 var(--shadow), -2px 0 0 var(--shadow);
+  pointer-events: none;
+}
+
+#lamps .lamp-target {
+  position: absolute;
+  width: max(48px, calc(var(--px) * 30));
+  height: max(48px, calc(var(--px) * 30));
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+}
+#lamps .lamp-target[hidden] { display: none; }
+#lamps .lamp-target:focus-visible { outline: 3px dashed var(--flame); outline-offset: -4px; }
+
+/* --- the message panel: real text in a calm opaque reading area ------------------- */
+#message {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: calc(var(--px) * 34);
+  /* narrow enough that the oval cloud drawn around it fits the frame */
+  width: min(calc(var(--stage-w) - 40px), max(calc(var(--stage-w) * 0.72), 250px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 2px;
+  color: #3A1A10;
+  /* no card: the canvas paints the opaque centre of the smoke cloud behind the text */
+  background: transparent;
+  text-align: center;
+}
+/* when the sound control overlaps the stage the panel starts just below it, a little wider */
+#app.sound-over #message { top: max(var(--msg-top, 60px), calc(var(--px) * 34)); }
+#message[hidden] { display: none; }
+#message-text {
+  margin: 0;
+  font-size: clamp(16px, calc(var(--stage-w) * 0.05), 20px);
+  line-height: 1.5;
+  font-style: normal;
+  text-wrap: pretty;
+}
+#message .reveal { opacity: 0; }
+#message.revealed #message-text { animation: text-in 0.5s steps(4, end) both; }
+#continue { font-size: 16px; min-height: 44px; padding: 8px 20px; }
+#continue:disabled { visibility: hidden; }
+#continue:not(:disabled) { animation: appear 0.3s steps(3, end) both; }
+#message.leaving { animation: panel-out 0.45s steps(4, end) both; }
+
+#loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--flame);
+  font-size: 16px;
+}
+#loading[hidden] { display: none; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.noscript { color: var(--ivory); text-align: center; }
+
+@keyframes text-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes panel-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  #message.revealed #message-text, #message.leaving, #continue:not(:disabled) { animation-duration: 0.01s; }
+}

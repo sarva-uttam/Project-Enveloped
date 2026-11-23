@@ -1,0 +1,51 @@
+// Boy + handover: deterministic ORDINARY-GAMEPLAY frames from the entrance through the handover, the
+// turn to the table, the first lamp lighting and the rangoli placement. The story is frozen
+// (__recipientManual) and jumped to fixed phase times, so before/after frames share camera, time and viewport.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ [VPS=390x844,...] [QUERY=&boyart=old] node e2e/boyhandover.mjs <outDir>
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-boy-handover/gameplay'); fs.mkdirSync(OUT, { recursive: true });
+// [label, phase, t, igniteLamp0At?]  (ignite: seconds into lamp 0's ignition at the table)
+const SHOTS = [
+  ['enter-1.0', 'enter', 1.0], ['enter-2.5', 'enter', 2.5], ['enter-3.8', 'enter', 3.8], ['enter-4.8', 'enter', 4.8],
+  ['await-0.5', 'awaitReceive', 0.5],
+  ['handover-0.4', 'handover', 0.4], ['handover-1.0', 'handover', 1.0], ['handover-1.6', 'handover', 1.6], ['handover-2.2', 'handover', 2.2],
+  ['handover-2.8', 'handover', 2.8], ['handover-3.3', 'handover', 3.3], ['handover-3.8', 'handover', 3.8], ['handover-4.4', 'handover', 4.4],
+  ['handover-5.0', 'handover', 5.0], ['handover-5.5', 'handover', 5.5],
+  ['toTable-0.6', 'toTable', 0.6], ['toTable-1.6', 'toTable', 1.6], ['toTable-3.0', 'toTable', 3.0],
+  ['table-ignite-1.5', 'table', 0.4, 1.5],
+  ['kneel-2.2', 'kneel', 2.2], ['kneel-2.9', 'kneel', 2.9],
+];
+const ALL_VPS = [['390x844', 390, 844, 3], ['360x640', 360, 640, 2], ['430x932', 430, 932, 3], ['desktop-1440x900', 1440, 900, 1]];
+const VPS = process.env.VPS ? ALL_VPS.filter((v) => process.env.VPS.split(',').includes(v[0])) : ALL_VPS;
+const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const meta = [];
+for (const [name, w, h, dpr] of VPS) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`${BASE}dev.html?${process.env.QUERY || ''}`);
+  await page.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 90000 });
+  await page.evaluate(() => { window.__recipientManual = true; let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; });
+  for (const [label, phase, t, ign] of SHOTS) {
+    if (ONLY && !ONLY.includes(label)) continue;
+    const info = await page.evaluate(([p, tt, ig]) => {
+      const b = window.__recipient;
+      window.__diag.jump(p, tt);
+      if (ig !== undefined && ig !== null) { b.story.tap(0); b.step(ig, 30); }
+      const c = b.world.camera; const s = b.pixel.stats;
+      return { zone: b.world.zone, owner: b.story.state.owner, cam: [c.position.x, c.position.y, c.position.z, c.rotation.y, c.rotation.x].map((v) => +v.toFixed(3)), logical: [s.logicalW, s.logicalH], scale: s.scale };
+    }, [phase, t, ign ?? null]);
+    await page.waitForTimeout(200);
+    const file = path.join(OUT, `${name}-${label}.png`);
+    await page.locator('#world').screenshot({ path: file });
+    meta.push({ viewport: name, label, phase, t, ...info, file: path.relative(process.cwd(), file) });
+  }
+  if (errs.length) console.log('ERRORS', name, errs.slice(0, 3));
+  meta.filter((m) => m.viewport === name).forEach((m) => { m.consoleErrors = errs.length; });
+  await page.close();
+}
+fs.writeFileSync(path.join(OUT, 'gameplay.json'), JSON.stringify(meta, null, 2));
+console.log(meta.length, 'captures');
+await browser.close();

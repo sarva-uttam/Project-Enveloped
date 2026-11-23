@@ -1,0 +1,88 @@
+"""Validate the extracted sprite set: manifest integrity and genuine RGBA outputs.
+Run from gift/:  ../.venv/bin/python tools/sprites/validate.py      (exit code 1 on any failure)"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import extract  # noqa: E402  (source checksum verification)
+
+OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'sprites')
+fails, checks = [], 0
+
+
+def check(cond, msg):
+    global checks
+    checks += 1
+    if not cond:
+        fails.append(msg)
+
+
+extract.verify_sources()
+checks += 1
+src = json.load(open(os.path.join(HERE, 'manifest.json')))
+man = json.load(open(os.path.join(OUT, 'manifest.json')))
+ids = [s['id'] for s in man['sprites']]
+check(len(ids) == len(set(ids)), 'duplicate sprite ids')
+check(len(ids) == sum(len(sh['sprites']) for sh in src['sheets']), 'output manifest does not cover every manifest sprite')
+check(len(man['inventory']) == 31, f"inventory lists {len(man['inventory'])} PNGs, expected 31")
+for s in man['sprites']:
+    p = os.path.join(OUT, s['file'])
+    check(os.path.exists(p), f"{s['id']}: missing {s['file']}")
+    if not os.path.exists(p):
+        continue
+    im = Image.open(p)
+    check(im.mode == 'RGBA', f"{s['id']}: master is {im.mode}, not RGBA")
+    check(list(im.size) == s['size'], f"{s['id']}: size {im.size} != manifest {s['size']}")
+    a = np.asarray(im)[..., 3]
+    check(set(np.unique(a)) <= {0, 255}, f"{s['id']}: alpha is not binary")
+    check((a == 0).any() and (a == 255).any(), f"{s['id']}: master is fully transparent or fully opaque")
+    check((a == 255).sum() == s['diagnostics']['opaque'], f"{s['id']}: opaque count mismatch")
+    edge = a[0].any() or a[-1].any() or a[:, 0].any() or a[:, -1].any()
+    check(not edge, f"{s['id']}: opaque pixels touch the master edge (no transparent padding)")
+    ax, ay = s['anchor']['x'], s['anchor']['y']
+    check(0 <= ax <= s['size'][0] and 0 <= ay <= s['size'][1], f"{s['id']}: anchor outside the image")
+    c = os.path.join(OUT, s['crop'])
+    check(os.path.exists(c) and list(Image.open(c).size) == s['cropSize'], f"{s['id']}: crop missing or wrong size")
+    x, y, w, h = s['sourceRect']
+    check(w == s['cropSize'][0] and h == s['cropSize'][1], f"{s['id']}: source rect / crop size mismatch")
+    for d in s.get('derivatives', []):
+        dp = os.path.join(OUT, d['file'])
+        check(os.path.exists(dp) and Image.open(dp).mode == 'RGBA' and list(Image.open(dp).size) == s['size'], f"{s['id']}: derivative {d['file']} invalid")
+        check(d['pixelsChanged'] > 0, f"{s['id']}: derivative {d['file']} changed nothing")
+    for l in s.get('labels', []):
+        r = l['rect']
+        check(0 <= r[0] < r[2] <= s['size'][0] and 0 <= r[1] < r[3] <= s['size'][1], f"{s['id']}: label '{l['text']}' outside the master")
+    if s.get('tiling'):
+        check(s['tiling'].get('verdict') in ('tileable', 'visible seam', 'unsuitable'), f"{s['id']}: tiling verdict missing")
+    if s.get('tiling', {}).get('repeatFile'):
+        check(os.path.exists(os.path.join(OUT, s['tiling']['repeatFile'])), f"{s['id']}: repeat derivative missing")
+expect = {'directional': 8, 'couple': 8}
+for q in man['sequences']:
+    sizes = set()
+    for f in q['frames']:
+        p = os.path.join(OUT, f['file'])
+        check(os.path.exists(p), f"{q['id']}: missing frame {f['file']}")
+        if os.path.exists(p):
+            im = Image.open(p)
+            check(im.mode == 'RGBA', f"{q['id']}: frame not RGBA")
+            sizes.add(im.size)
+            a = np.asarray(im)[..., 3]
+            check(not (a[0].any() or a[:, 0].any() or a[:, -1].any()), f"{q['id']}: {f['file']} clipped at a canvas edge")
+        check(f['sprite'] in ids, f"{q['id']}: unknown sprite {f['sprite']}")
+    check(len(sizes) == 1 and list(sizes.pop()) == q['frameSize'], f"{q['id']}: frames are not equal-size")
+    if q['type'] in expect:
+        check(len(q['frames']) == expect[q['type']], f"{q['id']}: {len(q['frames'])} frames, expected {expect[q['type']]}")
+    if q['type'] in ('directional', 'couple'):
+        bottoms = [fr['bbox'][3] for fr in q['frames']]
+        check(max(bottoms) - min(bottoms) <= (0 if q['type'] == 'couple' else 2), f"{q['id']}: feet not on a shared baseline (bottoms {bottoms})")
+    if q['type'] == 'couple':
+        check(len(q.get('measurements', [])) == 8 and q.get('drawingDifferences'), 'couple: measurements / drawing differences missing')
+print(f"{checks} checks, {len(fails)} failures")
+for f in fails:
+    print('FAIL', f)
+sys.exit(1 if fails else 0)
