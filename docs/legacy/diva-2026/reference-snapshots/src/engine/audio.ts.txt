@@ -1,0 +1,100 @@
+// Restrained procedural sound: a soft warm drone and small bell tones on key moments.
+// Created only from a user gesture; nothing is fetched.
+
+export class Sound {
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+  private drone: OscillatorNode[] = [];
+  enabled = true;
+
+  /** Must be called from inside a user gesture. */
+  init(): void {
+    if (this.ctx) return;
+    const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) { this.enabled = false; return; }
+    try {
+      this.ctx = new AC();
+    } catch {
+      this.enabled = false;
+      return;
+    }
+    const ctx = this.ctx;
+    this.master = ctx.createGain();
+    this.master.gain.value = this.enabled ? 0.5 : 0;
+    this.master.connect(ctx.destination);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 520;
+    const pad = ctx.createGain();
+    pad.gain.value = 0;
+    pad.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 3);
+    lp.connect(pad).connect(this.master);
+    for (const [f, type] of [[110, 'sine'], [164.8, 'sine'], [220.6, 'triangle']] as const) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = type === 'triangle' ? 0.25 : 0.5;
+      // very slow swell so the pad breathes
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.07 + f / 4000;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 0.18;
+      lfo.connect(lfoGain).connect(g.gain);
+      o.connect(g).connect(lp);
+      o.start();
+      lfo.start();
+      this.drone.push(o, lfo);
+    }
+  }
+
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    if (this.ctx && this.master) {
+      this.master.gain.setTargetAtTime(on ? 0.5 : 0, this.ctx.currentTime, 0.15);
+      if (on && this.ctx.state === 'suspended') void this.ctx.resume();
+    }
+  }
+
+  suspend(): void { if (this.ctx && this.ctx.state === 'running') void this.ctx.suspend(); }
+  resume(): void { if (this.ctx && this.enabled && this.ctx.state === 'suspended') void this.ctx.resume(); }
+
+  /** A small temple-bell like tone. */
+  bell(freq = 880, volume = 0.16): void {
+    if (!this.ctx || !this.master || !this.enabled) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    for (const [mult, v, dur] of [[1, 1, 2.4], [2.76, 0.35, 1.2], [5.4, 0.12, 0.6]] as const) {
+      const o = ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = freq * mult;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(volume * v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(this.master);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+  }
+
+  /** Soft breath of air for transitions. */
+  whoosh(duration = 1.2): void {
+    if (!this.ctx || !this.master || !this.enabled) return;
+    const ctx = this.ctx;
+    const len = Math.floor(ctx.sampleRate * duration);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / len);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 700;
+    bp.Q.value = 0.8;
+    const g = ctx.createGain();
+    g.gain.value = 0.05;
+    src.connect(bp).connect(g).connect(this.master);
+    src.start();
+  }
+}

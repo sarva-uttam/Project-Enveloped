@@ -1,0 +1,142 @@
+// Pooled pixel fireworks: crisp 1-2 logical-pixel particles with short trails, varied radial
+// patterns (peony, ring, willow, heart) in gold, pink, teal and blue. Capped for phones.
+import * as THREE from 'three';
+import { FIREWORKS } from '../config/timing';
+import { rng } from '../render/textures';
+
+const PALETTE = [0xffd36a, 0xffe9a8, 0xff8fb8, 0x5fe0d0, 0x6ea8ff, 0xffb347];
+
+interface P { alive: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; r: number; g: number; b: number; drag: number; grav: number; twinkle: number }
+
+export class Fireworks {
+  readonly points: THREE.Points;
+  private readonly pool: P[] = [];
+  private readonly pos: Float32Array;
+  private readonly col: Float32Array;
+  private readonly rand = rng(2024);
+  private t = 0;
+  private nextBurst = 0;
+  active = false;
+  reduced = false;
+  /** Area around/behind the greeting where bursts may appear. */
+  centre = new THREE.Vector3();
+  span = new THREE.Vector2(30, 34);
+  textBox = new THREE.Box2();
+
+  constructor(scene: THREE.Scene) {
+    const n = FIREWORKS.maxParticles;
+    this.pos = new Float32Array(n * 3);
+    this.col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) this.pool.push({ alive: false, x: 0, y: -9999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, r: 0, g: 0, b: 0, drag: 0.98, grav: 0, twinkle: 0 });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    this.points = new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    this.points.frustumCulled = false;
+    this.points.name = 'fireworks';
+    scene.add(this.points);
+  }
+
+  reset(): void {
+    for (const p of this.pool) { p.alive = false; }
+    this.t = 0;
+    this.nextBurst = 0;
+    this.active = false;
+    this.flush();
+  }
+
+  aliveCount(): number { let n = 0; for (const p of this.pool) if (p.alive) n++; return n; }
+
+  private spawn(): P | null {
+    for (const p of this.pool) if (!p.alive) return p;
+    return null;
+  }
+
+  private emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: number, life: number, grav: number, drag = 0.97, tw = 0): void {
+    const p = this.spawn();
+    if (!p) return;
+    const col = new THREE.Color(c);
+    Object.assign(p, { alive: true, x, y, z, vx, vy, vz, life, max: life, r: col.r, g: col.g, b: col.b, drag, grav, twinkle: tw });
+  }
+
+  private burst(kind: number): void {
+    const R = this.rand;
+    // choose a spot around the letters, mostly beside/above/below, sometimes behind them
+    let x = 0, y = 0;
+    for (let k = 0; k < 8; k++) {
+      x = this.centre.x + (R() - 0.5) * this.span.x * 1.6;
+      y = this.centre.y + (R() - 0.5) * this.span.y * 1.25;
+      if (!this.textBox.containsPoint(new THREE.Vector2(x, y)) || R() < 0.15) break;
+    }
+    const z = this.centre.z - 8 - R() * 14;
+    const c1 = PALETTE[Math.floor(R() * PALETTE.length)], c2 = PALETTE[Math.floor(R() * PALETTE.length)];
+    const n = kind === 3 ? 60 : 70 + Math.floor(R() * 40);
+    const speed = 7 + R() * 5;
+    for (let i = 0; i < n; i++) {
+      let vx: number, vy: number, vz: number;
+      if (kind === 1) { // ring
+        const a = (i / n) * Math.PI * 2;
+        vx = Math.cos(a) * speed; vy = Math.sin(a) * speed; vz = 0;
+      } else if (kind === 3) { // heart
+        const t = (i / n) * Math.PI * 2;
+        vx = 16 * Math.sin(t) ** 3 * 0.45; vy = (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * 0.45; vz = 0;
+      } else { // peony / willow sphere
+        const u = R() * 2 - 1, a = R() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+        vx = Math.cos(a) * rr * speed; vy = u * speed; vz = Math.sin(a) * rr * speed * 0.4;
+      }
+      const willow = kind === 2;
+      this.emit(x, y, z, vx, vy, vz, i % 3 ? c1 : c2, willow ? 2.6 : 1.5 + R() * 0.5, willow ? 4.5 : 2.2, willow ? 0.955 : 0.965, R() < 0.3 ? 1 : 0);
+    }
+  }
+
+  private sparkle(): void {
+    const R = this.rand;
+    const x = this.centre.x + (R() - 0.5) * this.span.x * 1.5;
+    const y = this.centre.y + (R() - 0.5) * this.span.y * 1.2;
+    this.emit(x, y, this.centre.z - 3, (R() - 0.5) * 0.6, 0.4 + R() * 0.4, 0, R() < 0.5 ? 0xfff1c0 : 0xffd36a, 0.9 + R() * 0.8, 0, 0.99, 1);
+  }
+
+  update(dt: number, since: number): void {
+    if (!this.active) { return; }
+    this.t += dt;
+    const R = this.rand;
+    // sparkles first, then a growing rhythm of bursts (reduced motion: sparkles only)
+    const sparkRate = this.reduced ? 10 : since < FIREWORKS.richStart ? 14 : 6;
+    for (let i = 0; i < Math.floor(sparkRate * dt + R()); i++) this.sparkle();
+    if (!this.reduced && since > FIREWORKS.sparkleStart + 0.8 && this.t >= this.nextBurst) {
+      const rich = since > FIREWORKS.richStart;
+      const kind = R() < 0.12 ? 3 : Math.floor(R() * 3);
+      this.burst(kind);
+      if (rich && R() < 0.35) this.burst(Math.floor(R() * 3));
+      this.nextBurst = this.t + (rich ? 0.55 + R() * 0.6 : 1.3 + R() * 0.8);
+    }
+    for (const p of this.pool) {
+      if (!p.alive) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.alive = false; continue; }
+      const k = Math.pow(p.drag, dt * 60);
+      p.vx *= k; p.vy = p.vy * k - p.grav * dt; p.vz *= k;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+    }
+    this.flush();
+  }
+
+  private flush(): void {
+    let i = 0;
+    for (const p of this.pool) {
+      if (p.alive) {
+        const f = Math.min(1, p.life / p.max * 1.6);
+        const tw = p.twinkle ? (Math.sin((p.life + p.x) * 40) > 0 ? 1 : 0.35) : 1;
+        const a = f * tw;
+        this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
+        this.col[i * 3] = p.r * a; this.col[i * 3 + 1] = p.g * a; this.col[i * 3 + 2] = p.b * a;
+      } else {
+        this.pos[i * 3 + 1] = -99999;
+        this.col[i * 3] = this.col[i * 3 + 1] = this.col[i * 3 + 2] = 0;
+      }
+      i++;
+    }
+    (this.points.geometry.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.points.geometry.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+  }
+}

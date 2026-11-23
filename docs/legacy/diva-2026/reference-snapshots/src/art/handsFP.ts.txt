@@ -1,0 +1,121 @@
+// Recipient's first-person hands, from the hand reference sheet. Every pose is placed by its bowl
+// anchor (rim centre) so the lamp stays attached to her grip. When the hands reach up, the
+// sleeves continue to the bottom edge of the frame (elbows stay outside the picture).
+import { WORLD } from '../config/story';
+import { PixBuf } from '../engine/pixbuf';
+import { drawTex, type Tex } from '../engine/texture';
+import { drawFlame, drawLight, diyaStats } from './diyas';
+import { A, ANCHORS } from './assets';
+
+/** Width of the bowl inside the hand sprites at scale 1 (the canonical bowl sprite matches). */
+export const BOWL_PX = 70;
+
+/** Carried flame size for a bowl drawn w pixels wide. */
+export function carriedFlame(w: number): { w: number; h: number } {
+  return { w: Math.max(2, Math.round(w * 0.11)), h: Math.max(4, Math.round(w * 0.25)) };
+}
+
+type Sides = 'pair' | 'left' | 'right';
+
+/**
+ * Draw a hand sprite and, if it does not reach the bottom of the frame, continue each sleeve
+ * down to the edge as a forearm in perspective: the sleeve's last band of embroidery
+ * repeats, widening and drifting outward toward the lower corner (the elbow stays outside
+ * the picture), so there is no cut-off and no stretched pole.
+ */
+function drawHandTex(out: PixBuf, t: Tex, x: number, y: number, s: number, ax: number, ay: number, sides: Sides, flip = false): void {
+  const top = Math.round(y - ay * s), left = Math.round(x - ax * s);
+  const full = top + Math.round(t.h * s);
+  if (full >= WORLD.h) { drawTex(out, t, x, y, s, ax, ay, { flip }); return; }
+  // the sheet's bottom rows carry a cut edge; stop above them and continue the sleeve from there
+  const bottom = full - Math.max(1, Math.round(3 * s));
+  drawTex(out, t, x, y, s, ax, ay, { flip, clipBottom: bottom });
+  const regions: [number, number, number][] = sides === 'pair' ? [[0, t.w >> 1, -1], [t.w >> 1, t.w, 1]] : [[0, t.w, sides === 'left' ? -1 : 1]];
+  const r0 = t.h - 4, band = 10;
+  for (const [x0, x1, dir0] of regions) {
+    let lo = -1, hi = -1;
+    for (let tx = x0; tx < x1; tx++) if (t.data[r0 * t.w + (flip ? t.w - 1 - tx : tx)]) { if (lo < 0) lo = tx; hi = tx; }
+    if (lo < 0) continue;
+    const dir = flip ? -dir0 : dir0;
+    const c = (lo + hi + 1) / 2, half = (hi - lo + 1) / 2;
+    for (let sy = Math.max(0, bottom); sy < WORLD.h; sy++) {
+      const dy = sy - bottom;
+      const k = 1 + dy / 110;
+      const cs = left + c * s + dir * dy * 0.5;
+      const hw = half * s * k;
+      const ty = r0 - (Math.floor(dy / (s * k)) % band);
+      for (let sx = Math.floor(cs - hw); sx <= Math.ceil(cs + hw); sx++) {
+        if (sx < 0 || sx >= out.w) continue;
+        const u = (sx + 0.5 - cs) / hw;
+        if (u < -1 || u > 1) continue;
+        let tx = Math.min(t.w - 1, Math.max(0, Math.floor(c + u * half)));
+        if (flip) tx = t.w - 1 - tx;
+        const col = t.data[ty * t.w + tx] || t.data[r0 * t.w + tx];
+        if (col) out.data[sy * out.w + sx] = col;
+      }
+    }
+  }
+}
+
+export type HeldPose = 'support' | 'carry';
+
+/**
+ * Both hands holding the lamp. (x, y) is the bowl's rim centre on screen and w the bowl's
+ * on-screen width. Returns the wick tip. The carried lamp is counted for the
+ * one-lamp-per-frame check.
+ */
+export function drawHeld(out: PixBuf, pose: HeldPose, x: number, y: number, w: number, now: number, lit = true): [number, number] {
+  const t = pose === 'support' ? A.hands_support : A.hands_carry;
+  const an = pose === 'support' ? ANCHORS.hands_support : ANCHORS.hands_carry;
+  const s = w / BOWL_PX;
+  drawHandTex(out, t, x, y, s, an.rim[0], an.rim[1], 'pair');
+  const wx = x + (an.wick[0] - an.rim[0]) * s, wy = y + (an.wick[1] - an.rim[1]) * s;
+  diyaStats.carriedDrawsThisFrame++;
+  if (lit) {
+    const f = carriedFlame(w);
+    drawLight(out, wx, wy - f.h * 0.5, w * 0.75, w * 0.55, 0.85);
+    drawFlame(out, wx, wy, f.w, f.h, now, 1.7);
+  }
+  return [wx, wy];
+}
+
+/** Rim position that puts the bottom of a held pose just below the frame edge. */
+export function restRim(pose: HeldPose, w: number): number {
+  const t = pose === 'support' ? A.hands_support : A.hands_carry;
+  const an = pose === 'support' ? ANCHORS.hands_support : ANCHORS.hands_carry;
+  const s = w / BOWL_PX;
+  return WORLD.h - (t.h - an.rim[1]) * s + 2;
+}
+
+/** Offset from rim to wick for a held pose at bowl width w. */
+export function wickOffset(pose: HeldPose, w: number): [number, number] {
+  const an = pose === 'support' ? ANCHORS.hands_support : ANCHORS.hands_carry;
+  const s = w / BOWL_PX;
+  return [(an.wick[0] - an.rim[0]) * s, (an.wick[1] - an.rim[1]) * s];
+}
+
+/**
+ * Open receiving hands, palms up, centred on (x, y) with palms `gap` px apart. `s` scales
+ * the sprites (they shrink with distance).
+ */
+export function drawReceive(out: PixBuf, x: number, y: number, gap: number, s: number): void {
+  const L = ANCHORS.hand_receive_l.palm, R = ANCHORS.hand_receive_r.palm;
+  drawHandTex(out, A.hand_receive_l, x - gap / 2, y, s, L[0], L[1], 'left');
+  drawHandTex(out, A.hand_receive_r, x + gap / 2, y, s, R[0], R[1], 'right');
+}
+
+/**
+ * Hands letting go of the bowl (bowl drawn separately by the caller): placed exactly as on
+ * the reference sheet relative to the bowl rim at (x, y), then moving apart and down by
+ * `apart` (0..1).
+ */
+export function drawRelease(out: PixBuf, x: number, y: number, w: number, apart: number): void {
+  const s = w / BOWL_PX;
+  const b = ANCHORS.bowl;
+  const rimSheetX = b.origin[0] + b.rim[0] * b.f, rimSheetY = b.origin[1] + b.rim[1] * b.f;
+  for (const [t, an, dir] of [[A.hand_release_l, ANCHORS.hand_release_l, -1], [A.hand_release_r, ANCHORS.hand_release_r, 1]] as const) {
+    const ox = (an.origin[0] - rimSheetX) / an.f, oy = (an.origin[1] - rimSheetY) / an.f;
+    const mx = dir * apart * 46, my = apart * apart * 70;
+    drawHandTex(out, t, x + (ox + mx) * s, y + (oy + my) * s, s, 0, 0, dir < 0 ? 'left' : 'right');
+  }
+}

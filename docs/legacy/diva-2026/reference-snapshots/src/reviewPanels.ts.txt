@@ -1,0 +1,66 @@
+// Panels for the development art review screen: prepared sprites and authored textures at
+// their in-game size, plus key first-person poses composed on a plain backdrop.
+import { C } from './config/palette';
+import { WORLD } from './config/story';
+import { PixBuf } from './engine/pixbuf';
+import { drawTex, type Tex } from './engine/texture';
+import { A } from './art/assets';
+import { BOWL_PX, drawHeld, drawReceive, drawRelease, restRim } from './art/handsFP';
+import { drawCloud } from './art/smoke';
+import { drawBowlAt } from './world/view';
+import * as T from './world/textures';
+
+export interface ReviewPanel { id: string; title: string; draw: (b: PixBuf, t: number) => void }
+
+function plain(b: PixBuf): void {
+  b.clear(C.burgundy);
+  b.rect(0, 220, WORLD.w, WORLD.h - 220, C.deepRed);
+}
+
+/** Lay textures out in rows, each at scale s. */
+function sheet(b: PixBuf, list: Tex[], s = 1): void {
+  b.clear(C.shadow);
+  let x = 2, y = 2, row = 0;
+  for (const t of list) {
+    const w = Math.round(t.w * s), h = Math.round(t.h * s);
+    if (x + w > WORLD.w) { x = 2; y += row + 3; row = 0; }
+    drawTex(b, t, x, y, s);
+    x += w + 3;
+    row = Math.max(row, h);
+  }
+}
+
+export const REVIEW_PANELS: ReviewPanel[] = [
+  {
+    id: 'support', title: 'Holding the lamp: both palms under the bowl, thumbs on the rim',
+    draw: (b, t) => { plain(b); drawHeld(b, 'support', WORLD.w / 2, restRim('support', BOWL_PX), BOWL_PX, t); },
+  },
+  {
+    id: 'carry', title: 'Raised carry while running',
+    draw: (b, t) => { plain(b); drawHeld(b, 'carry', WORLD.w / 2, restRim('carry', BOWL_PX), BOWL_PX, t); },
+  },
+  {
+    id: 'receive', title: 'Receiving hands rising under the offered bowl (sleeves continue out of frame)',
+    draw: (b, t) => { plain(b); drawReceive(b, 108, 250, 52, 0.72); drawBowlAt(b, 108, 222, 50, true, t, 1); },
+  },
+  {
+    id: 'release', title: 'Releasing the bowl on the floor, hands easing apart',
+    draw: (b, t) => { plain(b); drawBowlAt(b, 108, 240, 52, true, t, 1); drawRelease(b, 108, 240, 52, 0.25); },
+  },
+  {
+    id: 'characters', title: 'Boy (3/4, side) and Recipient (gaze, closed) at half size',
+    draw: (b) => sheet(b, [A.boy_34_left, A.boy_side, A.recipient_front_gaze, A.recipient_front_closed], 0.5),
+  },
+  {
+    id: 'objects', title: 'Rangoli, altar, bowl and sweets',
+    draw: (b) => sheet(b, [A.rangoli, A.bowl, A.sweet_jalebi, A.sweet_gulab_jamun, A.sweet_rasgulla, A.sweet_laddoo, A.sweet_barfi, A.sweet_half_moons, A.sweet_milk_balls], 0.6),
+  },
+  {
+    id: 'house', title: 'Authored house textures',
+    draw: (b) => sheet(b, [T.doorLeaf(true), T.doorLeaf(false), T.pillar(), T.wall(), T.runner(), T.floorTile(), T.lanternSprite(), T.plantSprite(3), T.plantSprite(8, true), T.samaiSprite(), T.hangingSprite()], 0.5),
+  },
+  {
+    id: 'cloud', title: 'Oval smoke cloud around a message rectangle',
+    draw: (b, t) => { plain(b); drawCloud(b, { x: 30, y: 40, w: 156, h: 96 }, 1, t); },
+  },
+];

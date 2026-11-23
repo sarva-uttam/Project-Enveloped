@@ -1,0 +1,55 @@
+// Recordings for the boy + handover stage (390x844, dpr 1, deterministic 1/30 s story steps, one step
+// per rendered frame so nothing is skipped on a slow host):
+//   1. journey-door-to-first-lamp.webm  uninterrupted: Start (Enter) -> doors -> enter -> "Take the light"
+//      (Enter, once) -> handover -> turn to the table -> light lamp 1 (key "1") -> its message opens.
+//   2. handover-closeup-slow.webm        the handover phase at 0.25x (1/120 s story steps).
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/handoverrecording.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-boy-handover/video'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = {};
+async function record(name, fn) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}dev.html`);
+  await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 90000 });
+  await p.evaluate(() => { let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; window.__recipientManual = true; });
+  const r = await fn(p);
+  const v = p.video(); await ctx.close();
+  fs.renameSync(await v.path(), path.join(OUT, `${name}.webm`));
+  results[name] = { ...r, pageErrors: errs };
+  console.log(name, JSON.stringify(results[name]));
+}
+const raf = 'new Promise((r) => requestAnimationFrame(r))';
+await record('journey-door-to-first-lamp', async (p) => {
+  await p.keyboard.press('Enter'); // Start
+  const log = [];
+  let frames = 0, receivePresses = 0, lampPressed = false;
+  for (;;) {
+    const s = await p.evaluate(async (rafSrc) => { const a = window.__recipient; a.step(1 / 30, 30); await eval(rafSrc); const st = a.story.state; return { ph: st.phase, t: st.t, owner: st.owner, act: st.act.kind, ex: a.story.expects() }; }, raf);
+    frames++;
+    if (s.ph === 'awaitReceive' && s.t > 1.0 && receivePresses === 0) { await p.keyboard.press('Enter'); receivePresses++; }
+    if (s.ph === 'handover' && s.t < 1 && receivePresses < 4) { await p.keyboard.press('Enter'); receivePresses++; } // repeated input must be ignored
+    if (s.ph === 'table' && s.ex === 'lamp' && !lampPressed && s.t > 0.8) { await p.keyboard.press('1'); lampPressed = true; }
+    if (!log.length || log[log.length - 1].ph !== s.ph || log[log.length - 1].owner !== s.owner) log.push({ frame: frames, ph: s.ph, owner: s.owner });
+    if (s.act === 'message' && s.t > 0) { for (let i = 0; i < 45; i++) await p.evaluate(async (rafSrc) => { window.__recipient.step(1 / 30, 30); await eval(rafSrc); }, raf); break; }
+    if (frames > 2400) break;
+  }
+  const owners = await p.evaluate(() => window.__recipient.story.log.filter((e) => e.type === 'owner').map((e) => e.owner));
+  return { frames, storySeconds: +(frames / 30).toFixed(1), receivePresses, ownerEvents: owners, transitions: log };
+});
+await record('handover-closeup-slow', async (p) => {
+  await p.evaluate(() => { window.__diag.jump('awaitReceive', 0.5); });
+  await p.keyboard.press('Enter');
+  let frames = 0;
+  for (;;) {
+    const s = await p.evaluate(async (rafSrc) => { const a = window.__recipient; a.step(1 / 120, 120); await eval(rafSrc); return { ph: a.story.state.phase, t: a.story.state.t }; }, raf);
+    frames++;
+    if (s.ph !== 'handover' || frames > 3000) break;
+  }
+  return { frames, storySeconds: +(frames / 120).toFixed(2), playback: '0.25x at 30 fps' };
+});
+fs.writeFileSync(path.join(OUT, 'recordings.json'), JSON.stringify(results, null, 2));
+await b.close();

@@ -1,0 +1,78 @@
+// Boy + handover behaviour checks: reduced motion (steady painted flame), replay restores the boy's
+// holding pose / ownership / hidden hands, repeated "Take the light" input is locked, hidden-tab pause,
+// diya continuity at the plane -> carry switch, one painted bowl only.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/handovercheck.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-boy-handover/e2e'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const check = (name, pass, detail) => { results.push({ name, pass: !!pass, detail }); console.log(pass ? 'PASS' : 'FAIL', name, detail === undefined ? '' : JSON.stringify(detail)); };
+async function open(reduced) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}dev.html`);
+  await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 90000 });
+  await p.evaluate(() => { window.__recipientManual = true; });
+  return { p, ctx, errs };
+}
+{ // reduced motion
+  const { p, ctx } = await open(true);
+  const r = await p.evaluate(() => { const a = window.__recipient; a.__diag = window.__diag; window.__diag.jump('handover', 2.9); const f = a.world.spriteBoy.flame; const s = []; for (let i = 0; i < 20; i++) { a.step(1 / 30, 30); s.push(+f.scale.y.toFixed(4)); } return { reduced: a.director.reduced, scales: [...new Set(s)] }; });
+  check('reduced motion: painted flame is one steady frame', r.reduced && r.scales.length === 1 && r.scales[0] === 1, r);
+  await ctx.close();
+}
+{ // normal: flicker, continuity, input lock, replay, hidden tab
+  const { p, ctx, errs } = await open(false);
+  const fl = await p.evaluate(() => { const a = window.__recipient; window.__diag.jump('awaitReceive', 0.5); const f = a.world.spriteBoy.flame; const s = new Set(); for (let i = 0; i < 20; i++) { a.step(1 / 30, 30); s.add(f.scale.y.toFixed(3)); } return s.size; });
+  check('normal motion: restrained flame flicker', fl > 3, fl);
+  const lock = await p.evaluate(() => {
+    const a = window.__recipient; const st = a.story;
+    const first = st.receive();
+    const again = [st.receive(), st.receive()];
+    const trace = []; let prev = null; let maxJump = 0;
+    const bowl = a.world.spriteBoy.bowlGroup; const wp = new window.__THREE.Vector3();
+    for (let i = 0; i < 600 && st.state.phase === 'handover'; i++) {
+      if (i % 10 === 0) again.push(st.receive());
+      a.step(1 / 60, 60);
+      bowl.getWorldPosition(wp);
+      if (prev) maxJump = Math.max(maxJump, wp.distanceTo(prev));
+      prev = wp.clone();
+      trace.push(a.director.spriteState.pose);
+    }
+    const owners = st.log.filter((e) => e.type === 'owner').map((e) => e.owner);
+    const poses = trace.filter((v, i) => i === 0 || v !== trace[i - 1]);
+    const bowls = []; a.world.scene.traverse((o) => { if (o.name === 'boySprite:bowl') bowls.push(o.name); });
+    return { first, again: again.some(Boolean), owners, poses, maxJump, bowls: bowls.length, logicalHidden: a.world.diya.group.children.filter((c) => c.isMesh && c.visible && c.name.includes('bowl')).length };
+  });
+  check('"Take the light" triggers the transfer once; repeated input during the exchange is ignored', lock.first && !lock.again, lock);
+  check('ownership boy -> shared -> recipient, once each', lock.owners.join(',') === 'shared,recipient', lock.owners);
+  check('eight poses in order (1..8), each once', lock.poses.join(',') === '1,2,3,4,5,6,7,8', lock.poses);
+  check('painted bowl moves continuously through the exchange and the draw into the carry (< 2 cm per 1/60 s)', lock.maxJump < 0.02, +lock.maxJump.toFixed(4));
+  check('exactly one painted bowl; modelled carried bowl hidden', lock.bowls === 1 && lock.logicalHidden === 0, lock);
+  const rep = await p.evaluate(() => {
+    const a = window.__recipient; window.__diag.jump('greeting', 5); a.story.replay(); a.step(0.2, 30);
+    const sb = a.world.spriteBoy; const sp = a.director.spriteState; const s = a.story.state;
+    const d = a.world.diya.group.position; const base = sb.root.localToWorld(new window.__THREE.Vector3(0, 0, 0));
+    return { phase: s.phase, owner: s.owner, pose: sp.pose, hands: sp.hands, handsVisible: sb.handsGroup.visible, patchA: sb.layers.boy_patch_A.visible, frontA: sb.layers.boy_front_A.visible, diyaNearBoy: Math.hypot(d.x - base.x, d.z - base.z) < 0.05, carry: sp.carry };
+  });
+  check('replay restores the holding pose, boy ownership and hidden hands', rep.phase === 'intro' && rep.owner === 'boy' && rep.pose === 1 && !rep.handsVisible && rep.patchA && rep.frontA && rep.diyaNearBoy && rep.carry === 0, rep);
+  await p.evaluate(() => { window.__recipientManual = false; });
+  const hid = await p.evaluate(async () => {
+    const a = window.__recipient;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    const c0 = a.story.state.clock; await new Promise((r) => setTimeout(r, 600)); const c1 = a.story.state.clock;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 600)); const c2 = a.story.state.clock;
+    return { paused: a.paused, hiddenAdvance: +(c1 - c0).toFixed(3), resumedAdvance: +(c2 - c1).toFixed(3) };
+  });
+  check('hidden tab pauses the story; it resumes when visible', hid.hiddenAdvance === 0 && hid.resumedAdvance > 0, hid);
+  check('no page errors', errs.length === 0, errs);
+  await ctx.close();
+}
+fs.writeFileSync(path.join(OUT, 'handover-checks.json'), JSON.stringify(results, null, 2));
+console.log(`${results.filter((r) => r.pass).length}/${results.length} passed`);
+await b.close();

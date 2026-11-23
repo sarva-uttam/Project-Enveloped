@@ -1,0 +1,10 @@
+// Route clearance audit (dev route): node e2e/route.mjs out.json
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto(`${process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/'}dev.html?review=environment&view=hall-start&overlay=0`);
+await p.waitForFunction(() => window.__review); await p.waitForTimeout(300);
+const r = await p.evaluate(() => window.__review.routeClearance());
+console.log(JSON.stringify({ minLeft: r.minLeft, minRight: r.minRight, narrowest: r.narrowest }, null, 0));
+if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(r, null, 2));
+await b.close();

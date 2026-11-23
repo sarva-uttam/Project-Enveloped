@@ -93,3 +93,13 @@ Retain useful mechanisms and lessons without importing the old visual design, ti
 The recovery records observed shortcomings: response UI ignores save failure, private cache fallback needs isolation, payment flags require creation-time protection, interrupted processing needs reconciliation, and stored response identity/privacy remain incomplete. These are source-inspection findings, not a new live security audit.
 
 No application code, dependencies, active SQL migrations or experimental branches are changed. Backend selection, stored RSVP and provider integration remain separate work. This recovery is submitted on a review branch; it does not imply merge or deployment approval.
+
+## 23 November 2026 — recover the original Divali foundation without personal data
+
+The owner requested preserving all useful general work from Diva-2026 for a future Divali template, excluding private names and couple imagery.
+
+Inspect all three branches. Preserve the main implementation and unique later-feature improvements at pinned revisions in a separate inactive reference package. Retain 215 sanitised source/config/test snapshots, 86 visually checked generic images and a metadata-cleaned arm GLB. Document a six-phase Divali plan, general floor-plan data and generic wish/configuration seeds.
+
+Replace autobiographical copy and identifying source strings; exclude personal portraits/couple media, personal full-body builders, mixed private reference imagery and unsafe/redundant review media. Do not import recorded audio without privacy/rights review. Preserve software attribution in the existing MIT notice.
+
+The package stores knowledge and reusable assets, not a newly integrated or approved template. Existing Christmas code, commercial rules, active build inputs and source repository are unchanged. New runtime integration, merge and deployment remain separate decisions.

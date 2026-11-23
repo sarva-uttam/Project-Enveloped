@@ -1,0 +1,197 @@
+"""Review sheets for the refinement stage: reference vs v1 (before) vs v2 (after), plus close-up boards.
+
+Run from gift/ after tools/boy3d/render_views.py and e2e/boy3dviews.mjs:
+  ../.venv/bin/python -I tools/boy3d/compare_sheets.py
+Writes review/boy-3d-refinement/sheets/*.png and review/boy-3d-refinement/landmarks.json.
+"""
+import json
+import os
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GIFT = os.path.normpath(os.path.join(HERE, '..', '..'))
+REV = os.path.join(GIFT, 'review', 'boy-3d-refinement')
+OUT = os.path.join(REV, 'sheets')
+FR = os.path.normpath(os.path.join(GIFT, '..', 'source', 'boy-3d-refs-2026-11-04', 'frames'))
+CONCEPT = os.path.join(GIFT, 'models', 'boy3d', 'refs', 'concept-empty-hands.png')
+os.makedirs(OUT, exist_ok=True)
+try:
+    FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 18)
+    SMALL = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 14)
+except OSError:
+    FONT = SMALL = ImageFont.load_default()
+
+
+def v(path):
+    return os.path.join(REV, path)
+
+
+def load(path, crop=None):
+    im = Image.open(path).convert('RGB')
+    return im.crop(crop) if crop else im
+
+
+def frame(name):
+    for f in os.listdir(FR):
+        if f.startswith(name + '__'):
+            return os.path.join(FR, f)
+    raise FileNotFoundError(name)
+
+
+def board(cells, out, title, cols, h=520, notes=None):
+    """cells: list of (image or path, label). Every cell is scaled to height h."""
+    ims = []
+    for im, label in cells:
+        if isinstance(im, str):
+            im = load(im)
+        w = int(im.width * h / im.height)
+        ims.append((im.resize((w, h), Image.LANCZOS), label))
+    rows = [ims[i:i + cols] for i in range(0, len(ims), cols)]
+    W = max(sum(c[0].width for c in r) + 8 * (len(r) - 1) for r in rows)
+    top = 40
+    H = top + len(rows) * (h + 30) + (26 * len(notes) + 10 if notes else 0)
+    S = Image.new('RGB', (W + 16, H), (24, 25, 28))
+    d = ImageDraw.Draw(S)
+    d.text((8, 10), title, fill=(240, 220, 170), font=FONT)
+    y = top
+    for r in rows:
+        x = 8
+        for im, label in r:
+            S.paste(im, (x, y))
+            d.text((x + 4, y + h + 6), label, fill=(210, 210, 210), font=SMALL)
+            x += im.width + 8
+        y += h + 30
+    if notes:
+        for n in notes:
+            d.text((8, y), n, fill=(190, 200, 190), font=SMALL)
+            y += 26
+    S.save(os.path.join(OUT, out))
+    print(out, S.size)
+
+
+# ---- landmarks -------------------------------------------------------------------------------------
+REF = {  # approximate, from the near-frontal video frame (t = 10.467 s) scaled to 1.40 m, cross-checked on
+    # the concept image; both are perspective views from slightly above, so these guide, not measure
+    'total_height': (1.40, 'brief / concept scale'),
+    'head_and_hair_ratio': (0.31, 'video 0.31, concept 0.30 (perspective from above enlarges the head a little)'),
+    'skull_width': (0.30, 'face width at the cheeks, video'),
+    'eye_centre_spacing': (0.13, 'video 0.146, concept 0.122'),
+    'eye_opening_width': (0.078, 'concept 0.079, video ~0.09'),
+    'shoulder_width_garment': (0.39, 'video 0.40 (slightly turned), about head width incl. ears'),
+    'torso_length_neck_to_hem': (0.60, 'video collar 0.92 m to hem 0.32 m'),
+    'hem_width': (0.40, 'video 0.40'),
+    'hand_length': (0.11, 'video ~0.12, concept ~0.10'),
+    'palm_width': (0.075, 'video ~0.08, concept ~0.065'),
+    'shoe_length': (0.20, 'profile frame ~0.21, concept ~0.19'),
+}
+
+
+def landmarks():
+    out = {'note': 'Reference values are approximate (perspective images, relaxed pose); model values are measured '
+                   'on the exported GLBs by tools/boy3d/render_views.py --measure. A-pose models: fingertip height '
+                   'is not comparable with the relaxed reference.', 'reference': {k: {'value': a, 'source': b} for k, (a, b) in REF.items()}}
+    for tag, d in (('v1', 'renders/v1-grey'), ('v2', 'renders/v2-grey'), ('v2_relaxed', 'renders/v2-relaxed-grey')):
+        p = v(os.path.join(d, 'measure.json'))
+        if os.path.exists(p):
+            out[tag] = json.load(open(p))
+    out['v1']['hand_length'] = 0.093
+    out['v1']['palm_width'] = 0.058
+    out['v1']['eye_opening_width'] = round(2 * 0.041 * 0.819, 3)
+    out['v2']['hand_length'] = round(0.064 + 0.045 + 0.006, 3)
+    out['v2']['palm_width'] = 0.070
+    out['v2']['eye_opening_width'] = round(2 * 0.046 * 0.829, 3)
+    json.dump(out, open(os.path.join(REV, 'landmarks.json'), 'w'), indent=2)
+    return out
+
+
+def ortho_guides(path, label_z):
+    """Ortho body render (ortho scale 1.56 over 1000 px, target z 0.72): horizontal guide lines."""
+    im = load(path)
+    d = ImageDraw.Draw(im)
+    for z, lab, col in label_z:
+        y = int(500 - (z - 0.72) * 1000 / 1.56)
+        d.line([(0, y), (im.width, y)], fill=col, width=1)
+        d.text((4, y - 16), lab, fill=col, font=SMALL)
+    return im
+
+
+def main():
+    lm = landmarks()
+    guides = [(1.40, 'ref top 1.40', (255, 200, 120)), (0.967, 'ref chin ~0.97', (150, 220, 255)), (0.92, 'ref collar ~0.92', (180, 255, 180)),
+              (0.32, 'ref hem ~0.32', (255, 160, 200)), (0.0, 'floor', (200, 200, 200))]
+    vid_front = load(frame('front-b'), (40, 30, 304, 580))
+    vid_prof = load(frame('profile-his-left-side'), (70, 30, 260, 580))
+    vid_tq = load(frame('three-quarter-front-his-left'), (40, 30, 304, 580))
+    vid_back = load(frame('back'), (50, 30, 300, 580))
+    board([(vid_front, 'video t=10.467 s (near front)'), (v('views/v1/front--studio-tex-native.png'), 'v1 before'), (v('views/v2/front--studio-tex-native.png'), 'v2 after'),
+           (ortho_guides(v('renders/v1-grey/body-front.png'), guides), 'v1 grey ortho + reference guides'),
+           (ortho_guides(v('renders/v2-grey/body-front.png'), guides), 'v2 grey ortho + reference guides')],
+          'compare-front.png', 'Front: reference / v1 / v2 (A-pose vs the reference relaxed pose)', 5)
+    board([(vid_prof, 'video t=2.067 s (his left side)'), (v('views/v1/left--studio-tex-native.png'), 'v1'), (v('views/v2/left--studio-tex-native.png'), 'v2'),
+           (ortho_guides(v('renders/v1-grey/body-left.png'), guides), 'v1 grey ortho'), (ortho_guides(v('renders/v2-grey/body-left.png'), guides), 'v2 grey ortho')],
+          'compare-profile.png', 'Profile (his left): reference / v1 / v2', 5)
+    board([(vid_tq, 'video t=2.900 s (front 3/4, his left)'), (v('views/v1/tq-left--studio-tex-native.png'), 'v1'), (v('views/v2/tq-left--studio-tex-native.png'), 'v2'),
+           (v('renders/v1-grey/body-tq-left.png'), 'v1 grey ortho'), (v('renders/v2-grey/body-tq-left.png'), 'v2 grey ortho')],
+          'compare-three-quarter.png', 'Three-quarter (front, his left): reference / v1 / v2', 5)
+    board([(vid_back, 'video t=0.400 s (back)'), (v('views/v1/back--studio-tex-native.png'), 'v1'), (v('views/v2/back--studio-tex-native.png'), 'v2'),
+           (v('renders/v1-grey/body-back.png'), 'v1 grey ortho'), (v('renders/v2-grey/body-back.png'), 'v2 grey ortho')],
+          'compare-back.png', 'Back: reference / v1 / v2', 5)
+    board([(CONCEPT, 'concept (target)'), (v('views/v1/concept--studio-tex-native.png'), 'v1, approx. concept camera'),
+           (v('views/v2/concept--studio-tex-native.png'), 'v2 A-pose, approx. concept camera'), (v('views/v2-relaxed/concept--studio-tex-native.png'), 'v2 relaxed pose'),
+           (v('views/v2-relaxed/concept--foyer-tex-native.png'), 'v2 relaxed, real foyer lighting')],
+          'compare-concept.png', 'Concept image vs matched-perspective views (camera approximated, not solved)', 5)
+    board([(load(CONCEPT, (330, 120, 720, 470)), 'concept face'), (v('views/v1/head--studio-tex-native.png'), 'v1 head'), (v('views/v2/head--studio-tex-native.png'), 'v2 head'),
+           (v('views/v2/face--studio-tex-native.png'), 'v2 face close-up'), (v('views/v2/head-tq--studio-tex-native.png'), 'v2 head 3/4'),
+           (v('views/v2/head-profile--studio-tex-native.png'), 'v2 head profile')],
+          'compare-face.png', 'Face: concept / v1 / v2', 6, h=420)
+    board([(v('renders/v1-grey/head-front.png'), 'v1 grey'), (v('renders/v1-grey/head-tq-left.png'), 'v1 grey 3/4'), (v('renders/v1-grey/head-left.png'), 'v1 grey profile'),
+           (v('renders/v1-grey/head-low.png'), 'v1 grey low'),
+           (v('renders/v2-grey/head-front.png'), 'v2 grey'), (v('renders/v2-grey/head-tq-left.png'), 'v2 grey 3/4'), (v('renders/v2-grey/head-left.png'), 'v2 grey profile'),
+           (v('renders/v2-grey/head-low.png'), 'v2 grey low'),
+           (v('renders/v2-grey-nobeard/head-front.png'), 'v2 beard hidden'), (v('renders/v2-grey-nobeard/head-tq-left.png'), 'v2 beard hidden 3/4'),
+           (v('renders/v2-grey-nobeard/head-left.png'), 'v2 beard hidden profile'), (v('renders/v2-grey-nobeard/head-low.png'), 'v2 beard hidden low')],
+          'head-grey.png', 'Head geometry in grey: v1 / v2 / v2 with the beard hidden (jaw and chin underneath)', 4, h=380)
+    board([(v('renders/v2-grey/face-eye.png'), 'v2 eye (grey)'), (v('renders/v2-grey/face-eye-tq.png'), 'v2 eye 3/4 (grey)'), (v('renders/v2-grey/face-mouth.png'), 'v2 mouth (grey)'),
+           (v('renders/v2-grey/face-mouth-tq.png'), 'v2 mouth 3/4 (grey)'), (v('views/v2/face--studio-grey-native.png'), 'v2 face (browser grey, beard cut-out)')],
+          'face-details-grey.png', 'Eyes, lids and mouth in grey', 5, h=380)
+    vid_hair = load(frame('elevated-hair-front'), (40, 20, 310, 300))
+    vid_rear = load(frame('three-quarter-rear-his-right'), (40, 20, 310, 300))
+    board([(vid_hair, 'video elevated'), (vid_rear, 'video rear 3/4'), (v('renders/v1-grey/head-top.png'), 'v1 top'), (v('renders/v1-grey/head-back.png'), 'v1 back'),
+           (v('renders/v2-grey/head-top.png'), 'v2 top (grey)'), (v('renders/v2-grey/head-back.png'), 'v2 back (grey)'), (v('renders/v2-grey/head-right.png'), 'v2 his right (grey)'),
+           (v('views/v2/head-back--studio-tex-native.png'), 'v2 back (textured)')],
+          'hair.png', 'Hair: reference / v1 / v2 (one crest, supporting locks, fitted sides and back)', 4, h=360)
+    board([(v('views/v1/shoulder--studio-tex-native.png'), 'v1 shoulder'), (v('views/v1/underarm--studio-tex-native.png'), 'v1 underarm (exposed arm = skin wedge)'),
+           (v('views/v2/shoulder--studio-tex-native.png'), 'v2 shoulder'), (v('views/v2/underarm--studio-tex-native.png'), 'v2 underarm'),
+           (v('renders/v2-grey/shoulder-front.png'), 'v2 grey front'), (v('renders/v2-grey/shoulder-back.png'), 'v2 grey back'), (v('renders/v2-grey/underarm.png'), 'v2 grey underarm'),
+           (v('views/v2-relaxed/shoulder--studio-tex-native.png'), 'v2 relaxed shoulder')],
+          'shoulders.png', 'Shoulders and underarms: v1 / v2 (one garment surface: armhole + welded sleeve)', 4, h=380)
+    board([(v('views/v1/hand-back--studio-tex-native.png'), 'v1 back'), (v('views/v1/hand-palm--studio-tex-native.png'), 'v1 palm'), (v('views/v1/hand-side--studio-tex-native.png'), 'v1 side'),
+           (v('views/v2/hand-back--studio-tex-native.png'), 'v2 back'), (v('views/v2/hand-palm--studio-tex-native.png'), 'v2 palm'), (v('views/v2/hand-side--studio-tex-native.png'), 'v2 side'),
+           (v('views/v2/hand-tq--studio-tex-native.png'), 'v2 3/4'), (v('renders/v2-grey/hand-back.png'), 'v2 grey back'), (v('renders/v2-grey/hand-palm.png'), 'v2 grey palm'),
+           (v('renders/v2-grey/hand-side.png'), 'v2 grey side'), (v('renders/v2-grey/hand-tq.png'), 'v2 grey 3/4')],
+          'hands.png', 'Hands: v1 / v2 (palm thickness, thenar mound, thumb web, knuckles, tapered fingers, nails)', 4, h=360)
+    board([(load(CONCEPT, (330, 1250, 760, 1420)), 'concept juttis'), (v('views/v1/feet--studio-tex-native.png'), 'v1 feet'), (v('views/v2/feet--studio-tex-native.png'), 'v2 feet'),
+           (v('renders/v2-grey/feet-front.png'), 'v2 grey front'), (v('renders/v2-grey/feet-side.png'), 'v2 grey side'), (v('renders/v2-grey/feet-top.png'), 'v2 grey top'),
+           (v('renders/v2-grey/legs-back.png'), 'v2 grey legs back'), (v('renders/v1-grey/legs-back.png'), 'v1 grey legs back')],
+          'feet-trousers.png', 'Juttis and trousers: concept / v1 / v2', 4, h=360)
+    board([(v('views/v2/front--foyer-tex-native.png'), 'v2 foyer'), (v('views/v2/tq-left--foyer-tex-native.png'), 'v2 foyer 3/4'), (v('views/v2/head--foyer-tex-native.png'), 'v2 foyer head'),
+           (v('views/v2/front--foyer-toon-game.png'), 'v2 game toon + pixel render'), (v('views/v2/head--foyer-toon-game.png'), 'v2 game render head'),
+           (v('views/v2-relaxed/front--foyer-tex-native.png'), 'v2 relaxed foyer'), (v('views/v2-relaxed/front--foyer-toon-game.png'), 'v2 relaxed game render'),
+           (v('views/v1/front--foyer-tex-native.png'), 'v1 foyer (before)')],
+          'foyer.png', 'Real foyer lighting (unchanged game lights) and the game pixel render', 4, h=420)
+    cells = [(v('views/v2/front--studio-tex-native.png'), 'A-pose (neutral)'), (v('views/v2-relaxed/front--studio-tex-native.png'), 'relaxed presentation pose'),
+             (v('views/v2-bowl/front--studio-tex-native.png'), 'bowl-support test (construction check)'), (v('views/v2-relaxed/tq-left--studio-tex-native.png'), 'relaxed 3/4'),
+             (v('views/v2-bowl/tq-left--studio-tex-native.png'), 'bowl test 3/4')]
+    for nm in ('bowl-hands', 'bowl-side', 'bowl-top', 'bowl-low'):
+        p = v(f'views/v2-bowl/closeup-{nm}.png')
+        if os.path.exists(p):
+            cells.append((p, f'bowl test: {nm[5:]}'))
+    board(cells, 'poses.png', 'Poses from the same model: neutral A-pose, relaxed presentation pose, static bowl-support test', 5, h=420)
+    board([(v('renders/v1-grey/body-front.png'), 'v1 grey'), (v('renders/v2-grey/body-front.png'), 'v2 grey'), (v('views/v2/front--studio-wire-native.png'), 'v2 wireframe'),
+           (v('views/v2/head--studio-wire-native.png'), 'v2 head wireframe')], 'grey-and-wire.png', 'Grey geometry and wireframe', 4, h=500)
+    print(json.dumps({k: lm['v2'].get(k) for k in REF}, indent=0))
+
+
+if __name__ == '__main__':
+    main()

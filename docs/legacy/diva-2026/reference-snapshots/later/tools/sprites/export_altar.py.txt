@@ -1,0 +1,99 @@
+"""Export the sprites used by the prayer-room altar into the game's asset folder.
+
+Run from gift/ after extract.py:  ../.venv/bin/python tools/sprites/export_altar.py
+Writes src/v3/assets/altar/<id>.png and src/v3/assets/altar/altar-sprites.json (size + anchor per id).
+
+Sprites up to 300 px are copied unchanged at native resolution (no scaling, sharpening or filtering);
+larger ones are reduced as described below. In both cases the RGB of FULLY TRANSPARENT pixels is changed: it is filled from the nearest opaque neighbour (edge bleed), so
+that GPU mipmaps used when the sprite is minified in the room do not pull black into the outline.
+Runtime size: masters larger than 300 px are reduced 2x by an area average over OPAQUE pixels only, with
+binary alpha (a texel is opaque when at least half of its 2x2 source block is). Reason: at the closest
+gameplay view (kneeling, ~2.3 m) the idol covers at most ~170 logical px of the 288-330 px pixel-art
+frame, so even the halved texture is still ~2.4x oversampled; native textures would add ~6.8 MB to a
+1.9 MB build for no visible gain. Native masters stay untouched in sprites/png.
+Questionable assets (candelabra) and combined hand/lamp drawings are deliberately not exported.
+"""
+import json
+import os
+
+import numpy as np
+from PIL import Image
+
+USED = [
+    # architecture and frame
+    'backdrop_burgundy_panel', 'arch_walnut_carved', 'column_gold_a', 'column_gold_b', 'toran_mango_leaf',
+    'garland_marigold_string_a', 'garland_marigold_string_b',
+    # idol group
+    'halo_gold_prabhavali', 'idol_lakshmi_front', 'lotus_seat_large', 'pedestal_gold_round_tall',
+    # furniture
+    'table_walnut_long', 'cloth_burgundy_draped', 'pedestal_walnut_stepped', 'stool_walnut_low',
+    # lamps (cleaned derivative for the standing lamps; lantern chains completed in geometry)
+    'lamp_standing_tall__unlit_tips', 'lantern_brass_glow', 'lantern_brass_amber', 'diya_clay_a', 'bell_brass_hanging',
+    # vessels and ritual objects
+    'kalash_coconut_mango', 'kalash_brass', 'lota_spouted_brass', 'tumbler_silver', 'bowl_kumkum', 'bowl_haldi',
+    'incense_sticks', 'coins_gold_pile',
+    # sweets and fruit
+    'platter_laddoo_gold', 'platter_rasgulla_silver', 'platter_jalebi_gold', 'platter_peda_gold', 'bowl_gulab_jamun_gold',
+    'platter_barfi_silver', 'fruit_bananas', 'fruit_apple',
+    # flowers and foliage
+    'vase_flowers_brass', 'plant_banana_vase', 'flower_mound_a', 'flower_mound_b', 'flower_marigold_orange',
+    'flower_marigold_yellow', 'flower_rose_pink', 'flower_lotus_small', 'petals_marigold_orange', 'petals_rose_pink',
+    # effects
+    'flame_a', 'flame_b', 'flame_c', 'flame_d', 'smoke_b', 'smoke_c',
+]
+OUT = 'src/v3/assets/altar'
+
+
+def bleed(rgba):
+    a = rgba[..., 3] > 0
+    rgb = rgba[..., :3].astype(np.int32)
+    filled = a.copy()
+    for _ in range(8):  # 8 px is enough for the mip levels the room reaches
+        if filled.all():
+            break
+        acc = np.zeros_like(rgb); cnt = np.zeros(a.shape, np.int32)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            sh = np.roll(np.roll(filled, dy, 0), dx, 1)
+            acc += np.where(sh[..., None], np.roll(np.roll(rgb, dy, 0), dx, 1), 0); cnt += sh
+        new = ~filled & (cnt > 0)
+        rgb[new] = acc[new] // cnt[new][:, None]
+        filled |= new
+    out = rgba.copy(); out[..., :3] = rgb.astype(np.uint8)
+    return out
+
+
+def reduce2(rgba):
+    h, w = rgba.shape[0] // 2 * 2, rgba.shape[1] // 2 * 2
+    b = rgba[:h, :w].astype(np.int64).reshape(h // 2, 2, w // 2, 2, 4)
+    a = (b[..., 3] > 0)
+    n = a.sum((1, 3))
+    rgb = (b[..., :3] * a[..., None]).sum((1, 3)) // np.maximum(n, 1)[..., None]
+    out = np.zeros((h // 2, w // 2, 4), np.uint8)
+    out[..., :3] = rgb; out[..., 3] = np.where(n >= 2, 255, 0)
+    return out
+
+
+def main():
+    man = json.load(open('sprites/manifest.json'))
+    by = {s['id']: s for s in man['sprites']}
+    os.makedirs(OUT, exist_ok=True)
+    meta, total = {}, 0
+    for uid in USED:
+        base = uid.split('__')[0]
+        s = by[base]
+        src = f"sprites/{s['file']}" if uid == base else f"sprites/deriv/{uid}.png"
+        rgba = np.asarray(Image.open(src).convert('RGBA'))
+        k = 2 if max(rgba.shape[:2]) > 300 else 1
+        rt = reduce2(rgba) if k == 2 else rgba
+        out = bleed(rt)
+        assert (out[..., 3] == rt[..., 3]).all() and (out[rt[..., 3] > 0] == rt[rt[..., 3] > 0]).all()
+        p = f'{OUT}/{uid}.png'
+        Image.fromarray(out, 'RGBA').save(p, optimize=True)
+        total += os.path.getsize(p)
+        meta[uid] = {'w': int(rgba.shape[1]), 'h': int(rgba.shape[0]), 'tex': [int(out.shape[1]), int(out.shape[0])], 'reduce': k, 'ax': s['anchor']['x'], 'ay': s['anchor']['y'], 'anchor': s['anchor']['kind'], 'source': s['source']}
+    json.dump(meta, open(f'{OUT}/altar-sprites.json', 'w'), indent=1)
+    print(len(USED), 'sprites,', round(total / 1e6, 2), 'MB')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,308 @@
+// Unit tests for the journey state machine: transitions, input locking, the wish-smoke message
+// lifecycle (rising -> forming -> reading -> dissipating) on visible time, fresh-tap isolation, rereads,
+// departure grace, ownership order (table -> hands -> floor) and replay.
+//
+// Timing assertions were rewritten for the wish lifecycle (2026-11-04): the message used to open a fixed
+// `IGNITE_TOTAL + smokeLead` after the tap and was timed with the clamped story delta. It now starts at
+// the moment the wick catches, is fully readable WISH.rise + WISH.form visible seconds later, holds
+// WISH.hold (6 s) and dissipates over WISH.dissipate. The lifecycle runs on the visible clock (the
+// second argument of update), so slow frames no longer stretch it.
+import { describe, it, expect } from 'vitest';
+import { Story, IGNITE_TOTAL, WISH_REVEAL, type StoryEvent } from '../src/v3/story/machine';
+import { PHASE_DURATION, PICKUP, IGNITE, WISH, TABLE, KNEEL } from '../src/v3/config/timing';
+import { PHASES } from '../src/v3/story/machine';
+import { MESSAGES, GREETING_LINES } from '../src/v3/config/messages';
+
+const DT = 1 / 60;
+function run(s: Story, seconds: number): void { const n = Math.round(seconds / DT); for (let i = 0; i < n; i++) s.update(DT); }
+function toTable(s: Story): void {
+  s.start();
+  run(s, PHASE_DURATION.doors + PHASE_DURATION.enter + 0.1);
+  expect(s.state.phase).toBe('awaitPickup');
+  s.pickup();
+  run(s, PHASE_DURATION.pickup + PHASE_DURATION.toTable + 0.1);
+  expect(s.state.phase).toBe('table');
+}
+const CATCH = IGNITE.reach + IGNITE.catchAt;
+/** Light lamp i and wait until its message is fully readable (reading phase). */
+function lightAndOpen(s: Story, i: number): void {
+  expect(s.tap(i)).toBe(true);
+  run(s, CATCH + WISH_REVEAL + 0.05);
+  expect(s.state.wish?.phase).toBe('reading');
+  expect(s.state.act.kind).toBe('message');
+}
+/** Remaining visible time of the reading hold + dissipation for an auto-closing message. */
+const REST = WISH.hold + WISH.dissipate;
+
+describe('journey state machine', () => {
+  it('uses the exact message strings and greeting', () => {
+    expect(MESSAGES[0]).toBe('May the light of Divali bring peace and joy to your home.');
+    expect(MESSAGES[1]).toBe('May this season bring warmth, kindness and new beginnings.');
+    expect(MESSAGES[2]).toBe("Wishing you and your loved ones a bright and beautiful Divali.");
+    expect(GREETING_LINES.join(' ')).toBe('Happy Divali');
+  });
+
+  it('only starts on the start action and ignores everything else', () => {
+    const s = new Story();
+    expect(s.pickup()).toBe(false);
+    expect(s.tap(0)).toBe(false);
+    run(s, 10);
+    expect(s.state.phase).toBe('intro');
+    expect(s.start()).toBe(true);
+    expect(s.start()).toBe(false);
+    expect(s.state.phase).toBe('doors');
+  });
+
+  // 2026-11-04 (hands + table pickup stage): the boy and the handover were removed. Ownership is now
+  // TABLE -> HANDS -> FLOOR; this replaces the old boy -> shared -> recipient assertion (intentional change).
+  it('has no boy, handover or kiss phases anymore', () => {
+    for (const p of ['awaitReceive', 'handover', 'kiss']) expect(PHASES as string[]).not.toContain(p);
+    expect(PHASES).toContain('awaitPickup');
+    expect(PHASES).toContain('pickup');
+  });
+
+  it('starts with the lamp on the table; one pickup tap; hands take it only at the lift', () => {
+    const s = new Story();
+    expect(s.state.owner).toBe('table');
+    s.start();
+    run(s, PHASE_DURATION.doors + PHASE_DURATION.enter + 0.1);
+    expect(s.state.phase).toBe('awaitPickup');
+    expect(s.state.owner).toBe('table');
+    expect(s.pickup()).toBe(true);
+    expect(s.pickup()).toBe(false); // locked until the pickup finishes
+    expect(s.state.phase).toBe('pickup');
+    run(s, PICKUP.lift[0] - 0.05);
+    expect(s.state.owner).toBe('table'); // reach + contact first
+    expect(PICKUP.reach[1]).toBeLessThanOrEqual(PICKUP.lift[0]);
+    expect(PICKUP.contact[1]).toBeLessThanOrEqual(PICKUP.lift[0]);
+    run(s, 0.1);
+    expect(s.state.owner).toBe('hands');
+    expect(s.pickup()).toBe(false);
+    run(s, PHASE_DURATION.pickup);
+    expect(s.state.phase).toBe('toTable');
+  });
+
+  it('passes ownership table -> hands -> floor, in order, once each', () => {
+    const s = new Story();
+    toTable(s);
+    for (let i = 0; i < 3; i++) { lightAndOpen(s, i); run(s, REST + 0.1); }
+    run(s, TABLE.allLitHold + 0.1 + PHASE_DURATION.depart + PHASE_DURATION.arrive + PHASE_DURATION.kneel);
+    const owners = s.log.filter((e): e is Extract<StoryEvent, { type: 'owner' }> => e.type === 'owner').map((e) => e.owner);
+    expect(owners).toEqual(['hands', 'floor']);
+  });
+
+  it('lights lamps only in order left -> back -> right; out-of-order taps just hint', () => {
+    const s = new Story();
+    toTable(s);
+    expect(s.tap(2)).toBe(false);
+    expect(s.tap(1)).toBe(false);
+    expect(s.state.lit).toEqual([false, false, false]);
+    expect(s.log.filter((e) => e.type === 'hintNext').length).toBe(2);
+    lightAndOpen(s, 0);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('locks input during ignition and drops (does not queue) taps', () => {
+    const s = new Story();
+    toTable(s);
+    s.tap(0);
+    run(s, 0.5);
+    expect(s.tap(0)).toBe(false);
+    expect(s.tap(1)).toBe(false);
+    expect(s.dismiss()).toBe(false);
+    run(s, IGNITE_TOTAL);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('the smoke starts at the catching wick; the text is readable WISH.rise + WISH.form later', () => {
+    const s = new Story();
+    toTable(s);
+    s.tap(0);
+    run(s, CATCH - 0.02);
+    expect(s.state.wish).toBeNull();
+    run(s, 0.04);
+    expect(s.state.wish?.phase).toBe('rising');
+    expect(s.state.wish?.lamp).toBe(0);
+    run(s, WISH.rise);
+    expect(s.state.wish?.phase).toBe('forming');
+    run(s, WISH.form);
+    expect(s.state.wish?.phase).toBe('reading');
+    const ev = s.log.map((e) => e.type).filter((t) => ['wishStart', 'messageOpen', 'messageRead'].includes(t));
+    expect(ev).toEqual(['wishStart', 'messageOpen', 'messageRead']);
+  });
+
+  it('the lighting tap, held pointers and taps during rising/forming never dismiss; only a fresh tap does', () => {
+    const s = new Story();
+    toTable(s);
+    const tapAt = s.state.vclock;
+    s.tap(0);
+    run(s, CATCH + WISH.rise * 0.5);
+    expect(s.dismiss()).toBe(false); // rising
+    run(s, WISH.rise * 0.5 + WISH.form * 0.5);
+    expect(s.state.wish?.phase).toBe('forming');
+    expect(s.dismiss()).toBe(false); // forming
+    run(s, WISH.form * 0.5 + 0.05);
+    expect(s.state.wish?.phase).toBe('reading');
+    // a pointer that went down before the text was readable (the lighting tap, or a held press) is stale
+    expect(s.tap(null, tapAt)).toBe(false);
+    expect(s.tap(null, s.state.wish!.readAt - 0.01)).toBe(false);
+    expect(s.state.wish?.phase).toBe('reading');
+    expect(s.dismiss()).toBe(true);
+    expect(s.state.wish?.phase).toBe('dissipating');
+    expect(s.state.act.kind).toBe('dismissing');
+    // the dismissal is the same smooth dissipation as the timeout, not an instant removal
+    run(s, WISH.dissipate * 0.5);
+    expect(s.state.wish?.phase).toBe('dissipating');
+    expect(s.dismiss()).toBe(false); // repeated taps while it dissolves are ignored
+    run(s, WISH.dissipate * 0.5 + 0.05);
+    expect(s.state.wish).toBeNull();
+    expect(s.state.act.kind).toBe('idle');
+  });
+
+  it('holds each message fully readable for 6 s, then dissipates over WISH.dissipate (no continue button)', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    run(s, WISH.hold - 0.1);
+    expect(s.state.wish?.phase).toBe('reading');
+    run(s, 0.2);
+    expect(s.state.wish?.phase).toBe('dissipating');
+    const close = s.log.filter((e): e is Extract<StoryEvent, { type: 'messageClose' }> => e.type === 'messageClose');
+    expect(close.length).toBe(1);
+    expect(close[0].auto).toBe(true);
+    expect(close[0].heldFor).toBe(WISH.hold);
+    run(s, WISH.dissipate + 0.05);
+    expect(s.state.act.kind).toBe('idle');
+    expect(s.state.next).toBe(1);
+  });
+
+  it('slow frames: clamped story delta but full visible time -> the hold is still 6 s of visible time', () => {
+    // 6 fps: the old loop advanced the message by min(0.05, 0.167) per frame (a 6 s hold took ~20 s)
+    const s = new Story();
+    toTable(s);
+    s.tap(0);
+    const step = (sec: number): void => { const n = Math.round(sec * 6); for (let i = 0; i < n; i++) s.update(0.05, 1 / 6); };
+    step(CATCH / 0.05 / 6 + 0.5); // ignition choreography runs on the clamped story clock
+    expect(s.state.wish).not.toBeNull();
+    const vStart = s.state.vclock;
+    let readAtV = -1, closeAtV = -1, endAtV = -1;
+    for (let i = 0; i < 6 * 30 && endAtV < 0; i++) {
+      s.update(0.05, 1 / 6);
+      for (const e of s.drain()) {
+        if (e.type === 'messageRead') readAtV = s.state.vclock;
+        if (e.type === 'messageClose') closeAtV = s.state.vclock;
+        if (e.type === 'wishEnd') endAtV = s.state.vclock;
+      }
+    }
+    // events are observed at frame granularity (1/6 s); the phase clock itself carries over exactly
+    expect(closeAtV - readAtV).toBeGreaterThan(WISH.hold - 1 / 6 - 1e-6);
+    expect(closeAtV - readAtV).toBeLessThan(WISH.hold + 1 / 6 + 1e-6);
+    expect(endAtV - closeAtV).toBeGreaterThan(WISH.dissipate - 1 / 6 - 1e-6);
+    expect(endAtV - closeAtV).toBeLessThan(WISH.dissipate + 1 / 6 + 1e-6);
+    void vStart;
+  });
+
+  it('a long frame advances the lifecycle by the real time, carrying over phase boundaries exactly', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    const w = s.state.wish!;
+    const before = w.t;
+    s.update(0.05, 6.5 - before); // one 6.5 s stall (bounded to 1 s per frame by the real loop)
+    expect(s.state.wish?.phase).toBe('dissipating');
+    expect(s.state.wish!.t).toBeCloseTo(0.5, 5); // 0.5 s past the hold, not lost or doubled
+  });
+
+  it('time that never reaches update (hidden tab) does not consume the reading hold', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    run(s, 3); // 3 s read, then the tab is hidden: the loop is paused, no update arrives
+    expect(s.state.wish?.phase).toBe('reading');
+    run(s, WISH.hold - 3 - 0.1); // resumed: the remaining 3 s of the hold
+    expect(s.state.wish?.phase).toBe('reading');
+    run(s, 0.2);
+    expect(s.state.wish?.phase).toBe('dissipating');
+  });
+
+  it('only one wish at a time: lamp taps while a message is forming or dissolving are dropped, not queued', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    s.dismiss();
+    expect(s.tap(1)).toBe(false); // next lamp while the first message dissolves
+    run(s, WISH.dissipate + 0.05);
+    expect(s.state.act.kind).toBe('idle');
+    expect(s.tap(1)).toBe(true);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('keep-open accessibility setting disables automatic dismissal', () => {
+    const s = new Story();
+    s.setKeepOpen(true);
+    toTable(s);
+    lightAndOpen(s, 0);
+    run(s, 30);
+    expect(s.state.wish?.phase).toBe('reading');
+    expect(s.dismiss()).toBe(true);
+  });
+
+  it('rereading a lit lamp replays its wish from that lamp, restarts the timer and never relights or advances', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    s.dismiss();
+    run(s, WISH.dissipate + 0.05);
+    const ignites = s.log.filter((e) => e.type === 'ignite').length;
+    expect(s.tap(0)).toBe(true);
+    expect(s.state.wish?.phase).toBe('rising');
+    expect(s.state.wish?.lamp).toBe(0);
+    expect(s.state.wish?.first).toBe(false);
+    run(s, WISH_REVEAL + WISH.hold - 0.2);
+    expect(s.state.wish?.phase).toBe('reading');
+    s.dismiss();
+    run(s, WISH.dissipate + 0.05);
+    expect(s.log.filter((e) => e.type === 'ignite').length).toBe(ignites);
+    expect(s.state.next).toBe(1);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('departs only after all three first messages close and a hold; rereads cancel and restart the grace', () => {
+    const s = new Story();
+    toTable(s);
+    for (let i = 0; i < 3; i++) { lightAndOpen(s, i); run(s, REST + 0.1); }
+    expect(s.state.act.kind).toBe('grace');
+    expect(s.state.wish).toBeNull();
+    run(s, TABLE.allLitHold * 0.5);
+    expect(s.tap(1)).toBe(true); // reread during the grace period
+    expect(s.state.act.kind).toBe('message');
+    run(s, WISH_REVEAL + 1);
+    expect(s.state.phase).toBe('table');
+    s.dismiss();
+    run(s, WISH.dissipate + TABLE.allLitHold - 0.2);
+    expect(s.state.phase).toBe('table');
+    run(s, 0.4);
+    expect(s.state.phase).toBe('depart');
+    // taps during camera travel do nothing
+    expect(s.tap(0)).toBe(false);
+    expect(s.state.act.kind).toBe('idle');
+  });
+
+  it('places the diya (floor ownership) during the kneel and reaches the greeting; replay resets cleanly', () => {
+    const s = new Story();
+    toTable(s);
+    for (let i = 0; i < 3; i++) { lightAndOpen(s, i); run(s, REST + 0.1); }
+    run(s, TABLE.allLitHold + 0.1 + PHASE_DURATION.depart + PHASE_DURATION.arrive + KNEEL.contact + 0.05);
+    expect(s.state.phase).toBe('kneel');
+    expect(s.state.owner).toBe('floor');
+    run(s, 80);
+    expect(s.state.phase).toBe('greeting');
+    expect(s.replay()).toBe(true);
+    expect(s.state.phase).toBe('intro');
+    expect(s.state.lit).toEqual([false, false, false]);
+    expect(s.state.owner).toBe('table');
+    expect(s.state.wish).toBeNull();
+    expect(s.state.run).toBe(1);
+    expect(s.replay()).toBe(false);
+  });
+});

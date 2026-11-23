@@ -1,0 +1,85 @@
+// Render-only static merge: within one zone (or one moving part such as a door leaf), every opaque
+// static mesh that shares a material is baked into a single mesh in the root's local space.
+// Geometry, materials and placement are unchanged; only the number of draw calls drops. Each zone keeps
+// its own merged meshes, so existing zone visibility still culls whole areas.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+export interface MergeReport { root: string; meshesBefore: number; meshesAfter: number }
+
+function eligible(o: THREE.Object3D): o is THREE.Mesh {
+  const m = o as THREE.Mesh;
+  if (!m.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || o.userData.noMerge) return false;
+  const mats = Array.isArray(m.material) ? m.material : [m.material];
+  return mats.every((mat) => !mat.transparent && mat.depthWrite !== false) && o.visible;
+}
+
+/** Merge static meshes under `root`. Subtrees for which `exclude` returns true are left untouched. */
+/** `chunkOf` (optional) splits the merge spatially (by each mesh's world-space centre) so distant parts of
+ *  a zone can still be frustum-culled; omit it to merge the whole root per material. */
+export function mergeStatic(root: THREE.Object3D, exclude: (o: THREE.Object3D) => boolean = () => false, chunkOf?: (c: THREE.Vector3) => string): MergeReport {
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const byMat = new Map<string, { mat: THREE.Material; chunk: string; geos: THREE.BufferGeometry[]; colour: boolean }>();
+  const box = new THREE.Box3();
+  const centre = new THREE.Vector3();
+  const victims: THREE.Mesh[] = [];
+  let before = 0;
+  const visit = (o: THREE.Object3D): void => {
+    if (o !== root && exclude(o)) return;
+    if ((o as THREE.Mesh).isMesh) before++;
+    if (o !== root && eligible(o)) {
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      box.copy(o.geometry.boundingBox!).applyMatrix4(o.matrixWorld).getCenter(centre);
+      const chunk = chunkOf ? chunkOf(centre) : 'all';
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const n = g.attributes.position.count;
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+      g.morphAttributes = {};
+      g = g.applyMatrix4(inv.clone().multiply(o.matrixWorld));
+      if (o.matrixWorld.determinant() < 0) { // mirrored transform: restore winding
+        for (const k of Object.keys(g.attributes)) {
+          const a = g.attributes[k] as THREE.BufferAttribute, sz = a.itemSize, arr = a.array as Float32Array;
+          for (let i = 0; i < arr.length; i += 3 * sz) for (let c = 0; c < sz; c++) { const t = arr[i + sz + c]; arr[i + sz + c] = arr[i + 2 * sz + c]; arr[i + 2 * sz + c] = t; }
+        }
+      }
+      // multi-material meshes: split each material group into its own vertex range
+      const groups = Array.isArray(o.material) && g.groups.length ? g.groups : [{ start: 0, count: n, materialIndex: 0 }];
+      for (const grp of groups) {
+        const mat = mats[grp.materialIndex ?? 0] as THREE.Material & { vertexColors?: boolean };
+        if (!mat) continue;
+        const colour = !!mat.vertexColors;
+        const sub = new THREE.BufferGeometry();
+        for (const k of ['position', 'normal', 'uv', ...(colour ? ['color'] : [])]) {
+          const a = g.attributes[k] as THREE.BufferAttribute | undefined;
+          if (!a) { if (k === 'color') sub.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(grp.count * 3).fill(1), 3)); continue; }
+          const sz = a.itemSize;
+          sub.setAttribute(k, new THREE.BufferAttribute((a.array as Float32Array).slice(grp.start * sz, (grp.start + grp.count) * sz), sz));
+        }
+        const key = `${chunk}|${mat.uuid}`;
+        const e = byMat.get(key) ?? { mat, chunk, geos: [], colour };
+        e.geos.push(sub);
+        byMat.set(key, e);
+      }
+      victims.push(o);
+    }
+    for (const c of [...o.children]) visit(c);
+  };
+  visit(root);
+  for (const v of victims) v.removeFromParent();
+  let i = 0;
+  for (const e of byMat.values()) {
+    const merged = mergeGeometries(e.geos, false);
+    if (!merged) continue;
+    merged.computeBoundingSphere();
+    merged.computeBoundingBox();
+    const mesh = new THREE.Mesh(merged, e.mat);
+    mesh.name = `merged:${root.name || 'group'}:${e.chunk}:${i++}`;
+    root.add(mesh);
+  }
+  let after = 0;
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh && !exclude(o)) after++; });
+  return { root: root.name, meshesBefore: before, meshesAfter: after };
+}

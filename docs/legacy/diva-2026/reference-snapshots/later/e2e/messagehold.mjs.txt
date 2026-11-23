@@ -1,0 +1,33 @@
+// Stage 5 diagnostic: how long does a lamp message stay up in WALL time vs GAME time, and why?
+// Real-time (no manual stepping) on dev.html: jump to the table, light lamps 0..2 through the story API,
+// and for each message record wall seconds and game seconds from 'message' start to 'dismissing', the
+// number of frames, and the frame-time distribution (dt is clamped to 0.05 s per frame in main.ts, so
+// frames slower than 50 ms make game time fall behind wall time). Run ALONE (no other browser jobs).
+// Usage: RECIPIENT_URL=... node e2e/messagehold.mjs [label]
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })).newPage();
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 60000 });
+await p.evaluate(() => { let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; window.__diag.jump('table', 0.5); });
+const res = await p.evaluate(async () => {
+  const a = window.__recipient, st = a.story;
+  const out = [];
+  const raf = () => new Promise((r) => requestAnimationFrame(r));
+  for (let lamp = 0; lamp < 3; lamp++) {
+    while (st.state.act.kind !== 'idle' && st.state.act.kind !== 'ready') { await raf(); if (st.state.phase !== 'table') break; }
+    st.tap(lamp);
+    while (st.state.act.kind !== 'message') await raf();
+    const w0 = performance.now(), g0 = st.state.act.t; const dts = []; let last = w0;
+    while (st.state.act.kind === 'message') { await raf(); const n = performance.now(); dts.push(n - last); last = n; }
+    const wall = (performance.now() - w0) / 1000;
+    dts.sort((x, y) => x - y);
+    const q = (f) => +dts[Math.min(dts.length - 1, Math.floor(f * dts.length))].toFixed(1);
+    const gameApprox = dts.reduce((s, d) => s + Math.min(0.05, d / 1000), 0);
+    out.push({ lamp, wallSeconds: +wall.toFixed(2), gameSecondsSum: +gameApprox.toFixed(2), gameAtStart: +g0.toFixed(3), frames: dts.length, fps: +(dts.length / wall).toFixed(1), msP50: q(0.5), msP90: q(0.9), msMax: q(0.999), framesOver50ms: dts.filter((d) => d > 50).length });
+  }
+  return out;
+});
+console.log(process.argv[2] || 'run', JSON.stringify(res));
+await b.close();

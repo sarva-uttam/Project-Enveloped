@@ -1,0 +1,43 @@
+// Sprite altar: deterministic ORDINARY-GAMEPLAY prayer-room frames (hands + carried lamp visible).
+// The story is frozen (__recipientManual) and jumped to fixed phase times, so before/after frames share
+// camera transform, animation time, viewport, DPR and door state.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ ALTAR=old|new node e2e/gameplayaltar.mjs <outDir>
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-altar/gameplay'); fs.mkdirSync(OUT, { recursive: true });
+// [label, phase, t]
+const SHOTS = [
+  ['doors-closed', 'depart', 8.2], ['doors-opening', 'depart', 8.8], ['first-view', 'depart', 9.3],
+  ['arrive-0.6', 'arrive', 0.6], ['arrive-1.8', 'arrive', 1.8], ['arrive-3.0', 'arrive', 3.0],
+  ['kneel-0.8', 'kneel', 0.8], ['kneel-2.2', 'kneel', 2.2], ['kneel-3.4-place', 'kneel', 3.4], ['kneel-5.0', 'kneel', 5.0],
+  ['admire-1.0', 'admire', 1.0], ['admire-3.0', 'admire', 3.0], ['admire-5.3', 'admire', 5.3],
+];
+const ALL_VPS = [['390x844', 390, 844, 3], ['360x640', 360, 640, 2], ['430x932', 430, 932, 3], ['desktop-1440x900', 1440, 900, 1]];
+const VPS = process.env.VPS ? ALL_VPS.filter((v) => process.env.VPS.split(',').includes(v[0])) : ALL_VPS;
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const meta = [];
+for (const [name, w, h, dpr] of VPS) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`${BASE}dev.html${process.env.ALTAR ? '?altar=' + process.env.ALTAR : ''}`);
+  await page.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 60000 });
+  await page.evaluate(() => { window.__recipientManual = true; let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; });
+  for (const [label, phase, t] of SHOTS) {
+    const info = await page.evaluate(([p, tt]) => {
+      window.__diag.jump(p, tt);
+      const b = window.__recipient; const c = b.world.camera; const s = b.pixel.stats;
+      return { zone: b.world.zone, cam: [c.position.x, c.position.y, c.position.z, c.rotation.y].map((v) => +v.toFixed(3)), logical: [s.logicalW, s.logicalH], scale: s.scale };
+    }, [phase, t]);
+    await page.waitForTimeout(250);
+    const file = path.join(OUT, `${name}-${label}.png`);
+    await page.locator('#world').screenshot({ path: file });
+    meta.push({ viewport: name, label, phase, t, ...info, file: path.relative(process.cwd(), file) });
+  }
+  if (errs.length) console.log('ERRORS', name, errs.slice(0, 3));
+  meta.filter((m) => m.viewport === name).forEach((m) => { m.consoleErrors = errs.length; });
+  await page.close();
+}
+fs.writeFileSync(path.join(OUT, 'gameplay.json'), JSON.stringify(meta, null, 2));
+console.log(meta.length, 'gameplay captures');
+await browser.close();

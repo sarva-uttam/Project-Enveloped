@@ -1,0 +1,112 @@
+// Unit tests for the couple / music / HUD stage: shared pause reasons, share-link rules, the pooled
+// fireworks (bounded, resettable, events) and the exterior phase order.
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { PauseController } from '../src/v3/pause';
+import { publicShareUrl, whatsappUrl, isLocalAddress, SHARE_TEXT } from '../src/v3/ui/shareLink';
+import { Fireworks, type FwEvent } from '../src/v3/world/fireworks';
+import { Story, PHASES } from '../src/v3/story/machine';
+import { PHASE_DURATION } from '../src/v3/config/timing';
+
+describe('shared pause', () => {
+  it('stays paused while any reason holds; reasons are independent', () => {
+    const p = new PauseController();
+    const seen: boolean[] = [];
+    p.onChange((paused) => seen.push(paused));
+    p.set('user', true);
+    p.set('share', true);
+    p.set('share', false); // closing share must not resume a user pause
+    expect(p.paused).toBe(true);
+    p.set('hidden', true);
+    p.set('hidden', false); // returning to a visible tab must not override the user pause
+    expect(p.paused).toBe(true);
+    expect(p.list()).toEqual(['user']);
+    p.set('user', false);
+    expect(p.paused).toBe(false);
+    expect(seen.at(-1)).toBe(false);
+  });
+});
+
+describe('share link', () => {
+  it('never offers a local or development address', () => {
+    for (const u of ['http://localhost:5173/', 'http://127.0.0.1:4173/', 'http://192.168.1.4:5173/', 'http://10.0.0.2/', 'http://myhost.local/', 'file:///x/index.html']) {
+      expect(isLocalAddress(new URL(u))).toBe(true);
+      expect(publicShareUrl(undefined, u)).toBeNull();
+    }
+    expect(publicShareUrl(undefined, 'https://example.org/recipient/dev.html')).toBeNull();
+  });
+  it('prefers the configured canonical URL and strips query and hash', () => {
+    expect(publicShareUrl('https://recipient.example.com/gift/', 'http://localhost:5173/')).toBe('https://recipient.example.com/gift/');
+    expect(publicShareUrl(undefined, 'https://recipient.example.com/gift/?x=1#y')).toBe('https://recipient.example.com/gift/');
+    expect(publicShareUrl('http://localhost:5173/', 'https://recipient.example.com/')).toBeNull(); // a local config is refused
+  });
+  it('encodes the WhatsApp text correctly', () => {
+    const u = whatsappUrl(SHARE_TEXT, 'https://recipient.example.com/a b?c=d&e');
+    expect(u.startsWith('https://wa.me/?text=')).toBe(true);
+    expect(decodeURIComponent(u.slice('https://wa.me/?text='.length))).toBe(`${SHARE_TEXT} https://recipient.example.com/a b?c=d&e`);
+    expect(u).not.toMatch(/ /);
+  });
+});
+
+describe('fireworks', () => {
+  const make = (reduced = false): { f: Fireworks; events: FwEvent[] } => {
+    const f = new Fireworks(new THREE.Scene(), 99, 2600);
+    f.centre.set(0, 104, -46); f.span.set(37, 35);
+    f.textBox.set(new THREE.Vector2(-16, 90), new THREE.Vector2(16, 118));
+    f.reduced = reduced;
+    const events: FwEvent[] = [];
+    f.onEvent = (e) => events.push(e);
+    f.active = true;
+    return { f, events };
+  };
+  it('stays within its pool over a long ending and reports launches and bursts', () => {
+    const { f, events } = make();
+    let peak = 0;
+    for (let t = 0; t < 180; t += 1 / 30) { f.update(1 / 30, t); peak = Math.max(peak, f.aliveCount()); }
+    expect(peak).toBeLessThanOrEqual(f.capacity);
+    expect(f.stats.bursts).toBeGreaterThan(80);
+    expect(events.filter((e) => e.type === 'launch').length).toBeGreaterThan(80);
+    expect(events.filter((e) => e.type === 'burst').length).toBe(f.stats.bursts);
+    expect(events.every((e) => e.pan >= -1 && e.pan <= 1)).toBe(true);
+  });
+  it('opens with a clear salvo and then thins to a sustainable rhythm', () => {
+    const { f } = make();
+    let early = 0, late = 0;
+    for (let t = 0; t < 60; t += 1 / 30) { const b = f.stats.bursts; f.update(1 / 30, t); const d = f.stats.bursts - b; if (t < 20) early += d; else if (t > 30) late += d; }
+    expect(early / 20).toBeGreaterThan(late / 30);
+  });
+  it('reduced motion is calmer (fewer bursts, no crackle)', () => {
+    const a = make(), b = make(true);
+    for (let t = 0; t < 40; t += 1 / 30) { a.f.update(1 / 30, t); b.f.update(1 / 30, t); }
+    expect(b.f.stats.bursts).toBeLessThan(a.f.stats.bursts / 2);
+    expect(b.events.some((e) => e.type === 'crackle')).toBe(false);
+  });
+  it('reset clears every particle and is deterministic', () => {
+    const { f } = make();
+    for (let t = 0; t < 5; t += 1 / 30) f.update(1 / 30, t);
+    const first = f.stats.bursts;
+    f.reset();
+    expect(f.aliveCount()).toBe(0);
+    expect(f.active).toBe(false);
+    f.active = true;
+    const before = f.stats.bursts;
+    for (let t = 0; t < 5; t += 1 / 30) f.update(1 / 30, t);
+    expect(f.stats.bursts - before).toBe(first);
+  });
+});
+
+describe('exterior phases', () => {
+  it('fade -> couple -> pullback -> settle -> ascent -> greeting', () => {
+    const i = (p: string): number => PHASES.indexOf(p as never);
+    expect(i('toGarden')).toBeLessThan(i('couple'));
+    expect(i('couple')).toBeLessThan(i('pullback'));
+    expect(i('pullback')).toBeLessThan(i('settle'));
+    expect(PHASE_DURATION.couple).toBeGreaterThan(5.2); // the kiss (to ~5.2 s into the clip) reads before the retreat
+    const s = new Story();
+    s.devJump('toGarden', 0);
+    for (let k = 0; k < Math.round((PHASE_DURATION.toGarden + 0.05) * 60); k++) s.update(1 / 60);
+    expect(s.state.phase).toBe('couple');
+    for (let k = 0; k < Math.round((PHASE_DURATION.couple + 0.05) * 60); k++) s.update(1 / 60);
+    expect(s.state.phase).toBe('pullback');
+  });
+});

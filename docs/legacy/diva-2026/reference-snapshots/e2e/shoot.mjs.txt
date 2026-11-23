@@ -1,0 +1,23 @@
+// Screenshot helper for visual review. Usage:
+// node e2e/shoot.mjs out.png "lab.html?obj=boy" [width height dpr waitMs] ... (repeat pairs of out/url)
+import { chromium } from 'playwright-core';
+import os from 'node:os';
+import path from 'node:path';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const CHROME = path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome');
+export const GL_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+const args = process.argv.slice(2);
+const w = Number(process.env.W || 390), h = Number(process.env.H || 844), dpr = Number(process.env.DPR || 2), wait = Number(process.env.WAIT || 600);
+const browser = await chromium.launch({ executablePath: CHROME, args: GL_ARGS });
+const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('CONSOLE', m.type(), m.text().slice(0, 300)); });
+for (let i = 0; i < args.length; i += 2) {
+  await page.goto(BASE + args[i + 1]);
+  await page.waitForFunction(() => window.__labReady || window.__recipient?.ready, null, { timeout: 30000 });
+  await page.waitForTimeout(wait);
+  await page.screenshot({ path: args[i] });
+  console.log('saved', args[i]);
+}
+await browser.close();

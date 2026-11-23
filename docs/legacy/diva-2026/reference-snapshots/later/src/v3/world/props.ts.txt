@@ -1,0 +1,460 @@
+// Physical props: carved double doors, layered arches, lanterns, brass planters, floor diyas,
+// framed paintings, niches, the walnut table and sideboards with sweets. All world-attached geometry.
+import * as THREE from 'three';
+import { toon, glow, shadowDecal } from '../render/materials';
+import { carvedLotus, painting, burgundyPanel, runner, walnut } from '../render/textures';
+import { PAL } from '../config/palette';
+import { V, box, tiledBox, Batch, GEO, garlandSwag, garlandDrop, woodMat, texRepeat, interiorMat, foyerWood } from './kit';
+import { carvedPanelV2 } from '../render/texturesFoyer';
+
+function lathe(pts: [number, number][], mat: THREE.Material, seg = 12): THREE.Mesh {
+  return new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat);
+}
+
+// ---------- Lanterns ----------
+const lanternGeo = {
+  body: new THREE.CylinderGeometry(0.075, 0.075, 0.18, 6, 1, true),
+  glass: new THREE.CylinderGeometry(0.065, 0.065, 0.16, 6),
+  cap: new THREE.ConeGeometry(0.1, 0.1, 6),
+  base: new THREE.CylinderGeometry(0.09, 0.05, 0.05, 6),
+  finial: new THREE.SphereGeometry(0.025, 6, 4),
+};
+
+/** Brass lantern with glowing core and lattice frame. `chain` adds a chain going up. */
+export function lantern(scale = 1, chain = 0): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'lantern';
+  const brass = toon(PAL.gold, { side: THREE.DoubleSide });
+  const core = new THREE.Mesh(lanternGeo.glass, glow(0xffc35e));
+  g.add(core);
+  const frame = new THREE.Mesh(lanternGeo.body, toon(PAL.gold, { side: THREE.DoubleSide }));
+  frame.scale.set(1.02, 1, 1.02);
+  // lattice: vertical ribs only
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+    box(0.012, 0.18, 0.012, brass, Math.cos(a) * 0.075, 0, Math.sin(a) * 0.075, g);
+  }
+  box(0.17, 0.012, 0.17, brass, 0, 0.03, 0, g).visible = false;
+  const cap = new THREE.Mesh(lanternGeo.cap, brass);
+  cap.position.y = 0.14;
+  g.add(cap);
+  const base = new THREE.Mesh(lanternGeo.base, brass);
+  base.position.y = -0.115;
+  g.add(base);
+  const fin = new THREE.Mesh(lanternGeo.finial, brass);
+  fin.position.y = 0.205;
+  g.add(fin);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.06, 5), brass);
+  tip.position.y = -0.17;
+  tip.rotation.x = Math.PI;
+  g.add(tip);
+  if (chain > 0) box(0.01, chain, 0.01, toon(PAL.gold2), 0, 0.22 + chain / 2, 0, g);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+/** Wall sconce: lantern on a curled bracket, attached to a wall (local +Z points into the room). */
+export function sconce(scale = 0.8): THREE.Group {
+  const g = new THREE.Group();
+  const brass = toon(PAL.gold);
+  box(0.06, 0.16, 0.025, brass, 0, 0.0, 0.012, g);
+  box(0.02, 0.02, 0.16, brass, 0, 0.06, 0.09, g);
+  const l = lantern(scale * 0.9);
+  l.position.set(0, -0.06, 0.17);
+  g.add(l);
+  return g;
+}
+
+// ---------- Brass planter with plant and marigolds ----------
+export function planter(batch: Batch, x: number, z: number, parent: THREE.Object3D, size = 1, flowers = true, seed = 1): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'planter';
+  g.position.set(x, 0, z);
+  const brass = toon(PAL.gold2);
+  const pot = lathe([[0.0, 0], [0.11, 0], [0.13, 0.04], [0.2, 0.17], [0.19, 0.26], [0.13, 0.32], [0.14, 0.36], [0.17, 0.39], [0.0, 0.39]], brass, 14);
+  pot.scale.setScalar(size);
+  g.add(pot);
+  box(0.36 * size, 0.012, 0.012, toon(PAL.amber), 0, 0.2 * size, 0.0, g).visible = false;
+  // fronds: flattened ellipsoids fanning outward and up
+  const leafM = [toon(PAL.leaf), toon(PAL.leaf2), toon(PAL.leafDark)];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + seed;
+    const up = 0.55 + ((i * 7) % 5) * 0.12;
+    const len = (0.22 + ((i * 3) % 4) * 0.05) * size;
+    const p = V(Math.cos(a) * len * 0.45, (0.39 + len * up * 0.8) * size, Math.sin(a) * len * 0.45);
+    const leaf = new THREE.Mesh(GEO.leaf, leafM[i % 3]);
+    leaf.scale.set(0.035 * size, len, 0.012 * size);
+    leaf.position.copy(p);
+    leaf.lookAt(p.clone().add(V(Math.cos(a), up * 2, Math.sin(a))));
+    leaf.rotateX(Math.PI / 2);
+    g.add(leaf);
+  }
+  if (flowers) {
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + seed * 0.7;
+      const r = 0.07 + (i % 2) * 0.07;
+      const p = V(x + Math.cos(a) * r * size, (0.47 + (i % 3) * 0.04) * size, z + Math.sin(a) * r * size);
+      batch.add(i % 3 ? 'mgO' : 'mgY', GEO.marigold, toon(i % 3 ? PAL.marigoldOrange : PAL.marigold, { flat: true }), p, size * 1.25, new THREE.Euler(i, i, 0));
+    }
+  }
+  g.add(shadowDecal(0.24 * size, 0.24 * size));
+  parent.add(g);
+  return g;
+}
+
+// ---------- Small decorative floor diya (not interactive) ----------
+const smallBowl = new THREE.LatheGeometry([[0.0, 0.0], [0.03, 0.0], [0.045, 0.012], [0.05, 0.022], [0.042, 0.024], [0.0, 0.018]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+const smallFlame = new THREE.ConeGeometry(0.012, 0.045, 5);
+smallFlame.translate(0, 0.045 / 2, 0);
+const smallFlameCore = new THREE.ConeGeometry(0.006, 0.026, 5);
+smallFlameCore.translate(0, 0.013, 0);
+export function floorDiya(batch: Batch, x: number, y: number, z: number, scale = 1): void {
+  batch.add('fdBowl', smallBowl, toon(PAL.terracotta2), V(x, y, z), scale);
+  batch.add('fdFlame', smallFlame, glow(PAL.flameOuter), V(x + 0.03 * scale, y + 0.022 * scale, z), scale);
+  batch.add('fdCore', smallFlameCore, glow(PAL.flameCore), V(x + 0.03 * scale, y + 0.022 * scale, z + 0.004), scale);
+}
+
+// ---------- Paintings and niches (always attached to their wall) ----------
+export function framedPainting(kind: 'peacock' | 'lotus', w: number, h: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = `painting:${kind}`;
+  const gold = toon(PAL.gold2);
+  const t = 0.05;
+  box(w + t * 2, t, 0.04, gold, 0, h / 2 + t / 2, 0.02, g);
+  box(w + t * 2, t, 0.04, gold, 0, -h / 2 - t / 2, 0.02, g);
+  box(t, h, 0.04, gold, -w / 2 - t / 2, 0, 0.02, g);
+  box(t, h, 0.04, gold, w / 2 + t / 2, 0, 0.02, g);
+  const canvas = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon(0xffffff, { map: painting(kind) }));
+  canvas.position.z = 0.012;
+  g.add(canvas);
+  return g;
+}
+
+export function featurePanel(w: number, h: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), toon(0xffffff, { map: burgundyPanel() }));
+  m.position.z = 0.004;
+  return m;
+}
+
+/** Recessed carved niche with a burgundy back, a sconce and a small diya on its shelf. */
+export function niche(batch: Batch, w = 0.62, h = 1.1): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'niche';
+  const wd = woodMat();
+  box(w + 0.16, 0.12, 0.14, wd, 0, h / 2 + 0.06, 0.07, g);
+  box(w + 0.2, 0.08, 0.2, wd, 0, -h / 2 - 0.04, 0.1, g);
+  box(0.08, h, 0.14, wd, -w / 2 - 0.04, 0, 0.07, g);
+  box(0.08, h, 0.14, wd, w / 2 + 0.04, 0, 0.07, g);
+  const back = featurePanel(w, h);
+  back.position.z = 0.003;
+  g.add(back);
+  // scalloped top inside the niche
+  const arch = new THREE.Mesh(new THREE.CircleGeometry(w / 2, 12, 0, Math.PI), toon(PAL.walnutMid));
+  arch.position.set(0, h / 2 - 0.02, 0.02);
+  g.add(arch);
+  const sc = sconce(0.7);
+  sc.position.set(0, 0.12, 0.01);
+  g.add(sc);
+  g.userData.diyaAt = V(0, -h / 2 + 0.005, 0.1);
+  void batch;
+  return g;
+}
+
+// ---------- Tables, cloth and sweets ----------
+const legGeo = new THREE.LatheGeometry([[0.0, 0], [0.035, 0], [0.04, 0.05], [0.028, 0.12], [0.045, 0.2], [0.03, 0.3], [0.025, 0.42], [0.04, 0.5], [0.032, 0.56], [0.0, 0.56]].map(([r, y]) => new THREE.Vector2(r, y)), 8);
+
+/** Walnut table with turned legs, carved apron and a burgundy cloth with gold tassels. Long axis = local X. */
+export function walnutTable(len: number, depth: number, height: number, clothFront = true): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'walnutTable';
+  const wd = woodMat();
+  const top = height;
+  tiledBox(len, 0.05, depth, wd, 0.4, 0, top - 0.025, 0, g);
+  const apron = new THREE.Mesh(new THREE.BoxGeometry(len - 0.06, 0.1, depth - 0.06), toon(0xffffff, { map: carvedLotus('flower') }));
+  apron.position.y = top - 0.1;
+  g.add(apron);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const leg = new THREE.Mesh(legGeo, toon(PAL.walnutMid));
+    leg.scale.set(1, (top - 0.05) / 0.56, 1);
+    leg.position.set(sx * (len / 2 - 0.05), 0, sz * (depth / 2 - 0.05));
+    g.add(leg);
+  }
+  // cloth runner across the table, hanging over the front edge
+  const rt = texRepeat(runner().clone());
+  rt.needsUpdate = true;
+  rt.repeat.set(1, 2.2);
+  const clothM = toon(0xffffff, { map: rt, side: THREE.DoubleSide, key: 'tableCloth' });
+  const clothTop = new THREE.Mesh(new THREE.PlaneGeometry(depth + 0.02, len * 0.82), clothM);
+  clothTop.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  clothTop.position.y = top + 0.002;
+  g.add(clothTop);
+  if (clothFront) {
+    const flap = new THREE.Mesh(new THREE.PlaneGeometry(len * 0.82, 0.24), clothM);
+    flap.position.set(0, top - 0.12, depth / 2 + 0.012);
+    g.add(flap);
+    const tas = new THREE.ConeGeometry(0.012, 0.04, 5);
+    for (let i = 0; i < 11; i++) {
+      const t = new THREE.Mesh(tas, toon(PAL.gold2));
+      t.position.set(-len * 0.41 + (i / 10) * len * 0.82, top - 0.26, depth / 2 + 0.014);
+      t.rotation.x = Math.PI;
+      g.add(t);
+    }
+  }
+  g.add(Object.assign(shadowDecal(len * 0.6, depth * 0.7), {}));
+  return g;
+}
+
+const sweetGeo = {
+  ball: new THREE.SphereGeometry(0.022, 8, 6),
+  ballSmall: new THREE.SphereGeometry(0.016, 7, 5),
+  barfi: new THREE.BoxGeometry(0.032, 0.016, 0.032),
+  jalebi: new THREE.TorusGeometry(0.02, 0.006, 4, 10),
+  halfMoon: new THREE.CylinderGeometry(0.034, 0.034, 0.016, 10, 1, false, 0, Math.PI),
+  platter: new THREE.CylinderGeometry(0.15, 0.13, 0.018, 16),
+  stand: new THREE.CylinderGeometry(0.03, 0.06, 0.06, 10),
+};
+
+export type SweetKind = 'rasgulla' | 'gulab' | 'jalebi' | 'halfmoon' | 'laddoo' | 'milk' | 'barfi';
+
+/** Brass or silver platter with a recognisable mound of one sweet. Positions are world space. */
+export function platter(batch: Batch, kind: SweetKind, x: number, y: number, z: number, silver = false, raised = false, r = 0.13): void {
+  const mat = toon(silver ? PAL.silver : PAL.gold2);
+  const baseY = y + (raised ? 0.06 : 0);
+  if (raised) batch.add(silver ? 'standS' : 'standG', sweetGeo.stand, mat, V(x, y + 0.03, z));
+  batch.add(silver ? 'platterS' : 'platterG', sweetGeo.platter, mat, V(x, baseY + 0.009, z), r / 0.15);
+  const top = baseY + 0.018;
+  const layers = [[0, 7], [0.6, 5], [1.2, 1]] as const;
+  let k = 0;
+  const ring = (count: number, rad: number, yy: number, cb: (p: THREE.Vector3, i: number) => void): void => {
+    for (let i = 0; i < count; i++) { const a = (i / count) * Math.PI * 2 + yy * 13; cb(V(x + Math.cos(a) * rad, yy, z + Math.sin(a) * rad), i); }
+  };
+  switch (kind) {
+    case 'rasgulla': case 'gulab': case 'laddoo': case 'milk': {
+      const geo = kind === 'milk' ? sweetGeo.ballSmall : sweetGeo.ball;
+      const s = kind === 'milk' ? 0.016 : 0.022;
+      const col = kind === 'rasgulla' ? PAL.rasgulla : kind === 'gulab' ? PAL.jamun : kind === 'laddoo' ? PAL.laddoo : 0xfaf3e3;
+      for (const [lv] of layers) {
+        const yy = top + s + lv * s * 1.6;
+        const rad = (r * 0.62) * (1 - lv * 0.55);
+        const count = lv === 1.2 ? 1 : Math.max(3, Math.round((Math.PI * 2 * rad) / (s * 2.1)));
+        if (lv === 1.2) batch.add(kind, geo, toon(col), V(x, yy, z));
+        else ring(count, rad, yy, (p) => batch.add(kind, geo, toon(col), p));
+        if (lv === 0) ring(Math.max(3, Math.round(count * 0.45)), rad * 0.45, yy, (p) => batch.add(kind, geo, toon(col), p));
+      }
+      break;
+    }
+    case 'barfi':
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+        if (Math.abs(i) + Math.abs(j) > 3) continue;
+        batch.add('barfi', sweetGeo.barfi, toon(PAL.barfi), V(x + i * 0.036, top + 0.008, z + j * 0.036));
+        // NOTE: the top layer has always rendered with the base material (keys collapsed); kept so the
+        // hallway is unchanged. Foyer sweets use the Stage 3 platterV3 instead.
+        if (Math.abs(i) + Math.abs(j) < 2) batch.add('barfi', sweetGeo.barfi, toon(PAL.barfi), V(x + i * 0.036 + 0.018, top + 0.024, z + j * 0.036 + 0.018));
+      }
+      break;
+    case 'jalebi':
+      for (let i = 0; i < 14; i++) {
+        const a = i * 2.4, rad = 0.02 + (i % 5) * 0.018;
+        batch.add('jalebi', sweetGeo.jalebi, toon(PAL.sweetsOrange), V(x + Math.cos(a) * rad, top + 0.008 + (i > 9 ? 0.014 : 0), z + Math.sin(a) * rad), 1, new THREE.Euler(Math.PI / 2 + (i % 3) * 0.2, 0, a));
+      }
+      break;
+    case 'halfmoon':
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2;
+        const rad = i === 8 ? 0 : 0.06;
+        batch.add('halfmoon', sweetGeo.halfMoon, toon(0xd7a24e), V(x + Math.cos(a) * rad, top + 0.012 + (i === 8 ? 0.016 : 0), z + Math.sin(a) * rad), 1, new THREE.Euler(0, -a, 0));
+      }
+      break;
+  }
+  void k;
+  k++;
+}
+
+/** Sideboard cabinet with carved doors and cloth. Long axis = local X, front = +Z. */
+export function sideboard(len: number, depth: number, height: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'sideboard';
+  const wd = woodMat();
+  tiledBox(len, height - 0.12, depth, wd, 0.4, 0, (height - 0.12) / 2 + 0.1, 0, g);
+  tiledBox(len + 0.04, 0.04, depth + 0.04, wd, 0.4, 0, height - 0.02, 0, g);
+  const doorMat = toon(0xffffff, { map: carvedLotus('lotus') });
+  const n = Math.max(2, Math.round(len / 0.32));
+  for (let i = 0; i < n; i++) {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(len / n - 0.03, height - 0.24), doorMat);
+    d.position.set(-len / 2 + (i + 0.5) * (len / n), (height - 0.12) / 2 + 0.1, depth / 2 + 0.002);
+    g.add(d);
+  }
+  for (const sx of [-1, 1]) box(0.05, 0.1, 0.05, toon(PAL.walnutDark), sx * (len / 2 - 0.04), 0.05, depth / 2 - 0.04, g);
+  const rt = texRepeat(runner().clone());
+  rt.needsUpdate = true;
+  rt.repeat.set(1, 3);
+  const cloth = new THREE.Mesh(new THREE.PlaneGeometry(depth * 0.9, len * 0.9), toon(0xffffff, { map: rt, key: 'sbCloth' }));
+  cloth.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  cloth.position.y = height + 0.003;
+  g.add(cloth);
+  g.add(shadowDecal(len * 0.55, depth * 0.7));
+  return g;
+}
+
+// ---------- Carved double door with frame, layered arch and hinges ----------
+export interface DoubleDoor { group: THREE.Group; left: THREE.Group; right: THREE.Group; setOpen(t: number): void }
+
+/** Double door centred at local origin in the wall plane (z = 0), opening toward -Z (inward).
+ *  variant 'v2' (front entrance only): relief-shaded carved panels, framing mouldings, finer hardware. */
+export function carvedDoubleDoor(batch: Batch, w: number, h: number, thick = 0.07, variant: 'v1' | 'v2' = 'v1'): DoubleDoor {
+  const g = new THREE.Group();
+  g.name = variant === 'v2' ? 'doubleDoorV2' : 'doubleDoor';
+  const leafW = w / 2;
+  const v2 = variant === 'v2';
+  const panel = v2 ? toon(0xffffff, { map: carvedPanelV2('lotus'), key: 'doorPanelV2:lotus' }) : toon(0xffffff, { map: carvedLotus('lotus') });
+  const panel2 = v2 ? toon(0xffffff, { map: carvedPanelV2('medallion'), key: 'doorPanelV2:medallion' }) : toon(0xffffff, { map: carvedLotus('flower') });
+  const wd = v2 ? foyerWood() : toon(0xffffff, { map: texRepeat(walnut()) });
+  const moulding = interiorMat('walnut');
+  const gold = toon(PAL.gold2);
+  const mk = (side: -1 | 1): THREE.Group => {
+    const hinge = new THREE.Group();
+    hinge.name = side < 0 ? 'door.leaf.L' : 'door.leaf.R';
+    hinge.position.set(side * w / 2, 0, 0);
+    g.add(hinge);
+    const leaf = new THREE.Group();
+    leaf.position.set(-side * leafW / 2, 0, 0);
+    hinge.add(leaf);
+    // leaves meet with a small rebate (no light gap between them when closed)
+    tiledBox(leafW + 0.006, h, thick, wd, 0.5, side * 0.003, h / 2, side * 0.004, leaf);
+    // raised carved panels on both faces
+    for (const face of [1, -1]) {
+      const p1 = new THREE.Mesh(new THREE.BoxGeometry(leafW * 0.72, h * 0.36, 0.02), [wd, wd, wd, wd, panel, panel] as unknown as THREE.Material);
+      p1.position.set(0, h * 0.68, face * (thick / 2 + 0.01));
+      leaf.add(p1);
+      const p2 = new THREE.Mesh(new THREE.BoxGeometry(leafW * 0.72, h * 0.24, 0.02), [wd, wd, wd, wd, panel2, panel2] as unknown as THREE.Material);
+      p2.position.set(0, h * 0.24, face * (thick / 2 + 0.01));
+      leaf.add(p2);
+      if (v2) {
+        // framing mouldings around both panels (each slightly prouder than the panel face)
+        for (const [cy, ph] of [[h * 0.68, h * 0.36], [h * 0.24, h * 0.24]] as const) {
+          // seated on the leaf face (no gap), standing 3 cm proud: prouder than the 2 cm panels
+          const pw = leafW * 0.72, t = 0.028, zz = face * (thick / 2 + 0.015);
+          box(pw + 2 * t, t, 0.03, moulding, 0, cy + ph / 2 + t / 2, zz, leaf);
+          box(pw + 2 * t, t, 0.03, moulding, 0, cy - ph / 2 - t / 2, zz, leaf);
+          box(t, ph, 0.03, moulding, -pw / 2 - t / 2, cy, zz, leaf);
+          box(t, ph, 0.03, moulding, pw / 2 + t / 2, cy, zz, leaf);
+        }
+      }
+      // gold studs rows (v2: smaller, along the top and bottom rails only)
+      for (const yy of v2 ? [0.94, 0.04] : [0.93, 0.46, 0.06]) for (let i = 0; i < 3; i++) {
+        const sp = V(0, 0, 0);
+        sp.set(-leafW * 0.3 + i * leafW * 0.3, h * yy, face * (thick / 2 + 0.008));
+        const st = new THREE.Mesh(GEO.stud, gold);
+        st.position.copy(sp);
+        if (v2) st.scale.setScalar(0.7);
+        leaf.add(st);
+      }
+      // ring handle near the meeting edge
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 5, 14), gold);
+      ring.position.set(-side * (leafW / 2 - 0.1), h * 0.48, face * (thick / 2 + 0.03));
+      leaf.add(ring);
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.02, 10), gold);
+      boss.rotation.x = Math.PI / 2;
+      boss.position.set(-side * (leafW / 2 - 0.1), h * 0.48 + 0.055, face * (thick / 2 + 0.012));
+      leaf.add(boss);
+      // hinges on the outer edge
+      for (const yy of [0.15, 0.5, 0.85]) box(v2 ? 0.14 : 0.1, v2 ? 0.045 : 0.12, v2 ? 0.01 : 0.012, gold, side * (leafW / 2 - (v2 ? 0.06 : 0.04)), h * yy, face * (thick / 2 + (v2 ? 0.005 : 0.006)), leaf);
+    }
+    return hinge;
+  };
+  const left = mk(-1);
+  const right = mk(1);
+  void batch;
+  return {
+    group: g, left, right,
+    setOpen(t: number): void {
+      const a = Math.min(1, Math.max(0, t)) * (Math.PI * 0.56);
+      left.rotation.y = a; // left leaf hinged at -x swings inward (-z)
+      right.rotation.y = -a;
+    },
+  };
+}
+
+export interface Placement { pos: THREE.Vector3; rotY?: number; scale?: THREE.Vector3 }
+
+/** Door frame with layered scalloped arch, lotus crest, garlands and hanging lanterns (front face +Z).
+ *  `at` places it in the world; instanced garlands are converted from frame-local to world space. */
+export function entranceFrame(batch: Batch, w: number, h: number, lanterns: boolean, garlands: boolean, at: Placement): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'entranceFrame';
+  g.position.copy(at.pos);
+  g.rotation.y = at.rotY ?? 0;
+  if (at.scale) g.scale.copy(at.scale);
+  g.updateMatrixWorld(true);
+  const L = (x: number, y: number, z: number): THREE.Vector3 => g.localToWorld(V(x, y, z));
+  const wd = woodMat();
+  const gold = toon(PAL.gold);
+  const jamb = 0.16;
+  tiledBox(jamb, h + 0.1, 0.3, wd, 0.4, -w / 2 - jamb / 2, (h + 0.1) / 2, 0, g);
+  tiledBox(jamb, h + 0.1, 0.3, wd, 0.4, w / 2 + jamb / 2, (h + 0.1) / 2, 0, g);
+  // layered arch: two scalloped extrusions
+  for (const [layer, depth, col] of [[0, 0.32, PAL.walnut], [1, 0.36, PAL.walnutMid]] as const) {
+    const s = new THREE.Shape();
+    const W = w / 2 + jamb + 0.08 - layer * 0.06;
+    const top = 0.62 - layer * 0.08;
+    s.moveTo(-W, 0);
+    s.lineTo(-W, top);
+    s.lineTo(W, top);
+    s.lineTo(W, 0);
+    s.lineTo(w / 2 - 0.02, 0);
+    // scalloped inner arch
+    const n = 7;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const x = w / 2 - 0.02 - t * (w - 0.04);
+      const base = Math.sin(t * Math.PI) * 0.3;
+      const scal = (i % 2 ? 0.05 : 0) + base;
+      s.lineTo(x, scal);
+    }
+    s.lineTo(-W, 0);
+    const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+    geo.translate(0, h, -depth / 2);
+    g.add(new THREE.Mesh(geo, toon(col)));
+  }
+  box(w + jamb * 2 + 0.2, 0.05, 0.42, gold, 0, h + 0.64, 0, g);
+  // lotus crest
+  for (let i = -2; i <= 2; i++) {
+    const p = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 5), gold);
+    p.scale.set(0.035, 0.09 - Math.abs(i) * 0.015, 0.02);
+    p.position.set(i * 0.045, h + 0.58 + 0.04 - Math.abs(i) * 0.01, 0.19);
+    p.rotation.z = -i * 0.35;
+    g.add(p);
+  }
+  if (garlands) {
+    garlandSwag(batch, L(-w / 2 - 0.2, h + 0.55, 0.24), L(-0.05, h + 0.6, 0.24), 0.18);
+    garlandSwag(batch, L(0.05, h + 0.6, 0.24), L(w / 2 + 0.2, h + 0.55, 0.24), 0.18);
+    // thick marigold columns down both sides of the frame (as in the closed-entrance reference)
+    for (const sx of [-1, 1]) for (const dz of [0.2, 0.27]) {
+      const top = L(sx * (w / 2 + jamb + 0.05), h + 0.5, dz);
+      garlandDrop(batch, top, (h + 0.42) * (at.scale?.y ?? 1));
+    }
+  }
+  if (lanterns) {
+    for (const s of [-1, 1]) {
+      const l = lantern(1.05, 0.25);
+      l.position.set(s * (w / 2 + 0.3), h + 0.1, 0.35);
+      g.add(l);
+    }
+  }
+  return g;
+}
+
+/** Simple ceiling with walnut beams. */
+export function ceiling(x0: number, z0: number, x1: number, z1: number, y: number, parent: THREE.Object3D, beamsAlongX = true): void {
+  const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(w, d), interiorMat('ceiling'));
+  c.rotation.x = Math.PI / 2;
+  c.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+  parent.add(c);
+  const wd = interiorMat('walnut');
+  const n = Math.max(2, Math.round((beamsAlongX ? d : w) / 0.9));
+  for (let i = 1; i < n; i++) {
+    if (beamsAlongX) box(w, 0.1, 0.12, wd, (x0 + x1) / 2, y - 0.05, Math.min(z0, z1) + (i / n) * d, parent);
+    else box(0.12, 0.1, d, wd, Math.min(x0, x1) + (i / n) * w, y - 0.05, (z0 + z1) / 2, parent);
+  }
+}

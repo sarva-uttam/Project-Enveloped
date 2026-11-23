@@ -1,0 +1,196 @@
+// The story state machine. Pure logic, no drawing: the renderer reads this state.
+// Scenes advance only through an accepted action or a finished timeline, so repeated
+// taps can never skip, duplicate or overlap anything.
+import { TIMING, REDUCED_MOTION_TIME_SCALE } from '../config/story';
+
+export type SceneId =
+  | 'welcome_idle'
+  | 'welcome_play'
+  | 'handover_ready'
+  | 'handover_play'
+  | 'approach_play'
+  | 'wish_ready'
+  | 'wish_lighting'
+  | 'wish_message'
+  | 'wish_dissolve'
+  | 'hall_ready'
+  | 'hall_play'
+  | 'rangoli_idle'
+  | 'finale_play'
+  | 'finale_idle';
+
+export type Action =
+  | { type: 'begin' }
+  | { type: 'take' }
+  | { type: 'light'; index: number }
+  | { type: 'continue' }
+  | { type: 'follow' }
+  | { type: 'finale' }
+  | { type: 'replay' };
+
+/** Who holds the single carried lamp. Ownership changes are explicit and logged. */
+export type LampOwner = 'boy' | 'recipient' | 'floor';
+
+export type StoryEvent =
+  | { type: 'scene'; scene: SceneId }
+  | { type: 'owner'; owner: LampOwner }
+  | { type: 'ignite'; index: number }
+  | { type: 'continueEnabled' }
+  | { type: 'reset' };
+
+export interface StoryState {
+  scene: SceneId;
+  /** Story time inside the current scene (seconds, already scaled for reduced motion). */
+  t: number;
+  /** Real elapsed seconds inside the current scene (reading time is never shortened). */
+  realT: number;
+  /** Index of the next lamp to light (0..3). */
+  wishIndex: number;
+  lit: [boolean, boolean, boolean];
+  owner: LampOwner;
+  continueEnabled: boolean;
+  /** Increments on every replay so renderers can drop cached per-run state. */
+  run: number;
+}
+
+export function initialState(run = 0): StoryState {
+  return {
+    scene: 'welcome_idle',
+    t: 0,
+    realT: 0,
+    wishIndex: 0,
+    lit: [false, false, false],
+    owner: 'boy',
+    continueEnabled: false,
+    run,
+  };
+}
+
+/** Which action (if any) each resting scene accepts. Playing scenes accept nothing. */
+const ACCEPTS: Partial<Record<SceneId, Action['type']>> = {
+  welcome_idle: 'begin',
+  handover_ready: 'take',
+  wish_ready: 'light',
+  wish_message: 'continue',
+  hall_ready: 'follow',
+  rangoli_idle: 'finale',
+  finale_idle: 'replay',
+};
+
+export class Story {
+  state: StoryState = initialState();
+  readonly events: StoryEvent[] = [];
+  timeScale = 1;
+
+  setReducedMotion(on: boolean): void {
+    this.timeScale = on ? REDUCED_MOTION_TIME_SCALE : 1;
+  }
+
+  /** The action the current scene is waiting for, or null while something is playing. */
+  expected(): Action['type'] | null {
+    const a = ACCEPTS[this.state.scene] ?? null;
+    if (a === 'continue' && !this.state.continueEnabled) return null;
+    return a;
+  }
+
+  /** Returns true when the action was accepted. Anything unexpected is ignored. */
+  dispatch(action: Action): boolean {
+    const s = this.state;
+    if (action.type === 'replay' && s.scene === 'finale_idle') {
+      this.state = initialState(s.run + 1);
+      this.emit({ type: 'reset' });
+      this.emit({ type: 'scene', scene: 'welcome_idle' });
+      return true;
+    }
+    if (this.expected() !== action.type) return false;
+    switch (action.type) {
+      case 'begin': this.go('welcome_play'); return true;
+      case 'take': this.go('handover_play'); return true;
+      case 'light':
+        if (action.index !== s.wishIndex) return false;
+        this.go('wish_lighting');
+        return true;
+      case 'continue': this.go('wish_dissolve'); return true;
+      case 'follow': this.go('hall_play'); return true;
+      case 'finale': this.go('finale_play'); return true;
+      default: return false;
+    }
+  }
+
+  /** Advance by real seconds dt. */
+  update(dt: number): void {
+    if (dt <= 0) return;
+    const s = this.state;
+    const prevT = s.t;
+    s.t += dt * this.timeScale;
+    s.realT += dt;
+    const crossed = (at: number): boolean => prevT < at && s.t >= at;
+
+    switch (s.scene) {
+      case 'welcome_play':
+        if (s.t >= TIMING.welcome.total) this.go('handover_ready');
+        break;
+      case 'handover_play':
+        // The boy lets go only after Recipient's hands are underneath.
+        if (crossed(TIMING.handover.release[0])) this.setOwner('recipient');
+        if (s.t >= TIMING.handover.total) this.go('approach_play');
+        break;
+      case 'approach_play':
+        if (s.t >= TIMING.approach.total) this.go('wish_ready');
+        break;
+      case 'wish_lighting':
+        if (crossed(TIMING.lighting.ignite[0])) {
+          s.lit[s.wishIndex] = true;
+          this.emit({ type: 'ignite', index: s.wishIndex });
+        }
+        if (s.t >= TIMING.lighting.total) this.go('wish_message');
+        break;
+      case 'wish_message':
+        // The reading minimum starts once the text has fully faded in.
+        if (!s.continueEnabled && s.realT >= TIMING.message.reveal + TIMING.message.minRead) {
+          s.continueEnabled = true;
+          this.emit({ type: 'continueEnabled' });
+        }
+        break;
+      case 'wish_dissolve':
+        if (s.t >= TIMING.dissolve.total) {
+          s.wishIndex += 1;
+          this.go(s.wishIndex >= 3 ? 'hall_ready' : 'wish_ready');
+        }
+        break;
+      case 'hall_play':
+        // Ownership passes to the floor the moment the bowl touches the rangoli.
+        if (crossed(TIMING.hallway.release[0])) this.setOwner('floor');
+        if (s.t >= TIMING.hallway.total) this.go('rangoli_idle');
+        break;
+      case 'finale_play':
+        if (s.t >= TIMING.finale.total) this.go('finale_idle');
+        break;
+      default:
+        break;
+    }
+  }
+
+  private go(scene: SceneId): void {
+    const s = this.state;
+    s.scene = scene;
+    s.t = 0;
+    s.realT = 0;
+    s.continueEnabled = false;
+    this.emit({ type: 'scene', scene });
+  }
+
+  private setOwner(owner: LampOwner): void {
+    if (this.state.owner === owner) return;
+    this.state.owner = owner;
+    this.emit({ type: 'owner', owner });
+  }
+
+  private emit(e: StoryEvent): void {
+    this.events.push(e);
+  }
+
+  drainEvents(): StoryEvent[] {
+    return this.events.splice(0, this.events.length);
+  }
+}

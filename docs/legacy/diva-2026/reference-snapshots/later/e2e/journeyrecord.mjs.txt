@@ -1,0 +1,39 @@
+// Frame-exact, normal-speed recording of the whole journey (dev.html): the story is stepped at 30 fps
+// with scripted taps (start, pickup, three lamps, reading every message), the couple clip is stepped
+// frame by frame, and JPEG frames are piped to ffmpeg. Usage: node e2e/journeyrecord.mjs out.mp4 [W H]
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import { spawn } from 'node:child_process';
+const [out, Wa, Ha] = process.argv.slice(2);
+const W = +(Wa || 390), H = +(Ha || 844), FPS = 30;
+const FF = path.resolve('../.venv/lib/python3.14/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2');
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+await page.evaluate(async () => { window.__recipientManual = true; document.querySelector('body > div[style*="monospace"]').style.display = 'none'; const c = window.__recipient.world.couple; c.manualFrames = true; c.preload(); for (let i = 0; i < 150 && !(c.videoReady && c.revealReady); i++) await new Promise((r) => setTimeout(r, 100)); });
+const ff = spawn(FF, ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '21', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', out]);
+let n = 0, wait = 0;
+const maxSeconds = +(process.env.MAX || 420);
+for (;;) {
+  const st = await page.evaluate(async (fps) => {
+    const a = window.__recipient, s = a.story.state;
+    // scripted input, as a reader would do it
+    if (s.phase === 'intro' && (window.__rec = (window.__rec || 0) + 1) > fps) a.story.start();
+    if (s.phase === 'awaitPickup' && s.t > 1.6) a.story.pickup();
+    if (s.phase === 'table' && s.t > 1.0 && (s.act.kind === 'idle') && !s.wish && s.next < 3) { window.__gap = (window.__gap || 0) + 1 / fps; if (window.__gap > 0.9) { window.__gap = 0; a.story.tap(s.next); } }
+    a.step(1 / fps, fps);
+    const ph = s.phase;
+    const ct = a.director.coupleTime(ph, s.t);
+    if (a.world.zone === 'garden') { await a.world.couple.seekExact(ct); a.pixel.render(a.world.scene, a.world.camera); }
+    return { ph, t: s.t };
+  }, FPS);
+  ff.stdin.write(await page.screenshot({ type: 'jpeg', quality: 88 }));
+  n++;
+  if (st.ph === 'greeting') wait += 1 / FPS;
+  if (wait > 14 || n > maxSeconds * FPS) break;
+  if (n % 300 === 0) console.log('frame', n, st.ph, st.t.toFixed(1));
+}
+ff.stdin.end();
+await new Promise((r) => ff.on('close', r));
+console.log(out, n, 'frames', (n / FPS).toFixed(1), 's');
+await browser.close();

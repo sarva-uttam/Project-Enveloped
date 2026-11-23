@@ -1,0 +1,40 @@
+// Boy + handover review views (dev.html?review=handover&view=...): every named view, paused, on each
+// viewport; plus anchor/ownership-indicator variants of the key views on 390x844.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ [VPS=390x844,...] node e2e/handoverreview.mjs <outDir>
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/sprite-boy-handover/views'); fs.mkdirSync(OUT, { recursive: true });
+const ALL_VPS = [['390x844', 390, 844, 3], ['360x640', 360, 640, 2], ['430x932', 430, 932, 3], ['desktop-1440x900', 1440, 900, 1]];
+const VPS = process.env.VPS ? ALL_VPS.filter((v) => process.env.VPS.split(',').includes(v[0])) : ALL_VPS;
+const ANCHOR_VIEWS = ['pose1', 'pose4', 'shared', 'transfer', 'pose7', 'carry', 'ignite', 'placement'];
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const meta = [];
+for (const [name, w, h, dpr] of VPS) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr })).newPage();
+  const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+  await page.goto(`${BASE}dev.html?review=handover&view=wait-entrance&paused=1`);
+  await page.waitForFunction(() => window.__recipient && window.__hv, null, { timeout: 90000 });
+  const views = await page.evaluate(() => Object.keys(window.__hv.views));
+  for (const v of views) {
+    for (const anchors of name === '390x844' && ANCHOR_VIEWS.includes(v) ? [false, true] : [false]) {
+      const info = await page.evaluate(([vv, a]) => {
+        window.__hv.setPlaying(false); window.__hv.setAnchors(a); window.__hv.jump(vv);
+        const b = window.__recipient; const s = b.story.state; const sp = b.director.spriteState;
+        return { phase: s.phase, t: +s.t.toFixed(3), owner: s.owner, pose: sp.pose, hands: sp.hands, carry: +sp.carry.toFixed(3) };
+      }, [v, anchors]);
+      await page.evaluate(() => { document.getElementById('hv').classList.add('hidden'); });
+      await page.waitForTimeout(250);
+      const file = path.join(OUT, `${name}-${v}${anchors ? '-anchors' : ''}.png`);
+      await page.screenshot({ path: file });
+      await page.evaluate(() => { document.getElementById('hv').classList.remove('hidden'); });
+      meta.push({ viewport: name, view: v, anchors, ...info, file: path.relative(process.cwd(), file) });
+    }
+  }
+  if (errs.length) console.log('ERRORS', name, errs.slice(0, 3));
+  meta.filter((m) => m.viewport === name).forEach((m) => { m.consoleErrors = errs.length; });
+  await page.close();
+}
+fs.writeFileSync(path.join(OUT, 'views.json'), JSON.stringify(meta, null, 2));
+console.log(meta.length, 'review captures');
+await browser.close();

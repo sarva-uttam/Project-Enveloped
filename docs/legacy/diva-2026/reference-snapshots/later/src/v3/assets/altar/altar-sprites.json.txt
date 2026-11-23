@@ -1,0 +1,678 @@
+{
+ "backdrop_burgundy_panel": {
+  "w": 444,
+  "h": 368,
+  "tex": [
+   222,
+   184
+  ],
+  "reduce": 2,
+  "ax": 222,
+  "ay": 364,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "arch_walnut_carved": {
+  "w": 519,
+  "h": 534,
+  "tex": [
+   259,
+   267
+  ],
+  "reduce": 2,
+  "ax": 260,
+  "ay": 530,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "column_gold_a": {
+  "w": 158,
+  "h": 514,
+  "tex": [
+   79,
+   257
+  ],
+  "reduce": 2,
+  "ax": 78,
+  "ay": 510,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "column_gold_b": {
+  "w": 156,
+  "h": 514,
+  "tex": [
+   78,
+   257
+  ],
+  "reduce": 2,
+  "ax": 78,
+  "ay": 510,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "toran_mango_leaf": {
+  "w": 879,
+  "h": 161,
+  "tex": [
+   439,
+   80
+  ],
+  "reduce": 2,
+  "ax": 439,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "garland_marigold_string_a": {
+  "w": 102,
+  "h": 611,
+  "tex": [
+   51,
+   305
+  ],
+  "reduce": 2,
+  "ax": 49,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "garland_marigold_string_b": {
+  "w": 101,
+  "h": 614,
+  "tex": [
+   50,
+   307
+  ],
+  "reduce": 2,
+  "ax": 50,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "halo_gold_prabhavali": {
+  "w": 492,
+  "h": 448,
+  "tex": [
+   246,
+   224
+  ],
+  "reduce": 2,
+  "ax": 246,
+  "ay": 444,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "idol_lakshmi_front": {
+  "w": 590,
+  "h": 807,
+  "tex": [
+   295,
+   403
+  ],
+  "reduce": 2,
+  "ax": 264,
+  "ay": 803,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "lotus_seat_large": {
+  "w": 411,
+  "h": 210,
+  "tex": [
+   205,
+   105
+  ],
+  "reduce": 2,
+  "ax": 206,
+  "ay": 206,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "pedestal_gold_round_tall": {
+  "w": 296,
+  "h": 158,
+  "tex": [
+   296,
+   158
+  ],
+  "reduce": 1,
+  "ax": 160,
+  "ay": 154,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "table_walnut_long": {
+  "w": 683,
+  "h": 332,
+  "tex": [
+   341,
+   166
+  ],
+  "reduce": 2,
+  "ax": 340,
+  "ay": 328,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "cloth_burgundy_draped": {
+  "w": 596,
+  "h": 253,
+  "tex": [
+   298,
+   126
+  ],
+  "reduce": 2,
+  "ax": 298,
+  "ay": 249,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "pedestal_walnut_stepped": {
+  "w": 368,
+  "h": 230,
+  "tex": [
+   184,
+   115
+  ],
+  "reduce": 2,
+  "ax": 184,
+  "ay": 226,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "stool_walnut_low": {
+  "w": 362,
+  "h": 151,
+  "tex": [
+   181,
+   75
+  ],
+  "reduce": 2,
+  "ax": 180,
+  "ay": 147,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "lamp_standing_tall__unlit_tips": {
+  "w": 292,
+  "h": 833,
+  "tex": [
+   146,
+   416
+  ],
+  "reduce": 2,
+  "ax": 146,
+  "ay": 829,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "lantern_brass_glow": {
+  "w": 191,
+  "h": 456,
+  "tex": [
+   95,
+   228
+  ],
+  "reduce": 2,
+  "ax": 96,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "lantern_brass_amber": {
+  "w": 191,
+  "h": 456,
+  "tex": [
+   95,
+   228
+  ],
+  "reduce": 2,
+  "ax": 95,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "diya_clay_a": {
+  "w": 293,
+  "h": 160,
+  "tex": [
+   293,
+   160
+  ],
+  "reduce": 1,
+  "ax": 117,
+  "ay": 156,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "bell_brass_hanging": {
+  "w": 143,
+  "h": 295,
+  "tex": [
+   143,
+   295
+  ],
+  "reduce": 1,
+  "ax": 71,
+  "ay": 4,
+  "anchor": "top",
+  "source": "Maa Laxmi and alter/Burgundy walnut puja altar sprite sheet-2.png"
+ },
+ "kalash_coconut_mango": {
+  "w": 358,
+  "h": 373,
+  "tex": [
+   179,
+   186
+  ],
+  "reduce": 2,
+  "ax": 183,
+  "ay": 369,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "kalash_brass": {
+  "w": 207,
+  "h": 200,
+  "tex": [
+   207,
+   200
+  ],
+  "reduce": 1,
+  "ax": 104,
+  "ay": 196,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "lota_spouted_brass": {
+  "w": 234,
+  "h": 183,
+  "tex": [
+   234,
+   183
+  ],
+  "reduce": 1,
+  "ax": 85,
+  "ay": 179,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "tumbler_silver": {
+  "w": 133,
+  "h": 150,
+  "tex": [
+   133,
+   150
+  ],
+  "reduce": 1,
+  "ax": 66,
+  "ay": 146,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "bowl_kumkum": {
+  "w": 157,
+  "h": 126,
+  "tex": [
+   157,
+   126
+  ],
+  "reduce": 1,
+  "ax": 78,
+  "ay": 122,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "bowl_haldi": {
+  "w": 158,
+  "h": 127,
+  "tex": [
+   158,
+   127
+  ],
+  "reduce": 1,
+  "ax": 79,
+  "ay": 123,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "incense_sticks": {
+  "w": 106,
+  "h": 206,
+  "tex": [
+   106,
+   206
+  ],
+  "reduce": 1,
+  "ax": 50,
+  "ay": 202,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "coins_gold_pile": {
+  "w": 328,
+  "h": 150,
+  "tex": [
+   164,
+   75
+  ],
+  "reduce": 2,
+  "ax": 158,
+  "ay": 146,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "platter_laddoo_gold": {
+  "w": 373,
+  "h": 256,
+  "tex": [
+   186,
+   128
+  ],
+  "reduce": 2,
+  "ax": 185,
+  "ay": 252,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "platter_rasgulla_silver": {
+  "w": 369,
+  "h": 256,
+  "tex": [
+   184,
+   128
+  ],
+  "reduce": 2,
+  "ax": 184,
+  "ay": 252,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "platter_jalebi_gold": {
+  "w": 433,
+  "h": 260,
+  "tex": [
+   216,
+   130
+  ],
+  "reduce": 2,
+  "ax": 216,
+  "ay": 256,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "platter_peda_gold": {
+  "w": 456,
+  "h": 254,
+  "tex": [
+   228,
+   127
+  ],
+  "reduce": 2,
+  "ax": 226,
+  "ay": 250,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "bowl_gulab_jamun_gold": {
+  "w": 312,
+  "h": 265,
+  "tex": [
+   156,
+   132
+  ],
+  "reduce": 2,
+  "ax": 157,
+  "ay": 261,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "platter_barfi_silver": {
+  "w": 466,
+  "h": 257,
+  "tex": [
+   233,
+   128
+  ],
+  "reduce": 2,
+  "ax": 234,
+  "ay": 253,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "fruit_bananas": {
+  "w": 270,
+  "h": 184,
+  "tex": [
+   270,
+   184
+  ],
+  "reduce": 1,
+  "ax": 108,
+  "ay": 180,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "fruit_apple": {
+  "w": 170,
+  "h": 183,
+  "tex": [
+   170,
+   183
+  ],
+  "reduce": 1,
+  "ax": 78,
+  "ay": 179,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali pixel art sweets and offerings-5.png"
+ },
+ "vase_flowers_brass": {
+  "w": 326,
+  "h": 412,
+  "tex": [
+   163,
+   206
+  ],
+  "reduce": 2,
+  "ax": 170,
+  "ay": 408,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "plant_banana_vase": {
+  "w": 320,
+  "h": 411,
+  "tex": [
+   160,
+   205
+  ],
+  "reduce": 2,
+  "ax": 152,
+  "ay": 407,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_mound_a": {
+  "w": 272,
+  "h": 189,
+  "tex": [
+   272,
+   189
+  ],
+  "reduce": 1,
+  "ax": 136,
+  "ay": 185,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_mound_b": {
+  "w": 274,
+  "h": 189,
+  "tex": [
+   274,
+   189
+  ],
+  "reduce": 1,
+  "ax": 138,
+  "ay": 185,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_marigold_orange": {
+  "w": 176,
+  "h": 165,
+  "tex": [
+   176,
+   165
+  ],
+  "reduce": 1,
+  "ax": 98,
+  "ay": 161,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_marigold_yellow": {
+  "w": 154,
+  "h": 152,
+  "tex": [
+   154,
+   152
+  ],
+  "reduce": 1,
+  "ax": 70,
+  "ay": 148,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_rose_pink": {
+  "w": 166,
+  "h": 159,
+  "tex": [
+   166,
+   159
+  ],
+  "reduce": 1,
+  "ax": 99,
+  "ay": 155,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flower_lotus_small": {
+  "w": 135,
+  "h": 115,
+  "tex": [
+   135,
+   115
+  ],
+  "reduce": 1,
+  "ax": 67,
+  "ay": 111,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Lakshmi Diwali Shrine Sprite Sheet-1.png"
+ },
+ "petals_marigold_orange": {
+  "w": 97,
+  "h": 98,
+  "tex": [
+   97,
+   98
+  ],
+  "reduce": 1,
+  "ax": 48,
+  "ay": 48,
+  "anchor": "center",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "petals_rose_pink": {
+  "w": 101,
+  "h": 101,
+  "tex": [
+   101,
+   101
+  ],
+  "reduce": 1,
+  "ax": 50,
+  "ay": 50,
+  "anchor": "center",
+  "source": "Maa Laxmi and alter/Diwali garlands, flowers, and greenery sprites-4.png"
+ },
+ "flame_a": {
+  "w": 78,
+  "h": 113,
+  "tex": [
+   78,
+   113
+  ],
+  "reduce": 1,
+  "ax": 38,
+  "ay": 109,
+  "anchor": "wick",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "flame_b": {
+  "w": 79,
+  "h": 124,
+  "tex": [
+   79,
+   124
+  ],
+  "reduce": 1,
+  "ax": 38,
+  "ay": 120,
+  "anchor": "wick",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "flame_c": {
+  "w": 80,
+  "h": 136,
+  "tex": [
+   80,
+   136
+  ],
+  "reduce": 1,
+  "ax": 38,
+  "ay": 132,
+  "anchor": "wick",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "flame_d": {
+  "w": 87,
+  "h": 133,
+  "tex": [
+   87,
+   133
+  ],
+  "reduce": 1,
+  "ax": 38,
+  "ay": 129,
+  "anchor": "wick",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "smoke_b": {
+  "w": 58,
+  "h": 131,
+  "tex": [
+   58,
+   131
+  ],
+  "reduce": 1,
+  "ax": 16,
+  "ay": 127,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ },
+ "smoke_c": {
+  "w": 62,
+  "h": 148,
+  "tex": [
+   62,
+   148
+  ],
+  "reduce": 1,
+  "ax": 22,
+  "ay": 144,
+  "anchor": "bottom",
+  "source": "Maa Laxmi and alter/Modular Diwali altar sprite sheet-3.png"
+ }
+}

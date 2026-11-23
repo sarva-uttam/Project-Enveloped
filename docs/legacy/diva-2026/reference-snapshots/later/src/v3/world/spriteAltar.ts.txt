@@ -1,0 +1,299 @@
+// Modular sprite altar for the prayer room (replaces the procedural shrine).
+// Every visible part is one extracted sprite (tools/sprites, exported by export_altar.py) on a vertical
+// plane at an explicit room position. Planes keep their room orientation (they face the room, +X); none
+// of them turns to follow the camera. The gameplay cameras look straight down the room axis
+// (z = PRAYER.idol.z) toward the altar, which matches the frontal painted views.
+//
+// Local frame of the altar group: origin on the floor at the inner face of the back (west) wall,
+// +X = the viewer's right (north, world -Z), +Y up, +Z = toward the room (world +X).
+// Depth bands (local z, metres from the back wall):
+//   0.04 backdrop · 0.10-0.16 arch, toran, garland strings · 0.28-0.36 halo, columns, pedestal ·
+//   0.38-0.42 idol and lotus seat · 0.44-0.52 table and cloth · 0.56-0.62 table-top offerings ·
+//   0.78-1.26 floor tier, stools, platters, lamps, flowers, diyas (the rangoli starts at local z 1.55).
+// Materials: unlit cutout (alphaTest), sRGB textures, nearest magnification, mipmapped minification.
+// The artwork's painted shading is kept; a mild warm-neutral tint seats it in the room's lamplight.
+import * as THREE from 'three';
+import { shadowDecal } from '../render/materials';
+import { PRAYER } from '../config/plan';
+import META from '../assets/altar/altar-sprites.json';
+
+const URLS = import.meta.glob('../assets/altar/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+type Meta = { w: number; h: number; tex: number[]; ax: number; ay: number; anchor: string };
+const M = META as Record<string, Meta>;
+
+export type AltarLayer = 'backdrop' | 'frame' | 'idol' | 'furniture' | 'offerings' | 'flowers' | 'lamps' | 'effects';
+export type AltarMaterialMode = 'tint' | 'unlit' | 'lit';
+
+/** One sprite placement. h = world height in metres (width follows the art's aspect ratio). */
+interface Place { id: string; layer: AltarLayer; x: number; y: number; z: number; h: number; hang?: boolean; name?: string; shadow?: number }
+
+// Heights are chosen for the room, not from pixel sizes: idol stack 0.67 -> 1.57 m, arch 2.30 m. The
+// portrait gameplay frame sees only about +/-1 m of the altar wall, so the essentials sit inside that.
+/** The room's walls are 0.14 m slabs centred on their line: the west wall's inner face is x1 + 0.07. */
+const WALL_HALF = 0.07;
+const TABLE_TOP = 0.70; // painted top surface of the table / cloth
+const PLACES: Place[] = [
+  // 1. backdrop and architectural frame (arch opening apex at 1.74 m, opening +/-0.71 m)
+  { id: 'backdrop_burgundy_panel', layer: 'backdrop', x: 0, y: 0.62, z: 0.04, h: 1.30 },
+  { id: 'arch_walnut_carved', layer: 'frame', x: 0, y: 0, z: 0.10, h: 2.30, shadow: 1.1 },
+  { id: 'toran_mango_leaf', layer: 'flowers', x: 0, y: 1.80, z: 0.15, h: 0.21, hang: true },
+  { id: 'garland_marigold_string_a', layer: 'flowers', x: -0.62, y: 1.56, z: 0.16, h: 0.92, hang: true },
+  { id: 'garland_marigold_string_b', layer: 'flowers', x: 0.62, y: 1.56, z: 0.16, h: 0.92, hang: true },
+  // 2. halo and side columns standing on the table top
+  { id: 'halo_gold_prabhavali', layer: 'frame', x: 0, y: 1.14, z: 0.30, h: 0.58 },
+  { id: 'column_gold_a', layer: 'frame', x: -0.46, y: TABLE_TOP - 0.03, z: 0.33, h: 0.56 },
+  { id: 'column_gold_b', layer: 'frame', x: 0.46, y: TABLE_TOP - 0.03, z: 0.33, h: 0.56 },
+  // 3. idol seated in the lotus on the pedestal (lotus plane in front: its petals hold the drape)
+  { id: 'pedestal_gold_round_tall', layer: 'idol', x: 0, y: TABLE_TOP - 0.03, z: 0.35, h: 0.22 },
+  { id: 'idol_lakshmi_front', layer: 'idol', x: 0, y: 0.95, z: 0.38, h: 0.62, name: 'altarIdol' },
+  { id: 'lotus_seat_large', layer: 'idol', x: 0, y: 0.84, z: 0.41, h: 0.24 },
+  // 4. table and cloth
+  { id: 'table_walnut_long', layer: 'furniture', x: 0, y: 0, z: 0.45, h: 0.76, shadow: 1.0 },
+  { id: 'cloth_burgundy_draped', layer: 'furniture', x: 0, y: 0.07, z: 0.51, h: 0.67 },
+  // 5. offerings and vessels on the table top
+  { id: 'vase_flowers_brass', layer: 'flowers', x: -0.62, y: TABLE_TOP - 0.04, z: 0.57, h: 0.36 },
+  { id: 'kalash_coconut_mango', layer: 'offerings', x: -0.36, y: TABLE_TOP - 0.04, z: 0.58, h: 0.27 },
+  { id: 'lota_spouted_brass', layer: 'offerings', x: -0.21, y: TABLE_TOP - 0.03, z: 0.61, h: 0.11 },
+  { id: 'coins_gold_pile', layer: 'offerings', x: 0, y: TABLE_TOP - 0.02, z: 0.60, h: 0.06 },
+  { id: 'bowl_kumkum', layer: 'offerings', x: 0.20, y: TABLE_TOP - 0.03, z: 0.61, h: 0.07 },
+  { id: 'bowl_haldi', layer: 'offerings', x: 0.30, y: TABLE_TOP - 0.03, z: 0.61, h: 0.07 },
+  { id: 'kalash_brass', layer: 'offerings', x: 0.47, y: TABLE_TOP - 0.04, z: 0.58, h: 0.16 },
+  { id: 'incense_sticks', layer: 'offerings', x: 0.64, y: TABLE_TOP - 0.03, z: 0.59, h: 0.22, name: 'altarIncense' },
+  // 6. foreground: floor tier, stools with platters, lamps, plants, flowers and diyas
+  { id: 'pedestal_walnut_stepped', layer: 'furniture', x: 0, y: 0, z: 0.80, h: 0.34, shadow: 0.6 },
+  { id: 'bowl_gulab_jamun_gold', layer: 'offerings', x: 0, y: 0.29, z: 0.86, h: 0.15 },
+  { id: 'platter_barfi_silver', layer: 'offerings', x: -0.15, y: 0.18, z: 0.90, h: 0.10 },
+  { id: 'stool_walnut_low', layer: 'furniture', x: -0.62, y: 0, z: 0.92, h: 0.22, name: 'stoolL', shadow: 0.7 },
+  { id: 'stool_walnut_low', layer: 'furniture', x: 0.62, y: 0, z: 0.92, h: 0.22, name: 'stoolR', shadow: 0.7 },
+  { id: 'platter_laddoo_gold', layer: 'offerings', x: -0.75, y: 0.17, z: 0.98, h: 0.16 },
+  { id: 'platter_jalebi_gold', layer: 'offerings', x: -0.49, y: 0.17, z: 1.00, h: 0.14 },
+  { id: 'platter_rasgulla_silver', layer: 'offerings', x: 0.49, y: 0.17, z: 1.00, h: 0.15 },
+  { id: 'platter_peda_gold', layer: 'offerings', x: 0.75, y: 0.17, z: 0.98, h: 0.14 },
+  { id: 'fruit_bananas', layer: 'offerings', x: -1.02, y: 0, z: 1.08, h: 0.11 },
+  { id: 'fruit_apple', layer: 'offerings', x: 1.00, y: 0, z: 1.10, h: 0.08 },
+  { id: 'lamp_standing_tall__unlit_tips', layer: 'lamps', x: -0.94, y: 0, z: 0.86, h: 1.12, name: 'lampL', shadow: 0.5 },
+  { id: 'lamp_standing_tall__unlit_tips', layer: 'lamps', x: 0.94, y: 0, z: 0.86, h: 1.12, name: 'lampR', shadow: 0.5 },
+  { id: 'plant_banana_vase', layer: 'flowers', x: -1.34, y: 0, z: 0.50, h: 0.64, shadow: 0.6 },
+  { id: 'plant_banana_vase', layer: 'flowers', x: 1.34, y: 0, z: 0.50, h: 0.64, shadow: 0.6 },
+  { id: 'flower_mound_a', layer: 'flowers', x: 0, y: 0, z: 1.12, h: 0.18 },
+  { id: 'flower_mound_b', layer: 'flowers', x: -0.33, y: 0, z: 1.06, h: 0.13 },
+  { id: 'flower_mound_b', layer: 'flowers', x: 0.33, y: 0, z: 1.06, h: 0.13 },
+  { id: 'diya_clay_a', layer: 'lamps', x: -0.55, y: 0, z: 1.18, h: 0.08, name: 'diyaL' },
+  { id: 'diya_clay_a', layer: 'lamps', x: 0.55, y: 0, z: 1.18, h: 0.08, name: 'diyaR' },
+  { id: 'flower_marigold_orange', layer: 'flowers', x: -0.18, y: 0, z: 1.20, h: 0.06 },
+  { id: 'flower_rose_pink', layer: 'flowers', x: 0.18, y: 0, z: 1.20, h: 0.06 },
+  { id: 'flower_marigold_yellow', layer: 'flowers', x: -0.80, y: 0, z: 1.16, h: 0.06 },
+  { id: 'flower_lotus_small', layer: 'flowers', x: 0.80, y: 0, z: 1.16, h: 0.07 },
+  { id: 'petals_marigold_orange', layer: 'flowers', x: -0.32, y: 0, z: 1.26, h: 0.045 },
+  { id: 'petals_rose_pink', layer: 'flowers', x: 0.34, y: 0, z: 1.26, h: 0.045 },
+  // hanging: lanterns above the standing lamps, bell beside the arch (chains completed in geometry)
+  { id: 'lantern_brass_glow', layer: 'lamps', x: -0.94, y: 2.34, z: 0.90, h: 0.50, hang: true, name: 'lanternL' },
+  { id: 'lantern_brass_amber', layer: 'lamps', x: 0.94, y: 2.34, z: 0.90, h: 0.50, hang: true, name: 'lanternR' },
+  { id: 'bell_brass_hanging', layer: 'lamps', x: -1.32, y: 2.20, z: 0.70, h: 0.40, hang: true, name: 'bell' },
+];
+
+/** Wick tips in master pixels (cleaned tall lamp: five cone tips; clay diya: painted wick). */
+const LAMP_CONES: [number, number][] = [[32, 167], [85, 163], [146, 170], [202, 163], [257, 167]];
+const DIYA_WICK: [number, number] = [281, 4];
+const INCENSE_TIPS: [number, number][] = [[30, 10], [74, 4]];
+
+export interface SpriteAltar {
+  group: THREE.Group;
+  layers: Record<AltarLayer, THREE.Group>;
+  textures: THREE.Texture[];
+  /** Advance flames, glow and smoke. `reduced` keeps the composition with static effects. */
+  update(dt: number, reduced: boolean): void;
+  paused: boolean;
+  setMaterialMode(m: AltarMaterialMode): void;
+}
+
+const TINT = new THREE.Color(0xf0e2cf); // warm-neutral seat into the lamplit room (no orange multiply)
+
+function loadTexture(id: string): Promise<THREE.Texture> {
+  const url = URLS[`../assets/altar/${id}.png`];
+  if (!url) throw new Error(`altar sprite missing: ${id}`);
+  return new THREE.TextureLoader().loadAsync(url).then((t) => {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.magFilter = THREE.NearestFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 1;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.name = id;
+    return t;
+  });
+}
+
+let glowTex: THREE.CanvasTexture | null = null;
+function glowTexture(): THREE.CanvasTexture {
+  if (glowTex) return glowTex;
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d')!;
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,214,140,0.85)'); gr.addColorStop(0.35, 'rgba(255,170,80,0.32)'); gr.addColorStop(1, 'rgba(255,140,60,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  glowTex = new THREE.CanvasTexture(c); glowTex.colorSpace = THREE.SRGBColorSpace;
+  return glowTex;
+}
+
+/** A plane fitted to a sprite, anchored at its manifest anchor (bottom-centre or top for hanging). */
+function spritePlane(id: string, h: number, mat: THREE.Material, hang = false): THREE.Mesh {
+  const m = M[id];
+  const w = h * (m.w / m.h);
+  const g = new THREE.PlaneGeometry(w, h);
+  // anchor: horizontal from the manifest anchor x, vertical at the bottom (or the top when hanging)
+  const ox = (0.5 - m.ax / m.w) * w;
+  g.translate(ox, hang ? -h / 2 : h / 2, 0);
+  const mesh = new THREE.Mesh(g, mat);
+  mesh.name = `altar:${id}`;
+  return mesh;
+}
+
+export async function buildSpriteAltar(parent: THREE.Object3D, materialMode: AltarMaterialMode = 'tint'): Promise<SpriteAltar> {
+  const ids = [...new Set(PLACES.map((p) => p.id).concat(['flame_a', 'flame_b', 'flame_c', 'flame_d', 'smoke_b', 'smoke_c']))];
+  const texList = await Promise.all(ids.map(loadTexture));
+  const tex = new Map(ids.map((id, i) => [id, texList[i]]));
+  const root = new THREE.Group();
+  root.name = 'spriteAltar';
+  root.position.set(PRAYER.x1 + WALL_HALF, 0, PRAYER.idol.z); // inner face of the west wall, room axis
+  root.rotation.y = Math.PI / 2; // local +Z -> world +X (toward the room)
+  const layers = {} as Record<AltarLayer, THREE.Group>;
+  for (const k of ['backdrop', 'frame', 'idol', 'furniture', 'offerings', 'flowers', 'lamps', 'effects'] as AltarLayer[]) {
+    const g = new THREE.Group(); g.name = `altarLayer:${k}`; layers[k] = g; root.add(g);
+  }
+  const mats = new Map<string, THREE.MeshBasicMaterial | THREE.MeshLambertMaterial>();
+  const matFor = (id: string, mode: AltarMaterialMode): THREE.Material => {
+    const key = `${id}:${mode}`;
+    let m = mats.get(key);
+    if (!m) {
+      const p = { map: tex.get(id)!, alphaTest: 0.5, transparent: false, side: THREE.FrontSide };
+      m = mode === 'lit' ? new THREE.MeshLambertMaterial(p) : new THREE.MeshBasicMaterial({ ...p, color: mode === 'tint' ? TINT : 0xffffff });
+      mats.set(key, m);
+    }
+    return m;
+  };
+  const sprites: { mesh: THREE.Mesh; id: string }[] = [];
+  const at: Record<string, { x: number; y: number; z: number; h: number; id: string }> = {};
+  for (const p of PLACES) {
+    const mesh = spritePlane(p.id, p.h, matFor(p.id, materialMode), p.hang);
+    mesh.position.set(p.x, p.y, p.z);
+    mesh.userData.altarLayer = p.layer;
+    if (p.name) { mesh.name = p.name; at[p.name] = { x: p.x, y: p.y, z: p.z, h: p.h, id: p.id }; }
+    layers[p.layer].add(mesh);
+    sprites.push({ mesh, id: p.id });
+    if (p.shadow) {
+      const m = M[p.id]; const w = p.h * (m.w / m.h);
+      const d = shadowDecal(w * 0.5 * p.shadow, 0.12 * p.shadow);
+      d.position.set(p.x, 0.003, p.z + 0.02);
+      layers[p.layer].add(d);
+    }
+  }
+  // Lantern and bell supports: the lantern sprites' chains are clipped by the source sheet, so each
+  // hanging piece gets a real brass chain up to the ceiling and a small ceiling plate (shared resources).
+  const brass = new THREE.MeshLambertMaterial({ color: 0x9c7432 });
+  const link = new THREE.TorusGeometry(0.012, 0.0035, 4, 8);
+  const plate = new THREE.CylinderGeometry(0.05, 0.05, 0.012, 10);
+  const links: THREE.BufferGeometry[] = [];
+  for (const key of ['lanternL', 'lanternR', 'bell']) {
+    const a = at[key];
+    const top = a.y - (key === 'bell' ? 0.0 : 0.012);
+    for (let y = top, i = 0; y < PRAYER.h - 0.01; y += 0.021, i++) {
+      const g = link.clone();
+      if (i % 2) g.rotateY(Math.PI / 2);
+      g.translate(a.x, y + 0.01, a.z);
+      links.push(g);
+    }
+    const pg = plate.clone(); pg.translate(a.x, PRAYER.h - 0.006, a.z); links.push(pg);
+  }
+  const chainGeo = mergeGeometries(links);
+  const chains = new THREE.Mesh(chainGeo, brass);
+  chains.name = 'altarChains';
+  layers.lamps.add(chains);
+
+  // ---- effects: flames (extracted frames, wick-base anchored), small additive glows, incense smoke
+  const flameMats = ['flame_a', 'flame_b', 'flame_c', 'flame_d'].map((id) => new THREE.MeshBasicMaterial({ map: tex.get(id)!, alphaTest: 0.5, toneMapped: false }));
+  const glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.55 });
+  const flameGeo = (h: number): THREE.PlaneGeometry => {
+    const m = M.flame_a; const w = h * (m.w / m.h);
+    const g = new THREE.PlaneGeometry(w, h); g.translate((0.5 - m.ax / m.w) * w, h / 2 - (1 - m.ay / m.h) * h, 0); return g;
+  };
+  const flames: { mesh: THREE.Mesh; phase: number; rate: number }[] = [];
+  const glows: { mesh: THREE.Mesh; base: number; phase: number }[] = [];
+  const addFlame = (lx: number, ly: number, lz: number, h: number, phase: number): void => {
+    const f = new THREE.Mesh(flameGeo(h), flameMats[0]);
+    f.position.set(lx, ly, lz + 0.004);
+    f.name = 'altarFlame';
+    layers.effects.add(f);
+    flames.push({ mesh: f, phase, rate: 7.5 + (phase % 1) * 2 });
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(h * 2.6, h * 2.6), glowMat);
+    gl.position.set(lx, ly + h * 0.45, lz + 0.002);
+    gl.name = 'altarGlow';
+    layers.effects.add(gl);
+    glows.push({ mesh: gl, base: 1, phase });
+  };
+  const pxToLocal = (key: string, px: number, py: number): [number, number] => {
+    const a = at[key]; const m = M[a.id]; const s = a.h / m.h; const w = a.h * (m.w / m.h);
+    const left = a.x + (0.5 - m.ax / m.w) * w - w / 2;
+    return [left + px * s, a.y + (m.h - py) * s];
+  };
+  let ph = 0;
+  for (const key of ['lampL', 'lampR']) {
+    for (const [px, py] of LAMP_CONES) { const [lx, ly] = pxToLocal(key, px, py); addFlame(lx, ly - 0.004, at[key].z, 0.05, (ph += 0.37)); }
+  }
+  for (const key of ['diyaL', 'diyaR']) { const [lx, ly] = pxToLocal(key, DIYA_WICK[0], DIYA_WICK[1]); addFlame(lx, ly - 0.003, at[key].z, 0.07, (ph += 0.53)); }
+  // incense smoke: two independent wisps rising and fading from the stick tips (not a frame loop)
+  const smoke: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; base: THREE.Vector3; t: number; period: number }[] = [];
+  INCENSE_TIPS.forEach(([px, py], i) => {
+    const [lx, ly] = pxToLocal('altarIncense', px, py);
+    const id = i ? 'smoke_c' : 'smoke_b';
+    const mat = new THREE.MeshBasicMaterial({ map: tex.get(id)!, transparent: true, depthWrite: false, opacity: 0, toneMapped: false });
+    const mesh = spritePlane(id, 0.26, mat);
+    mesh.position.set(lx, ly, at.altarIncense.z + 0.01);
+    mesh.name = 'altarSmoke';
+    layers.effects.add(mesh);
+    smoke.push({ mesh, mat, base: new THREE.Vector3(lx, ly, at.altarIncense.z + 0.01), t: i * 2.6, period: 5.2 + i * 0.9 });
+  });
+  parent.add(root);
+
+  let time = 0;
+  const altar: SpriteAltar = {
+    group: root, layers, textures: texList, paused: false,
+    update(dt, reduced) {
+      if (altar.paused) return;
+      time += dt;
+      for (const f of flames) {
+        const k = reduced ? 0 : Math.floor(time * f.rate + f.phase * 4) % 4;
+        f.mesh.material = flameMats[k];
+      }
+      for (const g of glows) {
+        const s = reduced ? 1 : 1 + 0.06 * Math.sin(time * 3.1 + g.phase * 5) + 0.03 * Math.sin(time * 7.3 + g.phase);
+        g.mesh.scale.setScalar(s);
+      }
+      for (const s of smoke) {
+        if (reduced) { s.mesh.visible = false; continue; }
+        s.mesh.visible = true;
+        s.t += dt;
+        const u = (s.t % s.period) / s.period;
+        s.mesh.position.set(s.base.x + Math.sin(u * 3.0 + s.period) * 0.012, s.base.y + u * 0.30, s.base.z);
+        s.mat.opacity = 0.42 * Math.min(1, u / 0.25) * Math.min(1, (1 - u) / 0.45);
+      }
+    },
+    setMaterialMode(mode) {
+      for (const s of sprites) s.mesh.material = matFor(s.id, mode);
+    },
+  };
+  return altar;
+}
+
+/** Minimal geometry merge for the static chain links (positions and normals only). */
+function mergeGeometries(geos: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const parts = geos.map((g) => (g.index ? g.toNonIndexed() : g));
+  let n = 0; for (const g of parts) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of parts) { pos.set(g.attributes.position.array as Float32Array, o * 3); nor.set(g.attributes.normal.array as Float32Array, o * 3); o += g.attributes.position.count; }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return out;
+}

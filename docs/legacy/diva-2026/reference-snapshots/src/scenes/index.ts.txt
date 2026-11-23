@@ -1,0 +1,11 @@
+// Routes the current story scene to its renderer. Exactly one renderer draws per frame.
+import { beginFrameStats } from '../art/diyas';
+import type { FrameCtx } from './common';
+import { renderInterior } from './interior';
+import { renderFinale } from './finale';
+
+export function renderStory(f: FrameCtx): void {
+  beginFrameStats();
+  if (f.state.scene === 'finale_play' || f.state.scene === 'finale_idle') renderFinale(f);
+  else renderInterior(f);
+}

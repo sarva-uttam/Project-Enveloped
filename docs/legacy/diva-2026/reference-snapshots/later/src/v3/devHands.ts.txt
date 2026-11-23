@@ -1,0 +1,124 @@
+// Development-only in-game review of Recipient's hands (dev.html?review=hands&view=<preset>; never in the gift
+// build). Jumps the real journey to a story moment and gives playback control: pause, slow (x0.25 /
+// x0.1), frame stepping, grey / wireframe arms, and contact-anchor markers (palm contact points, lamp
+// support anchors, wick tip). Everything shown is the production scene, lights and choreography.
+import * as THREE from 'three';
+import type { App } from './main';
+import type { Phase } from './story/machine';
+import { IGNITE } from './config/timing';
+import { anchor } from './chars/recipient/carry';
+import type { ArmMaterialMode } from './chars/recipient/arms';
+
+interface Preset { phase: Phase; t: number; lamp?: number; lampT?: number; note: string; cam?: { pos: [number, number, number]; look: [number, number, number] } }
+export const HAND_PRESETS: Record<string, Preset> = {
+  'table-overview': { phase: 'awaitPickup', t: 0.6, note: 'the offering table with the lit portable lamp (before the pickup)' },
+  'empty-reach': { phase: 'pickup', t: 0.55, note: 'empty hands rising toward the lamp, palms up and in' },
+  'first-contact': { phase: 'pickup', t: 1.12, note: 'palms under the bowl, grip forming' },
+  'first-lift': { phase: 'pickup', t: 1.55, note: 'the lamp clears the tabletop (hands own it)' },
+  'draw-in': { phase: 'pickup', t: 2.2, note: 'drawing the supported lamp toward her' },
+  'final-carry': { phase: 'pickup', t: 3.05, note: 'stable carry' },
+  'walk-carry': { phase: 'toTable', t: 2.6, note: 'walking carry toward the three-lamp table' },
+  'light-1': { phase: 'table', t: 0.5, lamp: 0, lampT: IGNITE.reach + 0.4, note: 'reach to the left lamp (flame at its wick)' },
+  'light-2': { phase: 'table', t: 0.5, lamp: 1, lampT: IGNITE.reach + 0.4, note: 'reach to the back lamp' },
+  'light-3': { phase: 'table', t: 0.5, lamp: 2, lampT: IGNITE.reach + 0.4, note: 'reach to the right lamp' },
+  'return-1': { phase: 'table', t: 0.5, lamp: 0, lampT: IGNITE.reach + IGNITE.hold + IGNITE.back * 0.55, note: 'returning from the left lamp' },
+  'return-3': { phase: 'table', t: 0.5, lamp: 2, lampT: IGNITE.reach + IGNITE.hold + IGNITE.back * 0.55, note: 'returning from the right lamp' },
+  hallway: { phase: 'depart', t: 4.5, note: 'carrying through the hallway (rangoli still concealed)' },
+  'rangoli-descent': { phase: 'kneel', t: 1.8, note: 'lowering toward the rangoli' },
+  'floor-contact': { phase: 'kneel', t: 2.62, note: 'the foot meets the floor (ownership -> floor)' },
+  release: { phase: 'kneel', t: 3.0, note: 'thumbs relax, fingers uncurl, hands ease outward' },
+  withdrawal: { phase: 'kneel', t: 3.75, note: 'empty hands withdraw out of the frame' },
+  'rangoli-final': { phase: 'admire', t: 5.0, note: 'the finished composition' },
+  exterior: { phase: 'pullback', t: 4.0, note: 'exterior: house and garden, no couple' },
+  greeting: { phase: 'greeting', t: 3.0, note: 'the wish and fireworks' },
+  'foyer-closeup': { phase: 'pickup', t: 3.05, note: 'close look at the carry in the actual foyer lighting (free camera)', cam: { pos: [2.66, 0.84, -2.84], look: [2.31, 0.66, -3.0] } },
+  'grip-side-foyer': { phase: 'pickup', t: 3.05, note: 'carry grip from the side in foyer light (free camera)', cam: { pos: [2.30, 0.71, -2.64], look: [2.32, 0.665, -3.0] } },
+};
+
+export function installHandsReview(app: App, view: string): void {
+  const w = app.world;
+  (window as unknown as { __recipientManual: boolean }).__recipientManual = true;
+  const devPanel = document.querySelector('body > div[style*="monospace"]') as HTMLElement | null;
+  if (devPanel) devPanel.style.display = 'none';
+  const st = { view, playing: false, speed: 1, mat: 'final' as ArmMaterialMode, anchors: false };
+  const markers = new THREE.Group();
+  w.scene.add(markers);
+  const mk = (c: number, r: number): THREE.Mesh => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true, opacity: 0.9 })); m.renderOrder = 99; markers.add(m); return m; };
+  const mPalm = [mk(0x44ff88, 0.006), mk(0x44ff88, 0.006)], mAnc = [mk(0xff44aa, 0.006), mk(0xff44aa, 0.006)], mWick = mk(0x00e5ff, 0.005);
+  const updMarkers = (): void => {
+    markers.visible = st.anchors;
+    if (!st.anchors) return;
+    ([1, -1] as const).forEach((s, i) => {
+      mPalm[i].position.copy(w.arms.arm(s).handPoint([0, 0.034, -0.0135]));
+      mAnc[i].position.copy(anchor(w.diya, s).point);
+    });
+    w.diya.tipWorld(mWick.position);
+  };
+
+  const go = (name: string): void => {
+    const P = HAND_PRESETS[name];
+    if (!P) return;
+    st.view = name;
+    app.director.freeCamera = false;
+    (window as unknown as { __diag: { jump(p: Phase, t: number): void } }).__diag.jump(P.phase, P.t);
+    if (P.lamp !== undefined) {
+      const s = app.story.state;
+      for (let i = 0; i < P.lamp; i++) { s.lit[i] = true; s.done[i] = true; w.tableLamps[i].setLit(true); }
+      s.next = P.lamp;
+      app.story.tap(P.lamp);
+      app.step(P.lampT ?? 0, 30);
+    }
+    if (P.cam) {
+      app.director.freeCamera = true;
+      w.camera.position.set(...P.cam.pos);
+      w.camera.lookAt(new THREE.Vector3(...P.cam.look));
+      w.camera.updateMatrixWorld(true);
+    }
+    app.step(1 / 60, 60);
+    updMarkers();
+    ui();
+  };
+
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;background:#000c;color:#dfd;font:11px monospace;padding:6px;max-width:360px;display:grid;gap:4px';
+  document.body.appendChild(panel);
+  const status = document.createElement('div');
+  function ui(): void {
+    if (new URLSearchParams(location.search).get('ui') === '0') { panel.style.display = 'none'; return; }
+    panel.innerHTML = `<b>hands review</b><div>${HAND_PRESETS[st.view]?.note ?? ''}</div>
+      <div>${Object.keys(HAND_PRESETS).map((k) => `<button data-p="${k}" style="${k === st.view ? 'background:#6b4f1d;color:#fff' : ''}">${k}</button>`).join(' ')}</div>
+      <div><button data-c="play">${st.playing ? 'pause' : 'play'}</button> speed ${[1, 0.5, 0.25, 0.1].map((v) => `<button data-s="${v}" style="${v === st.speed ? 'background:#6b4f1d;color:#fff' : ''}">x${v}</button>`).join('')}
+       <button data-c="back">◀ frame</button><button data-c="step">frame ▶</button></div>
+      <div>${(['final', 'grey', 'wire'] as const).map((m) => `<button data-m="${m}" style="${m === st.mat ? 'background:#6b4f1d;color:#fff' : ''}">${m}</button>`).join('')} <button data-c="anchors" style="${st.anchors ? 'background:#6b4f1d;color:#fff' : ''}">anchors</button></div>`;
+    panel.appendChild(status);
+    panel.querySelectorAll('button[data-p]').forEach((b) => b.addEventListener('click', () => go((b as HTMLElement).dataset.p!)));
+    panel.querySelectorAll('button[data-s]').forEach((b) => b.addEventListener('click', () => { st.speed = Number((b as HTMLElement).dataset.s); ui(); }));
+    panel.querySelectorAll('button[data-m]').forEach((b) => b.addEventListener('click', () => { st.mat = (b as HTMLElement).dataset.m as ArmMaterialMode; w.arms.setMaterialMode(st.mat); ui(); }));
+    panel.querySelectorAll('button[data-c]').forEach((b) => b.addEventListener('click', () => {
+      const c = (b as HTMLElement).dataset.c;
+      if (c === 'play') st.playing = !st.playing;
+      if (c === 'step') { app.step(1 / 30, 30); updMarkers(); }
+      if (c === 'back') { const s = app.story.state; const t = Math.max(0, s.t - 1 / 30); (window as unknown as { __diag: { jump(p: Phase, t: number): void } }).__diag.jump(s.phase, t); updMarkers(); }
+      if (c === 'anchors') { st.anchors = !st.anchors; updMarkers(); }
+      ui();
+    }));
+  }
+  let last = performance.now();
+  const loop = (now: number): void => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (st.playing) { app.step(dt * st.speed, 60); updMarkers(); }
+    const s = app.story.state, a = app.director.armState;
+    status.textContent = `${s.phase} t=${s.t.toFixed(3)} owner=${s.owner} hands=${a.pose} grip=${a.grip.toFixed(2)} pen=${(a.contactPen * 1000).toFixed(2)}mm wrist=${a.wristBend.toFixed(0)}° reach=${a.reach.toFixed(2)}`;
+  };
+  requestAnimationFrame(loop);
+  (window as unknown as { __handsReview: unknown }).__handsReview = {
+    go, presets: Object.keys(HAND_PRESETS),
+    setMat: (m: ArmMaterialMode) => { st.mat = m; w.arms.setMaterialMode(m); },
+    setAnchors: (b: boolean) => { st.anchors = b; updMarkers(); },
+    play: (b: boolean, speed = 1) => { st.playing = b; st.speed = speed; },
+    step: (n = 1) => { for (let i = 0; i < n; i++) app.step(1 / 30, 30); updMarkers(); },
+  };
+  go(view in HAND_PRESETS ? view : 'table-overview');
+}

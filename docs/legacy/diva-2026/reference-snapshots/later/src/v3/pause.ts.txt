@@ -1,0 +1,27 @@
+// Shared pause handling. The experience is paused while ANY reason holds: an explicit user pause, a
+// hidden tab, or the share panel. Each reason is set and cleared independently, so closing the share
+// panel never resumes a game the user paused, and returning to a visible tab never overrides an
+// explicit pause. Listeners receive transitions only (paused <-> running).
+export type PauseReason = 'user' | 'hidden' | 'share';
+
+export class PauseController {
+  private readonly reasons = new Set<PauseReason>();
+  private readonly listeners: ((paused: boolean, reasons: ReadonlySet<PauseReason>) => void)[] = [];
+
+  get paused(): boolean { return this.reasons.size > 0; }
+  has(r: PauseReason): boolean { return this.reasons.has(r); }
+  list(): PauseReason[] { return [...this.reasons]; }
+
+  onChange(fn: (paused: boolean, reasons: ReadonlySet<PauseReason>) => void): void { this.listeners.push(fn); }
+
+  set(r: PauseReason, on: boolean): void {
+    const was = this.paused;
+    if (on) this.reasons.add(r); else this.reasons.delete(r);
+    const now = this.paused;
+    for (const fn of this.listeners) fn(now, this.reasons);
+    void was;
+  }
+
+  /** Clear every reason (replay / tests). */
+  clear(): void { this.reasons.clear(); for (const fn of this.listeners) fn(false, this.reasons); }
+}

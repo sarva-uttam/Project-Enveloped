@@ -1,0 +1,20 @@
+# Open issues reserved for Stage 6 (integration)
+
+Recorded 2026-11-03 when Stage 7 character work was authorised ahead of Stage 6. Stage 6 is NOT complete.
+These are deliberately NOT fixed on the character branch (`art/stage7-boy-appearance`); keep them out of
+character commits.
+
+1. **Frame-delta clamping stretches message duration on slow frames.** `main.ts` advances game time by
+   `min(0.05, dt)`; below 20 fps a 0.9 s reveal + 6.0 s hold (`story/machine.ts:182`) takes 9–10 s of wall
+   time (Stage 4 and Stage 5 measured the same under SwiftShader, `e2e/messagehold.mjs`).
+2. **The message-timing test subtracts its own overhead and can mask that defect.** `e2e/journey3.mjs:72-74`
+   measures wall time after a 1.2 s wait, two evaluations and a screenshot, then adds back 1.2 s only; per-run
+   frame-time variance decides pass/fail (Stage 5: 70/71 then 71/71; Stage 7 checkpoint 1 run: 70/71,
+   run2 message 1 = 7.84 s at 12.0 fps). Do not "fix" by widening the window.
+3. **Departure has a one-frame yaw-zero camera glitch.** At the exact end of the depart route (u = 1) the
+   look-ahead equals the camera point and `story/director.ts` falls back to yaw 0 for one frame.
+4. **Invisible foyer/prayer-room geometry is still submitted.** ~30k foyer garland triangles in hall-start /
+   foyer-to-hall (coarse foyer chunk bounds) and ~40k prayer-room triangles behind the closed doors in
+   hall-exit (Stage 5 report, `review/stage5/STAGE5.md`).
+5. **Hallway rendering cost increased in Stage 5** (+25–45% triangles, ~+15–35% SwiftShader world-pass time
+   in hall views; table in `review/stage5/STAGE5.md`). Comparative software-rendered numbers only.

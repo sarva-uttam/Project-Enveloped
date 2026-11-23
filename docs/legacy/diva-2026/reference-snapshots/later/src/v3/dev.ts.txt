@@ -1,0 +1,130 @@
+// Development-only tools (loaded only by dev.html, never part of the gift): scene scrubbing, orbit
+// inspection, wireframe, joint markers, lamp ownership display, pixel-resolution comparison, and
+// geometric diagnostics (rangoli visibility mask, clearance).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { App } from './main';
+import { PHASES, type Phase } from './story/machine';
+import { GRIP, FP } from './chars/recipient/carry';
+
+export interface Diagnostics {
+  /** Count of logical pixels where the rangoli is visible (occlusion respected). */
+  rangoliPixels(): number;
+  /** Visible logical pixels of [house+garden+people, greeting] in the current view. */
+  skyMasks(): { ground: number; greeting: number; lines: number[] };
+  /** Max finger penetration into the carried bowl (mm, <= 0 is clear). */
+  fingerPenetration(): number;
+  jump(phase: Phase, t: number): void;
+}
+
+export function makeDiagnostics(app: App): Diagnostics {
+  const black = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const white = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const red = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+  const green = new THREE.MeshBasicMaterial({ color: 0x00ff00 });
+  const blue = new THREE.MeshBasicMaterial({ color: 0x0000ff });
+  /** Render with flat ID colours: classify(o) -> material (or black). Returns the logical buffer. */
+  const idRender = (classify: (o: THREE.Object3D) => THREE.Material): Uint8Array => {
+    const w = app.world;
+    const saved = new Map<THREE.Object3D, THREE.Material | THREE.Material[]>();
+    const savedBg = w.scene.background;
+    w.scene.background = new THREE.Color(0x000000);
+    w.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if ((m.isMesh || (o as THREE.Points).isPoints) && m.material) { saved.set(o, m.material); m.material = classify(o); }
+    });
+    const buf = app.pixel.readLogical(w.scene, w.camera);
+    saved.forEach((mat, o) => { (o as THREE.Mesh).material = mat; });
+    w.scene.background = savedBg;
+    return buf;
+  };
+  const under = (o: THREE.Object3D, root: THREE.Object3D): boolean => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p === root) return true; return false; };
+  return {
+    rangoliPixels(): number {
+      const buf = idRender((o) => (o === app.world.rangoli ? white : black));
+      let n = 0;
+      for (let i = 0; i < buf.length; i += 4) if (buf[i] > 128) n++;
+      return n;
+    },
+    skyMasks() {
+      const w = app.world;
+      const lines = w.greeting.group.children;
+      const buf = idRender((o) => {
+        if (under(o, w.greeting.group)) { const li = lines.findIndex((l) => under(o, l)); return li === 0 ? red : li === 1 ? green : blue; }
+        if (under(o, w.exterior.group) || under(o, w.interior.frontDoor.group)) return white;
+        return black;
+      });
+      let ground = 0, greeting = 0;
+      const ln = [0, 0, 0];
+      for (let i = 0; i < buf.length; i += 4) {
+        const r = buf[i], g = buf[i + 1], b = buf[i + 2];
+        if (r > 128 && g > 128 && b > 128) ground++;
+        else if (r > 128) { greeting++; ln[0]++; } else if (g > 128) { greeting++; ln[1]++; } else if (b > 128) { greeting++; ln[2]++; }
+      }
+      return { ground, greeting, lines: ln };
+    },
+    fingerPenetration(): number {
+      // the arms' own contact solve measures every finger/palm sample sphere against the solid lamp
+      return app.director.armState.contactPen * 1000;
+    },
+    jump(phase: Phase, t: number): void {
+      app.story.devJump(phase, 0);
+      app.director.reset();
+      if (PHASES.indexOf(phase) > PHASES.indexOf('table')) app.world.tableLamps.forEach((d) => d.setLit(true));
+      app.director.snapSecondary();
+      app.step(Math.max(0, t), 30);
+    },
+  };
+}
+
+export function installDev(app: App): void {
+  const diag = makeDiagnostics(app);
+  (window as unknown as { __diag: Diagnostics }).__diag = diag;
+  (window as unknown as { __THREE: typeof THREE }).__THREE = THREE;
+  Object.assign(window, { __GRIP: GRIP, __FP: FP }); // dev-only tuning of the grip/carry constants // dev-only geometric audits (e2e/floorexposure.mjs)
+  const rq = new URLSearchParams(location.search);
+  if (rq.get('review') === 'environment') void import('./devReview').then((m) => m.installEnvReview(app, rq.get('view') ?? 'foyer'));
+  if (rq.get('review') === 'hands') void import('./devHands').then((m) => m.installHandsReview(app, rq.get('view') ?? 'table-overview'));
+  if (rq.get('review') === 'smoke') void import('./devSmoke').then((m) => m.installSmokeReview(app));
+  const panel = document.createElement('div');
+  panel.style.cssText = 'position:fixed;left:4px;top:4px;z-index:99;background:#000c;color:#dfd;font:11px monospace;padding:6px;max-width:300px;display:grid;gap:4px';
+  panel.innerHTML = `
+    <div><select id="d-phase">${PHASES.map((p) => `<option>${p}</option>`).join('')}</select>
+    <input id="d-t" type="number" step="0.1" value="0" style="width:4em"> <button id="d-go">jump</button></div>
+    <label><input id="d-orbit" type="checkbox"> orbit</label>
+    <label><input id="d-wire" type="checkbox"> wireframe</label>
+    <label><input id="d-joints" type="checkbox"> joints</label>
+    <label><input id="d-tips" type="checkbox"> wick tips</label>
+    <label>pixel width <select id="d-px"><option>200</option><option>240</option><option selected>288</option><option>320</option><option value="100000">native</option></select></label>
+    <button id="d-mask">rangoli pixels</button>
+    <div id="d-out"></div>`;
+  document.body.appendChild(panel);
+  const q = <T extends HTMLElement>(id: string): T => panel.querySelector(`#${id}`) as T;
+  q('d-go').addEventListener('click', () => diag.jump(q<HTMLSelectElement>('d-phase').value as Phase, Number(q<HTMLInputElement>('d-t').value)));
+  let orbit: OrbitControls | null = null;
+  q('d-orbit').addEventListener('change', (e) => {
+    const on = (e.target as HTMLInputElement).checked;
+    app.director.freeCamera = on;
+    if (on) { orbit = new OrbitControls(app.world.camera, document.getElementById('world')!); orbit.target.copy(app.world.camera.getWorldDirection(new THREE.Vector3()).add(app.world.camera.position)); }
+    else { orbit?.dispose(); orbit = null; }
+  });
+  q('d-wire').addEventListener('change', (e) => {
+    const on = (e.target as HTMLInputElement).checked;
+    app.world.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined; if (m && 'wireframe' in m) m.wireframe = on; });
+  });
+  const markers: THREE.Object3D[] = [];
+  q('d-joints').addEventListener('change', (e) => {
+    const on = (e.target as HTMLInputElement).checked;
+    if (on) app.world.scene.traverse((o) => { if (o.userData.joint) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.01, 6, 4), new THREE.MeshBasicMaterial({ color: 0x00ff66, depthTest: false })); s.renderOrder = 99; o.add(s); markers.push(s); } });
+    else { markers.forEach((m) => m.removeFromParent()); markers.length = 0; }
+  });
+  q('d-tips').addEventListener('change', (e) => { const on = (e.target as HTMLInputElement).checked; [app.world.diya, ...app.world.tableLamps].forEach((d) => { d.tipMarker.visible = on; (d.tipMarker.material as THREE.Material).depthTest = !on; }); });
+  q('d-px').addEventListener('change', (e) => { app.pixel.targetWidth = Number((e.target as HTMLSelectElement).value); window.dispatchEvent(new Event('resize')); });
+  q('d-mask').addEventListener('click', () => { q('d-out').dataset.mask = String(diag.rangoliPixels()); });
+  setInterval(() => {
+    const s = app.story.state;
+    const d = app.world.diya.group.position;
+    q('d-out').textContent = `${s.phase} t=${s.t.toFixed(2)} owner=${s.owner} act=${s.act.kind}\n diya=(${d.x.toFixed(3)},${d.y.toFixed(3)},${d.z.toFixed(3)}) reach=${app.director.armState.reach.toFixed(2)} hands=${app.director.armState.pose} pen=${diag.fingerPenetration().toFixed(1)}mm px=${app.pixel.stats.logicalW}x${app.pixel.stats.logicalH}x${app.pixel.stats.scale} mask=${q('d-out').dataset.mask ?? '-'}`;
+    orbit?.update();
+  }, 200);
+}

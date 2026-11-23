@@ -1,0 +1,18 @@
+"""Tile each garland repeat-section derivative x4 with seam ticks -> review/sprites/garlands/. Run from gift/."""
+import json, os
+from PIL import Image, ImageDraw
+os.makedirs('review/sprites/garlands', exist_ok=True)
+m = json.load(open('sprites/manifest.json'))
+for s in [s for s in m['sprites'] if 'tiling' in s]:
+    t = s['tiling']; seg = Image.open('sprites/' + t['repeatFile']); ax = t['axis']; n, Z = 4, 2
+    W = seg.width * (n if ax == 'x' else 1); H = seg.height * (n if ax == 'y' else 1)
+    tile = Image.new('RGBA', (W, H), (16, 12, 14, 255))
+    for i in range(n): tile.alpha_composite(seg, (i * seg.width, 0) if ax == 'x' else (0, i * seg.height))
+    big = tile.convert('RGB').resize((W * Z, H * Z), Image.NEAREST); d = ImageDraw.Draw(big)
+    for i in range(1, n):
+        if ax == 'x': d.line([i * seg.width * Z, 0, i * seg.width * Z, 6], fill=(0, 229, 255), width=2); d.line([i * seg.width * Z, H * Z - 6, i * seg.width * Z, H * Z], fill=(0, 229, 255), width=2)
+        else: d.line([0, i * seg.height * Z, 6, i * seg.height * Z], fill=(0, 229, 255), width=2); d.line([W * Z - 6, i * seg.height * Z, W * Z, i * seg.height * Z], fill=(0, 229, 255), width=2)
+    out = Image.new('RGB', (max(big.width + 20, 640), big.height + 40), (40, 40, 40)); out.paste(big, (10, 30))
+    ImageDraw.Draw(out).text((10, 8), f"{s['id']} repeat x4 (cyan ticks = seams): {t['verdict']} (colour {t['seamColourDiff']}, silhouette {t['seamAlphaMismatch']})", fill=(255, 240, 180))
+    out.save(f"review/sprites/garlands/{s['id']}-tiled.png")
+print('ok')

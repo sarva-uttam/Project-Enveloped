@@ -1,0 +1,75 @@
+// Carry geometry for the one portable diya in Recipient's hands: body-space hold positions, the lamp contact
+// anchors the hands grip, and the hand targets that follow from them. The BODY frame is yaw-only at the
+// eye (head pitch never moves the shoulders).
+import * as THREE from 'three';
+import type { Diya } from '../diya';
+import { outerRadiusAt } from '../diya';
+import { ARM, handFrame, type Side } from './arms';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+export const FP = {
+  /** Shoulder joint in BODY space (right; mirror x for the left). */
+  shoulder: V(0.142, -0.272, -0.11),
+  /** Carry: the lamp's floor-contact origin in BODY space, in front of her chest. */
+  carry: V(0, -0.30, -0.37),
+  /** Lower carry at the table so the three lamps read above the carried one. */
+  carryLow: V(0, -0.33, -0.37),
+  /** Raised carry for the run / prayer-room approach (nearer eye level, partly blocking the floor). */
+  carryRaised: V(0, -0.148, -0.35),
+  /** Offering carry on the final approach (keeps the lower-centre floor strip covered: rangoli hidden). */
+  carryOffer: V(0, -0.142, -0.345),
+  /** Head pitch that frames the carried lamp in the lower centre. */
+  carryPitch: -0.3,
+};
+
+/** Upright hold frame at a BODY-space offset: position of the lamp origin and a yaw-only orientation. */
+export interface HoldFrame { pos: THREE.Vector3; q: THREE.Quaternion }
+export function holdFrameFromBody(body: THREE.Object3D, local: THREE.Vector3): HoldFrame {
+  body.updateWorldMatrix(true, false);
+  return { pos: body.localToWorld(local.clone()), q: body.getWorldQuaternion(new THREE.Quaternion()) };
+}
+
+/**
+ * Contact anchors on the lamp (lamp-local; spout = +X, up = +Y, Recipient's right = +Z when carried):
+ * the palm support point on the lower outer wall of each side, a little toward Recipient, and the directions
+ * that define a stable cradle there.
+ */
+export const GRIP = {
+  /** Height of the palm support on the bowl wall (bowl-local, above the foot). */
+  y: 0.016,
+  /** How far the support point sits back toward Recipient (radial tilt, -X). */
+  back: 0.36,
+  /** Palm-into-bowl direction: inward and up (a cradle under the flared wall, not a side clamp). */
+  inward: 0.74, up: 0.66,
+  /** Finger direction: forward around the bowl, rising slightly, wrapping inward. */
+  fwd: 0.92, rise: 0.45, wrap: 0.3,
+};
+
+export interface Anchor { point: THREE.Vector3; radial: THREE.Vector3; back: THREE.Vector3; fingers: THREE.Vector3 }
+
+/** World-space contact anchor for one side of the lamp. */
+export function anchor(lamp: Diya, side: Side): Anchor {
+  lamp.group.updateWorldMatrix(true, false);
+  const q = lamp.group.getWorldQuaternion(new THREE.Quaternion());
+  const radialL = V(-GRIP.back, 0, side).normalize();
+  const r = outerRadiusAt(GRIP.y);
+  const pointL = radialL.clone().multiplyScalar(r).add(V(0, lamp.foot + GRIP.y, 0));
+  const point = pointL.applyMatrix4(lamp.group.matrixWorld);
+  const radial = radialL.applyQuaternion(q);
+  const up = V(0, 1, 0).applyQuaternion(q);
+  const fwd = V(1, 0, 0).applyQuaternion(q);
+  const inward = radial.clone().negate().multiplyScalar(GRIP.inward).addScaledVector(up, GRIP.up).normalize();
+  const fingers = fwd.clone().multiplyScalar(GRIP.fwd).addScaledVector(up, GRIP.rise).addScaledVector(radial, -GRIP.wrap).normalize();
+  return { point, radial, back: inward.negate(), fingers };
+}
+
+/** Hand target (wrist + frame) that puts the palm's contact point on the anchor; `open` moves the hand
+ *  out along the back of the hand (m), `drop` down (m), `pull` back toward Recipient (m, along -fingers). */
+export function gripTarget(lamp: Diya, side: Side, open = 0, drop = 0, pull = 0): { wrist: THREE.Vector3; q: THREE.Quaternion } {
+  const a = anchor(lamp, side);
+  const q = handFrame(a.fingers, a.back);
+  const pc = V(ARM.palmContact[0] * side, ARM.palmContact[1], ARM.palmContact[2]).applyQuaternion(q);
+  const wrist = a.point.clone().sub(pc).addScaledVector(a.back, open).add(V(0, -drop, 0)).addScaledVector(a.fingers, -pull);
+  return { wrist, q };
+}

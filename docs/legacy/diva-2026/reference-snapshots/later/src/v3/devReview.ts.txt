@@ -1,0 +1,388 @@
+// Development-only ENVIRONMENT review views (dev.html?review=environment&view=...).
+// Frozen narrative, no characters/hands/carried lamp/smoke/HUD/transitions; architecture and decorative
+// lights stay. Cameras use ordinary gameplay eye height and framing. Never part of the gift build.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import type { App } from './main';
+import { EYE, TABLE_STAND, HALL, HALL_CURVE_CENTRE as HC, FOYER, PRAYER } from './config/plan';
+import { INTERIOR } from './config/palette';
+import { interiorSwatchMaterials } from './world/kit';
+
+export interface ReviewView { zone: 'entrance' | 'foyer' | 'hall' | 'prayer'; pos: THREE.Vector3; yaw: number; pitch: number; note: string; door?: number; pdoor?: number; overview?: boolean }
+
+const V = (x: number, y: number, z: number): THREE.Vector3 => new THREE.Vector3(x, y, z);
+/** A preset aimed at a target point (close-up prop inspection). */
+function look(zone: ReviewView['zone'], pos: THREE.Vector3, target: THREE.Vector3, note: string, door?: number): ReviewView {
+  const d = target.clone().sub(pos);
+  return { zone, pos, yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)), note, door };
+}
+const arc = (f: number): THREE.Vector3 => V(HC.x + HALL.R * Math.cos(f), EYE.stand, HC.z - HALL.R * Math.sin(f));
+const arcR = (f: number, r: number, y: number): THREE.Vector3 => V(HC.x + r * Math.cos(f), y, HC.z - r * Math.sin(f));
+/** Point `off` m in front of the OUTER bend wall at angle f, height y. */
+const wallOut = (f: number, y: number, off = 0.1): THREE.Vector3 => arcR(f, HALL.R + HALL.w / 2 - 0.07 - off, y);
+
+/** Presets at gameplay eye height (0.945 m) and gameplay-like pitch. */
+export const REVIEW_VIEWS: Record<string, ReviewView> = {
+  entrance: { zone: 'entrance', pos: V(0, EYE.stand, 2.1), yaw: 0, pitch: 0.06, door: 0, note: 'outside on the porch at the threshold (door state via &door=0..1)' },
+  'entrance-side': { zone: 'entrance', pos: V(1.05, EYE.stand, 1.75), yaw: 0.5, pitch: 0.02, door: 0.5, note: 'threshold from the porch, side angle' },
+  reverse: { zone: 'entrance', pos: V(0.15, EYE.stand, -3.7), yaw: Math.PI, pitch: -0.03, door: 1, note: 'inside, looking back toward the entrance' },
+  'reverse-side': { zone: 'entrance', pos: V(-1.3, EYE.stand, -2.9), yaw: -2.72, pitch: -0.03, door: 1, note: 'entrance wall from inside, side angle' },
+  waiting: { zone: 'foyer', pos: V(0.55, EYE.stand, -2.7), yaw: -Math.PI / 2, pitch: -0.04, note: 'east wall: the offering table under the peacock panel' },
+  'waiting-side': { zone: 'foyer', pos: V(0.25, EYE.stand, -1.75), yaw: -1.2, pitch: -0.04, note: 'waiting area from a side angle' },
+  'table-side': { zone: 'foyer', pos: V(-1.55, EYE.stand, -2.45), yaw: 0.9, pitch: -0.25, note: 'table and its wall from a side angle' },
+  'foyer-side': { zone: 'foyer', pos: V(0.35, EYE.stand, -0.55), yaw: 0.28, pitch: -0.05, note: 'into the room toward the table wall and hallway arch' },
+  foyer: { zone: 'foyer', pos: V(-0.6, EYE.stand, -0.45), yaw: -0.62, pitch: -0.05, note: 'just inside the front door, toward the waiting area and hallway arch' },
+  table: { zone: 'foyer', pos: V(TABLE_STAND.x, EYE.stand, TABLE_STAND.z), yaw: Math.PI / 2, pitch: -0.25, note: 'the table stand point, facing west (gameplay table framing)' },
+  'hall-start': { zone: 'hall', pos: V(HALL.cx, EYE.stand, HALL.zStart + 0.25), yaw: 0, pitch: -0.06, note: 'entering the hallway from the foyer, facing north' },
+  'hall-bend': { zone: 'hall', pos: arc(0.55), yaw: 0.55 + 0.12, pitch: -0.06, note: 'on the left bend' },
+  'hall-exit': { zone: 'hall', pos: arc(1.05), yaw: 1.42, pitch: -0.06, note: 'leaving the bend toward the (closed) prayer-room doors' },
+  // Stage 4 hallway presets (gameplay eye height unless noted)
+  'foyer-to-hall': { zone: 'foyer', pos: V(HALL.cx + 0.05, EYE.stand, -4.55), yaw: 0.02, pitch: -0.05, note: 'foyer looking into the hallway arch' },
+  'hall-curve-entry': { zone: 'hall', pos: V(HALL.cx, EYE.stand, HALL.zCurve + 0.35), yaw: 0.2, pitch: -0.06, note: 'end of the straight, the bend begins' },
+  'hall-curve-middle': { zone: 'hall', pos: arc(Math.PI / 4), yaw: Math.PI / 4 + 0.18, pitch: -0.06, note: 'middle of the left bend' },
+  'hall-curve-exit': { zone: 'hall', pos: arc(1.32), yaw: 1.32 + 0.1, pitch: -0.06, note: 'leaving the bend' },
+  'prayer-threshold': { zone: 'hall', pos: V(HC.x + 0.7, EYE.stand, HALL.zEnd), yaw: Math.PI / 2, pitch: 0.06, pdoor: 0, note: 'prayer-room doorway from the hall (&pdoor=0..1)' },
+  'prayer-threshold-reverse': { zone: 'prayer', pos: V(PRAYER.x0 - 0.9, EYE.stand, HALL.zEnd), yaw: -Math.PI / 2, pitch: -0.02, pdoor: 1, note: 'from inside the prayer room back into the hall' },
+  'arch-join-close': look('hall', arc(0.62).setY(1.45), V(HC.x + (HALL.R + HALL.w / 2 - 0.1) * Math.cos(0.8), 2.25, HC.z - (HALL.R + HALL.w / 2 - 0.1) * Math.sin(0.8)), 'arch base, capital and beam end at the outer wall'),
+  'prayer-frame-close': look('hall', V(HC.x - 0.25, 1.55, HALL.zEnd - 0.35), V(PRAYER.x0 + 0.06, 2.4, HALL.zEnd + 0.72), 'prayer doorway frame meeting the wall and side wall'),
+  'hallway-overview': { zone: 'hall', pos: V(-3.9, 9.0, -9.4), yaw: 0, pitch: -Math.PI / 2 + 0.0001, overview: true, note: 'DIAGNOSTIC: top-down, ceiling clipped at 2.2 m, camera route (red) and lamp envelope (yellow)' },
+  // close-up / oblique prop inspection (Stage 3)
+  'lantern-close': look('foyer', V(0.55, 1.95, -2.3), V(0, 1.95, -3.0), 'central hanging lantern, close'),
+  'sconce-oblique': look('foyer', V(2.25, 1.55, -1.35), V(3.05, 1.8, -2.0), 'wall sconce from an oblique angle'),
+  'planter-close': look('foyer', V(2.05, 0.95, -0.55), V(2.85, 0.45, -1.25), 'brass planter with foliage, close'),
+  'garland-close': look('foyer', V(2.35, 1.75, -1.5), V(3.08, 1.95, -1.95), 'marigold strand on the east wall, close'),
+  'sweets-close': look('foyer', V(1.45, 1.3, -4.75), V(1.45, 0.72, -5.68), 'foyer sideboard sweets, from above'),
+  'planter-above': look('foyer', V(2.4, 1.55, -1.05), V(2.85, 0.4, -1.25), 'planter and foliage from above'),
+  'cushions-close': look('foyer', V(1.85, 0.85, -2.55), V(2.85, 0.5, -3.0), 'waiting bench cushions, close'),
+  'painting-close': look('foyer', V(-2.2, 1.62, -3.0), V(-3.12, 1.82, -3.3), 'lotus painting above the table, close'),
+  'porch-close': look('entrance', V(-0.35, 1.85, 1.45), V(-1.1, 2.3, 0.45), 'porch lantern, garland and frame, close', 0),
+  // Stage 5 hallway decoration: component close-ups and oblique views (wall points derived from the plan)
+  'hall-bay': look('hall', V(HALL.cx - 0.12, EYE.stand, -6.55), V(HALL.cx + 0.78, 1.15, -7.95), 'representative bay (right wall) at gameplay distance'),
+  'hall-bay-oblique': look('hall', V(HALL.cx - 0.35, 1.25, -8.65), V(HALL.cx + 0.72, 1.05, -7.85), 'representative bay from the far side (looking back)'),
+  'hall-bay-close': look('hall', V(HALL.cx + 0.2, 1.22, -7.62), V(HALL.cx + 0.68, 0.82, -7.95), 'representative bay sweets, close from above'),
+  'hall-niche': look('hall', arc(0.38).setY(EYE.stand), wallOut(0.58, 1.35), 'carved niche (outer wall) on approach'),
+  'hall-niche-oblique': look('hall', arcR(0.76, HALL.R - 0.15, 1.3), wallOut(0.58, 1.3), 'carved niche, oblique from beyond'),
+  'hall-niche-close': look('hall', arcR(0.58, HALL.R + 0.05, 1.4), wallOut(0.58, 1.2), 'carved niche, close'),
+  'hall-sweets': look('hall', arc(0.76).setY(EYE.stand), wallOut(0.98, 0.85, 0.3), 'main sweets sideboard on approach'),
+  'hall-sweets-close': look('hall', arcR(0.98, HALL.R - 0.05, 1.32), wallOut(0.98, 0.72, 0.22), 'main sweets sideboard, close from above'),
+  'hall-lantern-close': look('hall', arcR(0.42, HALL.R - 0.35, 1.85), arcR(0.58, HALL.R, 2.0), 'beam-hung lantern, close'),
+  'hall-garland-close': look('hall', arcR(0.4, HALL.R + 0.2, 1.75), wallOut(0.47, 1.85), 'marigold strand beside the niche, close'),
+  'hall-planter': look('hall', arc(0.72).setY(EYE.stand), arcR(0.95, HALL.R - 0.59, 0.55), 'palm trained along the inner wall'),
+  'hall-portal': look('hall', V(HC.x - 0.15, EYE.stand, HALL.zEnd), V(PRAYER.x0, 1.6, HALL.zEnd), 'prayer portal dressing (doors closed)'),
+  'hall-portal-oblique': look('hall', V(PRAYER.x0 + 0.85, 1.35, HALL.zEnd + 0.5), V(PRAYER.x0 + 0.15, 1.9, HALL.zEnd - 0.55), 'portal toran, strand and sconce, oblique'),
+  'hall-reverse': look('hall', arc(1.1).setY(EYE.stand), V(HALL.cx, 1.0, HALL.zStart - 1.5), 'looking back along the bend toward the foyer'),
+  // Sprite altar review (prayer room; add &altar=old for the procedural shrine at the same camera)
+  'altar-full': look('prayer', V(-7.22, EYE.stand, PRAYER.idol.z), V(-10.6, 1.15, PRAYER.idol.z), 'full altar from the gameplay arrival position'),
+  'altar-idol': look('prayer', V(-9.35, 1.28, PRAYER.idol.z), V(-11.0, 1.24, PRAYER.idol.z), 'idol close-up (face, four hands, lotus seat)'),
+  'altar-left': look('prayer', V(-7.9, 1.0, PRAYER.idol.z + 1.0), V(-10.8, 1.05, PRAYER.idol.z), 'slight left inspection angle (sprites are frontal planes)'),
+  'altar-right': look('prayer', V(-7.9, 1.0, PRAYER.idol.z - 1.0), V(-10.8, 1.05, PRAYER.idol.z), 'slight right inspection angle'),
+  'altar-lamps': look('prayer', V(-9.35, 1.12, PRAYER.idol.z - 0.55), V(-10.27, 1.02, PRAYER.idol.z - 0.94), 'standing lamp, cone flames and hanging lantern, close'),
+  'altar-offerings': look('prayer', V(-9.2, 0.82, PRAYER.idol.z), V(-10.35, 0.42, PRAYER.idol.z), 'floor tier, stools, platters, flowers and diyas, close'),
+  'altar-kneel': look('prayer', V(-8.58, 0.47, PRAYER.idol.z), V(-10.9, 0.95, PRAYER.idol.z), 'from the kneeling position, looking up at the altar'),
+  'altar-post': look('prayer', V(-6.72, 1.45, PRAYER.idol.z), V(-10.4, 0.85, PRAYER.idol.z), 'post-placement wide view (camera risen and back)'),
+  swatches: { zone: 'foyer', pos: V(0, 1.3, -2.45), yaw: 0, pitch: 0, note: 'interior material swatches: unlit (top) vs under current foyer lighting (bottom)' },
+};
+
+export function installEnvReview(app: App, viewName: string): void {
+  const w = app.world;
+  (window as unknown as { __recipientManual: boolean }).__recipientManual = true; // narrative paused: no ticks
+  document.body.classList.add('env-review');
+  const st = document.createElement('style');
+  st.textContent = `.env-review #controls,.env-review #toolbar,.env-review #title,.env-review #message,.env-review #smoke,.env-review #lamp-buttons,.env-review #loading{display:none!important}
+  #rv{position:fixed;right:6px;bottom:6px;z-index:99;background:#000c;color:#dfd;font:11px monospace;padding:6px;display:grid;gap:4px;max-width:240px}
+  #rv button{font:11px monospace} #rv.hidden{display:none} #rv-swatch-labels{position:fixed;inset:0;pointer-events:none;font:10px monospace;color:#fff}`;
+  document.head.appendChild(st);
+  const devPanel = document.querySelector('body > div[style*="monospace"]') as HTMLElement | null;
+  if (devPanel) devPanel.style.display = 'none';
+
+  // suppress characters, hands, carried lamp, transitions; keep architecture and decorative lights
+  let doorState = 1;
+  let pdoorState = 0;
+  const hideAll = (): void => {
+    w.arms.visible = false;
+    w.diya.group.visible = false;
+    w.fireworks.points.visible = false;
+    app.pixel.fade = 0;
+    w.interior.frontDoor.setOpen(doorState);
+    w.setEntranceInteriorVisible(doorState > 0.001);
+    w.interior.prayerDoor.setOpen(pdoorState);
+    w.tableLamps.forEach((d) => d.setLit(false));
+  };
+
+  // swatch board (only in review mode)
+  const board = new THREE.Group();
+  board.name = 'reviewSwatches';
+  const sw = interiorSwatchMaterials();
+  const names = Object.keys(sw);
+  // one row per token: unlit colour (left) | same colour as a lit interior material (right)
+  const cell = 0.1;
+  names.forEach((n, i) => {
+    const y = 1.3 + ((names.length - 1) / 2 - i) * (cell + 0.015);
+    const unlit = new THREE.Mesh(new THREE.PlaneGeometry(cell, cell), new THREE.MeshBasicMaterial({ color: (INTERIOR as Record<string, number>)[n] ?? 0xff00ff, toneMapped: false }));
+    unlit.position.set(-0.06, y, -3.45);
+    const lit = new THREE.Mesh(new THREE.PlaneGeometry(cell, cell), sw[n]);
+    lit.position.set(0.06, y, -3.45);
+    board.add(unlit, lit);
+  });
+  board.visible = false;
+  w.interior.foyer.add(board);
+
+  let orbit: OrbitControls | null = null;
+  const canvas = document.getElementById('world') as HTMLCanvasElement;
+  const apply = (name: string): void => {
+    const v = REVIEW_VIEWS[name] ?? REVIEW_VIEWS.foyer;
+    w.zone = null;
+    w.setZone(v.zone);
+    w.snapLights();
+    const dq = new URLSearchParams(location.search).get('door');
+    doorState = dq !== null && name === initialView ? Number(dq) : v.door ?? 1;
+    const pq = new URLSearchParams(location.search).get('pdoor');
+    pdoorState = pq !== null && name === initialView ? Number(pq) : v.pdoor ?? 0;
+    // diagnostic overview: clip everything above 2.2 m (ceilings) and show the route overlay
+    app.pixel.renderer.clippingPlanes = v.overview ? [new THREE.Plane(new THREE.Vector3(0, -1, 0), 2.2)] : [];
+    routeOverlay.visible = !!v.overview;
+    hideAll();
+    // review-only: looking back out of the door shows the garden (gameplay never faces this way)
+    w.exterior.garden.visible = name.startsWith('reverse');
+    board.visible = name === 'swatches';
+    labels.style.display = name === 'swatches' ? 'block' : 'none';
+    w.camera.position.copy(v.pos);
+    w.camera.rotation.set(v.pitch, v.yaw, 0, 'YXZ');
+    w.camera.near = 0.03;
+    w.camera.updateProjectionMatrix();
+    w.camera.updateMatrixWorld(true);
+    w.sky.follow(w.camera);
+    app.director.freeCamera = true;
+    orbit?.dispose();
+    orbit = null;
+    current = name;
+    info.textContent = `${name}: ${v.note}`;
+    const url = new URL(location.href);
+    url.searchParams.set('view', name);
+    history.replaceState(null, '', url);
+  };
+
+  // development-only route overlay: the director's camera route and a lamp/hands envelope (±0.3 m)
+  const routeOverlay = new THREE.Group();
+  routeOverlay.name = 'devRouteOverlay';
+  {
+    const pts = app.director.routeSamples(300);
+    const mk = (off: number, col: number): THREE.Line => {
+      const q = pts.map((p, i) => {
+        const nx = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize();
+        return p.clone().add(new THREE.Vector3(-nx.z, 0, nx.x).multiplyScalar(off)).setY(0.05);
+      });
+      return new THREE.Line(new THREE.BufferGeometry().setFromPoints(q), new THREE.LineBasicMaterial({ color: col, depthTest: false }));
+    };
+    routeOverlay.add(mk(0, 0xff2020), mk(0.3, 0xffe040), mk(-0.3, 0xffe040));
+    routeOverlay.traverse((o) => { o.renderOrder = 999; o.frustumCulled = false; });
+    routeOverlay.visible = false;
+    w.scene.add(routeOverlay);
+  }
+  const labels = document.createElement('div');
+  labels.id = 'rv-swatch-labels';
+  labels.innerHTML = `<div style="position:absolute;left:8px;top:8px;background:#000a;padding:4px">rows top→bottom; left = unlit colour, right = same colour lit by the foyer lights<br>${names.map((n) => `${n} #${((INTERIOR as Record<string, number>)[n] ?? 0).toString(16).padStart(6, '0')}`).join('<br>')}</div>`;
+  document.body.appendChild(labels);
+
+  const panel = document.createElement('div');
+  panel.id = 'rv';
+  panel.innerHTML = `<div id="rv-info"></div>
+    <div>${Object.keys(REVIEW_VIEWS).map((k) => `<button data-v="${k}">${k}</button>`).join(' ')}</div>
+    <div><button id="rv-orbit">small orbit</button> <button id="rv-reset">reset view</button></div>
+    <div><button id="rv-post">posterize: on</button> <button id="rv-hide">hide (H)</button></div>
+    <div id="rv-perf"></div>`;
+  document.body.appendChild(panel);
+  const info = panel.querySelector('#rv-info') as HTMLElement;
+  let current = viewName;
+  const initialView = viewName;
+  panel.querySelectorAll('button[data-v]').forEach((b) => b.addEventListener('click', () => apply((b as HTMLElement).dataset.v!)));
+  (panel.querySelector('#rv-reset') as HTMLElement).addEventListener('click', () => apply(current));
+  (panel.querySelector('#rv-orbit') as HTMLElement).addEventListener('click', () => {
+    if (orbit) return;
+    const target = w.camera.position.clone().add(new THREE.Vector3(0, 0, -1.5).applyQuaternion(w.camera.quaternion));
+    orbit = new OrbitControls(w.camera, canvas);
+    orbit.target.copy(target);
+    // small orbit only: inspect depth without leaving the gameplay viewpoint far behind
+    orbit.minDistance = 1.0; orbit.maxDistance = 2.2;
+    const az = Math.atan2(w.camera.position.x - target.x, w.camera.position.z - target.z);
+    orbit.minAzimuthAngle = az - 0.5; orbit.maxAzimuthAngle = az + 0.5;
+    orbit.minPolarAngle = Math.PI / 2 - 0.45; orbit.maxPolarAngle = Math.PI / 2 + 0.3;
+    orbit.enablePan = false;
+    orbit.update();
+  });
+  let post = true;
+  const postBtn = panel.querySelector('#rv-post') as HTMLElement;
+  postBtn.addEventListener('click', () => { post = !post; app.pixel.levels = post ? 40 : 0; postBtn.textContent = `posterize: ${post ? 'on' : 'off'}`; });
+  const toggle = (): void => { panel.classList.toggle('hidden'); };
+  (panel.querySelector('#rv-hide') as HTMLElement).addEventListener('click', toggle);
+  window.addEventListener('keydown', (e) => { if (e.key === 'h' || e.key === 'H') toggle(); });
+  const q = new URLSearchParams(location.search);
+  if (q.get('overlay') === '0') panel.classList.add('hidden');
+  if (q.get('post') === '0') { post = false; app.pixel.levels = 0; postBtn.textContent = 'posterize: off'; }
+  apply(viewName);
+  void FOYER;
+
+  const perf = panel.querySelector('#rv-perf') as HTMLElement;
+  installAltarTools(app);
+  const R = (window as unknown as { __review: unknown });
+  R.__review = {
+    apply, views: Object.keys(REVIEW_VIEWS),
+    /** Draw calls/triangles of the world pass and mean world-pass GPU+CPU time over n synced renders. */
+    measure(n = 30): { calls: number; triangles: number; msPerFrame: number; logical: [number, number]; scale: number } {
+      const r = app.pixel.renderer;
+      r.info.autoReset = false;
+      r.info.reset();
+      r.setRenderTarget(app.pixel.target);
+      r.render(w.scene, w.camera);
+      const calls = r.info.render.calls, triangles = r.info.render.triangles;
+      const px = new Uint8Array(4);
+      r.readRenderTargetPixels(app.pixel.target, 0, 0, 1, 1, px);
+      const t0 = performance.now();
+      for (let i = 0; i < n; i++) { r.render(w.scene, w.camera); }
+      r.readRenderTargetPixels(app.pixel.target, 0, 0, 1, 1, px); // sync
+      const ms = (performance.now() - t0) / n;
+      r.setRenderTarget(null);
+      r.info.autoReset = true;
+      const s = app.pixel.stats;
+      perf.textContent = `calls ${calls} tris ${triangles} ${ms.toFixed(1)} ms ${s.logicalW}x${s.logicalH}x${s.scale}`;
+      return { calls, triangles, msPerFrame: ms, logical: [s.logicalW, s.logicalH], scale: s.scale };
+    },
+  };
+  window.addEventListener('resize', () => setTimeout(() => apply(current), 50));
+  /** Draw calls in the current view by category: frustum-visible meshes x material groups. */
+  (R.__review as Record<string, unknown>).breakdown = (): Record<string, number> => {
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(w.camera.projectionMatrix, w.camera.matrixWorldInverse));
+    const out: Record<string, number> = {};
+    const shown = (o: THREE.Object3D): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    const cat = (o: THREE.Object3D): string => {
+      const names: string[] = [];
+      for (let q: THREE.Object3D | null = o; q; q = q.parent) names.push(q.name || '');
+      const n = names.join('|');
+      const zone = n.includes('zone:hall') ? 'hall' : n.includes('zone:prayer') ? 'prayer' : n.includes('zone:exterior') ? 'exterior' : n.includes('zone:foyer') ? 'foyer' : 'other';
+      const kind = /lantern/.test(n) ? 'lanterns' : /planter|plant/.test(n) ? 'planters+foliage' : /batch:(mg|leafSep|marigold)/.test(n) ? 'garlands' : /batch:bulb/.test(n) ? 'bulbs' : /batch:/.test(n) ? 'other instanced' : /sideboard|platter|sweet/.test(n) ? 'sweets+sideboards' : /merged:/.test(n) ? 'merged static' : 'architecture+other';
+      return `${zone}/${kind}`;
+    };
+    w.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!(m.isMesh || (o as THREE.Points).isPoints) || !shown(o)) return;
+      if (o.frustumCulled !== false && !fr.intersectsObject(o)) return;
+      const calls = Array.isArray(m.material) ? (m.geometry.groups.length || m.material.length) : 1;
+      const c = cat(o);
+      out[c] = (out[c] ?? 0) + calls;
+    });
+    return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1]));
+  };
+  /** Route clearance: every ~0.25 m along the camera route, cast rays left and right at lamp/hand
+   *  heights against all visible geometry (zones foyer+hall+prayer shown). Returns the narrowest spots. */
+  (R.__review as Record<string, unknown>).routeClearance = (): unknown => {
+    const pts = app.director.routeSamples(80);
+    w.zone = null; w.setZone('hall'); w.interior.foyer.visible = true; w.interior.prayerDoor.setOpen(1);
+    w.scene.updateMatrixWorld(true);
+    const targets: THREE.Object3D[] = [];
+    for (const z of [w.interior.foyer, w.interior.hall, w.interior.prayer]) z.traverse((o) => { if ((o as THREE.Mesh).isMesh && !o.name.startsWith('runner')) targets.push(o); });
+    const rc = new THREE.Raycaster();
+    const rows: { i: number; x: number; z: number; left: number; right: number; at: string }[] = [];
+    pts.forEach((p, i) => {
+      const t = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(i - 1, 0)]).normalize();
+      const side = new THREE.Vector3(-t.z, 0, t.x);
+      let left = 9, right = 9, at = '';
+      for (const y of [0.55, 0.8, 1.05]) for (const s of [-1, 1]) {
+        rc.set(p.clone().setY(y), side.clone().multiplyScalar(s));
+        rc.far = 2;
+        const h = rc.intersectObjects(targets, false)[0];
+        if (!h) continue;
+        if (s > 0 && h.distance < right) { right = h.distance; at = h.object.name; }
+        if (s < 0 && h.distance < left) { left = h.distance; at = h.object.name; }
+      }
+      rows.push({ i, x: +p.x.toFixed(2), z: +p.z.toFixed(2), left: +left.toFixed(3), right: +right.toFixed(3), at });
+    });
+    const narrowest = [...rows].sort((a, b) => Math.min(a.left, a.right) - Math.min(b.left, b.right)).slice(0, 6);
+    return { samples: rows.length, minLeft: Math.min(...rows.map((r) => r.left)), minRight: Math.min(...rows.map((r) => r.right)), narrowest };
+  };
+  /** Identify the meshes under a screen point (normalised device coordinates). */
+  (R.__review as Record<string, unknown>).pick = (nx: number, ny: number): unknown[] => {
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(nx, ny), w.camera);
+    const shown = (o: THREE.Object3D): boolean => { for (let q: THREE.Object3D | null = o; q; q = q.parent) if (!q.visible) return false; return true; };
+    return rc.intersectObjects(w.scene.children, true).filter((h) => shown(h.object) && (h.object as THREE.Mesh).isMesh).slice(0, 4).map((h) => {
+      const chain: string[] = [];
+      for (let o: THREE.Object3D | null = h.object; o; o = o.parent) chain.push(o.name || o.type);
+      const bb = new THREE.Box3().setFromObject(h.object);
+      return { dist: +h.distance.toFixed(3), point: h.point.toArray().map((v) => +v.toFixed(3)), chain: chain.slice(0, 5).join(' < '), box: [bb.min.toArray().map((v) => +v.toFixed(2)), bb.max.toArray().map((v) => +v.toFixed(2))], color: ((h.object as THREE.Mesh).material as THREE.MeshToonMaterial).color?.getHexString?.() };
+    });
+  };
+  /** Smoothly fly the review camera through presets (inspection recordings). */
+  (R.__review as Record<string, unknown>).fly = (names: string[], secondsPerLeg = 3, doorAt = 1): Promise<void> => new Promise((done) => {
+    const legs = names.map((n) => REVIEW_VIEWS[n]);
+    w.zone = null; w.setZone('entrance'); hideAll(); w.interior.frontDoor.setOpen(doorAt);
+    panel.classList.add('hidden');
+    const t0 = performance.now();
+    const step = (): void => {
+      const t = (performance.now() - t0) / 1000 / secondsPerLeg;
+      const i = Math.min(legs.length - 2, Math.floor(t));
+      const k = Math.min(1, t - i);
+      const e = k * k * (3 - 2 * k);
+      const a = legs[i], b = legs[i + 1];
+      if (k > 0.5 || i > 0) { if (w.zone !== b.zone) { w.setZone(b.zone); hideAll(); w.interior.frontDoor.setOpen(doorAt); } }
+      let dy = b.yaw - a.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+      w.camera.position.copy(a.pos).lerp(b.pos, e);
+      w.camera.rotation.set(a.pitch + (b.pitch - a.pitch) * e, a.yaw + dy * e, 0, 'YXZ');
+      w.camera.updateMatrixWorld(true);
+      w.sky.follow(w.camera);
+      if (t < legs.length - 1) requestAnimationFrame(step); else done();
+    };
+    requestAnimationFrame(step);
+  });
+  const loop = (): void => { orbit?.update(); requestAnimationFrame(loop); };
+  loop();
+}
+
+
+/** Development-only altar tools: layer isolation, effect pause, material comparison, angled idol. */
+function installAltarTools(app: App): void {
+  const altar = app.world.altar;
+  const q = new URLSearchParams(location.search);
+  const box = document.createElement('div');
+  box.id = 'rv-altar';
+  box.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;background:#000c;color:#fde;font:11px monospace;padding:6px;max-width:250px';
+  if (!altar) {
+    box.textContent = 'altar: OLD procedural shrine (dev comparison, ?altar=old)';
+    document.body.appendChild(box);
+    return;
+  }
+  const layers = Object.keys(altar.layers) as (keyof typeof altar.layers)[];
+  const only = q.get('layers')?.split(',');
+  layers.forEach((k) => { altar.layers[k].visible = !only || only.includes(k); });
+  if (q.get('fx') === '0') altar.paused = true;
+  const mode = q.get('altarMat');
+  box.innerHTML = `<b>sprite altar</b> <span id="ra-st"></span><br>${layers.map((k) => `<label><input type="checkbox" data-l="${k}" ${altar.layers[k].visible ? 'checked' : ''}>${k}</label>`).join(' ')}
+    <br><label><input type="checkbox" id="ra-fx" ${altar.paused ? 'checked' : ''}> pause effects</label>
+    <br>material <select id="ra-mat"><option value="tint">tint (default)</option><option value="unlit">unlit</option><option value="lit">lit (Lambert)</option></select>
+    <br>idol <select id="ra-idol"><option value="front">front (game)</option><option value="angled">angled (inspection)</option></select>`;
+  document.body.appendChild(box);
+  const matSel = box.querySelector('#ra-mat') as HTMLSelectElement;
+  if (mode) matSel.value = mode;
+  box.addEventListener('change', (e) => {
+    const el = e.target as HTMLInputElement;
+    if (el.dataset.l) altar.layers[el.dataset.l as keyof typeof altar.layers].visible = el.checked;
+    if (el.id === 'ra-fx') altar.paused = el.checked;
+    if (el.id === 'ra-mat') altar.setMaterialMode(matSel.value as 'tint' | 'unlit' | 'lit');
+    if (el.id === 'ra-idol') void swapIdol((el as unknown as HTMLSelectElement).value === 'angled');
+  });
+  // angled idol: inspection only, loaded from the extraction output (never shipped)
+  const idol = altar.group.getObjectByName('altarIdol') as THREE.Mesh;
+  const front = { geo: idol.geometry, mat: idol.material as THREE.MeshBasicMaterial };
+  let angled: { geo: THREE.BufferGeometry; mat: THREE.MeshBasicMaterial } | null = null;
+  async function swapIdol(on: boolean): Promise<void> {
+    if (on && !angled) {
+      const t = await new THREE.TextureLoader().loadAsync('/sprites/png/idol_lakshmi_angled.png');
+      t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+      front.geo.computeBoundingBox(); const h = front.geo.boundingBox!.max.y - front.geo.boundingBox!.min.y;
+      const geo = new THREE.PlaneGeometry(h * (t.image.width / t.image.height), h); geo.translate(0, h / 2, 0);
+      angled = { geo, mat: front.mat.clone() }; angled.mat.map = t;
+    }
+    idol.geometry = on ? angled!.geo : front.geo;
+    idol.material = on ? angled!.mat : front.mat;
+  }
+  if (q.get('idol') === 'angled') { (box.querySelector('#ra-idol') as HTMLSelectElement).value = 'angled'; void swapIdol(true); }
+}

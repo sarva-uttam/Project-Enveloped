@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stage 4 capture set: hallway route views, prayer-door states, joins and the diagnostic overview.
+set -e
+export STAGE_DIR=review/stage4
+export VIEWS="foyer-to-hall,hall-start,hall-curve-entry,hall-bend,hall-curve-middle,hall-curve-exit,hall-exit,prayer-threshold~0,prayer-threshold~0.5,prayer-threshold~1,prayer-threshold-reverse,arch-join-close,prayer-frame-close,hallway-overview,foyer,table"
+node e2e/envreview.mjs "$1"

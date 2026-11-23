@@ -1,0 +1,327 @@
+// Diwali for Recipient — journey entry. Renderer, story state, world construction and interaction are
+// separate modules; this file wires them together and owns the DOM controls.
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/600.css';
+import './styles.css';
+import * as THREE from 'three';
+import { PixelRenderer } from './render/pixel';
+import { buildWorld, type World } from './world/world';
+import { Story, IGNITE_TOTAL } from './story/machine';
+import { Director, ease, seg } from './story/director';
+import { SmokeLayer } from './ui/smoke';
+import { Sound } from './audio';
+import { MESSAGES, UI_TEXT, LAMP_LABELS, SCENE_TEXT } from './config/messages';
+import { MESSAGE, IGNITE } from './config/timing';
+import { TABLE_LAMPS, TABLE } from './config/plan';
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const store = {
+  get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+
+export interface App {
+  ready: boolean;
+  world: World;
+  story: Story;
+  director: Director;
+  pixel: PixelRenderer;
+  smoke: SmokeLayer;
+  sound: Sound;
+  paused: boolean;
+  frames: number;
+  /** Advance the simulation deterministically (tests). */
+  step(seconds: number, fps?: number): void;
+  lampScreen(i: number): { x: number; y: number; r: number } | null;
+}
+
+async function boot(): Promise<App> {
+  const stage = $('stage');
+  const canvas = $<HTMLCanvasElement>('world');
+  const smokeCanvas = $<HTMLCanvasElement>('smoke');
+  const pixel = new PixelRenderer(canvas);
+  const world = await buildWorld();
+  const story = new Story();
+  const director = new Director(world, story);
+  const smoke = new SmokeLayer(smokeCanvas);
+  const sound = new Sound();
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  director.reduced = reducedQuery.matches;
+  reducedQuery.addEventListener?.('change', (e) => { director.reduced = e.matches; });
+  sound.enabled = store.get('recipient.sound') !== 'off';
+  story.setKeepOpen(store.get('recipient.keepOpen') === 'on');
+
+  // next-lamp pulse: a faint warm glow decal on the cloth under the lamp, world attached
+  const pulseTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; if (d < 1) { g.fillStyle = `rgba(255,200,110,${d < 0.5 ? 0.55 : d < 0.8 ? 0.3 : 0.12})`; g.fillRect(x, y, 1, 1); } }
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t;
+  })();
+  const pulse = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: pulseTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pulse.rotation.x = -Math.PI / 2;
+  pulse.renderOrder = 2;
+  world.interior.foyer.add(pulse);
+
+  const app: App = {
+    ready: false, world, story, director, pixel, smoke, sound, paused: false, frames: 0,
+    step(seconds: number, fps = 60): void { const n = Math.round(seconds * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); },
+    lampScreen(i: number) {
+      const L = TABLE_LAMPS[i];
+      const p = new THREE.Vector3(L.x, TABLE.h + 0.04, L.z).project(world.camera);
+      if (p.z > 1) return null;
+      const r = stage.getBoundingClientRect();
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      return { x: r.left + (p.x * 0.5 + 0.5) * cw, y: r.top + (-p.y * 0.5 + 0.5) * ch, r: Math.max(46, cw * 0.13) };
+    },
+  };
+
+  // ---------------- layout ----------------
+  let cssW = 0, cssH = 0;
+  function layout(): void {
+    const vw = window.innerWidth, vh = window.visualViewport?.height ?? window.innerHeight;
+    const portraitMax = 0.62;
+    cssW = vw / vh > portraitMax ? Math.round(vh * 0.5625) : vw;
+    cssH = vh;
+    stage.style.width = `${cssW}px`;
+    stage.style.height = `${cssH}px`;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const st = pixel.resize(cssW, cssH, dpr);
+    world.camera.aspect = cssW / cssH;
+    world.camera.fov = director.fovFor(world.camera.aspect);
+    world.camera.updateProjectionMatrix();
+    smoke.resize(st.logicalW, st.logicalH);
+    const cssPerLogical = st.scale / dpr;
+    smokeCanvas.style.width = `${st.logicalW * cssPerLogical}px`;
+    smokeCanvas.style.height = `${st.logicalH * cssPerLogical}px`;
+    smokeCanvas.style.left = `${(cssW - st.logicalW * cssPerLogical) / 2}px`;
+    smokeCanvas.style.top = `${(cssH - st.logicalH * cssPerLogical) / 2}px`;
+    stage.style.setProperty('--px', `${cssPerLogical}px`);
+    // message text is sized from the stage (not the window), so narrow portrait columns still fit
+    stage.style.setProperty('--msg-font', `${Math.max(cssW >= 340 ? 16 : 14, Math.min(19, cssW * 0.044)).toFixed(1)}px`);
+    stage.style.setProperty('--msg-w', cssW < 300 ? '78%' : 'min(62%, 300px)');
+    placeMessage();
+  }
+  window.addEventListener('resize', layout);
+  window.visualViewport?.addEventListener('resize', layout);
+
+  // ---------------- DOM controls ----------------
+  const startBtn = $<HTMLButtonElement>('start');
+  const receiveBtn = $<HTMLButtonElement>('receive');
+  const replayBtn = $<HTMLButtonElement>('replay');
+  const hint = $('hint');
+  const msg = $('message');
+  const msgText = $('message-text');
+  const live = $('live');
+  const soundBtn = $<HTMLButtonElement>('sound');
+  const keepBtn = $<HTMLButtonElement>('keep');
+  const lampBtns = [0, 1, 2].map((i) => $<HTMLButtonElement>(`lamp-${i}`));
+  const title = $('title');
+  startBtn.textContent = UI_TEXT.start;
+  receiveBtn.textContent = UI_TEXT.receive;
+  replayBtn.textContent = UI_TEXT.replay;
+  const syncToggles = (): void => {
+    soundBtn.setAttribute('aria-pressed', String(sound.enabled));
+    soundBtn.setAttribute('aria-label', sound.enabled ? UI_TEXT.soundOn : UI_TEXT.soundOff);
+    soundBtn.classList.toggle('off', !sound.enabled);
+    keepBtn.setAttribute('aria-pressed', String(story.state.keepOpen));
+    keepBtn.setAttribute('aria-label', UI_TEXT.keepMessages);
+    keepBtn.classList.toggle('on', story.state.keepOpen);
+  };
+  syncToggles();
+  soundBtn.addEventListener('click', (e) => { e.stopPropagation(); sound.init(); sound.setEnabled(!sound.enabled); store.set('recipient.sound', sound.enabled ? 'on' : 'off'); syncToggles(); });
+  keepBtn.addEventListener('click', (e) => { e.stopPropagation(); story.setKeepOpen(!story.state.keepOpen); store.set('recipient.keepOpen', story.state.keepOpen ? 'on' : 'off'); syncToggles(); });
+
+  const doStart = (): void => { sound.init(); sound.setEnabled(sound.enabled); if (story.start()) { sound.whoosh(1.6); } };
+  const doReceive = (): void => { story.receive(); };
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); doStart(); });
+  receiveBtn.addEventListener('click', (e) => { e.stopPropagation(); doReceive(); });
+  replayBtn.addEventListener('click', (e) => { e.stopPropagation(); story.replay(); });
+  lampBtns.forEach((b, i) => b.addEventListener('click', (e) => { e.stopPropagation(); story.tap(i); }));
+
+  // pointer: a tap anywhere is the start/receive/dismiss action; lamps are invisible generous targets
+  stage.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    const at = story.state.clock;
+    const ex = story.expects();
+    if (ex === 'start') { doStart(); return; }
+    if (ex === 'receive') { doReceive(); return; }
+    if (story.state.phase === 'table') {
+      let hit: number | null = null;
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const s = app.lampScreen(i);
+        if (!s) continue;
+        const d = Math.hypot(e.clientX - s.x, e.clientY - s.y);
+        if (d < s.r && d < best) { best = d; hit = i; }
+      }
+      story.tap(hit, at);
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return; // native click
+    const ex = story.expects();
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (ex === 'start') doStart();
+      else if (ex === 'receive') doReceive();
+      else if (ex === 'dismiss') story.dismiss();
+      else if (ex === 'replay') story.replay();
+      else if (ex === 'lamp') story.tap(Math.min(2, story.state.next));
+      e.preventDefault();
+    } else if (e.key === 'Escape') story.dismiss();
+    else if (['1', '2', '3'].includes(e.key)) story.tap(Number(e.key) - 1);
+  });
+
+  // ---------------- messages ----------------
+  let msgOpenLamp = -1;
+  function placeMessage(): void {
+    if (msgOpenLamp < 0) return;
+    const st = pixel.stats;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cssPerLogical = st.scale / dpr;
+    const r = msgText.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    const cx = (r.left + r.width / 2 - sr.left - parseFloat(smokeCanvas.style.left || '0')) / cssPerLogical;
+    const cy = (r.top + r.height / 2 - sr.top - parseFloat(smokeCanvas.style.top || '0')) / cssPerLogical;
+    // the cream interior (0.93 rx, 0.9 ry) must contain the text block's corners
+    const rx = Math.min(st.logicalW * 0.47, (r.width / 2) / cssPerLogical / 0.66);
+    const u = Math.min(0.92, (r.width / 2) / cssPerLogical / (0.93 * rx));
+    const ry = (r.height / 2) / cssPerLogical / 0.9 / Math.sqrt(1 - u * u) + 3;
+    smoke.setFrame(cx, cy, rx, ry);
+  }
+  function openMessage(lamp: number): void {
+    msgOpenLamp = lamp;
+    msgText.textContent = MESSAGES[lamp];
+    msg.hidden = false;
+    msg.classList.remove('closing');
+    msg.classList.add('opening');
+    msg.setAttribute('aria-label', `${LAMP_LABELS[lamp]}: message`);
+    live.textContent = MESSAGES[lamp];
+    const tip = world.tableLamps[lamp].tipWorld().project(world.camera);
+    const st = pixel.stats;
+    smoke.begin({ x: (tip.x * 0.5 + 0.5) * st.logicalW, y: (-tip.y * 0.5 + 0.5) * st.logicalH }, st.logicalW / 2, st.logicalH * 0.33, st.logicalW * 0.42, st.logicalH * 0.15);
+    placeMessage();
+  }
+
+  // ---------------- story events -> world/UI ----------------
+  function handleEvents(): void {
+    for (const e of story.drain()) {
+      if (e.type === 'ignite') { world.tableLamps[e.lamp].setLit(true); sound.bell(660 + e.lamp * 110, 0.12); }
+      else if (e.type === 'messageOpen') openMessage(e.lamp);
+      else if (e.type === 'messageClose') { msg.classList.remove('opening'); msg.classList.add('closing'); }
+      else if (e.type === 'phase') {
+        if (SCENE_TEXT[e.phase]) live.textContent = SCENE_TEXT[e.phase];
+        if (e.phase === 'depart' || e.phase === 'toGarden') sound.whoosh(1.4);
+        if (e.phase === 'kiss') sound.bell(523, 0.08);
+        if (e.phase === 'greeting') sound.bell(784, 0.1);
+      } else if (e.type === 'owner') {
+        if (e.owner === 'floor') sound.bell(880, 0.1);
+      } else if (e.type === 'reset') {
+        director.reset();
+        smoke.clear();
+        msg.hidden = true;
+        msgOpenLamp = -1;
+        sound.quiet();
+        live.textContent = SCENE_TEXT.intro;
+      }
+    }
+  }
+
+  // ---------------- per-frame ----------------
+  let fireworkPops = 0;
+  function tick(dt: number): void {
+    story.update(dt);
+    handleEvents();
+    director.update(dt);
+    const s = story.state;
+    // smoke & message visuals
+    const a = s.act;
+    if (s.phase === 'table' && a.kind === 'igniting' && a.t > IGNITE.reach + IGNITE.catchAt) {
+      if (!smoke.active || smoke.form > 0) {
+        const tip = world.tableLamps[a.lamp].tipWorld().project(world.camera);
+        const st = pixel.stats;
+        smoke.begin({ x: (tip.x * 0.5 + 0.5) * st.logicalW, y: (-tip.y * 0.5 + 0.5) * st.logicalH }, st.logicalW / 2, st.logicalH * 0.33, st.logicalW * 0.42, st.logicalH * 0.15);
+      }
+      smoke.form = 0;
+    }
+    if (s.phase === 'table' && a.kind === 'message') { smoke.form = ease(seg(a.t, 0, MESSAGE.reveal)); smoke.dissolve = 0; }
+    if (s.phase === 'table' && a.kind === 'dismissing') { smoke.dissolve = ease(seg(a.t, 0, MESSAGE.dissolve)); }
+    if (s.phase === 'table' && (a.kind === 'idle' || a.kind === 'grace') && msgOpenLamp >= 0) { msg.hidden = true; msgOpenLamp = -1; smoke.clear(); }
+    if (s.phase !== 'table' && msgOpenLamp >= 0) { msg.hidden = true; msgOpenLamp = -1; smoke.clear(); }
+    const rising = (a.kind === 'igniting' && a.t > IGNITE.reach + IGNITE.catchAt) || (a.kind === 'message' && a.t < MESSAGE.reveal + 0.6);
+    smoke.update(dt, rising);
+    // next-lamp pulse
+    const showPulse = s.phase === 'table' && (a.kind === 'idle') && s.next < 3;
+    pulse.visible = showPulse;
+    if (showPulse) {
+      const L = TABLE_LAMPS[s.next];
+      pulse.position.set(L.x, TABLE.h + 0.006, L.z);
+      const k = 0.75 + 0.25 * Math.sin(performance.now() / 330);
+      pulse.scale.setScalar(k);
+      (pulse.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.35 * Math.sin(performance.now() / 300) ** 2;
+    }
+    // fade for the soft transition into the garden, and the opening fade-in
+    let fade = 0;
+    if (s.phase === 'toGarden') fade = s.t < 1.2 ? ease(seg(s.t, 0, 1.0)) : 1 - ease(seg(s.t, 1.2, 2.4));
+    pixel.fade = fade;
+    // controls
+    const ex = story.expects();
+    startBtn.hidden = ex !== 'start';
+    title.hidden = s.phase !== 'intro';
+    receiveBtn.hidden = ex !== 'receive';
+    replayBtn.hidden = !(s.phase === 'greeting' && s.t > 4);
+    const lampHint = s.phase === 'table' && a.kind === 'idle' && s.next === 0;
+    hint.hidden = !lampHint;
+    if (lampHint) hint.textContent = UI_TEXT.lampHint;
+    lampBtns.forEach((b, i) => {
+      const usable = s.phase === 'table' && (a.kind === 'idle' || a.kind === 'grace') && (s.lit[i] || i === s.next);
+      b.disabled = !usable;
+      b.textContent = s.lit[i] ? `Read the message of ${LAMP_LABELS[i].toLowerCase()}` : `Light ${LAMP_LABELS[i].toLowerCase()}`;
+    });
+    // gentle firework sounds
+    if (s.phase === 'greeting' && world.fireworks.active && !director.reduced) {
+      const n = world.fireworks.aliveCount();
+      if (n > fireworkPops + 50) sound.pop(0.035);
+      fireworkPops = n;
+    }
+    app.frames++;
+    void IGNITE_TOTAL;
+  }
+  function render(): void { pixel.render(world.scene, world.camera); }
+
+  layout();
+  // first frame
+  tick(0.0001);
+  render();
+  live.textContent = SCENE_TEXT.intro;
+  $('loading').hidden = true;
+  app.ready = true;
+
+  let last = performance.now();
+  let rafId = 0;
+  const loop = (now: number): void => {
+    rafId = requestAnimationFrame(loop);
+    if (app.paused) { last = now; return; }
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (!(window as unknown as { __recipientManual?: boolean }).__recipientManual) tick(dt);
+    render();
+  };
+  rafId = requestAnimationFrame(loop);
+  document.addEventListener('visibilitychange', () => {
+    app.paused = document.hidden;
+    if (document.hidden) sound.suspend(); else { sound.resume(); last = performance.now(); }
+  });
+  void rafId;
+  return app;
+}
+
+boot().then((app) => {
+  (window as unknown as { __recipient: App }).__recipient = app;
+  // development tools exist only in the dev server (dev.html); they are stripped from production builds
+  if (import.meta.env.DEV && location.pathname.endsWith('dev.html')) void import('./dev').then((m) => m.installDev(app));
+}).catch((err) => {
+  console.error(err);
+  const l = document.getElementById('loading');
+  if (l) l.textContent = 'This little story needs WebGL to light its lamps.';
+});

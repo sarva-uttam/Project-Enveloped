@@ -1,0 +1,272 @@
+// Stage 2 foyer surface art. These textures are used ONLY by foyer/entrance builders; the hallway,
+// prayer room, shrine and sideboards keep the original textures in render/textures.ts.
+// Every texture states its texel scale in world units so motifs keep their proportions.
+import * as THREE from 'three';
+import { canvasTexture } from './materials';
+import { rng } from './textures';
+import { PAL, INTERIOR, css } from '../config/palette';
+
+type G = CanvasRenderingContext2D;
+const cache = new Map<string, THREE.CanvasTexture>();
+const once = (k: string, f: () => THREE.CanvasTexture): THREE.CanvasTexture => { let t = cache.get(k); if (!t) { t = f(); cache.set(k, t); } return t; };
+const px = (g: G, c: number, x: number, y: number, w = 1, h = 1): void => { g.fillStyle = css(c); g.fillRect(x, y, w, h); };
+const mix = (a: number, b: number, t: number): number => {
+  const ch = (s: number): number => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+  return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+};
+function disc(g: G, c: number, cx: number, cy: number, r: number): void {
+  for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y++) for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x++)
+    if ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2 <= r * r) px(g, c, x, y);
+}
+
+/** Terracotta floor: 2×2 tiles per texture (32 texels per 0.6 m tile = 1.9 cm/texel). Each tile has its
+ *  own gentle tone and a differently placed soft sheen; grout is identical everywhere. */
+export const FLOOR_V2_REPEAT_M = 1.2;
+export const floorTilesV2 = (): THREE.CanvasTexture => once('floorV2', () => canvasTexture(64, 64, (g) => {
+  const tones = [PAL.terracotta, 0xb35f38, 0xbd6a40, 0xb0603a];
+  const sheens: [number, number, number, number][] = [[4, 4, 9, 3], [17, 6, 8, 2], [6, 17, 7, 3], [15, 15, 10, 2]];
+  for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 2; tx++) {
+    const i = ty * 2 + tx, ox = tx * 32, oy = ty * 32;
+    const base = tones[i];
+    px(g, base, ox, oy, 32, 32);
+    px(g, mix(base, PAL.terracotta2, 0.55), ox, oy + 20, 32, 11); // lower half slightly deeper (fired clay)
+    px(g, mix(base, PAL.terracotta3, 0.6), ox, oy + 27, 32, 4);
+    const [sx, sy, sw, sh] = sheens[i];
+    px(g, mix(base, 0xd98a58, 0.55), ox + sx, oy + sy, sw, sh); // soft sheen, placed per tile
+    px(g, mix(base, 0xd98a58, 0.3), ox + sx + 1, oy + sy + sh, Math.max(2, sw - 4), 1);
+    if (i === 1) px(g, mix(base, PAL.terracotta3, 0.7), ox + 24, oy + 9, 2, 1); // a small worn mark
+    if (i === 2) px(g, mix(base, PAL.terracotta3, 0.7), ox + 9, oy + 23, 1, 2);
+    // grout: one dark texel line plus a shaded bevel line on the tile's lower/right edges
+    px(g, PAL.tileGrout, ox, oy + 31, 32, 1); px(g, PAL.tileGrout, ox + 31, oy, 1, 32);
+    px(g, 0x8a4529, ox, oy + 30, 31, 1); px(g, 0x8a4529, ox + 30, oy, 1, 30);
+    px(g, mix(base, 0xe09466, 0.35), ox, oy, 30, 1); // faint top-edge catch light
+  }
+}, true));
+
+/** Walnut with broad, gently wavering grain clusters (no barcode stripes). 32×64 texels per 0.4×0.8 m. */
+export const walnutV2 = (): THREE.CanvasTexture => once('walnutV2', () => canvasTexture(32, 64, (g) => {
+  px(g, PAL.walnutMid, 0, 0, 32, 64);
+  const r = rng(21);
+  // three wide darker grain bands that wander slowly
+  for (const [x0, w0, ph] of [[3, 5, 0.3], [14, 4, 1.7], [24, 5, 3.1]] as const) {
+    for (let y = 0; y < 64; y++) {
+      const x = Math.round(x0 + Math.sin(y / 11 + ph) * 1.6);
+      const w = w0 + (Math.sin(y / 7 + ph) > 0.6 ? 1 : 0);
+      px(g, mix(PAL.walnutMid, PAL.walnut, 0.32), x, y, w, 1); // low-contrast grain cluster
+      if (y % 9 === 0) px(g, mix(PAL.walnutMid, PAL.walnut, 0.6), x + 1, y, Math.max(1, w - 2), 1);
+    }
+  }
+  // two soft warm highlight streaks and a pair of small knots
+  for (let y = 6; y < 28; y++) px(g, mix(PAL.walnutMid, PAL.walnutLight, 0.25), 10 + Math.round(Math.sin(y / 6)), y, 2, 1);
+  for (let y = 38; y < 58; y++) px(g, mix(PAL.walnutMid, PAL.walnutLight, 0.22), 20 + Math.round(Math.sin(y / 5)), y, 2, 1);
+  disc(g, PAL.walnut, 7, 46, 2); disc(g, 0x35190c, 7, 46, 1);
+  void r;
+}, true));
+
+/** Carved walnut panel with relief shading (light from upper left). 48×64 texels. */
+export const carvedPanelV2 = (kind: 'lotus' | 'medallion'): THREE.CanvasTexture => once('carvedV2-' + kind, () => canvasTexture(48, 64, (g) => {
+  const deep = 0x341a0c, mid = PAL.walnutMid, face = 0x7a4426, hi = 0x9a5c33, rim = PAL.walnut;
+  px(g, rim, 0, 0, 48, 64);
+  // raised border: highlight top/left, shadow bottom/right
+  px(g, hi, 0, 0, 48, 2); px(g, hi, 0, 0, 2, 64); px(g, deep, 0, 62, 48, 2); px(g, deep, 46, 0, 2, 64);
+  // recessed field with a pointed arch top, its own inner bevel (shadow top/left inside)
+  px(g, mid, 5, 5, 38, 54);
+  for (let y = 5; y < 18; y++) { const inset = Math.round(((18 - y) / 13) ** 1.4 * 17); px(g, rim, 5, y, inset, 1); px(g, rim, 43 - inset, y, inset, 1); px(g, deep, 5 + inset, y, 1, 1); }
+  px(g, deep, 5, 18, 1, 41); px(g, hi, 42, 18, 1, 41); px(g, hi, 5, 58, 38, 1);
+  const cx = 24;
+  if (kind === 'lotus') {
+    const cy = 38;
+    // five carved petals: lit upper-left edge, shadowed lower-right edge
+    const petals: [number, number, number, number][] = [[0, -13, 4, 13], [-8, -9, 4, 11], [8, -9, 4, 11], [-14, -3, 4, 8], [14, -3, 4, 8]];
+    for (const [dx, dy, w, h] of petals) {
+      for (let y = 0; y < h; y++) {
+        const ww = Math.max(1, Math.round(w * Math.sin(((y + 0.6) / (h + 0.4)) * Math.PI)));
+        const x0 = cx + dx - ww + 1;
+        px(g, face, x0, cy + dy + y, ww * 2 - 1, 1);
+        px(g, hi, x0, cy + dy + y, 1, 1);
+        px(g, deep, x0 + ww * 2 - 2, cy + dy + y, 1, 1);
+      }
+    }
+    px(g, face, cx - 9, cy + 4, 19, 3); px(g, hi, cx - 9, cy + 4, 19, 1); px(g, deep, cx - 9, cy + 6, 19, 1); // carved base
+    px(g, PAL.gold2, cx - 1, cy + 4, 3, 1); // a single small gilt touch
+    for (let i = 0; i < 4; i++) { px(g, face, cx - 12 + i * 8, cy + 10, 3, 6); px(g, deep, cx - 10 + i * 8, cy + 10, 1, 6); } // stem flutes
+  } else {
+    const cy = 34;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const x = cx + Math.cos(a) * 8, y = cy + Math.sin(a) * 8;
+      disc(g, face, x, y, 3.2);
+      px(g, hi, Math.round(x - 2), Math.round(y - 2), 2, 1);
+      px(g, deep, Math.round(x + 1), Math.round(y + 2), 2, 1);
+    }
+    disc(g, deep, cx, cy, 4.6); disc(g, face, cx, cy, 3.6); px(g, hi, cx - 2, cy - 2, 2, 1); px(g, PAL.gold2, cx, cy, 1, 1);
+  }
+}));
+
+/** Raised plain walnut panel for wainscots (bevelled edges), 32×32 texels. */
+export const raisedPanel = (): THREE.CanvasTexture => once('raisedPanel', () => canvasTexture(32, 32, (g) => {
+  px(g, PAL.walnutMid, 0, 0, 32, 32);
+  px(g, 0x8a5230, 0, 0, 32, 2); px(g, 0x8a5230, 0, 0, 2, 32); px(g, 0x341a0c, 0, 30, 32, 2); px(g, 0x341a0c, 30, 0, 2, 32);
+  px(g, 0x5c321b, 5, 5, 22, 22);
+  for (let y = 5; y < 27; y += 7) px(g, PAL.walnut, 7 + (y % 3), y + 2, 16, 2);
+}));
+
+/** Apron frieze: repeating carved rosettes and leaf scrolls, 64×16 texels per 0.4×0.1 m. */
+export const apronFrieze = (): THREE.CanvasTexture => once('apronV2', () => canvasTexture(64, 16, (g) => {
+  px(g, PAL.walnut, 0, 0, 64, 16);
+  px(g, 0x8a5230, 0, 0, 64, 1); px(g, 0x341a0c, 0, 15, 64, 1);
+  for (let i = 0; i < 4; i++) {
+    const cx = 8 + i * 16;
+    disc(g, 0x7a4426, cx, 8, 4); disc(g, 0x341a0c, cx + 0.6, 8.6, 1.5); px(g, 0x9a5c33, cx - 3, 5, 2, 1);
+    px(g, 0x6b3b20, cx + 5, 7, 5, 2); px(g, 0x9a5c33, cx + 5, 7, 5, 1);
+  }
+}, true));
+
+/** Burgundy feature panel art (foyer): wine field, slim gold arch and a restrained floral tree.
+ *  48×64 texels for a ~1.2×1.5 m panel. The raised walnut frame is geometry. */
+export const featurePanelV2 = (): THREE.CanvasTexture => once('featureV2', () => canvasTexture(48, 64, (g) => {
+  px(g, INTERIOR.burgundyPanel, 0, 0, 48, 64);
+  px(g, PAL.burgundy2, 2, 2, 44, 60);
+  px(g, INTERIOR.burgundyPanel, 4, 4, 40, 56);
+  // slim arch outline
+  for (let x = 7; x <= 40; x++) {
+    const t = (x - 23.5) / 16.5;
+    const y = Math.round(18 - 11 * Math.sqrt(Math.max(0, 1 - t * t)) - (Math.abs(t) < 0.12 ? 2 : 0));
+    px(g, PAL.gold, x, y, 1, 1);
+  }
+  px(g, PAL.gold, 7, 18, 1, 38); px(g, PAL.gold, 40, 18, 1, 38); px(g, PAL.gold, 7, 56, 34, 1);
+  // floral tree in muted gold with dusty-pink buds
+  px(g, 0x9c7438, 23, 26, 2, 28);
+  for (let i = 0; i < 4; i++) {
+    const y = 30 + i * 6, s = i % 2 ? 1 : -1;
+    px(g, 0x9c7438, s > 0 ? 25 : 19, y, 5, 1);
+    disc(g, 0x9c7438, 24 + s * 8, y, 1.6);
+    px(g, PAL.pink, 24 + s * 8, y - 1, 1, 1);
+  }
+  disc(g, PAL.gold, 24, 22, 2.4); px(g, PAL.pink, 24, 22, 1, 1);
+}));
+
+/** Foyer runner: wine field, gold-and-cream border, lotus medallion; one square repeat per runner width. */
+export const runnerV2 = (): THREE.CanvasTexture => once('runnerV2', () => canvasTexture(48, 48, (g) => {
+  px(g, INTERIOR.burgundyPanel, 0, 0, 48, 48);
+  px(g, 0x4a1418, 0, 0, 4, 48); px(g, 0x4a1418, 44, 0, 4, 48);
+  px(g, PAL.gold, 4, 0, 1, 48); px(g, PAL.gold, 43, 0, 1, 48);
+  for (let y = 0; y < 48; y += 6) { px(g, PAL.gold2, 6, y + 2, 2, 2); px(g, PAL.gold2, 40, y + 2, 2, 2); px(g, 0xe2d2ae, 6, y + 2, 1, 1); px(g, 0xe2d2ae, 40, y + 2, 1, 1); }
+  px(g, PAL.burgundy2, 9, 0, 1, 48); px(g, PAL.burgundy2, 38, 0, 1, 48);
+  const cx = 24, cy = 24;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    disc(g, i % 2 ? PAL.gold : 0xc79a4f, cx + Math.cos(a) * 7, cy + Math.sin(a) * 7, 2.6);
+  }
+  disc(g, 0x4a1418, cx, cy, 4.5); disc(g, PAL.gold2, cx, cy, 2.6); px(g, PAL.pink, cx, cy, 1, 1);
+  for (const yy of [3, 45]) { px(g, PAL.gold, cx - 3, yy, 6, 1); px(g, PAL.gold, cx - 1, yy - 1, 2, 3); }
+}, true));
+
+/**
+ * Table cloth authored at 1 cm per texel for the exact cloth size, so medallions and borders never
+ * stretch. u runs along the table; v runs from the back edge across the top, over the fold and down
+ * the hanging front (`foldAt` and `total` in metres).
+ */
+export function tableClothTexture(lenM: number, topM: number, dropM: number): THREE.CanvasTexture {
+  const W = Math.round(lenM * 100), Ht = Math.round((topM + dropM) * 100), fold = Math.round(topM * 100);
+  return once(`cloth-${W}-${Ht}-${fold}`, () => canvasTexture(W, Ht, (g) => {
+    px(g, 0x6e2524, 0, 0, W, Ht);
+    // field pattern: small offset gold lozenges every 10 cm (brick layout), kept off the borders
+    for (let row = 0, y = 8; y < Ht - 8; y += 10, row++) for (let x = 8 + (row % 2) * 5; x < W - 8; x += 10) {
+      px(g, 0xa77a3c, x, y, 1, 1); px(g, 0xa77a3c, x - 1, y + 1, 3, 1); px(g, 0xa77a3c, x, y + 2, 1, 1);
+    }
+    // a centred medallion on the top surface and repeated smaller ones on the hanging face
+    const medal = (cx: number, cy: number, r: number): void => {
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; disc(g, i % 2 ? PAL.gold : 0xc79a4f, cx + Math.cos(a) * r * 0.62, cy + Math.sin(a) * r * 0.62, r * 0.3); }
+      disc(g, 0x4a1418, cx, cy, r * 0.42); disc(g, PAL.gold2, cx, cy, r * 0.22);
+    };
+    medal(W / 2, fold / 2, 9);
+    for (const fx of [0.25, 0.75]) medal(Math.round(W * fx), Math.round(fold * 0.5), 6);
+    const dropMid = fold + (Ht - fold) * 0.5;
+    for (let x = 14; x < W - 10; x += 20) medal(x, dropMid, 5);
+    // border: deep edge, gold band, cream pin line (top surface: back edge and both ends; hanging face: hem)
+    const band = (x: number, y: number, w: number, h: number): void => { px(g, 0x4a1418, x, y, w, h); };
+    band(0, 0, W, 3); band(0, 0, 3, Ht); band(W - 3, 0, 3, Ht); band(0, Ht - 3, W, 3);
+    px(g, PAL.gold, 3, 3, W - 6, 1); px(g, PAL.gold, 3, 3, 1, Ht - 6); px(g, PAL.gold, W - 4, 3, 1, Ht - 6); px(g, PAL.gold, 3, Ht - 4, W - 6, 1);
+    px(g, 0xd8c79e, 5, 5, W - 10, 1); px(g, 0xd8c79e, 5, Ht - 6, W - 10, 1);
+    // clean corner rosettes
+    for (const [x, y] of [[4, 4], [W - 5, 4], [4, Ht - 5], [W - 5, Ht - 5]]) { disc(g, PAL.gold2, x, y, 1.8); }
+    // the fold over the front edge: a darker row with a lit row just above it
+    px(g, 0x8a3530, 3, fold - 1, W - 6, 1); px(g, 0x3a0f10, 3, fold + 1, W - 6, 1);
+  }, false));
+}
+
+/** Stage 3 wall art at 64×88 texels (~0.65 cm per texel on a 0.42×0.58 m canvas): deliberate pixel
+ *  clusters so the subject reads at gameplay distance. Used by the foyer's framed paintings only. */
+export const paintingV3 = (kind: 'peacock' | 'lotus'): THREE.CanvasTexture => once('paintV3-' + kind, () => canvasTexture(64, 88, (g) => {
+  const ell = (c: number, cx: number, cy: number, rx: number, ry: number, rot = 0): void => {
+    const cs = Math.cos(rot), sn = Math.sin(rot);
+    const R = Math.ceil(Math.max(rx, ry));
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const u = (x * cs + y * sn) / rx, v = (-x * sn + y * cs) / ry;
+      if (u * u + v * v <= 1) px(g, c, Math.round(cx + x), Math.round(cy + y));
+    }
+  };
+  const line = (c: number, x0: number, y0: number, x1: number, y1: number, w = 1): void => {
+    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 0; i <= n; i++) px(g, c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), w, w);
+  };
+  if (kind === 'peacock') {
+    for (let y = 0; y < 88; y++) px(g, mix(0xeee2bd, 0xd5bf8a, y / 88), 0, y, 64, 1);
+    // tail: a long fan of feathers sweeping down to the lower left, each with an eye spot
+    const eyes: [number, number][] = [];
+    for (let f = 0; f < 9; f++) {
+      const a = 1.65 + f * 0.13, len = 34 + (f % 3) * 6;
+      const x0 = 30, y0 = 44;
+      const x1 = x0 + Math.cos(a) * len, y1 = y0 + Math.sin(a) * len;
+      line(f % 2 ? 0x2b7a3c : 0x1f6e5c, x0, y0, x1, y1, 2);
+      eyes.push([x1, y1]);
+      for (let k = 0.45; k < 0.95; k += 0.18) ell(f % 2 ? 0x3d8c48 : 0x2a8a72, x0 + Math.cos(a) * len * k, y0 + Math.sin(a) * len * k, 2.2, 1.4, a);
+    }
+    for (const [x, y] of eyes) { ell(0xe0b23a, x, y, 3.4, 2.6); ell(0x1d4fbf, x, y, 2.4, 1.8); ell(0x10215e, x, y, 1.2, 1); }
+    // branch
+    line(0x6b3f20, 6, 52, 58, 47, 2); line(0x8a5430, 6, 51, 58, 46, 1);
+    // body, wing and breast
+    ell(0x1b56a8, 33, 38, 8, 11, -0.3);
+    ell(0x2a7fd0, 35, 34, 4, 7, -0.3);
+    ell(0x1f7a5a, 29, 41, 6, 8, -0.5);
+    for (let i = 0; i < 4; i++) px(g, 0xc9a24a, 26 + i * 2, 38 + (i % 2) * 3, 1, 1);
+    // neck and head with a crest
+    line(0x1b56a8, 36, 30, 38, 16, 3); line(0x2a8fe0, 37, 29, 39, 17, 1);
+    ell(0x1b56a8, 39, 14, 3.2, 2.8);
+    px(g, 0xffffff, 40, 13, 1, 1); px(g, 0x111111, 41, 13, 1, 1); px(g, 0xd98a2a, 42, 15, 2, 1);
+    for (const [dx, dy] of [[-2, -6], [0, -7], [2, -6]]) { line(0x1b56a8, 39, 12, 39 + dx, 12 + dy, 1); px(g, 0x2a8fe0, 39 + dx, 12 + dy, 2, 1); }
+    // legs on the branch
+    line(0x9a6a3a, 31, 48, 30, 51); line(0x9a6a3a, 35, 48, 36, 50);
+    // lotus flowers and leaves in the corners
+    for (const [cx, cy, s] of [[12, 74, 1], [52, 72, 0.85], [55, 20, 0.7]] as const) {
+      ell(0x4f7a32, cx, cy + 5 * s, 8 * s, 2.5 * s);
+      for (const [dx, h, c] of [[0, 7, 0xd9637f], [-4, 5, 0xc84f6d], [4, 5, 0xc84f6d], [-7, 3, 0xe8869d], [7, 3, 0xe8869d]] as const) ell(c, cx + dx * s, cy - h * s * 0.4, 2.2 * s, h * s * 0.6);
+      px(g, 0xf2c94c, Math.round(cx), Math.round(cy), 2, 1);
+    }
+  } else {
+    for (let y = 0; y < 88; y++) px(g, mix(0x173f4a, 0x245c64, Math.min(1, y / 60)), 0, y, 64, 1);
+    for (let y = 62; y < 88; y++) px(g, mix(0x1d5a5c, 0x123c42, (y - 62) / 26), 0, y, 64, 1); // water
+    for (let i = 0; i < 6; i++) line(0x2f7272, 4 + i * 11, 66 + (i % 3) * 6, 10 + i * 11, 66 + (i % 3) * 6); // ripples
+    // lily pads
+    for (const [cx, cy, rx] of [[12, 72, 10], [52, 76, 11], [30, 82, 8]] as const) { ell(0x3f7a34, cx, cy, rx, rx * 0.32); ell(0x5a9440, cx - 1, cy - 1, rx * 0.7, rx * 0.2); px(g, 0x2c5a26, cx, cy - 1, 1, 2); }
+    // stems
+    line(0x4f7a32, 32, 62, 32, 44, 2); line(0x4f7a32, 14, 64, 12, 34, 1); line(0x4f7a32, 50, 66, 52, 40, 1);
+    // the main recipientm: layered petals, darker outside, pale tips
+    const cx = 32, cy = 38;
+    const petal = (a: number, len: number, w: number, c: number, tip: number): void => {
+      const x = cx + Math.cos(a) * len * 0.55, y = cy + Math.sin(a) * len * 0.55;
+      ell(c, x, y, w, len * 0.55, a + Math.PI / 2);
+      ell(tip, cx + Math.cos(a) * len * 0.92, cy + Math.sin(a) * len * 0.92, w * 0.5, w * 0.6, a + Math.PI / 2);
+    };
+    for (const a of [-2.7, -0.45, -2.25, -0.9]) petal(a, 15, 4.2, 0xc64f72, 0xe68aa3);
+    for (const a of [-2.0, -1.15, -1.57]) petal(a, 17, 4.4, 0xdb6b8b, 0xf4c3cf);
+    for (const a of [-1.85, -1.3]) petal(a, 12, 3.2, 0xec8ea8, 0xf8d6de);
+    ell(0xf2c94c, cx, cy - 2, 4, 2); px(g, 0xd99a2a, cx - 2, cy - 2, 4, 1);
+    // buds
+    ell(0xd9637f, 12, 32, 2.6, 4.5); ell(0xf0a3b8, 12, 30, 1.2, 2);
+    ell(0xd9637f, 52, 38, 2.4, 4); ell(0xf0a3b8, 52, 36, 1.1, 1.8);
+    // a few leaves rising out of the water
+    ell(0x4f7a32, 22, 56, 7, 2.4, -0.5); ell(0x5a9440, 44, 56, 7, 2.4, 0.5);
+  }
+}));

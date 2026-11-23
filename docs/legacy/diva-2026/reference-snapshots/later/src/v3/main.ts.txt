@@ -1,0 +1,524 @@
+// Diwali for Recipient — journey entry. Renderer, story state, world construction and interaction are
+// separate modules; this file wires them together and owns the DOM controls.
+import '@fontsource/pixelify-sans/400.css';
+import '@fontsource/pixelify-sans/600.css';
+import './styles.css';
+import * as THREE from 'three';
+import { PixelRenderer } from './render/pixel';
+import { buildWorld, type World } from './world/world';
+import { Story, IGNITE_TOTAL } from './story/machine';
+import { Director, ease, seg } from './story/director';
+import { WishSmoke } from './ui/wishSmoke';
+import { Sound } from './audio';
+import { MESSAGES, UI_TEXT, LAMP_LABELS, SCENE_TEXT } from './config/messages';
+import { WISH } from './config/timing';
+import { TABLE_LAMPS, TABLE, FOYER, OFFERING, HALL, PICKUP_STAND, PICKUP_STEP } from './config/plan';
+import { PauseController } from './pause';
+import { publicShareUrl, whatsappUrl, SHARE_TEXT } from './ui/shareLink';
+import { FIREWORKS } from './config/timing';
+
+const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const store = {
+  get(k: string): string | null { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k: string, v: string): void { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+
+export interface App {
+  ready: boolean;
+  world: World;
+  story: Story;
+  director: Director;
+  pixel: PixelRenderer;
+  smoke: WishSmoke;
+  /** Monotonic wall-clock timestamps of wish events (performance.now ms + visible clock), for timing tests. */
+  wishTimes: { type: string; lamp: number; at: number; v: number; heldFor?: number }[];
+  sound: Sound;
+  paused: boolean;
+  /** Shared pause handling (reasons: user, hidden, share). */
+  pause: PauseController;
+  /** Frame-time samples (ms) for pacing measurements (development / tests). */
+  frameTimes: number[];
+  frames: number;
+  /** Advance the simulation deterministically (tests). */
+  step(seconds: number, fps?: number): void;
+  lampScreen(i: number): { x: number; y: number; r: number } | null;
+  /** Minimum horizontal clearance (m) of the entrance / pickup / table / hallway route from the foyer
+   *  walls, both tables, the sideboard and the planters (tests). */
+  routeClearance(): number;
+}
+
+async function boot(): Promise<App> {
+  const stage = $('stage');
+  const canvas = $<HTMLCanvasElement>('world');
+  const smokeCanvas = $<HTMLCanvasElement>('smoke');
+  const pixel = new PixelRenderer(canvas);
+  const world = await buildWorld();
+  const story = new Story();
+  const director = new Director(world, story);
+  const smoke = new WishSmoke(smokeCanvas);
+  const sound = new Sound();
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  director.reduced = reducedQuery.matches;
+  reducedQuery.addEventListener?.('change', (e) => { director.reduced = e.matches; });
+  // preferences: the song and the game effects are separate (the old combined 'recipient.sound' = off turns
+  // both off once, then each is stored on its own)
+  const legacyOff = store.get('recipient.sound') === 'off';
+  sound.musicEnabled = (store.get('recipient.music') ?? (legacyOff ? 'off' : 'on')) !== 'off';
+  sound.sfxEnabled = (store.get('recipient.sfx') ?? (legacyOff ? 'off' : 'on')) !== 'off';
+  sound.prefetchMusic();
+  const pause = new PauseController();
+  story.setKeepOpen(store.get('recipient.keepOpen') === 'on');
+
+  // next-lamp pulse: a faint warm glow decal on the cloth under the lamp, world attached
+  const pulseTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5) / 8; if (d < 1) { g.fillStyle = `rgba(255,200,110,${d < 0.5 ? 0.55 : d < 0.8 ? 0.3 : 0.12})`; g.fillRect(x, y, 1, 1); } }
+    const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; return t;
+  })();
+  const pulse = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.26), new THREE.MeshBasicMaterial({ map: pulseTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pulse.rotation.x = -Math.PI / 2;
+  pulse.renderOrder = 2;
+  world.interior.foyer.add(pulse);
+
+  const routeClearance = (): number => {
+    const pts = [...director.entranceSamples(), new THREE.Vector3(PICKUP_STAND.x + PICKUP_STEP, 0, PICKUP_STAND.z), ...director.routeSamples().filter((p) => p.z > FOYER.z1)];
+    const rects: [number, number, number, number][] = [
+      [OFFERING.x - OFFERING.depth / 2, OFFERING.z - OFFERING.len / 2, OFFERING.x + OFFERING.depth / 2, OFFERING.z + OFFERING.len / 2],
+      [TABLE.x - TABLE.depth / 2, TABLE.z - TABLE.len / 2, TABLE.x + TABLE.depth / 2, TABLE.z + TABLE.len / 2],
+      [1.45 - 0.6, FOYER.z1 + 0.09, 1.45 + 0.6, FOYER.z1 + 0.51], // sideboard
+    ];
+    const planters: [number, number][] = [[FOYER.x1 - 0.35, -1.25], [FOYER.x1 - 0.35, -4.85], [TABLE.x + 0.12, TABLE.z - 1.05], [TABLE.x + 0.12, TABLE.z + 1.05], [HALL.cx - 1.25, FOYER.z1 + 0.35], [HALL.cx + 1.25, FOYER.z1 + 0.35]];
+    let m = Infinity;
+    for (const p of pts) {
+      if (p.z > FOYER.z0) continue; // outside the door
+      m = Math.min(m, p.x - FOYER.x0, FOYER.x1 - p.x, FOYER.z0 - p.z + (Math.abs(p.x) < FOYER.door.w / 2 ? 9 : 0));
+      for (const [x0, z0, x1, z1] of rects) m = Math.min(m, Math.hypot(Math.max(x0 - p.x, 0, p.x - x1), Math.max(z0 - p.z, 0, p.z - z1)));
+      for (const [x, z] of planters) m = Math.min(m, Math.hypot(p.x - x, p.z - z) - 0.25);
+    }
+    return m;
+  };
+  const app: App = {
+    routeClearance,
+    ready: false, world, story, director, pixel, smoke, wishTimes: [], sound, paused: false, frames: 0, pause, frameTimes: [],
+    step(seconds: number, fps = 60): void { const n = Math.round(seconds * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); },
+    lampScreen(i: number) {
+      const L = TABLE_LAMPS[i];
+      const p = new THREE.Vector3(L.x, TABLE.h + 0.04, L.z).project(world.camera);
+      if (p.z > 1) return null;
+      const r = stage.getBoundingClientRect();
+      const cw = canvas.clientWidth, ch = canvas.clientHeight;
+      return { x: r.left + (p.x * 0.5 + 0.5) * cw, y: r.top + (-p.y * 0.5 + 0.5) * ch, r: Math.max(46, cw * 0.13) };
+    },
+  };
+
+  // ---------------- layout ----------------
+  let cssW = 0, cssH = 0;
+  function layout(): void {
+    const vw = window.innerWidth, vh = window.visualViewport?.height ?? window.innerHeight;
+    const portraitMax = 0.62;
+    cssW = vw / vh > portraitMax ? Math.round(vh * 0.5625) : vw;
+    cssH = vh;
+    stage.style.width = `${cssW}px`;
+    stage.style.height = `${cssH}px`;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const st = pixel.resize(cssW, cssH, dpr);
+    world.camera.aspect = cssW / cssH;
+    world.camera.fov = director.fovFor(world.camera.aspect);
+    world.camera.updateProjectionMatrix();
+    smoke.resize(st.logicalW, st.logicalH);
+    smoke.reduced = director.reduced;
+    const cssPerLogical = st.scale / dpr;
+    smokeCanvas.style.width = `${st.logicalW * cssPerLogical}px`;
+    smokeCanvas.style.height = `${st.logicalH * cssPerLogical}px`;
+    smokeCanvas.style.left = `${(cssW - st.logicalW * cssPerLogical) / 2}px`;
+    smokeCanvas.style.top = `${(cssH - st.logicalH * cssPerLogical) / 2}px`;
+    stage.style.setProperty('--px', `${cssPerLogical}px`);
+    // message text is sized from the stage (not the window), so narrow portrait columns still fit
+    stage.style.setProperty('--msg-font', `${Math.max(cssW >= 340 ? 16 : 14, Math.min(19, cssW * 0.044)).toFixed(1)}px`);
+    msgText.style.width = `${Math.round(cssW < 300 ? cssW * 0.78 : Math.min(cssW * 0.62, 300))}px`;
+    if (story.state.wish) placeWish(story.state.wish.lamp);
+  }
+  window.addEventListener('resize', layout);
+  window.visualViewport?.addEventListener('resize', layout);
+
+  // ---------------- DOM controls ----------------
+  const startBtn = $<HTMLButtonElement>('start');
+  const receiveBtn = $<HTMLButtonElement>('receive');
+  const replayBtn = $<HTMLButtonElement>('replay');
+  const hint = $('hint');
+  const msg = $('message');
+  const msgText = $('message-text');
+  const live = $('live');
+  const musicBtn = $<HTMLButtonElement>('music');
+  const shareBtn = $<HTMLButtonElement>('share');
+  const pauseBtn = $<HTMLButtonElement>('pause');
+  const pauseOverlay = $('pause-overlay');
+  const resumeBtn = $<HTMLButtonElement>('resume');
+  const keepBtn = $<HTMLButtonElement>('keep');
+  const sfxBtn = $<HTMLButtonElement>('sfx');
+  const sharePanel = $('share-panel');
+  const shareNote = $('share-note');
+  const waBtn = $<HTMLButtonElement>('share-whatsapp');
+  const copyBtn = $<HTMLButtonElement>('share-copy');
+  const closeShareBtn = $<HTMLButtonElement>('share-close');
+  const lampBtns = [0, 1, 2].map((i) => $<HTMLButtonElement>(`lamp-${i}`));
+  const title = $('title');
+  const hudGroups = [$('hud-left'), $('toolbar')];
+  let hudElapsed = 0;
+  startBtn.textContent = UI_TEXT.start;
+  receiveBtn.textContent = UI_TEXT.receive;
+  replayBtn.textContent = UI_TEXT.replay;
+  const syncToggles = (): void => {
+    musicBtn.setAttribute('aria-pressed', String(sound.musicEnabled));
+    musicBtn.setAttribute('aria-label', sound.musicEnabled ? 'Music on (tap to turn off)' : 'Music off (tap to turn on)');
+    musicBtn.title = sound.musicEnabled ? 'Music on' : 'Music off';
+    musicBtn.classList.toggle('off', !sound.musicEnabled);
+    sfxBtn.setAttribute('aria-pressed', String(sound.sfxEnabled));
+    keepBtn.setAttribute('aria-pressed', String(story.state.keepOpen));
+  };
+  syncToggles();
+  // every HUD / overlay interaction stays out of the game: no pointer or click reaches the stage handlers
+  for (const el of [document.getElementById('hud-left')!, document.getElementById('toolbar')!, pauseOverlay, sharePanel]) {
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => e.stopPropagation());
+  }
+  musicBtn.addEventListener('click', () => {
+    sound.init();
+    sound.setMusicEnabled(!sound.musicEnabled);
+    store.set('recipient.music', sound.musicEnabled ? 'on' : 'off');
+    if (sound.musicEnabled && story.state.phase !== 'intro' && sound.musicVoices === 0) void sound.startMusic();
+    syncToggles();
+  });
+  sfxBtn.addEventListener('click', () => { sound.init(); sound.setSfxEnabled(!sound.sfxEnabled); store.set('recipient.sfx', sound.sfxEnabled ? 'on' : 'off'); syncToggles(); });
+  keepBtn.addEventListener('click', () => { story.setKeepOpen(!story.state.keepOpen); store.set('recipient.keepOpen', story.state.keepOpen ? 'on' : 'off'); syncToggles(); });
+
+  // ---------------- shared pause ----------------
+  let lastFocus: HTMLElement | null = null;
+  pause.onChange((paused, reasons) => {
+    const wasPaused = app.paused;
+    app.paused = paused;
+    pauseOverlay.hidden = !reasons.has('user') || reasons.has('share');
+    sharePanel.hidden = !reasons.has('share');
+    pauseBtn.setAttribute('aria-pressed', String(reasons.has('user')));
+    if (paused && !wasPaused) { sound.pauseAll(); world.couple.pause(); }
+    if (!paused && wasPaused) { sound.resumeAll(); last = performance.now(); }
+  });
+  const openPause = (): void => {
+    if (pause.has('user')) return;
+    lastFocus = document.activeElement as HTMLElement | null;
+    pause.set('user', true);
+    resumeBtn.focus();
+  };
+  const closePause = (): void => {
+    if (!pause.has('user')) return;
+    pause.set('user', false);
+    (lastFocus && document.contains(lastFocus) ? lastFocus : pauseBtn).focus();
+  };
+  pauseBtn.addEventListener('click', () => (pause.has('user') ? closePause() : openPause()));
+  resumeBtn.addEventListener('click', closePause);
+
+  // ---------------- share ----------------
+  const shareUrl = publicShareUrl(import.meta.env.VITE_PUBLIC_URL as string | undefined, location.href);
+  const openShare = (): void => {
+    lastFocus = document.activeElement as HTMLElement | null;
+    shareNote.textContent = shareUrl ? '' : 'Link sharing becomes available once this page is published at its public address.';
+    waBtn.disabled = !shareUrl;
+    copyBtn.disabled = !shareUrl;
+    pause.set('share', true);
+    (shareUrl ? waBtn : closeShareBtn).focus();
+  };
+  const closeShare = (): void => {
+    pause.set('share', false);
+    (pause.has('user') ? resumeBtn : (lastFocus && document.contains(lastFocus) ? lastFocus : shareBtn)).focus();
+  };
+  shareBtn.addEventListener('click', openShare);
+  closeShareBtn.addEventListener('click', closeShare);
+  waBtn.addEventListener('click', () => {
+    if (!shareUrl) return;
+    const w = window.open(whatsappUrl(SHARE_TEXT, shareUrl), '_blank', 'noopener');
+    shareNote.textContent = w ? 'Opening WhatsApp…' : 'WhatsApp could not be opened here; use Copy link instead.';
+  });
+  copyBtn.addEventListener('click', () => {
+    if (!shareUrl) return;
+    const done = (ok: boolean): void => { shareNote.textContent = ok ? 'Link copied.' : `Copy this link: ${shareUrl}`; };
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(shareUrl).then(() => done(true), () => done(false));
+    else done(false);
+  });
+
+  const doStart = (): void => {
+    sound.init();
+    if (story.start()) {
+      sound.whoosh(1.6);
+      if (sound.musicVoices === 0) void sound.startMusic(); // the first intentional gesture starts the song (a replay already restarted it)
+      world.couple.preload(); // the garden animation buffers in the background during the journey
+    }
+  };
+  const doPickup = (): void => { story.pickup(); };
+  startBtn.addEventListener('click', (e) => { e.stopPropagation(); doStart(); });
+  receiveBtn.addEventListener('click', (e) => { e.stopPropagation(); doPickup(); });
+  replayBtn.addEventListener('click', (e) => { e.stopPropagation(); sound.init(); story.replay(); });
+  lampBtns.forEach((b, i) => b.addEventListener('click', (e) => { e.stopPropagation(); story.tap(i); }));
+
+  // pointer: a tap anywhere is the start/receive/dismiss action; lamps are invisible generous targets
+  stage.addEventListener('pointerdown', (e) => {
+    if ((e.target as HTMLElement).closest('button, .hud, .overlay')) return;
+    if (pause.paused) return; // nothing reaches the game while paused
+    sound.init(); // a later gesture may unblock audio (never retried in a loop)
+    const at = story.state.vclock; // visible clock: a tap is "fresh" only if it began after the text was readable
+    const ex = story.expects();
+    if (ex === 'start') { doStart(); return; }
+    if (ex === 'pickup') { doPickup(); return; }
+    if (story.state.phase === 'table') {
+      let hit: number | null = null;
+      let best = Infinity;
+      for (let i = 0; i < 3; i++) {
+        const s = app.lampScreen(i);
+        if (!s) continue;
+        const d = Math.hypot(e.clientX - s.x, e.clientY - s.y);
+        if (d < s.r && d < best) { best = d; hit = i; }
+      }
+      story.tap(hit, at);
+    }
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return; // a held key is one action, not a stream of taps
+    if (e.target instanceof HTMLButtonElement && (e.key === 'Enter' || e.key === ' ')) return; // native click
+    // overlays own the keyboard while open: Escape closes them; nothing reaches the game
+    if (pause.has('share')) { if (e.key === 'Escape') { closeShare(); e.preventDefault(); } return; }
+    if (pause.has('user')) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'p' || e.key === 'P') { closePause(); e.preventDefault(); } return; }
+    if (pause.paused) return;
+    if ((e.key === 'p' || e.key === 'P') && story.state.phase !== 'intro') { openPause(); e.preventDefault(); return; }
+    const ex = story.expects();
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (ex === 'start') doStart();
+      else if (ex === 'pickup') doPickup();
+      else if (ex === 'dismiss') story.dismiss();
+      else if (ex === 'replay') { sound.init(); story.replay(); }
+      else if (ex === 'lamp') story.tap(Math.min(2, story.state.next));
+      e.preventDefault();
+    } else if (e.key === 'Escape') story.dismiss();
+    else if (['1', '2', '3'].includes(e.key)) story.tap(Number(e.key) - 1);
+  });
+
+  // ---------------- messages ----------------
+  // The message haze sits above the lamp being served, in the logical pixels of the smoke canvas. It is
+  // placed once per effect from the table-stand view (where the camera rests while the text is read),
+  // so the text never moves once readable; the wisps themselves follow the lamp's LIVE wick projection.
+  const tmpCam = world.camera.clone();
+  const v3 = new THREE.Vector3();
+  function logicalOf(p: THREE.Vector3, cam: THREE.Camera): { x: number; y: number } {
+    const q = v3.copy(p).project(cam);
+    const st = pixel.stats;
+    return { x: (q.x * 0.5 + 0.5) * st.logicalW, y: (-q.y * 0.5 + 0.5) * st.logicalH };
+  }
+  function placeWish(lamp: number): void {
+    const st = pixel.stats;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const cssPerLogical = st.scale / dpr;
+    const offL = parseFloat(smokeCanvas.style.left || '0'), offT = parseFloat(smokeCanvas.style.top || '0');
+    // where the wick will be on screen while the message is read
+    const pose = director.tableStandPose();
+    tmpCam.copy(world.camera);
+    tmpCam.position.copy(pose.pos);
+    tmpCam.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
+    tmpCam.updateMatrixWorld(true);
+    const wick = logicalOf(world.tableLamps[lamp].tipWorld(), tmpCam);
+    // text block size (it is laid out, invisible) -> oval with a quiet centre around it
+    const tw = msgText.offsetWidth / cssPerLogical, th = msgText.offsetHeight / cssPerLogical;
+    const rx = Math.min(st.logicalW * 0.49, tw / 2 / 0.66 + 4);
+    const ry = th / 2 / 0.62 + 4;
+    // above the lamp, clamped into the safe area (the lamp's emitter is never moved)
+    const safeTop = (62 - offT) / cssPerLogical + ry * 0.45;
+    // keep the TEXT inside the stage with a 10 px margin (left/right edges measured on the stage)
+    const stageL = -offL / cssPerLogical, stageR = (cssW - offL) / cssPerLogical;
+    const sideM = 10 / cssPerLogical + tw / 2;
+    const cx = Math.min(stageR - sideM, Math.max(stageL + sideM, wick.x));
+    let cy = wick.y - 22 - ry * 0.9;
+    cy = Math.max(cy, safeTop + th / 2 / 1);
+    smoke.begin(lamp, { cx, cy, rx, ry });
+    // the text centre in CSS pixels of the stage
+    msg.style.left = `${offL + cx * cssPerLogical}px`;
+    msg.style.top = `${offT + cy * cssPerLogical}px`;
+  }
+  function showWishText(lamp: number): void {
+    msgText.textContent = MESSAGES[lamp];
+    msg.hidden = false;
+    msgText.style.opacity = '0';
+    msg.setAttribute('aria-label', `${LAMP_LABELS[lamp]}: message`);
+    placeWish(lamp);
+  }
+  function hideWishText(): void { msg.hidden = true; msgText.style.opacity = '0'; }
+  /** Text readability from the wish phase clock (visible time): fade in while the haze forms, stay still
+   *  while reading, fade out early in the dissipation while the haze lingers and breaks up. */
+  function wishTextStyle(): void {
+    const w = story.state.wish;
+    if (!w || msg.hidden) return;
+    let o = 0, dy = 0;
+    if (w.phase === 'forming') { const k = ease(seg(w.t, WISH.form * 0.15, WISH.form)); o = k; dy = (1 - k) * 4; }
+    else if (w.phase === 'reading') o = 1;
+    else if (w.phase === 'dissipating') { const k = ease(seg(w.t, 0, WISH.dissipate * WISH.textOut)); o = 1 - k; dy = -k * 6; }
+    if (director.reduced) dy = 0;
+    msgText.style.opacity = o.toFixed(3);
+    msgText.style.transform = dy ? `translateY(${dy.toFixed(1)}px)` : '';
+  }
+
+  // ---------------- story events -> world/UI ----------------
+  function handleEvents(): void {
+    for (const e of story.drain()) {
+      if ('lamp' in e && (e.type === 'wishStart' || e.type === 'messageOpen' || e.type === 'messageRead' || e.type === 'messageClose' || e.type === 'wishEnd')) {
+        app.wishTimes.push({ type: e.type, lamp: e.lamp, at: performance.now(), v: story.state.vclock, ...(e.type === 'messageClose' ? { heldFor: e.heldFor } : {}) });
+        if (app.wishTimes.length > 200) app.wishTimes.shift();
+      }
+      if (e.type === 'ignite') { world.tableLamps[e.lamp].setLit(true); sound.bell(660 + e.lamp * 110, 0.12); }
+      else if (e.type === 'wishStart') showWishText(e.lamp);
+      else if (e.type === 'messageOpen') live.textContent = MESSAGES[e.lamp];
+      else if (e.type === 'wishEnd') hideWishText();
+      else if (e.type === 'phase') {
+        if (e.prev === 'table' || e.phase !== 'table') { smoke.clear(); hideWishText(); } // nothing follows the camera out
+        if (SCENE_TEXT[e.phase]) live.textContent = SCENE_TEXT[e.phase];
+        if (e.phase === 'depart' || e.phase === 'toGarden') sound.whoosh(1.4);
+        if (e.phase === 'greeting') sound.bell(784, 0.1);
+      } else if (e.type === 'owner') {
+        if (e.owner === 'floor') sound.bell(880, 0.1);
+      } else if (e.type === 'reset') {
+        hudElapsed = 0;
+        director.reset();
+        smoke.clear();
+        hideWishText();
+        app.wishTimes.length = 0;
+        sound.quiet(); // every copy of the song and every firework voice stops
+        if (sound.context) void sound.startMusic(); // the replay tap restarts the song from its beginning
+        ducked = false;
+        live.textContent = SCENE_TEXT.intro;
+      }
+    }
+  }
+
+  // ---------------- per-frame ----------------
+  // firework sounds follow the visible events (launch, burst, crackle) with matching stereo placement
+  world.fireworks.onEvent = (ev) => {
+    if (ev.type === 'launch') sound.fwLaunch(ev.pan, ev.size);
+    else if (ev.type === 'burst') sound.fwBurst(ev.pan, ev.size, ev.kind === 'crackle' || (ev.size > 0.9 && Math.random() < 0.35));
+    else sound.fwCrackle(ev.pan, 0.5, 18);
+  };
+  let ducked = false;
+  let slowEma = 0;
+  function tick(dt: number, vdt = dt): void {
+    story.update(dt, vdt);
+    handleEvents();
+    director.update(dt);
+    const s = story.state;
+    const a = s.act;
+    // wish smoke: emitter at the served lamp's live wick (never the carried diya), visible-time clock
+    const w = s.wish;
+    smoke.reduced = director.reduced;
+    if (s.phase === 'table' && (w || smoke.active)) {
+      const lamp = w ? w.lamp : smoke.lamp;
+      const src = lamp >= 0 ? logicalOf(world.tableLamps[lamp].tipWorld(), world.camera) : null;
+      smoke.update(vdt, w ? { phase: w.phase, t: w.t } : null, src);
+    }
+    // next-lamp pulse
+    const showPulse = s.phase === 'table' && (a.kind === 'idle') && s.next < 3;
+    pulse.visible = showPulse;
+    if (showPulse) {
+      const L = TABLE_LAMPS[s.next];
+      pulse.position.set(L.x, TABLE.h + 0.006, L.z);
+      const k = 0.75 + 0.25 * Math.sin(performance.now() / 330);
+      pulse.scale.setScalar(k);
+      (pulse.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.35 * Math.sin(performance.now() / 300) ** 2;
+    }
+    // fade for the soft transition into the garden, and the opening fade-in
+    let fade = 0;
+    if (s.phase === 'toGarden') fade = s.t < 1.2 ? ease(seg(s.t, 0, 1.0)) : 1 - ease(seg(s.t, 1.2, 2.4));
+    pixel.fade = fade;
+    // Reveal controls after two seconds of visible, unpaused play; replay resets the delay.
+    hudElapsed = s.phase === 'intro' ? 0 : hudElapsed + Math.max(0, vdt);
+    const hudReady = s.phase !== 'intro' && hudElapsed >= 2;
+    for (const group of hudGroups) {
+      group.classList.toggle('hud-ready', hudReady);
+      group.inert = !hudReady;
+      group.setAttribute('aria-hidden', String(!hudReady));
+    }
+    // controls
+    const ex = story.expects();
+    startBtn.hidden = ex !== 'start';
+    title.hidden = s.phase !== 'intro';
+    receiveBtn.hidden = ex !== 'pickup';
+    replayBtn.hidden = !(s.phase === 'greeting' && s.t > 4);
+    const lampHint = s.phase === 'table' && a.kind === 'idle' && s.next === 0;
+    hint.hidden = !lampHint;
+    if (lampHint) hint.textContent = UI_TEXT.lampHint;
+    lampBtns.forEach((b, i) => {
+      const usable = s.phase === 'table' && (a.kind === 'idle' || a.kind === 'grace') && (s.lit[i] || i === s.next);
+      b.disabled = !usable;
+      b.textContent = s.lit[i] ? `Read the message of ${LAMP_LABELS[i].toLowerCase()}` : `Light ${LAMP_LABELS[i].toLowerCase()}`;
+    });
+    // gentle firework sounds
+    // gentle temporary music ducking while the opening fireworks are at their fullest
+    const wantDuck = s.phase === 'greeting' && s.t < FIREWORKS.sustainStart;
+    if (wantDuck !== ducked) { ducked = wantDuck; sound.duck(wantDuck, wantDuck ? 1.2 : 3); }
+    // optional firework density for slow devices (sustained frame time; never below 0.6)
+    if (s.phase === 'greeting') {
+      slowEma = slowEma * 0.97 + vdt * 1000 * 0.03;
+      world.fireworks.density = slowEma > 60 ? 0.6 : slowEma > 42 ? 0.8 : 1;
+    }
+    sound.tick();
+    app.frames++;
+    void IGNITE_TOTAL;
+  }
+  function render(): void {
+    wishTextStyle();
+    smoke.render();
+    // the sprite altar is not submitted while the hallway camera faces the shut prayer-room doors
+    if (world.altar) world.altar.group.visible = world.zone !== 'hall' || world.interior.prayerDoor.left.rotation.y > 0.005;
+    pixel.render(world.scene, world.camera);
+  }
+
+  layout();
+  // first frame
+  tick(0.0001);
+  render();
+  live.textContent = SCENE_TEXT.intro;
+  $('loading').hidden = true;
+  app.ready = true;
+
+  let last = performance.now();
+  let rafId = 0;
+  let pausedFrames = 0;
+  const loop = (now: number): void => {
+    rafId = requestAnimationFrame(loop);
+    if (app.paused) {
+      // frozen: no simulation at all; the still frame is redrawn a few times a second only so the
+      // compositor keeps showing it intact (nothing advances: story, camera, effects, video, audio)
+      last = now;
+      if (++pausedFrames % 15 === 0) render();
+      return;
+    }
+    const raw = Math.max(0, (now - last) / 1000);
+    last = now;
+    app.frameTimes.push(raw * 1000);
+    if (app.frameTimes.length > 6000) app.frameTimes.splice(0, 1000);
+    // story/camera: clamped per-frame delta (unchanged); wish lifecycle: the visible, unpaused wall time
+    // (hidden-tab time never reaches here: the loop is paused and `last` resets on return). A single
+    // pathological stall is bounded at 1 s so nothing jumps abruptly on resume.
+    if (!(window as unknown as { __recipientManual?: boolean }).__recipientManual) tick(Math.min(0.05, raw), Math.min(1, raw));
+    world.altar?.update(Math.min(0.05, raw), director.reduced); // purely visual altar flames / glow / incense
+    render();
+  };
+  rafId = requestAnimationFrame(loop);
+  // a hidden tab is one pause reason; returning never overrides an explicit user pause or the share panel
+  document.addEventListener('visibilitychange', () => pause.set('hidden', document.hidden));
+  void rafId;
+  return app;
+}
+
+boot().then((app) => {
+  (window as unknown as { __recipient: App }).__recipient = app;
+  // development tools exist only in the dev server (dev.html); they are stripped from production builds
+  if (import.meta.env.DEV && location.pathname.endsWith('dev.html')) void import('./dev').then((m) => m.installDev(app));
+}).catch((err) => {
+  console.error(err);
+  const l = document.getElementById('loading');
+  if (l) l.textContent = 'This little story needs WebGL to light its lamps.';
+});

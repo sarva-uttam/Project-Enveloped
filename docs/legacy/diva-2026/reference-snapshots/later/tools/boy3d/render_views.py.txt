@@ -1,0 +1,241 @@
+"""Matched review renders of a boy GLB (v1 "before" or v2 "after" get identical cameras and lighting).
+
+  ~/tools/blender-4.2.9-linux-x64/blender -b --factory-startup --python tools/boy3d/render_views.py -- \
+      --glb models/boy3d/v2/boy3d-v2.glb --out review/boy-3d-refinement/renders/v2 [--mode grey|tex]
+      [--set body|head|detail|persp|all] [--hide Beard,HairCap,HairLocks] [--measure]
+
+Orthographic cameras are used for proportion checks (fixed ortho scale and target, so before/after and
+the landmark guides line up pixel for pixel). Perspective cameras approximate the concept image and the
+near-frontal rotation-video frame for appearance comparison; they are approximations, not solved cameras.
+--measure writes landmarks measured from the imported meshes (metres) to <out>/measure.json.
+"""
+import json
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+
+
+def arg(name, default=None):
+    return ARGS[ARGS.index(name) + 1] if name in ARGS else default
+
+
+GLB = arg('--glb')
+OUT = arg('--out')
+MODE = arg('--mode', 'grey')
+SET = arg('--set', 'all')
+POSE_HINT = 'bowl' if GLB and 'bowl' in GLB else ''
+HIDE = [h for h in (arg('--hide', '') or '').split(',') if h]
+os.makedirs(OUT, exist_ok=True)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=GLB)
+s = bpy.context.scene
+meshes = [o for o in s.objects if o.type == 'MESH']
+
+
+def name_of(o):
+    return o.name.replace('.', '')
+
+
+for o in meshes:
+    if any(name_of(o).startswith(h.replace('.', '')) for h in HIDE):
+        o.hide_render = True
+
+s.render.engine = 'BLENDER_WORKBENCH'
+s.render.film_transparent = False
+s.view_settings.view_transform = 'Standard'
+sh = s.display.shading
+sh.light = 'STUDIO'
+sh.color_type = 'SINGLE' if MODE == 'grey' else 'TEXTURE'
+sh.single_color = (0.66, 0.66, 0.66)
+sh.show_cavity = MODE == 'grey'
+sh.cavity_type = 'WORLD'
+sh.curvature_ridge_factor = 0.6
+sh.curvature_valley_factor = 0.8
+sh.show_object_outline = False
+sh.show_specular_highlight = True
+s.world = bpy.data.worlds.new('W')
+s.world.color = (0.17, 0.18, 0.20)
+sh.background_type = 'WORLD'
+
+cam_d = bpy.data.cameras.new('Cam')
+cam = bpy.data.objects.new('Cam', cam_d)
+s.collection.objects.link(cam)
+s.camera = cam
+
+
+def world_pts(prefixes):
+    dg = bpy.context.evaluated_depsgraph_get()
+    pts = []
+    for o in meshes:
+        if prefixes and not any(name_of(o).startswith(p) for p in prefixes):
+            continue
+        ev = o.evaluated_get(dg)
+        me = ev.to_mesh()
+        pts += [o.matrix_world @ v.co for v in me.vertices]
+        ev.to_mesh_clear()
+    return pts
+
+
+def shoot(name, direction, target, ortho_scale=None, lens=None, dist=6.0, res=(700, 1000)):
+    s.render.resolution_x, s.render.resolution_y = res
+    d = Vector(direction).normalized()
+    cam.location = Vector(target) + d * dist
+    cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+    if ortho_scale:
+        cam_d.type = 'ORTHO'
+        cam_d.ortho_scale = ortho_scale
+    else:
+        cam_d.type = 'PERSP'
+        cam_d.lens = lens or 50
+    cam_d.clip_start, cam_d.clip_end = 0.01, 50
+    s.render.filepath = os.path.join(OUT, name + '.png')
+    bpy.ops.render.render(write_still=True)
+
+
+# glTF import is +Z up again in Blender, facing -Y. "left"/"right" = HIS sides (his left = +X).
+BODY = {'front': (0, -1, 0), 'back': (0, 1, 0), 'left': (1, 0, 0), 'right': (-1, 0, 0),
+        'tq-left': (0.7071, -0.7071, 0), 'tq-right': (-0.7071, -0.7071, 0), 'back-tq': (0.6, 0.8, 0)}
+if SET in ('body', 'all'):
+    for nm, dvec in BODY.items():
+        shoot(f'body-{nm}', dvec, (0, 0, 0.72), ortho_scale=1.56)
+if SET in ('head', 'all'):
+    for nm, dvec in {'front': (0, -1, 0), 'tq-left': (0.62, -0.78, 0), 'left': (1, 0, 0), 'right': (-1, 0, 0),
+                     'low': (0.15, -0.9, -0.42), 'top': (0.0, -0.45, 0.89), 'back': (0, 1, 0), 'tq-right': (-0.62, -0.78, 0)}.items():
+        shoot(f'head-{nm}', dvec, (0, 0, 1.17), ortho_scale=0.50, res=(700, 700))
+if SET in ('head', 'all', 'face'):
+    for nm, dvec, tgt, sc in (('face-eye', (0, -1, 0), (-0.068, 0, 1.105), 0.17), ('face-eye-tq', (-0.55, -0.83, 0), (-0.068, 0, 1.105), 0.17),
+                              ('face-mouth', (0, -1, 0), (0, 0, 1.02), 0.16), ('face-mouth-tq', (0.5, -0.85, -0.1), (0, 0, 1.02), 0.16),
+                              ('face-profile', (1, 0, 0), (0, 0, 1.06), 0.26)):
+        shoot(nm, dvec, tgt, ortho_scale=sc, res=(700, 700))
+if SET in ('detail', 'all'):
+    for nm, dvec, tgt, sc in (('shoulder-front', (0, -1, 0), (-0.17, 0, 0.83), 0.34), ('shoulder-tq', (-0.6, -0.8, 0.0), (-0.17, 0, 0.83), 0.34),
+                              ('shoulder-back', (0, 1, 0.1), (-0.17, 0, 0.83), 0.34), ('underarm', (-0.35, -0.35, -0.87), (-0.17, 0, 0.80), 0.30),
+                              ('feet-front', (0, -1, 0.25), (0, -0.04, 0.16), 0.50), ('feet-side', (1, 0, 0.15), (0.09, -0.04, 0.16), 0.50),
+                              ('feet-top', (0.25, -0.5, 0.83), (0, -0.04, 0.05), 0.50), ('legs-back', (0, 1, 0.05), (0, 0, 0.30), 0.62)):
+        shoot(nm, dvec, tgt, ortho_scale=sc, res=(700, 700))
+    # hands: target the actual lowest 7 cm of his right arm mesh
+    arm = world_pts(['ArmR'])
+    if arm:
+        lo = min(p.z for p in arm)
+        hp = [p for p in arm if p.z < lo + 0.07]
+        c = sum(hp, Vector()) / len(hp)
+        out = Vector((c.x, 0, 0)).normalized() if abs(c.x) > 1e-3 else Vector((-1, 0, 0))
+        for nm, dvec in (('hand-back', out + Vector((0, 0, 0.4))), ('hand-palm', -out + Vector((0, -0.4, -0.5))),
+                         ('hand-side', Vector((0, -1, 0.1))), ('hand-tq', out + Vector((0, -1.0, 0.3)))):
+            shoot(nm, dvec, c, ortho_scale=0.16, res=(700, 700))
+if SET in ('persp', 'all'):
+    # approximate camera of the concept image: a little to his left, above, looking down
+    shoot('persp-concept', (0.36, -0.93, 0.30), (0, 0, 0.70), lens=50, dist=4.4, res=(760, 1010))
+    # approximate camera of the near-frontal rotation-video frame (t = 10.467 s)
+    shoot('persp-video-front', (-0.08, -0.97, 0.24), (0, 0, 0.70), lens=50, dist=4.4, res=(600, 1010))
+
+if '--measure' in ARGS:
+    def bbox(prefixes):
+        pts = world_pts(prefixes)
+        if not pts:
+            return None
+        return [min(p[i] for p in pts) for i in range(3)], [max(p[i] for p in pts) for i in range(3)]
+    allp = bbox([])
+    head = bbox(['Head'])
+    coat = bbox(['Coat'])
+    m = {'total_height': allp[1][2], 'width_overall': allp[1][0] - allp[0][0]}
+    hair = bbox(['HairCap', 'HairLocks', 'Hair'])
+    m['head_and_hair_height'] = (hair or allp)[1][2] - head[0][2]
+    m['head_and_hair_ratio'] = m['head_and_hair_height'] / m['total_height']
+    m['skull_width'] = head[1][0] - head[0][0]
+    eyes = [bbox([f'Eye{s_}']) for s_ in ('L', 'R')]
+    if all(eyes):
+        m['eye_centre_spacing'] = (eyes[0][0][0] + eyes[0][1][0]) / 2 - (eyes[1][0][0] + eyes[1][1][0]) / 2
+    coat_pts = world_pts(['Coat'])
+    zc = max(p.z for p in coat_pts)
+    # body panels only (v2 sleeves share the Coat mesh: keep faces whose material is the coat fabric)
+    body = []
+    dg0 = bpy.context.evaluated_depsgraph_get()
+    for o in meshes:
+        if not name_of(o).startswith('Coat'):
+            continue
+        me = o.evaluated_get(dg0).to_mesh()
+        for poly in me.polygons:
+            mn = o.material_slots[poly.material_index].material.name if o.material_slots else ''
+            if mn.startswith('coat'):
+                body += [o.matrix_world @ me.vertices[i].co for i in poly.vertices]
+        o.evaluated_get(dg0).to_mesh_clear()
+    sh_ = [p for p in body if zc - 0.10 < p.z < zc - 0.03]
+    m['shoulder_width_garment'] = max(p.x for p in sh_) - min(p.x for p in sh_)
+    m['coat_top_z'] = zc
+    m['coat_hem_z'] = coat[0][2]
+    m['torso_length_neck_to_hem'] = zc - coat[0][2]
+    hem = [p for p in coat_pts if p.z < coat[0][2] + 0.03 and abs(p.y) < 0.3]
+    m['hem_width'] = max(p.x for p in hem) - min(p.x for p in hem)
+    chest = [p for p in coat_pts if abs(p.z - 0.76) < 0.01 and abs(p.x) < 0.2]
+    if chest:
+        m['chest_depth'] = max(p.y for p in chest) - min(p.y for p in chest)
+    arm = world_pts(['ArmR'])
+    lo = min(arm, key=lambda p: p.z)
+    m['fingertip_z'] = lo.z
+    shoes = bbox(['ShoeR']) or bbox(['Shoe'])
+    m['shoe_length'] = shoes[1][1] - shoes[0][1]
+    m['shoe_width'] = shoes[1][0] - shoes[0][0]
+    tris = 0
+    per = {}
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in meshes:
+        me = o.evaluated_get(dg).to_mesh()
+        me.calc_loop_triangles()
+        tris += len(me.loop_triangles)
+        key = name_of(o).rstrip('LR0123456789')
+        per[key] = per.get(key, 0) + len(me.loop_triangles)
+        o.evaluated_get(dg).to_mesh_clear()
+    m['triangles'] = tris
+    # protrusion check: every arm vertex more than 14 cm from the fingertips must be covered by the coat
+    # sleeve (a ray along its normal hits the coat within 4 cm); hands are exempt
+    from mathutils.bvhtree import BVHTree
+    import bmesh
+    cb = bmesh.new()
+    for o in meshes:
+        if name_of(o).startswith(('Coat', 'Sleeve')):  # v1 sleeves are separate objects
+            me = o.evaluated_get(dg).to_mesh()
+            tmp = bmesh.new(); tmp.from_mesh(me); tmp.transform(o.matrix_world)
+            tme = bpy.data.meshes.new('tmp'); tmp.to_mesh(tme); cb.from_mesh(tme); tmp.free()
+            o.evaluated_get(dg).to_mesh_clear()
+    if len(cb.faces):
+        bvh = BVHTree.FromBMesh(cb)
+        unc = tot = 0
+        buckets = {}
+        for o in meshes:
+            if not name_of(o).startswith('Arm'):
+                continue
+            me = o.evaluated_get(dg).to_mesh()
+            mw = o.matrix_world
+            slots = [ms.material.name if ms.material else '' for ms in o.material_slots]
+            ws = [(mw @ v.co, (mw.to_3x3() @ v.normal).normalized()) for v in me.vertices]
+            nail = [mw @ me.vertices[i].co for poly in me.polygons if slots and slots[poly.material_index].startswith('nail') for i in poly.vertices]
+            o.evaluated_get(dg).to_mesh_clear()
+            hand = sum(nail, Vector()) / len(nail) if nail else min(ws, key=lambda w: w[0].z)[0]
+            for co, n in ws[::3]:
+                d = (co - hand).length
+                if d < 0.15:
+                    continue
+                tot += 1
+                # covered: the sleeve lies just outside along the normal, or the vertex is enclosed by the
+                # garment (rays in all four horizontal directions and straight up meet the coat)
+                enclosed = all(bvh.ray_cast(co, Vector(dv), 0.5)[0] is not None for dv in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1)))
+                if bvh.ray_cast(co + n * 0.0005, n, 0.04)[0] is None and not enclosed:
+                    unc += 1
+                    k = round(d, 2)
+                    buckets[k] = buckets.get(k, 0) + 1
+        m['arm_uncovered_by_distance_from_fingertips'] = dict(sorted(buckets.items()))
+        m['arm_vertices_checked'] = tot
+        m['arm_vertices_not_covered_by_sleeve'] = unc
+    m['triangles_by_part'] = dict(sorted(per.items(), key=lambda kv: -kv[1]))
+    m['meshes'] = len(meshes)
+    m['materials'] = len({ms.material for o in meshes for ms in o.material_slots if ms.material})
+    with open(os.path.join(OUT, 'measure.json'), 'w') as f:
+        json.dump({k: (round(v, 4) if isinstance(v, float) else v) for k, v in m.items()}, f, indent=2)
+    print('MEASURE', json.dumps(m))

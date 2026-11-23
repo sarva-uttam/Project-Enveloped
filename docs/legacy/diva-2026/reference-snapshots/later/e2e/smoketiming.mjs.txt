@@ -1,0 +1,73 @@
+// Wish-smoke timing under deliberately slow rendering. Every animation frame is preceded by a real
+// busy-wait of SLOW_MS (default 150 ms -> about 5 fps), so the per-frame story delta is clamped exactly
+// as on a slow phone. The app records monotonic performance.now() timestamps (and its visible clock)
+// at each wish event: wishStart, messageOpen (text starts), messageRead (fully readable),
+// messageClose (dissipation starts), wishEnd. Reveal, readable hold and dissipation are measured
+// separately from those timestamps: no screenshot overhead, no subtraction. Event timestamps carry one
+// frame of quantisation (reported as frameMs).
+//   lamp 0: natural timeout          lamp 1: Enter pressed 2 s into reading (fresh dismissal)
+//   lamp 2: tab hidden for 3 s during reading, then resumed (hidden time must not consume the hold)
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ [SLOW_MS=150] node e2e/smoketiming.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/wish-smoke/timing'); fs.mkdirSync(OUT, { recursive: true });
+const SLOW = Number(process.env.SLOW_MS ?? 150);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+await ctx.addInitScript((slow) => {
+  const raf = window.requestAnimationFrame.bind(window);
+  window.__frameTimes = [];
+  window.requestAnimationFrame = (cb) => raf((t) => { const s = performance.now(); while (performance.now() - s < slow) { /* busy */ } window.__frameTimes.push(performance.now()); if (window.__frameTimes.length > 400) window.__frameTimes.shift(); cb(performance.now()); });
+}, SLOW);
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(`${BASE}dev.html`);
+await p.waitForFunction(() => window.__recipient?.ready && window.__diag, null, { timeout: 120000 });
+await p.evaluate(() => { let el = document.getElementById('d-phase'); while (el && el.parentElement !== document.body) el = el.parentElement; if (el) el.style.display = 'none'; });
+const S = () => p.evaluate(() => { const s = window.__recipient.story.state; return { phase: s.phase, act: s.act.kind, wish: s.wish && { phase: s.wish.phase, lamp: s.wish.lamp, t: s.wish.t }, lit: s.lit, next: s.next, expects: window.__recipient.story.expects() }; });
+const until = async (pred, ms = 180000) => { const t0 = Date.now(); for (;;) { const s = await S(); if (pred(s)) return s; if (Date.now() - t0 > ms) throw new Error('timeout ' + JSON.stringify(s)); await p.waitForTimeout(40); } };
+// to the table quickly (deterministic jump; the timing under test is the table's own lifecycle)
+await p.evaluate(() => { window.__recipientManual = true; window.__diag.jump('table', 0.5); window.__recipientManual = false; });
+const fpsNow = () => p.evaluate(() => { const f = window.__frameTimes; const n = f.length; return n > 10 ? (1000 * 10) / (f[n - 1] - f[n - 11]) : 0; });
+const results = { slowMs: SLOW, lamps: [] };
+async function lamp(i, mode) {
+  await until((s) => s.expects === 'lamp' && s.next === i);
+  await p.evaluate(() => { window.__recipient.wishTimes.length = 0; });
+  await p.keyboard.press(String(i + 1));
+  // the lighting key press is pressed again while rising/forming: must be ignored
+  await until((s) => s.wish?.phase === 'forming');
+  await p.keyboard.press('Enter');
+  await p.mouse.click(60, 700);
+  await until((s) => s.wish?.phase === 'reading');
+  const fps = await fpsNow();
+  if (mode === 'tap') { await p.waitForTimeout(2000); await p.keyboard.press('Enter'); }
+  if (mode === 'hidden') {
+    await p.waitForTimeout(2000);
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForTimeout(3000);
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  }
+  await until((s) => !s.wish);
+  const ev = await p.evaluate(() => window.__recipient.wishTimes.slice());
+  const at = (t) => ev.find((e) => e.type === t);
+  const r = {
+    lamp: i, mode, fps: +fps.toFixed(1), frameMs: +(1000 / fps).toFixed(0),
+    events: ev.map((e) => e.type),
+    revealS: +((at('messageRead').at - at('wishStart').at) / 1000).toFixed(3),
+    textFadeInS: +((at('messageRead').at - at('messageOpen').at) / 1000).toFixed(3),
+    holdWallS: +((at('messageClose').at - at('messageRead').at) / 1000).toFixed(3),
+    holdVisibleS: +(at('messageClose').v - at('messageRead').v).toFixed(3),
+    heldForReported: at('messageClose').heldFor,
+    dissipateS: +((at('wishEnd').at - at('messageClose').at) / 1000).toFixed(3),
+  };
+  const after = await S();
+  r.litAfter = after.lit; r.nextAfter = after.next;
+  results.lamps.push(r);
+  console.log(JSON.stringify(r));
+}
+await lamp(0, 'timeout');
+await lamp(1, 'tap');
+await lamp(2, 'hidden');
+results.pageErrors = errs;
+fs.writeFileSync(path.join(OUT, `smoke-timing-slow${SLOW}.json`), JSON.stringify(results, null, 2));
+await b.close();

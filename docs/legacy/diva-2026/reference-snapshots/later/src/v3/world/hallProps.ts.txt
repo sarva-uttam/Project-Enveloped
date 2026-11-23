@@ -1,0 +1,374 @@
+// Stage 5 hallway decoration components. Hallway-specific variants of the approved foyer families
+// (world/foyerProps.ts): they reuse the Stage 3 lantern/sconce/planter/platter templates and add what
+// the corridor needs — a refined marigold head with a cheap distant variant, wired string lights with
+// clips, lightweight chains hung from the ceiling beams, a fitted carved niche and a sweets sideboard.
+// Nothing here changes a foyer or prayer-room material: every material has its own Stage 5 cache key.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { runnerV2, featurePanelV2, carvedPanelV2, raisedPanel } from '../render/texturesFoyer';
+import { V, Batch, box, tiledBox, interiorMat, foyerWood, texRepeat } from './kit';
+import { PROP_MAT, LANTERN_TOP, lanternTemplate, emitSconce, emitFlower } from './foyerProps';
+
+const hash = (n: number): number => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------------- marigold heads (refined) ----------------
+/**
+ * Marigold head, axis +Y along the strand. Three ordered petal tiers (a lathe profile with ridges)
+ * scalloped azimuthally, smooth-shaded so the toon bands read as round, layered puffs instead of the
+ * Stage 3 noise-displaced, flat-shaded lumps that looked crumpled. Petal crevices carry a restrained
+ * darker vertex tone. `near`: 8 sectors × 7 rings (~110 tris); far: 6 × 4 (~48 tris).
+ */
+function headGeometry(near: boolean): THREE.BufferGeometry {
+  const sectors = near ? 7 : 5;
+  // [radius, y, shade] from the lower pole to the upper pole: ridge (1.0) / crevice (darker) alternate.
+  // A head spans only ~6-20 logical pixels in play, so three tiers are enough (near 70, far 30 tris).
+  const prof: [number, number, number][] = near
+    ? [[0.0, -0.74, 0.7], [0.86, -0.4, 0.86], [0.92, -0.06, 1.0], [0.8, 0.2, 0.8], [0.96, 0.4, 1.0], [0.0, 0.8, 0.92]]
+    : [[0.0, -0.74, 0.74], [0.92, -0.3, 0.92], [0.86, 0.32, 1.0], [0.0, 0.8, 0.95]];
+  const pos: number[] = [], col: number[] = [];
+  const P = (ri: number, si: number): [THREE.Vector3, number] => {
+    const [r, y, sh] = prof[ri];
+    const a = (si / sectors) * Math.PI * 2 + (ri % 2) * (Math.PI / sectors); // tiers offset: petals overlap
+    const sc = r > 0 ? 1 + 0.07 * Math.cos(a * sectors) : 1;
+    return [V(Math.cos(a) * r * sc, y, Math.sin(a) * r * sc), sh];
+  };
+  for (let ri = 0; ri < prof.length - 1; ri++) for (let si = 0; si < sectors; si++) {
+    const q = [P(ri, si), P(ri, si + 1), P(ri + 1, si + 1), P(ri + 1, si)];
+    for (const k of [0, 2, 1, 0, 3, 2]) { const [v, sh] = q[k]; pos.push(v.x, v.y, v.z); col.push(sh, sh, sh); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  // smooth normals: weld by position before computing, then expand again
+  g.computeVertexNormals();
+  const n = g.attributes.normal as THREE.BufferAttribute, p = g.attributes.position as THREE.BufferAttribute;
+  const acc = new Map<string, THREE.Vector3>();
+  const key = (i: number): string => `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
+  for (let i = 0; i < p.count; i++) { const k = key(i); const a = acc.get(k) ?? V(); a.add(V(n.getX(i), n.getY(i), n.getZ(i))); acc.set(k, a); }
+  for (let i = 0; i < p.count; i++) { const a = acc.get(key(i))!.clone().normalize(); n.setXYZ(i, a.x, a.y, a.z); }
+  return g;
+}
+let _headNear: THREE.BufferGeometry | null = null, _headFar: THREE.BufferGeometry | null = null;
+const headNear = (): THREE.BufferGeometry => (_headNear ??= headGeometry(true));
+const headFar = (): THREE.BufferGeometry => (_headFar ??= headGeometry(false));
+let _mgMat: THREE.MeshToonMaterial | null = null;
+function marigoldMatV5(): THREE.MeshToonMaterial {
+  if (!_mgMat) { _mgMat = toon(0xffffff, { key: 'marigoldV5' }); _mgMat.vertexColors = true; _mgMat.needsUpdate = true; }
+  return _mgMat;
+}
+const MG = { yellow: new THREE.Color(0xe9b943), gold: new THREE.Color(0xdf9f30), orange: new THREE.Color(0xcf7026), deep: new THREE.Color(0xb4561c) };
+/** Ordered colour rhythm along a strand: yellow / gold blocks alternating with orange, rare deep orange. */
+function mgColour(i: number, seed: number): THREE.Color {
+  const block = Math.floor(i / 3) % 2;
+  if (hash(i * 7.7 + seed) < 0.08) return MG.deep;
+  return block ? (i % 3 === 1 ? MG.gold : MG.yellow) : MG.orange;
+}
+const leafGeo = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.42, 0.55, 0, 1.4); s.quadraticCurveTo(-0.42, 0.55, 0, 0); return new THREE.ShapeGeometry(s, 3); })();
+const leafMat = (): THREE.Material => toon(0x46622a, { key: 'leafSepV5', side: THREE.DoubleSide });
+const nailGeo = new THREE.OctahedronGeometry(0.011, 0); // 1-2 logical px in play: 8 tris
+const cordGeo = new THREE.CylinderGeometry(0.0024, 0.0024, 1, 3, 1, true);
+const cordMat = (): THREE.Material => toon(0x3a2414, { key: 'cordV5' });
+
+/** One head on a strand. `axis`: strand direction; roll varies per flower so the scallops never repeat. */
+function head(batch: Batch, p: THREE.Vector3, axis: THREE.Vector3, r: number, i: number, seed: number, near: boolean): void {
+  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), axis.clone().normalize());
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(i * 3.3 + seed) * 6.283));
+  const s = r * (0.92 + 0.16 * hash(i * 5.1 + seed * 2));
+  batch.add(near ? 'mgHeadV5:near' : 'mgHeadV5:far', near ? headNear() : headFar(), marigoldMatV5(), p, V(s, s * 0.86, s), q, mgColour(i, seed));
+}
+/** Leaf pair separator, facing `out` (into the room) so it reads against the wall. */
+function leafPair(batch: Batch, p: THREE.Vector3, out: THREE.Vector3, size: number): void {
+  const yaw = Math.atan2(out.x, out.z);
+  for (const s of [-1, 1]) batch.add('leafSepV5', leafGeo, leafMat(), p, size * 0.042, new THREE.Euler(0, yaw, s * 2.3, 'YXZ'));
+}
+function nail(batch: Batch, p: THREE.Vector3): void { batch.add('nailV5', nailGeo, PROP_MAT.brass(), p, 1); }
+
+/** Vertical strand hanging from a nail at `top` (just under a cornice or a capital). `out` = room side. */
+export function strandV5(batch: Batch, top: THREE.Vector3, length: number, out: THREE.Vector3, seed = 1, near = true): void {
+  const r = 0.03;
+  const step = r * 1.72;
+  nail(batch, top);
+  batch.add('cordV5', cordGeo, cordMat(), top.clone().add(V(0, -0.02, 0)), V(1, 0.04, 1));
+  const n = Math.max(3, Math.round((length - 0.04) / step));
+  for (let i = 0; i < n; i++) {
+    const p = top.clone().add(V(0, -0.04 - r - i * step, 0)).addScaledVector(out, 0.004 * Math.sin(i * 0.9 + seed));
+    if (i % 9 === 5) leafPair(batch, p.clone().add(V(0, -r * 0.6, 0)).addScaledVector(out, 0.01), out, 1);
+    head(batch, p, V(0, 1, 0), r, i, seed, near);
+  }
+  // tassel end: a larger flower over two leaves
+  const end = top.clone().add(V(0, -0.04 - r - n * step - 0.008, 0));
+  head(batch, end, V(0, 1, 0), r * 1.28, 99, seed, near);
+  leafPair(batch, end.clone().add(V(0, -0.045, 0)).addScaledVector(out, 0.012), out, 1.2);
+}
+
+/** Swag between two nails with a catenary-like sag; heads follow the curve tangent. */
+export function swagV5(batch: Batch, a: THREE.Vector3, b: THREE.Vector3, sag: number, out: THREE.Vector3, seed = 1, near = false): void {
+  const r = 0.03;
+  const pt = (t: number): THREE.Vector3 => a.clone().lerp(b, t).add(V(0, -sag * 4 * t * (1 - t), 0));
+  // arc length estimate for even spacing
+  let L = 0; for (let k = 0; k < 20; k++) L += pt(k / 20).distanceTo(pt((k + 1) / 20));
+  const n = Math.max(5, Math.round(L / (r * 1.72)));
+  nail(batch, a); nail(batch, b);
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = pt(t), tan = pt(Math.min(1, t + 0.01)).sub(pt(Math.max(0, t - 0.01)));
+    if (i % 8 === 4) leafPair(batch, p.clone().add(V(0, -r * 0.7, 0)).addScaledVector(out, 0.012), out, 0.9);
+    head(batch, p.clone().add(V(0, -r * 0.6, 0)), tan, r, i, seed, near);
+  }
+}
+
+// ---------------- string lights ----------------
+const bulbGeo = new THREE.OctahedronGeometry(0.014, 0).scale(1, 1.3, 1); // ~2 logical px: 8 tris
+const clipGeo = new THREE.BoxGeometry(0.014, 0.02, 0.012);
+/** Warm string lights along a run of support points just under a cornice: a dark wire sagging between
+ *  brass clips (one per support), bulbs hanging from the wire at a controlled spacing. Steady glow. */
+export function stringLightsV5(batch: Batch, supports: THREE.Vector3[], sag = 0.035, spacing = 0.16): void {
+  const wireMat = cordMat(), bulbMat = glow(0xffd27a);
+  for (const s of supports) batch.add('slClipV5', clipGeo, PROP_MAT.brass(), s.clone().add(V(0, 0.006, 0)), 1);
+  for (let k = 0; k < supports.length - 1; k++) {
+    const a = supports[k], b = supports[k + 1];
+    const pt = (t: number): THREE.Vector3 => a.clone().lerp(b, t).add(V(0, -sag * 4 * t * (1 - t), 0));
+    const segs = 3;
+    for (let i = 0; i < segs; i++) {
+      const p0 = pt(i / segs), p1 = pt((i + 1) / segs);
+      const mid = p0.clone().add(p1).multiplyScalar(0.5), d = p1.clone().sub(p0);
+      batch.add('slWireV5', cordGeo, wireMat, mid, V(0.8, d.length(), 0.8), new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()));
+    }
+    const n = Math.max(1, Math.round(a.distanceTo(b) / spacing));
+    for (let i = 1; i < n; i++) {
+      const p = pt(i / n);
+      batch.add('slBulbV5', bulbGeo, bulbMat, p.clone().add(V(0, -0.02, 0)), 1);
+    }
+  }
+}
+
+// ---------------- lanterns hung from beams / ceiling ----------------
+const linkLite = new THREE.TorusGeometry(0.011, 0.0042, 3, 6).scale(1, 1.5, 1);
+const eyeGeo = new THREE.CylinderGeometry(0.024, 0.03, 0.014, 8);
+/** Lightweight chain (fewer, coarser links than the foyer's close-up chain; same brass). */
+export function chainLite(batch: Batch, top: THREE.Vector3, bottom: THREE.Vector3, scale = 1): void {
+  const n = Math.max(1, Math.round(top.distanceTo(bottom) / (0.032 * scale)));
+  for (let i = 0; i < n; i++) batch.add('chainLiteV5', linkLite, PROP_MAT.brassDark(), top.clone().lerp(bottom, (i + 0.5) / n), scale, new THREE.Euler(0, i % 2 ? Math.PI / 2 : 0, 0));
+}
+/**
+ * Hall lantern: the Stage 3 lantern geometry with AUTHORED brass shading baked per vertex (unlit), so a
+ * practical light inside the core cannot flood the outer brass. Down-facing faces (lower bowl, eave
+ * underside) are darkest, sides mid, up-facing faces and the rims brightest; faces turned toward the
+ * core take a warm glow so the lattice reads around the panes. One brass draw call + one core.
+ */
+let _hallLantern: THREE.BufferGeometry | null = null;
+function hallLanternGeometry(): THREE.BufferGeometry {
+  if (_hallLantern) return _hallLantern;
+  const t = lanternTemplate();
+  const base: Record<string, THREE.Color> = { brassDark: new THREE.Color(0x6e4c20), brass: new THREE.Color(0xb3843f), brassHi: new THREE.Color(0xd9a95a) };
+  const glowTint = new THREE.Color(0xffc766);
+  const parts: THREE.BufferGeometry[] = [];
+  for (const k of ['brassDark', 'brass', 'brassHi']) {
+    const g = t[k].index ? t[k].toNonIndexed() : t[k].clone();
+    g.computeVertexNormals();
+    const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute;
+    const col: number[] = [];
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const ny = n.getY(i);
+      // three stepped values (toon-like), never brighter than the material's own colour
+      let shade = ny < -0.45 ? 0.5 : ny > 0.45 ? 1.0 : 0.76;
+      if (k === 'brassHi') shade = Math.max(shade, 0.9);
+      c.copy(base[k]).multiplyScalar(shade);
+      // inward-facing cage faces within the window band catch the core's glow
+      const rx = p.getX(i), rz = p.getZ(i), rl = Math.hypot(rx, rz);
+      const inward = rl > 1e-4 ? -(n.getX(i) * rx + n.getZ(i) * rz) / rl : 0;
+      if (inward > 0.5 && Math.abs(p.getY(i)) < 0.1) c.lerp(glowTint, 0.55);
+      col.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    parts.push(g);
+  }
+  const pos: number[] = [], nor: number[] = [], col: number[] = [];
+  for (const g of parts) { pos.push(...(g.attributes.position.array as Float32Array)); nor.push(...(g.attributes.normal.array as Float32Array)); col.push(...(g.attributes.color.array as Float32Array)); }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  m.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  m.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  m.computeBoundingSphere();
+  _hallLantern = m;
+  return m;
+}
+let _hallLanternMat: THREE.MeshBasicMaterial | null = null;
+const hallLanternMat = (): THREE.MeshBasicMaterial => (_hallLanternMat ??= new THREE.MeshBasicMaterial({ vertexColors: true }));
+function emitHallLantern(batch: Batch, m: THREE.Matrix4): void {
+  batch.addMatrix('hallLanternV5:brass', hallLanternGeometry(), hallLanternMat(), m);
+  batch.addMatrix('hallLanternV5:core', lanternTemplate().core, PROP_MAT.core(), m);
+}
+
+/** Lantern on a chain from a beam soffit or ceiling at `support` (world), body centre at `bodyY`. A brass
+ *  eye plate is fixed to the support so the chain visibly attaches to it. */
+export function hangLanternV5(batch: Batch, support: THREE.Vector3, bodyY: number, scale: number): void {
+  batch.add('eyePlateV5', eyeGeo, PROP_MAT.brass(), support.clone().add(V(0, -0.007, 0)), 1);
+  const hook = V(support.x, bodyY + LANTERN_TOP * scale, support.z);
+  chainLite(batch, support.clone().add(V(0, -0.012, 0)), hook, scale);
+  emitHallLantern(batch, new THREE.Matrix4().compose(V(support.x, bodyY, support.z), new THREE.Quaternion(), V(scale, scale, scale)));
+}
+
+// ---------------- wall frames ----------------
+/** World matrix for an object fixed to a wall at `p` whose room-side normal is `n` (+Z local = n). */
+export function wallMatrix(p: THREE.Vector3, n: THREE.Vector3, scale = 1): THREE.Matrix4 {
+  return new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(n.x, n.z)), V(scale, scale, scale));
+}
+export function wallGroup(p: THREE.Vector3, n: THREE.Vector3): THREE.Group {
+  const g = new THREE.Group();
+  g.position.copy(p);
+  g.rotation.y = Math.atan2(n.x, n.z);
+  return g;
+}
+export function sconceAt(batch: Batch, p: THREE.Vector3, n: THREE.Vector3, scale = 1.0, lanternScale = 0.72): void { emitSconce(batch, wallMatrix(p, n, scale), lanternScale); }
+
+// ---------------- sideboard ----------------
+let _tassel: THREE.BufferGeometry | null = null;
+/** Hallway sweets sideboard (front = +Z, origin on the floor at the back-centre so it can be set against a
+ *  wall). Walnut carcass on a plinth, drawer row with brass knobs, carved door panels, corner pilasters,
+ *  a burgundy runner on the top with a tasselled front flap. `top` (userData) = surface height. */
+export function hallSideboard(len: number, depth: number, height: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'sideboardV5';
+  const wood = foyerWood(), wal = interiorMat('walnut'), deep = interiorMat('walnutDeep'), gold = interiorMat('gold');
+  const zc = depth / 2;
+  box(len - 0.03, 0.07, depth - 0.03, deep, 0, 0.035, zc - 0.01, g);
+  tiledBox(len, height - 0.1, depth, wood, 0.4, 0, 0.07 + (height - 0.1) / 2, zc, g);
+  box(len + 0.03, 0.03, depth + 0.015, wal, 0, height - 0.015, zc + 0.0075, g);
+  box(len + 0.03, 0.006, 0.006, gold, 0, height - 0.031, depth + 0.015 + 0.003, g);
+  // drawer row and carved doors on the front face
+  const front = depth + 0.002;
+  const nd = Math.max(2, Math.round(len / 0.36));
+  const dw = (len - 0.1) / nd;
+  const drawerMat = toon(0xffffff, { map: raisedPanel(), key: 'sbV5:drawer' });
+  const doorMat = toon(0xffffff, { map: carvedPanelV2('lotus'), key: 'sbV5:door' });
+  for (let i = 0; i < nd; i++) {
+    const x = -len / 2 + 0.05 + (i + 0.5) * dw;
+    const dr = new THREE.Mesh(new THREE.PlaneGeometry(dw - 0.02, 0.085), drawerMat); dr.position.set(x, height - 0.1, front); g.add(dr);
+    const dd = new THREE.Mesh(new THREE.PlaneGeometry(dw - 0.03, height - 0.31), doorMat); dd.position.set(x, 0.07 + (height - 0.31) / 2 + 0.03, front); g.add(dd);
+    g.userData.knobs = [...(g.userData.knobs ?? []), V(x, height - 0.1, front + 0.008), V(x + (dw / 2 - 0.04) * (i % 2 ? -1 : 1), 0.07 + (height - 0.31) / 2 + 0.03, front + 0.008)];
+  }
+  for (const s of [-1, 1]) box(0.045, height - 0.08, 0.03, wal, s * (len / 2 - 0.0225), 0.07 + (height - 0.08) / 2 - 0.02, depth + 0.004, g);
+  // runner on the top, and a flap over the front edge with gold tassels
+  const rt = texRepeat(runnerV2().clone()); rt.needsUpdate = true; rt.repeat.set(1, (len * 0.9) / (depth * 0.78));
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(depth * 0.78, len * 0.9), toon(0xffffff, { map: rt, key: `sbV5:runner:${len}:${depth}` }));
+  top.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  top.position.set(0, height + 0.002, zc + 0.01);
+  g.add(top);
+  const fw = Math.min(0.36, len * 0.32), fh = 0.2;
+  const ft = runnerV2().clone(); ft.needsUpdate = true; ft.repeat.set(1, fh / fw);
+  const flap = new THREE.Mesh(new THREE.PlaneGeometry(fw, fh), toon(0xffffff, { map: ft, key: `sbV5:flap:${fw}` }));
+  flap.position.set(0, height + 0.002 - fh / 2, depth + 0.015 + 0.004);
+  g.add(flap);
+  _tassel ??= new THREE.ConeGeometry(0.009, 0.03, 5).rotateX(Math.PI);
+  g.userData.tassels = [-2, -1, 0, 1, 2].map((k) => V(k * (fw / 4.4), height - fh - 0.013, depth + 0.015 + 0.006));
+  g.userData.top = height + 0.003;
+  g.userData.depth = depth;
+  return g;
+}
+/** Emit the sideboard's small instanced hardware (knobs, tassels) once it is placed in the world. */
+export function bakeSideboard(batch: Batch, g: THREE.Group): void {
+  g.updateMatrixWorld(true);
+  const knob = new THREE.SphereGeometry(0.011, 6, 4);
+  for (const k of (g.userData.knobs ?? []) as THREE.Vector3[]) batch.add('sbKnobV5b', knob, PROP_MAT.brassHi(), k.clone().applyMatrix4(g.matrixWorld), 1);
+  for (const t of (g.userData.tassels ?? []) as THREE.Vector3[]) batch.add('sbTasselV5', _tassel!, interiorMat('gold'), t.clone().applyMatrix4(g.matrixWorld), 1);
+}
+
+// ---------------- recessed carved niche ----------------
+const bowlGeo = new THREE.LatheGeometry([[0, 0], [0.03, 0.002], [0.04, 0.012], [0.042, 0.02], [0.036, 0.022], [0.0, 0.016]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+const flameGeo = new THREE.ConeGeometry(0.008, 0.028, 5);
+const flameCoreGeo = new THREE.ConeGeometry(0.0045, 0.016, 5);
+/** A brass diya (lit) resting on a surface at world `p`. */
+export function brassDiya(batch: Batch, p: THREE.Vector3, scale = 1): void {
+  batch.add('brassDiyaV5', bowlGeo, PROP_MAT.brass(), p, scale);
+  batch.add('brassDiyaFlameV5', flameGeo, glow(0xffb04a), p.clone().add(V(0, 0.032 * scale, 0)), scale);
+  batch.add('brassDiyaCoreV5', flameCoreGeo, glow(0xfff2c0), p.clone().add(V(0, 0.028 * scale, 0)), scale);
+}
+
+/**
+ * Carved niche fitted to a wall (local +Z into the room, origin on the wall face at the shelf's centre
+ * line, y = 0 at the SHELF TOP). A walnut surround projects `D` from the wall and frames a real recess:
+ * side cheeks, a two-layer scalloped arch with a gilt bead and a carved lotus crest, the painted burgundy
+ * back panel, a moulded shelf with a carved apron and brass studs below. Returns local anchor points.
+ */
+export function hallNiche(w = 0.5, h = 0.74, D = 0.17): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'nicheV5';
+  const wood = foyerWood(), wal = interiorMat('walnut'), deep = interiorMat('walnutDeep'), gold = interiorMat('gold');
+  const cheek = 0.075, W = w + 2 * cheek;
+  // back panel (the recess floor is the shelf; the back is 2 cm proud of the wall face)
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, h + 0.2), toon(0xffffff, { map: featurePanelV2(), key: 'nicheV5:back' }));
+  back.position.set(0, (h + 0.2) / 2, 0.02);
+  g.add(back);
+  // dark reveal lining the inner faces of the cheeks (reads as depth)
+  for (const s of [-1, 1]) {
+    tiledBox(cheek, h + 0.32, D, wood, 0.4, s * (w / 2 + cheek / 2), (h + 0.32) / 2 - 0.02, D / 2, g);
+    box(0.006, h + 0.18, D - 0.03, deep, s * (w / 2 - 0.003), (h + 0.18) / 2, (D - 0.03) / 2 + 0.02, g);
+    box(0.01, h + 0.26, 0.01, gold, s * (w / 2 + 0.006), (h + 0.26) / 2, D + 0.002, g);
+  }
+  // scalloped arch head: two layers, the front opening slightly larger (no coplanar faces)
+  const archH = 0.3;
+  for (const [layer, depth, mat] of [[0, D, wal], [1, 0.03, wood]] as const) {
+    const s = new THREE.Shape();
+    const grow = layer * 0.012, half = W / 2 + layer * 0.01;
+    s.moveTo(-half, 0); s.lineTo(-half, archH + layer * 0.03); s.lineTo(half, archH + layer * 0.03); s.lineTo(half, 0); s.lineTo(w / 2 + grow, 0);
+    for (let i = 0; i <= 7; i++) { const t = i / 7; s.lineTo((w / 2 + grow) * (1 - 2 * t), 0.02 + Math.sin(t * Math.PI) * 0.15 + (i % 2 ? 0.025 : 0) + grow); }
+    s.lineTo(-w / 2 - grow, 0); s.lineTo(-half, 0);
+    const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+    geo.translate(0, h, layer ? D : 0);
+    g.add(new THREE.Mesh(geo, mat));
+  }
+  const bead: THREE.Vector3[] = [];
+  for (let i = 0; i <= 14; i++) { const t = i / 14; bead.push(V((w / 2 + 0.012) * (1 - 2 * t), h + 0.03 + Math.sin(t * Math.PI) * 0.15 + 0.012, D + 0.032)); }
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(bead), 28, 0.005, 4, false), gold));
+  const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.15), toon(0xffffff, { map: carvedPanelV2('lotus'), key: 'crestV2', side: THREE.DoubleSide }));
+  crest.position.set(0, h + archH - 0.06, D + 0.034);
+  g.add(crest);
+  // cornice cap over the arch
+  box(W + 0.05, 0.035, D + 0.06, wal, 0, h + archH + 0.045, (D + 0.06) / 2, g);
+  box(W + 0.02, 0.012, 0.012, gold, 0, h + archH + 0.022, D + 0.056, g);
+  // shelf: moulded board with a gilt lip, carved apron and studs below
+  box(W + 0.04, 0.035, D + 0.05, wal, 0, -0.0175, (D + 0.05) / 2, g);
+  box(W + 0.04, 0.008, 0.008, gold, 0, -0.008, D + 0.05 + 0.004, g);
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.04, 0.14), toon(0xffffff, { map: carvedPanelV2('medallion'), key: 'nicheV5:apron' }));
+  apron.position.set(0, -0.035 - 0.08, D - 0.01);
+  g.add(apron);
+  tiledBox(W, 0.18, D - 0.02, wood, 0.4, 0, -0.035 - 0.09, (D - 0.02) / 2, g);
+  box(W + 0.02, 0.03, D, deep, 0, -0.035 - 0.18 - 0.015, D / 2, g);
+  g.userData.studs = [-1, 1].flatMap((s) => [V(s * (W / 2 - 0.035), -0.07, D - 0.012), V(s * (W / 2 - 0.035), -0.17, D - 0.012)]);
+  g.userData.shelf = V(0, 0, D * 0.5);
+  g.userData.sconce = V(0, h * 0.62, 0.02);
+  return g;
+}
+/** Instanced contents of a placed niche: studs, a lit brass diya and loose marigolds on the shelf, and a
+ *  brass sconce lantern on the back panel (its bracket fixed to the panel). */
+export function bakeNiche(batch: Batch, g: THREE.Group, wallNormal: THREE.Vector3): void {
+  g.updateMatrixWorld(true);
+  const M = g.matrixWorld;
+  const stud = new THREE.SphereGeometry(0.013, 6, 4).scale(1, 1, 0.6);
+  for (const s of g.userData.studs as THREE.Vector3[]) batch.add('nicheStudV5', stud, PROP_MAT.brassHi(), s.clone().applyMatrix4(M), 1, g.getWorldQuaternion(new THREE.Quaternion()));
+  const shelf = (g.userData.shelf as THREE.Vector3).clone();
+  brassDiya(batch, shelf.clone().add(V(0.08, 0.001, 0.01)).applyMatrix4(M), 1.6);
+  // loose marigolds and two leaves beside the lamp, heads tilted so their tiers face the corridor
+  const q = g.getWorldQuaternion(new THREE.Quaternion());
+  for (const [dx, dz, i, tilt] of [[-0.13, 0.0, 0, 0.9], [-0.07, 0.035, 1, 1.1], [-0.17, 0.045, 2, 1.2], [0.19, 0.03, 3, 1.0]] as const) {
+    const p = shelf.clone().add(V(dx, 0.027, dz)).applyMatrix4(M);
+    const r = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt, i * 1.3, 0)));
+    batch.add('mgHeadV5:near', headNear(), marigoldMatV5(), p, V(0.032, 0.03, 0.032), r, i % 2 ? MG.orange : MG.yellow);
+  }
+  for (const s of [-1, 1]) batch.add('leafSepV5', leafGeo, leafMat(), shelf.clone().add(V(-0.12 + s * 0.04, 0.004, 0.05)).applyMatrix4(M), 0.05, q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, s * 0.9))));
+  const sp = (g.userData.sconce as THREE.Vector3).clone().applyMatrix4(M);
+  sconceAt(batch, sp, wallNormal, 0.9, 0.7);
+}
+
+/** White blossoms dotted over a broadleaf planter (planter centre (x, z) at floor, size). */
+export function whiteBlossoms(batch: Batch, x: number, z: number, size: number, yaw: number, squash = 1, seed = 1): void {
+  const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), yaw);
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.39996 + seed, r = 0.06 + 0.11 * Math.sqrt((i + 0.5) / 9);
+    const p = V(Math.cos(a) * r, 0.47 + 0.08 * hash(i + seed) + (0.17 - r) * 0.6, Math.sin(a) * r * squash).multiplyScalar(size).applyQuaternion(q).add(V(x, 0, z));
+    emitFlower(batch, p, size * 1.1, i, seed, 'white');
+  }
+}

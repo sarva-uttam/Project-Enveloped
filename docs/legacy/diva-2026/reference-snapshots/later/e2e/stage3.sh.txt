@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Stage 3 capture set: Stage 2 room views (incl. door states) + prop close-ups / oblique / above views.
+set -e
+export STAGE_DIR=review/stage3
+export VIEWS="entrance@0,entrance@0.5,entrance@1,entrance-side,foyer,foyer-side,waiting,waiting-side,table,table-side,reverse@0,reverse@0.5,reverse@1,reverse-side,hall-start,hall-bend,lantern-close,sconce-oblique,planter-close,planter-above,garland-close,sweets-close,cushions-close,painting-close,porch-close"
+node e2e/envreview.mjs "$1"

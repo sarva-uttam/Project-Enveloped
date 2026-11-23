@@ -1,0 +1,103 @@
+"""Review sheets for the face-refinement stage (v2 before / v3 after, identical cameras).
+
+Run from gift/ after e2e/boyfaceviews.mjs (before + after), the close-up captures and render_views.py:
+  ../.venv/bin/python -I tools/boy3d/face_sheets.py
+Writes review/boy-face-refinement/sheets/*.png.
+"""
+import os
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GIFT = os.path.normpath(os.path.join(HERE, '..', '..'))
+REV = os.path.join(GIFT, 'review', 'boy-face-refinement')
+OUT = os.path.join(REV, 'sheets')
+CONCEPT = os.path.join(GIFT, 'models', 'boy3d', 'refs', 'concept-empty-hands.png')
+os.makedirs(OUT, exist_ok=True)
+try:
+    FONT = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 18)
+    SMALL = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 14)
+except OSError:
+    FONT = SMALL = ImageFont.load_default()
+
+
+def r(p):
+    return os.path.join(REV, p)
+
+
+def board(cells, out, title, cols, h=360):
+    ims = []
+    for im, label in cells:
+        if isinstance(im, str):
+            if not os.path.exists(im):
+                print('missing', im)
+                continue
+            im = Image.open(im).convert('RGB')
+        ims.append((im.resize((int(im.width * h / im.height), h), Image.LANCZOS), label))
+    rows = [ims[i:i + cols] for i in range(0, len(ims), cols)]
+    W = max(sum(c[0].width for c in row) + 8 * (len(row) - 1) for row in rows)
+    S = Image.new('RGB', (W + 16, 40 + len(rows) * (h + 30)), (24, 25, 28))
+    d = ImageDraw.Draw(S)
+    d.text((8, 10), title, fill=(240, 220, 170), font=FONT)
+    y = 40
+    for row in rows:
+        x = 8
+        for im, label in row:
+            S.paste(im, (x, y))
+            d.text((x + 4, y + h + 6), label, fill=(210, 210, 210), font=SMALL)
+            x += im.width + 8
+        y += h + 30
+    S.save(os.path.join(OUT, out))
+    print(out, S.size)
+
+
+def pairs(names, sub, title, out, cols=4, h=340):
+    cells = []
+    for n, lab in names:
+        cells += [(r(f'before/{n}.png'), f'before (v2): {lab}'), (r(f'{sub}/{n}.png'), f'after (v3): {lab}')]
+    board(cells, out, title, cols, h)
+
+
+def main():
+    cams = [('head--studio-tex-native', 'front'), ('head-tq--studio-tex-native', '3/4 his left'), ('head-tq-right--studio-tex-native', '3/4 his right'),
+            ('head-profile--studio-tex-native', 'profile his left'), ('head-profile-right--studio-tex-native', 'profile his right'),
+            ('head-low--studio-tex-native', 'slight low angle'), ('head-top--studio-tex-native', 'hair from above'), ('head-back--studio-tex-native', 'back'),
+            ('face--studio-tex-native', 'face close-up')]
+    pairs(cams, 'after', 'Head, textured: before (v2) / after (v3) - fixed cameras, head upright', 'before-after-head.png')
+    pairs([(n.replace('-tex-', '-grey-'), l) for n, l in cams], 'after', 'Head, grey: before / after', 'before-after-head-grey.png')
+    pairs([('head--studio-grey-native-no-hair-beard', 'bare head front'), ('head-tq--studio-grey-native-no-hair-beard', 'bare head 3/4'),
+           ('head-profile--studio-grey-native-no-hair-beard', 'bare head profile'), ('head-low--studio-grey-native-no-hair-beard', 'bare head low'),
+           ('face--studio-grey-native-no-hair-beard', 'bare face close-up')], 'after',
+          'Bare grey head (hair and facial hair hidden): before / after', 'before-after-bare-head.png')
+    board([(r('after/head--studio-grey-native-no-hair.png'), 'hair hidden'), (r('after/head-tq--studio-grey-native-no-hair.png'), 'hair hidden 3/4'),
+           (r('after/head-profile--studio-grey-native-no-hair.png'), 'hair hidden profile'),
+           (r('after/head--studio-grey-native-no-beard.png'), 'beard hidden'), (r('after/head-tq--studio-grey-native-no-beard.png'), 'beard hidden 3/4'),
+           (r('after/head-profile--studio-grey-native-no-beard.png'), 'beard hidden profile'), (r('after/head-top--studio-grey-native-no-beard.png'), 'beard hidden, hair from above'),
+           (r('after/head--studio-wire-native.png'), 'wireframe')],
+          'hidden-variants.png', 'v3 grey head with hair and beard independently hidden', 4)
+    cl = ['eye-left-front', 'eye-left-tq', 'eye-profile', 'mouth-front', 'mouth-tq', 'beard-below', 'beard-profile', 'profile-grey', 'bare-low-grey']
+    cells = []
+    for n in cl:
+        cells += [(r(f'closeups/before/{n}.png'), f'before: {n}'), (r(f'closeups/after/{n}.png'), f'after: {n}')]
+    board(cells, 'before-after-closeups.png', 'Close-ups (identical free cameras): eyes and lids, nose and smile, beard from below and in profile', 6, h=300)
+    concept = Image.open(CONCEPT).convert('RGB')
+    board([(concept.crop((300, 0, 740, 470)), 'concept head (presentation tilt)'), (r('before/head--studio-tex-native.png'), 'before (v2), upright'),
+           (r('after/head--studio-tex-native.png'), 'after (v3), upright'), (r('after-presentation/head--studio-tex-native.png'), 'after (v3), presentation tilt'),
+           (r('after-presentation/head-tq--studio-tex-native.png'), 'after, presentation 3/4')],
+          'concept-head.png', 'Concept vs model: proportions upright first, then the matching presentation tilt', 5, h=420)
+    board([(concept, 'concept'), (r('before/concept--studio-tex-native.png'), 'before (v2), approx. concept camera'),
+           (r('after/concept--studio-tex-native.png'), 'after (v3) A-pose'), (r('after-presentation/concept--studio-tex-native.png'), 'after (v3) presentation pose'),
+           (r('after-presentation/concept--foyer-tex-native.png'), 'after, presentation, real foyer lighting')],
+          'concept-full.png', 'Full character at the concept camera (approximated, not solved)', 5, h=520)
+    board([(r('before/front--foyer-tex-native.png'), 'before: foyer'), (r('after/front--foyer-tex-native.png'), 'after: foyer'),
+           (r('before/head--foyer-tex-native.png'), 'before: foyer head'), (r('after/head--foyer-tex-native.png'), 'after: foyer head'),
+           (r('before/gameplay--foyer-tex-native.png'), 'before: gameplay distance'), (r('after/gameplay--foyer-tex-native.png'), 'after: gameplay distance'),
+           (r('before/gameplay--foyer-toon-game.png'), 'before: game render'), (r('after/gameplay--foyer-toon-game.png'), 'after: game render'),
+           (r('after-presentation/gameplay--foyer-tex-native.png'), 'after, presentation: gameplay'), (r('after/head--foyer-toon-game.png'), 'after: game render head')],
+          'foyer-gameplay.png', 'Real foyer lighting (unchanged) and the actual gameplay distance (0.94 m, portrait fov 58)', 4, h=420)
+    cps = sorted(f for f in os.listdir(r('checkpoints')) if f.endswith('.png') and f.startswith('cp'))
+    board([(r(f'checkpoints/{f}'), f[:-4]) for f in cps], 'checkpoints.png', 'Review loop checkpoints (Blender grey: front, 3/4, profile, low, eye, mouth, mouth 3/4, face profile)', 2, h=330)
+
+
+if __name__ == '__main__':
+    main()

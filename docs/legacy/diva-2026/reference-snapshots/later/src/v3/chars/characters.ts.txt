@@ -1,0 +1,201 @@
+// Generic arm/helper excerpt; personal full-body builders excluded.
+import * as THREE from 'three';
+import { toon, glow, shadowDecal } from '../render/materials';
+import { sherwaniFabric, goldBand, iceFloral, ivoryBorder } from '../render/textures';
+import { PAL } from '../config/palette';
+import { joint, segment, buildHand, mergeGeos, type Arm, type Side } from './rig';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+function at<T extends THREE.Object3D>(o: T, x = 0, y = 0, z = 0): T { o.position.set(x, y, z); return o; }
+
+function texMat(t: THREE.Texture, rx: number, ry: number, side: THREE.Side = THREE.FrontSide): THREE.MeshToonMaterial {
+  const c = t.clone();
+  c.wrapS = c.wrapT = THREE.RepeatWrapping;
+  c.repeat.set(rx, ry);
+  c.needsUpdate = true;
+  return toon(0xffffff, { map: c, side, key: `tm:${t.uuid}:${rx}:${ry}:${side}` });
+}
+
+function ellipsoid(rx: number, ry: number, rz: number, mat: THREE.Material, seg = 14): THREE.Mesh {
+  const g = new THREE.SphereGeometry(1, seg, Math.max(6, Math.round(seg * 0.7)));
+  g.scale(rx, ry, rz);
+  return new THREE.Mesh(g, mat);
+}
+
+function lathe(profile: [number, number][], mat: THREE.Material, seg = 24): THREE.Mesh {
+  // LatheGeometry faces outward only when the profile runs bottom-to-top.
+  const pts = profile[0][1] > profile[profile.length - 1][1] ? [...profile].reverse() : profile;
+  return new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg), mat);
+}
+
+/** A flat ribbon along a curve (dupatta, sashes), double sided. */
+function ribbon(points: THREE.Vector3[], width: number, normalHint: THREE.Vector3, mat: THREE.Material, steps = 24): THREE.Mesh {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const p = curve.getPointAt(t);
+    const tan = curve.getTangentAt(t);
+    const side = new THREE.Vector3().crossVectors(tan, normalHint).normalize().multiplyScalar(width / 2);
+    pos.push(p.x - side.x, p.y - side.y, p.z - side.z, p.x + side.x, p.y + side.y, p.z + side.z);
+    uv.push(0, t * 4, 1, t * 4);
+    if (i < steps) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+/** Large chibi eye: white, brown iris, pupil, highlight; closed state is a soft curved lash line. */
+export class Eye {
+  readonly group = new THREE.Group();
+  private readonly open = new THREE.Group();
+  private readonly closed: THREE.Mesh;
+  private readonly iris = new THREE.Group();
+  constructor(side: Side, w: number, h: number, lashColour: number, female: boolean) {
+    const white = new THREE.Mesh(new THREE.CircleGeometry(1, 18).scale(w, h, 1), toon(PAL.eyeWhite));
+    this.open.add(white);
+    const ir = new THREE.Mesh(new THREE.CircleGeometry(1, 16).scale(w * 0.78, h * 0.72, 1), glow(PAL.eyeBrown));
+    ir.position.z = 0.0008;
+    const pupil = new THREE.Mesh(new THREE.CircleGeometry(1, 12).scale(w * 0.42, h * 0.4, 1), glow(0x1a0d08));
+    pupil.position.z = 0.0014;
+    const hi = new THREE.Mesh(new THREE.CircleGeometry(1, 8).scale(w * 0.22, h * 0.2, 1), glow(0xffffff));
+    hi.position.set(-side * w * 0.22, h * 0.25, 0.002);
+    const hi2 = new THREE.Mesh(new THREE.CircleGeometry(1, 6).scale(w * 0.1, h * 0.09, 1), glow(0xf5e6d0));
+    hi2.position.set(side * w * 0.25, -h * 0.25, 0.002);
+    this.iris.add(ir, pupil, hi, hi2);
+    this.iris.position.y = -h * 0.08;
+    this.open.add(this.iris);
+    // upper lash: a thick arc across the top of the eye
+    const lash = new THREE.Mesh(new THREE.TorusGeometry(1, 0.16, 4, 14, Math.PI * 0.95).scale(w * 1.06, h * 1.0, 0.004), glow(lashColour));
+    lash.rotation.z = Math.PI * 0.025;
+    lash.position.z = 0.0022;
+    this.open.add(lash);
+    if (female) {
+      const flick = new THREE.Mesh(new THREE.BoxGeometry(w * 0.4, h * 0.14, 0.001), glow(lashColour));
+      flick.position.set(side * w * 1.0, h * 0.35, 0.0022);
+      flick.rotation.z = side * 0.6;
+      this.open.add(flick);
+    }
+    // closed: downward curved line (content, peaceful)
+    this.closed = new THREE.Mesh(new THREE.TorusGeometry(1, 0.2, 4, 12, Math.PI * 0.8).scale(w * 0.95, h * 0.45, 0.004), glow(lashColour));
+    this.closed.rotation.z = Math.PI + Math.PI * 0.1;
+    this.closed.position.set(0, 0.0, 0.002);
+    this.closed.visible = false;
+    this.group.add(this.open, this.closed);
+  }
+  setClosed(c: boolean): void { this.open.visible = !c; this.closed.visible = c; }
+  /** Gaze offset in [-1, 1]. */
+  setGaze(x: number, y: number, w: number, h: number): void { this.iris.position.set(x * w * 0.18, -h * 0.08 + y * h * 0.14, 0); }
+}
+
+/** Minimal eye contract shared by the original Eye and the Stage 7 boy's patch eyes. */
+export interface EyeLike { setClosed(c: boolean): void }
+
+export interface Character {
+  root: THREE.Group;
+  joints: Record<string, THREE.Group>;
+  armL: Arm;
+  armR: Arm;
+  eyes: EyeLike[];
+  eyeSize: [number, number];
+  headRadius: number;
+  /** Head-local points for contact targets. */
+  points: { forehead: THREE.Vector3; lips: THREE.Vector3; eyeMid: THREE.Vector3 };
+  blinkT: number;
+  setEyesClosed(c: boolean): void;
+  setGaze(x: number, y: number): void;
+}
+
+function placeOnHead(head: THREE.Object3D, r: number, x: number, y: number, obj: THREE.Object3D, lift = 0): void {
+  const z = Math.sqrt(Math.max(0, r * r - x * x - y * y));
+  const n = V(x, y, z).normalize();
+  obj.position.copy(n.clone().multiplyScalar(r + lift));
+  obj.quaternion.setFromUnitVectors(V(0, 0, 1), n);
+  head.add(obj);
+}
+
+/** Shell over part of the head sphere where mask(x, y, z) is true (beard, hair caps). */
+function headShell(r: number, mask: (p: THREE.Vector3) => boolean, mat: THREE.Material, push: (p: THREE.Vector3) => number = () => 0, seg = 40): THREE.Mesh {
+  const pos: number[] = [];
+  const rows = Math.round(seg * 0.7);
+  const P = (i: number, j: number): THREE.Vector3 => {
+    const phi = (i / seg) * Math.PI * 2;
+    const th = (j / rows) * Math.PI;
+    const p = V(Math.sin(th) * Math.sin(phi), Math.cos(th), Math.sin(th) * Math.cos(phi));
+    return p;
+  };
+  for (let i = 0; i < seg; i++) for (let j = 0; j < rows; j++) {
+    const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1);
+    if (![a, b, c, d].every(mask)) continue;
+    const q = [a, b, c, d].map((p) => p.clone().multiplyScalar(r + push(p)));
+    pos.push(...q[0].toArray(), ...q[2].toArray(), ...q[1].toArray(), ...q[0].toArray(), ...q[3].toArray(), ...q[2].toArray());
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return new THREE.Mesh(g, mat);
+}
+
+function smooth(e0: number, e1: number, x: number): number { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+
+export const BOY_ARM = { upper: 0.185, fore: 0.175 } as const;
+/** Hip heights: he is a little taller; she is petite (her first-person eye follows from this). */
+export const BODY = { boyHips: 0.58, recipientHips: 0.44 } as const;
+
+/** Recipient's arm proportions, shared with the first-person rig (no stretching for the camera). */
+export const RECIPIENT_ARM = { upper: 0.178, fore: 0.17, hand: 0.84, shoulderX: 0.142 } as const;
+
+export function buildArm(name: string, side: Side, parent: THREE.Object3D, at: THREE.Vector3, upper: number, fore: number, handScale: number, skin: number): Arm {
+  const shoulder = joint(`${name}.shoulder`, parent, at.x, at.y, at.z);
+  const elbow = joint(`${name}.elbow`, shoulder, 0, -upper, 0);
+  const hand = buildHand(name, side, skin, handScale, PAL.skinShade);
+  hand.root.position.set(0, -fore, 0);
+  elbow.add(hand.root);
+  return { shoulder, elbow, wrist: hand.root, hand, upper, fore, side, lastReach: 0 };
+}
+
+/** Recipient's blouse sleeve, ivory cuff border and six loose silver bangles: shared by her full-body
+ *  model and the first-person arms so the design is identical. Lengths in metres. */
+export function dressRecipientArm(arm: Arm, opts: { upperVisible: boolean }): void {
+  const sleeveMat = texMat(iceFloral(), 1, 1.4);
+  const borderMat = texMat(ivoryBorder(), 2, 0.5);
+  const skin = toon(PAL.skin);
+  const fore = arm.fore;
+  if (opts.upperVisible) {
+    const up = segment(arm.upper, 0.041, 0.037, sleeveMat, 12);
+    arm.shoulder.add(up);
+  }
+  // elbow joint cap so the bend never shows a seam
+  arm.elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.037, 12, 8), sleeveMat));
+  const sleeveLen = fore * 0.66;
+  const sl = lathe([[0.0, 0.0], [0.037, 0.0], [0.036, -sleeveLen * 0.5], [0.0345, -sleeveLen]].map(([r, y]) => [r, y]) as [number, number][], sleeveMat, 16);
+  arm.elbow.add(sl);
+  const cuff = lathe([[0.0352, -sleeveLen + 0.002], [0.0372, -sleeveLen - 0.004], [0.0365, -sleeveLen - 0.019], [0.0335, -sleeveLen - 0.021]], borderMat, 16);
+  arm.elbow.add(cuff);
+  // exposed wrist and lower forearm (skin), tapering into the hand
+  const wristLen = fore - sleeveLen - 0.012;
+  const skinSeg = segment(wristLen + 0.012, 0.027, 0.0225, skin, 12);
+  skinSeg.position.y = -sleeveLen - 0.006;
+  arm.elbow.add(skinSeg);
+  // six separate bangles, loose (slightly larger than the wrist, gently tilted, spaced)
+  const bangles = new THREE.Group();
+  bangles.name = `${arm.hand.root.name}.bangles`;
+  const silver = toon(PAL.silver);
+  const silverHi = toon(PAL.silverHi);
+  for (let i = 0; i < 6; i++) {
+    const r = 0.0315 - i * 0.0006;
+    const b = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0023, 5, 22), i % 2 ? silver : silverHi);
+    b.rotation.x = Math.PI / 2 + (i % 2 ? 0.1 : -0.07);
+    b.rotation.y = (i % 3 - 1) * 0.06;
+    b.position.set(0.003 * ((i % 2) * 2 - 1), -fore + 0.046 - i * 0.0072, 0.002 * (i % 3 - 1));
+    bangles.add(b);
+  }
+  arm.elbow.add(bangles);
+}
+

@@ -1,0 +1,42 @@
+// Ascent verification: step through the vertical rise and measure, frame by frame, the visible
+// house/garden/people pixels and greeting pixels (per line), plus the camera transform.
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const [w, h] of [[390, 844], [360, 640], [430, 932]]) {
+  const page = await (await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })).newPage();
+  page.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+  await page.goto(BASE + 'dev.html');
+  await page.waitForFunction(() => window.__diag, null, { timeout: 60000 });
+  const r = await page.evaluate(() => {
+    window.__recipientManual = true;
+    const a = window.__recipient, d = window.__diag;
+    d.jump('settle', 1.19);
+    a.step(0.02, 50);
+    const T = a.story.state.ascentDuration;
+    const plan = a.director.ascentPlan;
+    const rows = [];
+    let cam0 = null;
+    const dt = 0.05;
+    for (let t = 0; t <= T + 0.5; t += dt) {
+      const c = a.world.camera;
+      const cur = { x: c.position.x, y: c.position.y, z: c.position.z, rx: c.rotation.x, ry: c.rotation.y, rz: c.rotation.z, fov: c.fov };
+      if (!cam0) cam0 = cur;
+      const m = d.skyMasks();
+      rows.push({ t: +t.toFixed(2), phase: a.story.state.phase, y: +cur.y.toFixed(2), ground: m.ground, greeting: m.greeting, lines: m.lines, dxz: Math.hypot(cur.x - cam0.x, cur.z - cam0.z), drot: Math.abs(cur.rx - cam0.rx) + Math.abs(cur.ry - cam0.ry) + Math.abs(cur.rz - cam0.rz), dfov: Math.abs(cur.fov - cam0.fov) });
+      a.step(dt, 20);
+    }
+    return { T, plan, rows };
+  });
+  const rows = r.rows;
+  const lastGround = rows.reduce((k, row, i) => (row.ground > 0 ? i : k), -1);
+  const firstText = rows.findIndex((row) => row.greeting > 0);
+  const skyOnly = (firstText - lastGround - 1) * 0.05;
+  const firstLine = [0, 1, 2].map((li) => rows.findIndex((row) => row.lines[li] > 0));
+  const maxDxz = Math.max(...rows.map((x) => x.dxz)), maxRot = Math.max(...rows.map((x) => x.drot)), maxFov = Math.max(...rows.map((x) => x.dfov));
+  const final = rows[rows.length - 1];
+  console.log(JSON.stringify({ viewport: `${w}x${h}`, ascentSeconds: +r.T.toFixed(2), plan: Object.fromEntries(Object.entries(r.plan).map(([k, v]) => [k, +(+v).toFixed(2)])), lastGroundAt: rows[lastGround]?.t, firstTextAt: rows[firstText]?.t, skyOnlySeconds: +skyOnly.toFixed(2), firstSeen: { Happy: rows[firstLine[0]]?.t, Divali: rows[firstLine[1]]?.t, Recipient: rows[firstLine[2]]?.t }, maxXZDrift: maxDxz, maxRotationChange: maxRot, maxFovChange: maxFov, finalPhase: final.phase, finalGreetingPixels: final.greeting, finalGroundPixels: final.ground }));
+  await page.close();
+}
+await browser.close();

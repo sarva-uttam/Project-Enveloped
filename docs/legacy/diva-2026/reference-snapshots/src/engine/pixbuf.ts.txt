@@ -1,0 +1,214 @@
+// A tiny software raster: every world pixel is written on integer logical coordinates.
+// Colours are little-endian RGBA uint32 (see packHex); 0 means transparent.
+
+export type Pt = readonly [number, number];
+
+export function mix(a: number, b: number, t: number): number {
+  const ar = a & 255, ag = (a >>> 8) & 255, ab = (a >>> 16) & 255;
+  const br = b & 255, bg = (b >>> 8) & 255, bb = (b >>> 16) & 255;
+  const r = (ar + (br - ar) * t + 0.5) | 0;
+  const g = (ag + (bg - ag) * t + 0.5) | 0;
+  const bl = (ab + (bb - ab) * t + 0.5) | 0;
+  return ((255 << 24) | (bl << 16) | (g << 8) | r) >>> 0;
+}
+
+export class PixBuf {
+  readonly data: Uint32Array;
+  constructor(readonly w: number, readonly h: number) {
+    this.data = new Uint32Array(w * h);
+  }
+
+  clear(c = 0): void {
+    this.data.fill(c);
+  }
+
+  copyFrom(o: PixBuf): void {
+    this.data.set(o.data);
+  }
+
+  get(x: number, y: number): number {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return 0;
+    return this.data[y * this.w + x];
+  }
+
+  set(x: number, y: number, c: number): void {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h || !c) return;
+    this.data[y * this.w + x] = c;
+  }
+
+  /** Stepped translucency: mix the existing pixel toward c by t. */
+  blend(x: number, y: number, c: number, t: number): void {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
+    const i = y * this.w + x;
+    const d = this.data[i];
+    this.data[i] = d ? mix(d, c, t) : c;
+  }
+
+  rect(x: number, y: number, w: number, h: number, c: number): void {
+    const x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y));
+    const x1 = Math.min(this.w, Math.round(x + w)), y1 = Math.min(this.h, Math.round(y + h));
+    for (let yy = y0; yy < y1; yy++) this.data.fill(c, yy * this.w + x0, yy * this.w + Math.max(x0, x1));
+  }
+
+  rectBlend(x: number, y: number, w: number, h: number, c: number, t: number): void {
+    const x0 = Math.max(0, Math.round(x)), y0 = Math.max(0, Math.round(y));
+    const x1 = Math.min(this.w, Math.round(x + w)), y1 = Math.min(this.h, Math.round(y + h));
+    for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) this.blend(xx, yy, c, t);
+  }
+
+  hline(x0: number, x1: number, y: number, c: number): void {
+    if (x1 < x0) [x0, x1] = [x1, x0];
+    this.rect(x0, y, x1 - x0 + 1, 1, c);
+  }
+
+  vline(x: number, y0: number, y1: number, c: number): void {
+    if (y1 < y0) [y0, y1] = [y1, y0];
+    this.rect(x, y0, 1, y1 - y0 + 1, c);
+  }
+
+  /** Filled ellipse sampled at pixel centres. */
+  ellipse(cx: number, cy: number, rx: number, ry: number, c: number, t = 1): void {
+    if (rx <= 0 || ry <= 0) return;
+    const x0 = Math.floor(cx - rx), x1 = Math.ceil(cx + rx);
+    const y0 = Math.floor(cy - ry), y1 = Math.ceil(cy + ry);
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y + 0.5 - cy) / ry;
+      if (dy * dy > 1) continue;
+      for (let x = x0; x <= x1; x++) {
+        const dx = (x + 0.5 - cx) / rx;
+        if (dx * dx + dy * dy <= 1) t >= 1 ? this.set(x, y, c) : this.blend(x, y, c, t);
+      }
+    }
+  }
+
+  /** Bresenham line. */
+  line(x0: number, y0: number, x1: number, y1: number, c: number): void {
+    x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+    const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      this.set(x0, y0, c);
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  }
+
+  /** Scanline polygon fill (even-odd), sampled at pixel centres. */
+  poly(pts: readonly Pt[], c: number, t = 1): void {
+    if (pts.length < 3) return;
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+    const y0 = Math.max(0, Math.floor(minY)), y1 = Math.min(this.h - 1, Math.ceil(maxY));
+    const xs: number[] = [];
+    for (let y = y0; y <= y1; y++) {
+      const sy = y + 0.5;
+      xs.length = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[(i + 1) % pts.length];
+        if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs.push(ax + ((sy - ay) / (by - ay)) * (bx - ax));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const xa = Math.max(0, Math.ceil(xs[k] - 0.5)), xb = Math.min(this.w - 1, Math.floor(xs[k + 1] - 0.5));
+        if (t >= 1) { if (xb >= xa) this.data.fill(c, y * this.w + xa, y * this.w + xb + 1); }
+        else for (let x = xa; x <= xb; x++) this.blend(x, y, c, t);
+      }
+    }
+  }
+
+  /** Visit every pixel centre inside a polygon (even-odd), clipped to the buffer. */
+  scan(pts: readonly Pt[], cb: (x: number, y: number) => void): void {
+    if (pts.length < 3) return;
+    let minY = Infinity, maxY = -Infinity;
+    for (const p of pts) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+    const y0 = Math.max(0, Math.floor(minY)), y1 = Math.min(this.h - 1, Math.ceil(maxY));
+    const xs: number[] = [];
+    for (let y = y0; y <= y1; y++) {
+      const sy = y + 0.5;
+      xs.length = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[(i + 1) % pts.length];
+        if ((ay <= sy && by > sy) || (by <= sy && ay > sy)) xs.push(ax + ((sy - ay) / (by - ay)) * (bx - ax));
+      }
+      xs.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < xs.length; k += 2) {
+        const xa = Math.max(0, Math.ceil(xs[k] - 0.5)), xb = Math.min(this.w - 1, Math.floor(xs[k + 1] - 0.5));
+        for (let x = xa; x <= xb; x++) cb(x, y);
+      }
+    }
+  }
+
+  /** Copy non-transparent pixels of src with its top-left at (dx, dy). */
+  blit(src: PixBuf, dx: number, dy: number, flip = false): void {
+    dx = Math.round(dx); dy = Math.round(dy);
+    for (let y = 0; y < src.h; y++) {
+      const ty = y + dy;
+      if (ty < 0 || ty >= this.h) continue;
+      for (let x = 0; x < src.w; x++) {
+        const c = src.data[y * src.w + (flip ? src.w - 1 - x : x)];
+        if (!c) continue;
+        const tx = x + dx;
+        if (tx >= 0 && tx < this.w) this.data[ty * this.w + tx] = c;
+      }
+    }
+  }
+
+  /**
+   * Nearest-neighbour blit with uniform scale: source point (sax, say) lands on
+   * destination point (dax, day). Used only for camera moves through layered scenes;
+   * at integer scales and at scale 1 the result is exact.
+   */
+  blitScaled(src: PixBuf, sax: number, say: number, dax: number, day: number, scale: number): void {
+    if (scale <= 0) return;
+    const inv = 1 / scale;
+    const x0 = Math.max(0, Math.floor(dax - sax * scale));
+    const y0 = Math.max(0, Math.floor(day - say * scale));
+    const x1 = Math.min(this.w, Math.ceil(dax + (src.w - sax) * scale));
+    const y1 = Math.min(this.h, Math.ceil(day + (src.h - say) * scale));
+    // Snap the mapping so a scale-1 blit with integer anchors is a pure copy.
+    const ox = Math.round((dax - sax * scale) * 1000) / 1000;
+    const oy = Math.round((day - say * scale) * 1000) / 1000;
+    for (let y = y0; y < y1; y++) {
+      const sy = Math.floor((y + 0.5 - oy) * inv);
+      if (sy < 0 || sy >= src.h) continue;
+      const row = sy * src.w;
+      for (let x = x0; x < x1; x++) {
+        const sx = Math.floor((x + 0.5 - ox) * inv);
+        if (sx < 0 || sx >= src.w) continue;
+        const c = src.data[row + sx];
+        if (c) this.data[y * this.w + x] = c;
+      }
+    }
+  }
+}
+
+/** Ordered 4x4 Bayer thresholds used for pixel dissolves and stepped glows. */
+export const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+export function bayer(x: number, y: number): number {
+  return BAYER4[(y & 3) * 4 + (x & 3)];
+}
+
+/** Ordered pixel dissolve from a to b (t 0..1) written into out. */
+export function dissolve(out: PixBuf, a: PixBuf, b: PixBuf, t: number): void {
+  const { w, h } = out;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    out.data[i] = bayer(x, y) < t ? b.data[i] : a.data[i];
+  }
+}
+
+/** Ordered dissolve toward a flat colour (used for the short pixel fades). */
+export function fadeTo(buf: PixBuf, c: number, t: number): void {
+  if (t <= 0) return;
+  const { w, h } = buf;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (bayer(x, y) < t) buf.data[y * w + x] = c;
+}

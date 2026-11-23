@@ -1,0 +1,92 @@
+// The story palette. The first block is the art-direction palette taken from the
+// reference; the second block adds the few extra tones the scenes need (skin,
+// emerald sherwani, clay, rangoli powders, sweets). Every pixel drawn in the world
+// comes from these entries or from a stepped blend between two of them.
+
+export const BASE = {
+  shadow: '#250A09',
+  burgundy: '#430812',
+  deepRed: '#850D16',
+  crimson: '#B3121B',
+  terracotta: '#C3431B',
+  orange: '#E25822',
+  marigold: '#F5A623',
+  gold: '#FFD34E',
+  flame: '#FFF1B8',
+  antiqueGold: '#B88A43',
+  wood: '#4B2417',
+  leafShadow: '#26391A',
+  leaf: '#536B32',
+  indigo: '#1E2A44',
+  paleBlue: '#B8DAD2',
+  clothShadow: '#789D99',
+  pink: '#CD9299',
+  ivory: '#E5E2CD',
+  hair: '#151B17',
+  silver: '#BFC6BE',
+} as const;
+
+export const EXTRA = {
+  // Recipient: warm medium-tan skin.
+  skin: '#B87A4E',
+  skinShadow: '#8C5434',
+  skinLight: '#D29466',
+  skinDeep: '#6A3B24',
+  // The boy: warm medium-brown skin.
+  boySkin: '#99593A',
+  boySkinShadow: '#6E3B24',
+  boySkinLight: '#B37150',
+  lip: '#8A3A2C',
+  lipLight: '#A65446',
+  eye: '#3A1D12',
+  iris: '#5C2F17',
+  glasses: '#4A2A1A',
+  shoe: '#2A1712',
+  hairSheen: '#2F3631',
+  mintLight: '#D3EAE3',
+  mintDeep: '#5F837F',
+  emerald: '#145F49',
+  emeraldDark: '#0B3D30',
+  emeraldLight: '#2B7E63',
+  cream: '#E9DDBB',
+  creamShadow: '#B9A782',
+  woodLight: '#6E3A22',
+  woodDark: '#2E140C',
+  clay: '#9C4B23',
+  clayDark: '#682C15',
+  clayLight: '#C0693A',
+  oil: '#C9881F',
+  wick: '#3A2016',
+  peacock: '#1F5C8A',
+  turquoise: '#2FA7A0',
+  rangoliGreen: '#1E7A4E',
+  teal: '#145560',
+  rangoliIndigo: '#2E2F6E',
+  jamun: '#5A2412',
+  pistachio: '#B5C887',
+  skyHigh: '#141C33',
+  skyLow: '#2A3658',
+  black: '#0B0706',
+  stone: '#8C7B6A',
+  stoneLight: '#B7A58E',
+  stoneDark: '#5E4F45',
+} as const;
+
+export const PALETTE = { ...BASE, ...EXTRA };
+export type PaletteKey = keyof typeof PALETTE;
+
+/** Pack a #rrggbb colour into the little-endian RGBA uint32 the pixel buffer uses. */
+export function packHex(hex: string, alpha = 255): number {
+  const v = parseInt(hex.slice(1), 16);
+  const r = (v >> 16) & 255;
+  const g = (v >> 8) & 255;
+  const b = v & 255;
+  return ((alpha << 24) | (b << 16) | (g << 8) | r) >>> 0;
+}
+
+export const C = Object.fromEntries(
+  Object.entries(PALETTE).map(([k, v]) => [k, packHex(v)]),
+) as Record<PaletteKey, number>;
+
+/** Background colour around the portrait stage (outside the world). */
+export const PAGE_BACKGROUND = '#140605';

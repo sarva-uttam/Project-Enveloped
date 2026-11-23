@@ -1,0 +1,19 @@
+// Records a slow entrance-to-table inspection in the environment review mode (no characters/HUD).
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/inspect-video.mjs outDir [legs] [secondsPerLeg]
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const out = path.resolve(process.argv[2] || 'review/stage2/video'); fs.mkdirSync(out, { recursive: true });
+const legs = (process.argv[3] || 'entrance,entrance-side,foyer,foyer-side,table-side,table').split(',');
+const sec = Number(process.argv[4] || 3.5);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, recordVideo: { dir: out, size: { width: 390, height: 844 } } });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+await p.goto(`${BASE}dev.html?review=environment&view=${legs[0]}&overlay=0${process.env.EXTRA || ""}`);
+await p.waitForFunction(() => window.__review); await p.waitForTimeout(800);
+await p.evaluate(([l, s]) => window.__review.fly(l, s, 1), [legs, sec]);
+await p.waitForTimeout(800);
+const v = p.video(); await ctx.close();
+const file = path.join(out, 'entrance-to-table.webm'); fs.renameSync(await v.path(), file);
+console.log('saved', file, 'errors', errs.length);
+await b.close();

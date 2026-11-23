@@ -1,0 +1,36 @@
+// Share link rules (pure, unit tested). A link is only offered when it is usable by the recipient:
+// a configured canonical public URL wins; otherwise the page's own address, unless it is a local or
+// development address (localhost, loopback, private LAN, .local, file:).
+export const SHARE_TEXT = 'A little light and warm wishes for Divali.';
+
+export function isLocalAddress(u: URL): boolean {
+  if (u.protocol === 'file:') return true;
+  const h = u.hostname.toLowerCase();
+  if (h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '0.0.0.0' || h === '[::1]' || h === '::1') return true;
+  if (/^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  return false;
+}
+
+/** The public URL to share, or null when none is available (development / local preview). */
+export function publicShareUrl(configured: string | undefined | null, here: string): string | null {
+  const pick = (s: string): string | null => {
+    try {
+      const u = new URL(s);
+      if (isLocalAddress(u) || !/^https?:$/.test(u.protocol)) return null;
+      u.hash = '';
+      u.search = '';
+      // Version the production invitation so its shared URL matches the static Open Graph URL.
+      if (u.origin === 'https://example.org' && u.pathname === '/') {
+        u.searchParams.set('preview', 'diwali3');
+      }
+      if (u.pathname.endsWith('/dev.html')) return null; // development route
+      return u.toString();
+    } catch { return null; }
+  };
+  if (configured && configured.trim()) return pick(configured.trim());
+  return pick(here);
+}
+
+export function whatsappUrl(text: string, url: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`;
+}

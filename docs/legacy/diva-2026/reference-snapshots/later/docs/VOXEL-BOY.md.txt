@@ -1,0 +1,52 @@
+# Voxel boy — construction
+
+Source of truth: `src/v3/chars/voxel/boySpec.ts` (all dimensions, grids, joints, palette, ornament layout).
+Authoring + meshing + rig: `src/v3/chars/voxel/voxelBoy.ts`. Voxel grid + greedy mesher: `src/v3/chars/voxel/grid.ts`.
+Reference: `../source/reference-voxel-2026-11-03/Four-view voxel sherwani character turnaround.png` (sha256 c6289eb1…).
+
+## Units, axes, scale
+- Metres. Character faces +Z, +Y up, his right = −X. Total height 1.41 m (sheet: 905 px hair-top→sole = 1.40 m, ~1.547 mm/px).
+- Each rigid part is a `VoxelGrid` in its joint-local frame; cell (i,j,k) spans `origin + (i,j,k)·cell`. Grids are
+  centred on a cell column at x = 0 (symmetric face/placket). Nothing is re-voxelized at runtime.
+
+## Grids (model voxels ≠ screen pixels)
+| grid | cell | used for |
+|---|---|---|
+| base | 12.5 mm | sherwani body, collar, hem/cuff borders, sleeves, trousers |
+| fine | 6.25 mm = base / 2 | head (face, beard, hair, ears), eyes, hands, juttis, raised embroidery + buttons |
+
+Head density was chosen by rendering both at the gameplay handover distance in the real foyer
+(`review/voxel-boy/head-grid-test-12.5mm-vs-6.25mm.png`): at 12.5 mm the eyes collapse to slits and the mouth
+reads as teeth; 6.25 mm keeps the eyes, brows and smile legible. The body stays on the base grid.
+
+## Joints (same names as the original boy)
+World: hips 0.50 → spine 0.58 → chest 0.75 (kept 0.17 above the spine: the director's breathing writes it) →
+neck 0.875 → head 0.94. Shoulders chest-local (±0.188, 0.095), upper arm 0.16, forearm 0.172, wrist = hand root.
+Hands: palm + per finger base/mid/tip + thumb base/mid/tip joints with rig.ts conventions (fingers −Y, palm +Z,
+right thumb −X), so `poseHand`, `solveArm` and `palmCentre` work unchanged. Hips ±0.072, thigh 0.215, shin 0.225,
+ankle (world 0.06).
+
+## Parts (one mesh = one draw call each; 47 meshes total incl. eyes and contact shadow)
+head (skin, beard, ears, short + full hair, nose/brow relief) · eyes (recoloured per blink/gaze state, cached) ·
+sherwani · embroidery (fine overlay: two vines with top bud + four paired leaf clusters, five domed buttons) ·
+2 upper sleeves (floral motif) · 2 forearms (proud embroidered cuff, open sleeve end) · 2 palms · 24 finger
+segments · 6 thumb segments · 2 thighs · 2 shins · 2 juttis. Joint covers: forearm tops are inset one cell inside
+the upper sleeves, shin tops inside the thighs, wrists inside the cuffs (no coplanar faces).
+
+## Meshing
+Greedy meshing per part: only faces whose neighbour is empty in that part are emitted, coplanar same-colour
+faces merge into rectangles, per-vertex palette colours (sRGB hex → linear via THREE.Color), flat normals. One
+shared `MeshToonMaterial` (vertex colours, the scene's 4-step ramp). No per-voxel objects, no hidden cubes, no
+grid lines, no bevels.
+
+## Fixed ornament layout
+Exactly five upper-front buttons (world y 0.851, 0.789, 0.735, 0.676, 0.619); narrow gold placket edging at
+x = ±0.025 from collar to hem; cream inner garment in the front opening below y 0.487; one vine at x = ±0.086
+beside each opening edge (bud + leaf pairs at y 0.80/0.705/0.605/0.49); one floral motif per upper sleeve; one
+centred motif on the upper back (y 0.82); continuous collar, cuff and hem borders (gold rims, cyan band with
+diamonds / four-petal flowers).
+
+## Adjusting
+Proportions: `VOX.coat.sections`, `VOX.head.*`, `VOX.arm`, `VOX.leg`, `VOX.hand`, `VOX.shoe`. Hair volume:
+`VOX.head.hair` (envelope) and `hairLocks()` (roots, flow, length, radius). Face features: `VOX.head.eye|brow|
+nose|moustache|mouth`. Colours: `PALETTE`.

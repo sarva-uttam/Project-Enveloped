@@ -1,0 +1,110 @@
+// Shared materials. Toon shading with a few stepped bands gives restrained, pixel-friendly shading;
+// colours come from config/palette.ts. Materials and textures are cached and shared.
+import * as THREE from 'three';
+
+let gradient: THREE.DataTexture | null = null;
+function gradientMap(): THREE.DataTexture {
+  if (gradient) return gradient;
+  const steps = [70, 135, 200, 255];
+  const data = new Uint8Array(steps.length * 4);
+  steps.forEach((v, i) => data.set([v, v, v, 255], i * 4));
+  gradient = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat);
+  gradient.minFilter = THREE.NearestFilter;
+  gradient.magFilter = THREE.NearestFilter;
+  gradient.needsUpdate = true;
+  return gradient;
+}
+
+const cache = new Map<string, THREE.Material>();
+
+export interface MatOpts {
+  map?: THREE.Texture | null;
+  emissive?: number;
+  emissiveIntensity?: number;
+  side?: THREE.Side;
+  transparent?: boolean;
+  opacity?: number;
+  flat?: boolean;
+  key?: string;
+}
+
+/** Stepped toon material. */
+export function toon(color: number, o: MatOpts = {}): THREE.MeshToonMaterial {
+  const key = o.key ?? `t:${color}:${o.map?.uuid ?? ''}:${o.emissive ?? ''}:${o.emissiveIntensity ?? ''}:${o.side ?? ''}:${o.transparent ?? ''}:${o.opacity ?? ''}:${o.flat ?? ''}`;
+  const hit = cache.get(key);
+  if (hit) return hit as THREE.MeshToonMaterial;
+  const m = new THREE.MeshToonMaterial({
+    color, gradientMap: gradientMap(), map: o.map ?? null,
+    emissive: o.emissive ?? 0x000000, emissiveIntensity: o.emissiveIntensity ?? 1,
+    side: o.side ?? THREE.FrontSide, transparent: o.transparent ?? false, opacity: o.opacity ?? 1,
+  });
+  if (o.flat) (m as unknown as { flatShading: boolean }).flatShading = true;
+  cache.set(key, m);
+  return m;
+}
+
+/** Unlit colour (flames, glows, emissive windows, debug). */
+export function glow(color: number, opacity = 1, additive = false): THREE.MeshBasicMaterial {
+  const key = `g:${color}:${opacity}:${additive}`;
+  const hit = cache.get(key);
+  if (hit) return hit as THREE.MeshBasicMaterial;
+  const m = new THREE.MeshBasicMaterial({
+    color, transparent: opacity < 1 || additive, opacity, depthWrite: !(opacity < 1 || additive),
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: false,
+  });
+  cache.set(key, m);
+  return m;
+}
+
+/** Contact-shadow decal material (floor aligned, soft-stepped dark ellipse). */
+let shadowTex: THREE.CanvasTexture | null = null;
+export function contactShadow(): THREE.MeshBasicMaterial {
+  const key = 'shadow';
+  const hit = cache.get(key);
+  if (hit) return hit as THREE.MeshBasicMaterial;
+  if (!shadowTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 16;
+    const g = c.getContext('2d')!;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const d = Math.hypot(x - 7.5, y - 7.5) / 8;
+      const a = d < 0.55 ? 0.55 : d < 0.8 ? 0.32 : d < 1 ? 0.14 : 0;
+      g.fillStyle = `rgba(30,10,4,${a})`;
+      g.fillRect(x, y, 1, 1);
+    }
+    shadowTex = new THREE.CanvasTexture(c);
+    shadowTex.magFilter = THREE.NearestFilter;
+    shadowTex.minFilter = THREE.NearestFilter;
+    shadowTex.colorSpace = THREE.SRGBColorSpace;
+  }
+  const m = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  cache.set(key, m);
+  return m;
+}
+
+export function shadowDecal(rx: number, rz: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2), contactShadow());
+  m.rotation.x = -Math.PI / 2;
+  m.position.y = 0.004;
+  m.renderOrder = 1;
+  m.name = 'contactShadow';
+  return m;
+}
+
+/** Make a canvas texture with crisp magnification and stable minification. */
+export function canvasTexture(w: number, h: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void, repeat = false): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d')!;
+  g.imageSmoothingEnabled = false;
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 1;
+  if (repeat) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
+  return t;
+}

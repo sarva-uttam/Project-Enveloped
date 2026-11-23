@@ -1,0 +1,37 @@
+// Dev helper (Stage 5): triangles submitted per mesh family in a review view (frustum-visible meshes,
+// instanced counts included). Usage: node e2e/tris.mjs <view> [top]
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path';
+const [view, top = 18] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3 })).newPage();
+await p.goto(`${process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/'}dev.html?review=environment&view=${view}&overlay=0`);
+await p.waitForFunction(() => window.__review); await p.waitForTimeout(300);
+const out = await p.evaluate(() => {
+  const w = window.__recipient.world, cam = w.camera;
+  const fr = new (cam.constructor.prototype.constructor === undefined ? Object : Object)();
+  const M = cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse);
+  const F = new (window.__THREE_Frustum || Object)();
+  const res = {};
+  const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
+  const box = (o) => { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); return g.boundingSphere; };
+  // manual frustum test with the bounding sphere in world space
+  const planes = [];
+  const e = M.elements;
+  const mk = (a, b2, c, d) => { const l = Math.hypot(a, b2, c); planes.push([a / l, b2 / l, c / l, d / l]); };
+  mk(e[3] - e[0], e[7] - e[4], e[11] - e[8], e[15] - e[12]); mk(e[3] + e[0], e[7] + e[4], e[11] + e[8], e[15] + e[12]);
+  mk(e[3] + e[1], e[7] + e[5], e[11] + e[9], e[15] + e[13]); mk(e[3] - e[1], e[7] - e[5], e[11] - e[9], e[15] - e[13]);
+  mk(e[3] - e[2], e[7] - e[6], e[11] - e[10], e[15] - e[14]); mk(e[3] + e[2], e[7] + e[6], e[11] + e[10], e[15] + e[14]);
+  w.scene.traverse((o) => {
+    if (!o.isMesh || !shown(o)) return;
+    const s = o.isInstancedMesh ? (o.boundingSphere ?? (o.computeBoundingSphere(), o.boundingSphere)) : box(o);
+    const c = s.center.clone().applyMatrix4(o.matrixWorld); const r = s.radius * o.matrixWorld.getMaxScaleOnAxis();
+    if (o.frustumCulled !== false && planes.some(([a, b2, cc, d]) => a * c.x + b2 * c.y + cc * c.z + d < -r)) return;
+    const g = o.geometry; const t = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1);
+    const k = o.name.replace(/:(straight|bendA|bendB|exit|west|east|north|south|all)(:\d+)?$/, '').replace(/merged:zone:(\w+).*/, 'merged:$1');
+    res[k] = (res[k] ?? 0) + t;
+  });
+  return Object.entries(res).sort((a, b) => b[1] - a[1]);
+});
+const tot = out.reduce((a, [, t]) => a + t, 0);
+console.log(view, 'total', Math.round(tot)); out.slice(0, +top).forEach(([k, t]) => console.log(String(Math.round(t)).padStart(8), k));
+await b.close();

@@ -1,0 +1,518 @@
+"""Reproducible sprite extraction from the approved source art.
+
+Run from gift/:  ../.venv/bin/python tools/sprites/extract.py
+Reads  tools/sprites/manifest.json  (explicit source rectangles and per-sprite options) and the
+unchanged originals in ../source/sprites-2026-11-03/original/ (checked against SHA256SUMS.txt).
+Writes sprites/ (development review assets, not part of the game build):
+  png/<id>.png          native-resolution RGBA master, trimmed + transparent padding
+  crop/<id>.png         the original source rectangle, untouched (for side-by-side review)
+  deriv/<id>__<s>.png   separately named derivatives (never overwrite a master)
+  seq/<seq>/<nn>.png    equal-size frames for directional / couple / flame / smoke sequences
+  manifest.json         everything recorded per sprite (see README in tools/sprites)
+
+Background removal (per crop, never global):
+  1. background colour = median of the sheet border;
+  2. flood fill from the crop border through pixels within `tol` (sum of |dRGB|) of it;
+  3. enclosed background only where explicitly enabled: `holeSeeds` or `holesAuto` (enclosed regions
+     that are near-pure background and below a maximum area);
+  4. one restrained fringe pass: pale, low-saturation pixels touching removed background;
+  5. fragments of neighbouring assets that enter through the crop border are dropped (logged);
+     specks smaller than `minSpeck` pixels are dropped (logged).
+Alpha is binary (crisp pixel edges): no feathering, blur, sharpening, scaling or global filters.
+"""
+import hashlib
+import json
+import os
+from collections import deque
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GIFT = os.path.dirname(os.path.dirname(HERE))
+MAN = json.load(open(os.path.join(HERE, 'manifest.json')))
+SRC = os.path.normpath(os.path.join(GIFT, MAN['sourceRoot']))
+OUT = os.path.join(GIFT, MAN['outRoot'])
+D = MAN['defaults']
+
+
+def verify_sources():
+    sums = {}
+    for line in open(os.path.join(os.path.dirname(SRC), 'SHA256SUMS.txt'), encoding='utf-8'):
+        h, p = line.strip().split('  ', 1)
+        sums[os.path.normpath(p)] = h
+    bad = []
+    for p, h in sums.items():
+        with open(os.path.join(SRC, p), 'rb') as f:
+            if hashlib.sha256(f.read()).hexdigest() != h:
+                bad.append(p)
+    if bad:
+        raise SystemExit(f'source artwork changed: {bad}')
+    return sums
+
+
+def flood(near, seeds):
+    """4-connected flood fill through `near` from (y, x) seeds."""
+    h, w = near.shape
+    m = np.zeros((h, w), bool)
+    q = deque()
+    for y, x in seeds:
+        if near[y, x] and not m[y, x]:
+            m[y, x] = True
+            q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        if y > 0 and near[y - 1, x] and not m[y - 1, x]: m[y - 1, x] = True; q.append((y - 1, x))
+        if y < h - 1 and near[y + 1, x] and not m[y + 1, x]: m[y + 1, x] = True; q.append((y + 1, x))
+        if x > 0 and near[y, x - 1] and not m[y, x - 1]: m[y, x - 1] = True; q.append((y, x - 1))
+        if x < w - 1 and near[y, x + 1] and not m[y, x + 1]: m[y, x + 1] = True; q.append((y, x + 1))
+    return m
+
+
+def label(mask, conn8=True):
+    """Connected components; returns list of (pixel index arrays ys, xs)."""
+    h, w = mask.shape
+    lab = np.zeros((h, w), np.int32)
+    comps = []
+    nb = [(-1, 0), (1, 0), (0, -1), (0, 1)] + ([(-1, -1), (-1, 1), (1, -1), (1, 1)] if conn8 else [])
+    for y0, x0 in zip(*np.nonzero(mask)):
+        if lab[y0, x0]:
+            continue
+        n = len(comps) + 1
+        lab[y0, x0] = n
+        q = deque([(y0, x0)])
+        ys, xs = [], []
+        while q:
+            y, x = q.popleft()
+            ys.append(y); xs.append(x)
+            for dy, dx in nb:
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = n
+                    q.append((yy, xx))
+        comps.append((np.array(ys), np.array(xs)))
+    return comps
+
+
+def opt(sheet, s, k):
+    return s.get(k, sheet.get(k, D[k]))
+
+
+def extract(sheet, s, rgb, bg):
+    H, W, _ = rgb.shape
+    pad = opt(sheet, s, 'cropPad')
+    x, y, w, h = s['rect']
+    x0, y0 = max(0, x - pad), max(0, y - pad)
+    x1, y1 = min(W, x + w + pad), min(H, y + h + pad)
+    crop = rgb[y0:y1, x0:x1].copy()
+    ch, cw, _ = crop.shape
+    if sheet.get('bgFrom') == 'crop':  # panel sheets: the sheet border is a frame, sample the panel itself
+        bg = np.median(np.concatenate([crop[:3].reshape(-1, 3), crop[:, :3].reshape(-1, 3), crop[:, -3:].reshape(-1, 3)]), 0).astype(np.int32)
+    for ex in s.get('exclude', []):  # explicit exclusion rectangles (sheet coordinates)
+        ex0, ey0 = max(ex[0] - x0, 0), max(ex[1] - y0, 0)
+        crop[ey0:ex[1] + ex[3] - y0, ex0:ex[0] + ex[2] - x0] = bg
+    dist = np.abs(crop - bg).sum(2)
+    tol = opt(sheet, s, 'tol')
+    near = dist <= tol
+    border = [(0, i) for i in range(cw)] + [(ch - 1, i) for i in range(cw)] + [(i, 0) for i in range(ch)] + [(i, cw - 1) for i in range(ch)]
+    bgm = flood(near, border)
+    diag = {'bgRemoved': int(bgm.sum()), 'bg': [int(v) for v in bg]}
+    # enclosed background (explicit only)
+    holes = 0
+    if s.get('holeSeeds'):
+        hm = flood(near, [(sy, sx) for sx, sy in s['holeSeeds']])
+        holes += int((hm & ~bgm).sum()); bgm |= hm
+    enclosed = near & ~bgm
+    cands = []
+    for ys, xs in label(enclosed, conn8=False):
+        area = len(ys)
+        pure = float(dist[ys, xs].mean())
+        ha = s.get('holesAuto')
+        cy, cx = ys.mean(), xs.mean()
+        in_rect = any(r[0] <= cx <= r[0] + r[2] and r[1] <= cy <= r[1] + r[3] for r in s.get('holeRects', []))
+        if in_rect and pure <= 30:
+            bgm[ys, xs] = True; holes += area
+        elif ha and area <= ha['maxArea'] and area >= ha.get('minArea', 4) and pure <= ha.get('pureTol', 20):
+            bgm[ys, xs] = True; holes += area
+        elif area >= 40:
+            cands.append({'x': int(xs.min()), 'y': int(ys.min()), 'w': int(xs.max() - xs.min() + 1), 'h': int(ys.max() - ys.min() + 1), 'area': area, 'meanDist': round(pure, 1)})
+    diag['holesRemoved'] = holes
+    diag['enclosedBackgroundLikeKept'] = sorted(cands, key=lambda c: -c['area'])[:8]
+    # restrained fringe pass
+    fr = 0
+    for _ in range(opt(sheet, s, 'fringe')):
+        adj = np.zeros_like(bgm)
+        adj[1:] |= bgm[:-1]; adj[:-1] |= bgm[1:]; adj[:, 1:] |= bgm[:, :-1]; adj[:, :-1] |= bgm[:, 1:]
+        sat = crop.max(2) - crop.min(2)
+        f = adj & ~bgm & (dist <= opt(sheet, s, 'fringeTol')) & (sat <= opt(sheet, s, 'fringeSat'))
+        fr += int(f.sum()); bgm |= f
+    # blend fringe: an edge pixel whose colour lies on the line between an inner (non-background)
+    # neighbour and the background colour, and is lighter than that neighbour - i.e. an anti-alias
+    # blend that is mostly paper (t >= 0.45, light), never the dark half of an outline. At most `blendPasses` passes (default 2), so outlines are never eaten
+    # more than the blend itself; dark outline pixels can never qualify (they are not lighter).
+    halo = 0
+    bgf = bg.astype(np.float64)
+    for _ in range(opt(sheet, s, 'blendPasses') if opt(sheet, s, 'fringe') else 0):
+        adj = np.zeros_like(bgm)
+        adj[1:] |= bgm[:-1]; adj[:-1] |= bgm[1:]; adj[:, 1:] |= bgm[:, :-1]; adj[:, :-1] |= bgm[:, 1:]
+        cand = adj & ~bgm
+        p = crop.astype(np.float64)
+        lum = p.mean(2)
+        hit = np.zeros_like(bgm)
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+            n = np.roll(np.roll(p, dy, 0), dx, 1); nbg = np.roll(np.roll(bgm, dy, 0), dx, 1)
+            nadj = np.roll(np.roll(adj, dy, 0), dx, 1)
+            d = bgf - n
+            dd = (d * d).sum(2)
+            t = ((p - n) * d).sum(2) / np.maximum(dd, 1)
+            proj = n + t[..., None] * d
+            res = np.sqrt(((p - proj) ** 2).sum(2))
+            ok = cand & ~nbg & ~nadj & (dd > 120 ** 2) & (t >= 0.45) & (t <= 0.97) & (res <= 30) & (lum >= 130) & (lum >= n.mean(2) + 35)
+            hit |= ok
+        halo += int(hit.sum()); bgm |= hit
+    diag['fringeRemoved'] = fr
+    diag['haloRemoved'] = halo
+    alpha = ~bgm
+    # fragments of neighbours entering through the crop border; specks
+    foreign = specks = 0
+    comps = label(alpha)
+    biggest = max(len(c[0]) for c in comps) if comps else 0
+    total = sum(len(c[0]) for c in comps)
+    for ys, xs in comps:
+        touches = ys.min() == 0 or xs.min() == 0 or ys.max() == ch - 1 or xs.max() == cw - 1
+        main_part = len(ys) == biggest or len(ys) > 0.2 * total  # the asset itself may meet a sheet edge
+        if touches and not main_part and opt(sheet, s, 'dropBorder'):
+            alpha[ys, xs] = False; foreign += len(ys)
+        elif len(ys) < opt(sheet, s, 'minSpeck'):
+            alpha[ys, xs] = False; specks += len(ys)
+    diag['foreignDropped'] = foreign
+    diag['specksDropped'] = specks
+    diag['opaque'] = int(alpha.sum())
+    diag['paleKept'] = int((alpha & (dist <= 60)).sum())  # pale details preserved inside the art
+    return crop, alpha, (x0, y0, x1 - x0, y1 - y0), diag
+
+
+def anchor_of(a, kind):
+    ys, xs = np.nonzero(a)
+    if kind == 'top':
+        r = ys.min(); band = xs[ys <= r + 3]
+        return [int(round((band.min() + band.max()) / 2)), int(r)]
+    if kind == 'center':
+        return [int(round((xs.min() + xs.max()) / 2)), int(round((ys.min() + ys.max()) / 2))]
+    b = ys.max()
+    span = max(3, int((ys.max() - ys.min()) * (0.04 if kind == 'feet' else 0.02)))
+    band = xs[ys >= b - span]
+    return [int(round((band.min() + band.max()) / 2)), int(b) + 1]
+
+
+def save_rgba(path, rgb, a):
+    out = np.zeros(rgb.shape[:2] + (4,), np.uint8)
+    out[..., :3] = np.where(a[..., None], rgb, 0).astype(np.uint8)
+    out[..., 3] = np.where(a, 255, 0).astype(np.uint8)
+    Image.fromarray(out, 'RGBA').save(path, optimize=True)
+
+
+def tame_highlights(rgb, a, d):
+    """Derivative: replace bright painted wick/flame cores inside a band with a muted metal tone."""
+    x0, y0, x1, y1 = [max(0, int(v)) for v in d['band']]
+    lum = rgb.mean(2)
+    m = np.zeros(a.shape, bool)
+    m[y0:y1, x0:x1] = True
+    m &= a & (lum >= d['minLum']) & (rgb[..., 2] >= d.get('minBlue', 0))  # whitish cores only, not yellow rim glints
+    out = rgb.copy()
+    out[m] = d['color']
+    return out, int(m.sum())
+
+
+def tiling_report(rgb, a, axis):
+    """Edge test of the extracted strip, then the best repeat section: the cut [s, s+p) whose wrap seam
+    (column s+p continuing from s+p-1 vs column s continuing from s-1) matches best in colour AND alpha.
+    Hard cut only (no blending). Verdict: 'tileable' / 'visible seam' / 'unsuitable'."""
+    arr = (rgb if axis == 'x' else rgb.transpose(1, 0, 2)).astype(np.float64)
+    al = (a if axis == 'x' else a.T)
+    n = arr.shape[1]
+
+    def coldiff(i, j):
+        ai, aj = al[:, i], al[:, j]
+        both = ai & aj
+        mis = float((ai ^ aj).sum()) / max(1, (ai | aj).sum())
+        col = float(np.abs(arr[both, i] - arr[both, j]).mean()) if both.any() else 0.0
+        return col, mis
+
+    edge_col, edge_mis = coldiff(0, n - 1)
+    best = None
+    for p in range(max(8, int(n * 0.06)), int(n * 0.5)):
+        for s0 in range(int(n * 0.12), int(n * 0.88) - p, 1):
+            c0, m0 = coldiff(s0, s0 + p)
+            if m0 > 0.15:
+                continue
+            c1, m1 = coldiff(s0 - 1, s0 + p - 1)
+            score = c0 + c1 + 400 * (m0 + m1)
+            if best is None or score < best[0]:
+                best = (score, s0, p, (c0 + c1) / 2, (m0 + m1) / 2)
+    if best is None:
+        return {'edgeDiff': round(edge_col, 1), 'edgeAlphaMismatch': round(edge_mis, 3), 'verdict': 'unsuitable', 'reason': 'no repeat period found'}
+    _, s0, p, col, mis = best
+    seg = (rgb if axis == 'x' else rgb.transpose(1, 0, 2))[:, s0:s0 + p]
+    sega = al[:, s0:s0 + p]
+    verdict = 'tileable' if col <= 12 and mis <= 0.03 else 'visible seam' if col <= 24 and mis <= 0.08 else 'unsuitable'
+    if axis == 'y':
+        seg = seg.transpose(1, 0, 2); sega = sega.T
+    return {'edgeDiff': round(edge_col, 1), 'edgeAlphaMismatch': round(edge_mis, 3), 'tileableAsExtracted': False,
+            'period': int(p), 'repeatStart': int(s0), 'seamColourDiff': round(col, 1), 'seamAlphaMismatch': round(mis, 3),
+            'verdict': verdict, 'seg': seg, 'sega': sega}
+
+
+def main():
+    sums = verify_sources()
+    for sub in ('png', 'crop', 'deriv', 'seq'):
+        os.makedirs(os.path.join(OUT, sub), exist_ok=True)
+    out = {'generatedBy': 'tools/sprites/extract.py', 'source': MAN['sourceRoot'], 'sprites': [], 'sequences': [], 'inventory': []}
+    masters = {}
+    seen = set()
+    for sheet in MAN['sheets']:
+        path = os.path.join(SRC, sheet['file'])
+        rgb = np.asarray(Image.open(path).convert('RGB')).astype(np.int32)
+        H, W, _ = rgb.shape
+        brd = np.concatenate([rgb[:4].reshape(-1, 3), rgb[-4:].reshape(-1, 3), rgb[:, :4].reshape(-1, 3), rgb[:, -4:].reshape(-1, 3)])
+        bg = np.median(brd, 0).astype(np.int32)
+        for s in sheet['sprites']:
+            assert s['id'] not in seen, s['id']
+            seen.add(s['id'])
+            crop, alpha, srect, diag = extract(sheet, s, rgb, bg)
+            ys, xs = np.nonzero(alpha)
+            kp = s.get('keepPad', D['keepPad'])
+            tx0, ty0, tx1, ty1 = xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
+            mh, mw = ty1 - ty0 + 2 * kp, tx1 - tx0 + 2 * kp
+            mrgb = np.zeros((mh, mw, 3), np.int32); ma = np.zeros((mh, mw), bool)
+            mrgb[kp:kp + ty1 - ty0, kp:kp + tx1 - tx0] = crop[ty0:ty1, tx0:tx1]
+            ma[kp:kp + ty1 - ty0, kp:kp + tx1 - tx0] = alpha[ty0:ty1, tx0:tx1]
+            save_rgba(os.path.join(OUT, 'png', f"{s['id']}.png"), mrgb, ma)
+            Image.fromarray(crop.astype(np.uint8), 'RGB').save(os.path.join(OUT, 'crop', f"{s['id']}.png"), optimize=True)
+            masters[s['id']] = (mrgb, ma)
+            anc = anchor_of(ma, s['anchor'])
+            warn = []
+            notes = list(s.get('notes', []))
+            if diag['enclosedBackgroundLikeKept']:
+                big = diag['enclosedBackgroundLikeKept'][0]
+                if s.get('reviewedEnclosed'):
+                    notes.append('Reviewed: ' + s['reviewedEnclosed'])
+                elif big['meanDist'] < 25:
+                    warn.append(f"enclosed background-coloured region kept ({big['area']} px at {big['x']},{big['y']} in the crop): verify it is artwork, not background")
+            if diag['foreignDropped'] > 0:
+                notes.append(f"{diag['foreignDropped']} px of a neighbouring asset entered the crop and were dropped")
+            warn += [f'limitation: {t}' for t in s.get('limits', [])]
+            if ma[0].any() or ma[-1].any() or ma[:, 0].any() or ma[:, -1].any():
+                warn.append('opaque pixels touch the master edge')
+            if (alpha[0].any() or alpha[-1].any() or alpha[:, 0].any() or alpha[:, -1].any()):
+                warn.append('artwork touches the source-rectangle edge (cut by the panel or sheet edge)')
+            rec = {
+                'id': s['id'], 'source': sheet['file'], 'sourceSha256': sums.get(os.path.normpath(sheet['file'])),
+                'rect': s['rect'], 'sourceRect': list(map(int, srect)), 'category': s['category'], 'use': s['use'],
+                'file': f"png/{s['id']}.png", 'crop': f"crop/{s['id']}.png",
+                'cropSize': [int(srect[2]), int(srect[3])], 'size': [int(mw), int(mh)],
+                'trim': {'x': int(tx0), 'y': int(ty0), 'w': int(tx1 - tx0), 'h': int(ty1 - ty0)},
+                'sheetOffset': [int(srect[0] + tx0 - kp), int(srect[1] + ty0 - kp)], 'padding': kp,
+                'anchor': {'kind': s['anchor'], 'x': anc[0], 'y': anc[1]},
+                'method': {'background': diag.pop('bg'), 'tol': opt(sheet, s, 'tol'), 'fringePasses': opt(sheet, s, 'fringe'),
+                           'holesAuto': s.get('holesAuto'), 'holeSeeds': s.get('holeSeeds'), 'holeRects': s.get('holeRects'), 'exclude': s.get('exclude'),
+                           'dropBorderFragments': opt(sheet, s, 'dropBorder'), 'manualMaskCorrections': s.get('maskEdits', [])},
+                'diagnostics': diag, 'warnings': warn,
+                'status': s.get('status', 'extracted'), 'notes': notes,
+            }
+            # review labels in master coordinates (drawn in the gallery)
+            lab = []
+            to_m = lambda bx0, by0, bx1, by1: [int(bx0 - tx0 + kp), int(by0 - ty0 + kp), int(bx1 - tx0 + kp), int(by1 - ty0 + kp)]
+            for L in s.get('labels', []):
+                r = None
+                if L['region'] == 'top-edge':
+                    r = [0, 0, mw, min(mh, 40)]
+                elif L['region'] == 'rect':
+                    r = to_m(*L['rect'])
+                elif L['region'] == 'bright':
+                    lum = crop.mean(2)
+                    bm = alpha & (crop[..., 0] > 235) & (crop[..., 1] > 185) & ((crop[..., 2] < 200) | (lum > 245))
+                    if L.get('searchFrac'):
+                        f0, f1, f2, f3 = L['searchFrac']; L = {**L, 'search': [int(crop.shape[1] * f0), int(crop.shape[0] * f1), int(crop.shape[1] * f2), int(crop.shape[0] * f3)]}
+                    if L.get('search'):
+                        sx0, sy0, sx1, sy1 = L['search']; sm_ = np.zeros_like(bm); sm_[sy0:sy1, sx0:sx1] = True; bm &= sm_
+                    if bm.any():
+                        yy, xx = np.nonzero(bm); r = to_m(xx.min() - 3, yy.min() - 3, xx.max() + 4, yy.max() + 4)
+                elif L['region'] == 'enclosed':
+                    for c in diag['enclosedBackgroundLikeKept'][:4]:
+                        lab.append({'kind': L['kind'], 'text': L['text'], 'rect': to_m(c['x'] - 3, c['y'] - 3, c['x'] + c['w'] + 3, c['y'] + c['h'] + 3)})
+                    continue
+                elif L['region'] == 'cut-edges':
+                    for side, cond in (('left', alpha[:, 0].any()), ('right', alpha[:, -1].any()), ('bottom', alpha[-1].any()), ('top', alpha[0].any())):
+                        if not cond:
+                            continue
+                        rr = {'left': [0, 0, 16, mh], 'right': [mw - 16, 0, mw, mh], 'bottom': [0, mh - 16, mw, mh], 'top': [0, 0, mw, 16]}[side]
+                        if side in ('left', 'right'):
+                            ys_ = np.nonzero(alpha[:, 0 if side == 'left' else -1])[0]; rr[1], rr[3] = int(ys_.min() - ty0 + kp), int(ys_.max() - ty0 + kp + 1)
+                        else:
+                            xs_ = np.nonzero(alpha[-1 if side == 'bottom' else 0])[0]; rr[0], rr[2] = int(xs_.min() - tx0 + kp), int(xs_.max() - tx0 + kp + 1)
+                        lab.append({'kind': L['kind'], 'text': f"{L['text']} ({side})", 'rect': rr})
+                    continue
+                if r is not None:
+                    lab.append({'kind': L['kind'], 'text': L['text'], 'rect': [max(0, r[0]), max(0, r[1]), min(mw, r[2]), min(mh, r[3])]})
+            if lab: rec['labels'] = [{**l, 'rect': [int(v) for v in l['rect']]} for l in lab]
+            if 'seq' in s: rec['sequence'] = s['seq']
+            if 'frame' in s: rec['frame'] = s['frame']
+            for d in s.get('derivatives', []):
+                if d['op'] == 'tame_highlights':
+                    drgb, n = tame_highlights(mrgb, ma, {**d, 'band': [d['band'][0] - tx0 + kp, d['band'][1] - ty0 + kp, d['band'][2] - tx0 + kp, d['band'][3] - ty0 + kp]})
+                    fn = f"deriv/{s['id']}__{d['suffix']}.png"
+                    save_rgba(os.path.join(OUT, fn), drgb, ma)
+                    rec.setdefault('derivatives', []).append({'file': fn, 'op': d['op'], 'pixelsChanged': n, 'note': 'bright painted wick/flame cores on the rim muted to brass; original master unchanged'})
+            if s.get('tiling'):
+                t = tiling_report(mrgb[kp:-kp, kp:-kp], ma[kp:-kp, kp:-kp], s['tiling']['axis'])
+                seg, sega = t.pop('seg', None), t.pop('sega', None)
+                if seg is not None:
+                    fn = f"deriv/{s['id']}__repeat.png"
+                    save_rgba(os.path.join(OUT, fn), seg, sega)
+                    t['repeatFile'] = fn
+                    t['note'] = {'tileable': 'Not tileable as extracted (end caps / hooks / tassels). Repeat section cut at the best-matching seam: the wrap seam matches in colour and silhouette.',
+                                 'visible seam': 'Not tileable as extracted. The best repeat section still shows a visible seam (colour or silhouette step); needs a hand-edited join before use.',
+                                 'unsuitable': 'Not tileable as extracted, and no repeat section joins cleanly: unsuitable for tiling without new artwork.'}[t['verdict']]
+                rec['tiling'] = {'axis': s['tiling']['axis'], **t}
+            out['sprites'].append(rec)
+            print(f"{s['id']:34s} {mw:4d}x{mh:<4d} bg-{diag['bgRemoved']:7d} fringe-{diag['fringeRemoved']:5d} holes-{diag['holesRemoved']:5d} foreign-{diag['foreignDropped']:6d} {'; '.join(warn)[:90]}")
+    # ---- sequences
+    byid = {r['id']: r for r in out['sprites']}
+    for q in MAN['sequences']:
+        frames = q['frames']
+        ims = [masters[f] for f in frames]
+        if q['type'] == 'couple':
+            place = align_couple(ims)
+        else:
+            place = []
+            for (mrgb, ma), f in zip(ims, frames):
+                ax, ay = byid[f]['anchor']['x'], byid[f]['anchor']['y']
+                place.append((-ax, -ay))
+        # canvas: union of placed boxes + 6 px headroom/margins
+        boxes = [(dx, dy, dx + m[1].shape[1], dy + m[1].shape[0]) for (dx, dy), m in zip(place, ims)]
+        mx0 = min(b[0] for b in boxes) - 6; my0 = min(b[1] for b in boxes) - 6
+        mx1 = max(b[2] for b in boxes) + 6; my1 = max(b[3] for b in boxes) + 2
+        cw, ch = mx1 - mx0, my1 - my0
+        d = os.path.join(OUT, 'seq', q['id']); os.makedirs(d, exist_ok=True)
+        rec = {'id': q['id'], 'type': q['type'], 'label': q['label'], 'frameSize': [int(cw), int(ch)], 'anchor': [int(-mx0), int(-my0)], 'frames': []}
+        for i, ((mrgb, ma), f, (dx, dy)) in enumerate(zip(ims, frames, place)):
+            crgb = np.zeros((ch, cw, 3), np.int32); ca = np.zeros((ch, cw), bool)
+            ox, oy = dx - mx0, dy - my0
+            crgb[oy:oy + ma.shape[0], ox:ox + ma.shape[1]] = mrgb
+            ca[oy:oy + ma.shape[0], ox:ox + ma.shape[1]] = ma
+            fn = f"seq/{q['id']}/{i + 1:02d}.png"
+            save_rgba(os.path.join(OUT, fn), crgb, ca)
+            ys, xs = np.nonzero(ca)
+            rec['frames'].append({'sprite': f, 'file': fn, 'offset': [int(ox), int(oy)], 'bbox': [int(xs.min()), int(ys.min()), int(xs.max() + 1), int(ys.max() + 1)], 'height': int(ys.max() - ys.min() + 1)})
+        hs = [fr['height'] for fr in rec['frames']]
+        rec['heightRange'] = [min(hs), max(hs)]
+        if q['type'] == 'couple':
+            rec['holdsMs'] = q['holdsMs']
+            rec['alignment'] = 'registered on the planted feet: bottom row of the feet on the baseline, horizontal anchor midway between the boy outer shoe edge and Recipient outer foot edge; no scaling, no per-character warping'
+            meas = []
+            for fr in rec['frames']:
+                a = np.asarray(Image.open(os.path.join(OUT, fr['file'])))[..., 3] > 0
+                meas.append(feet_of(a))
+            rng = lambda k: [min(m[k] for m in meas), max(m[k] for m in meas)]
+            rec['measurements'] = meas
+            rec['residuals'] = {k: rng(k) for k in ('bottom', 'boyFeetLeft', 'recipientFeetRight', 'boyTop', 'recipientTop')}
+            tops = lambda k: ', '.join(f"{i + 1}:{m[k]}" for i, m in enumerate(meas))
+            rec['drawingDifferences'] = [
+                f"Feet spacing differs slightly between drawings: after registration the boy's outer shoe edge spans {rng('boyFeetLeft')} and Recipient's outer foot edge {rng('recipientFeetRight')} px (about +/-2 px each side of the anchor). Not warped.",
+                f"Boy head-top row per frame ({tops('boyTop')}): he lowers his head in frames 3-4. Pose, not an extraction error.",
+                f"Recipient head-top row per frame ({tops('recipientTop')}): she lifts her face in frames 2-4 and is lower in 5-8. Pose and drawing variation.",
+                f"Torso edges at mid-height: boy left edge per frame ({tops('boyTorsoLeft')}), Recipient right edge ({tops('recipientTorsoRight')}). Bodies sway or are drawn at slightly different positions over registered feet; not corrected.",
+                "Largest discontinuity: frame 4 -> 5, where sheet 1 ends and sheet 2 begins. Both are 'the kiss' but drawn separately: Recipient's head top drops "
+                f"{meas[4]['recipientTop'] - meas[3]['recipientTop']} px and the boy's rises {meas[3]['boyTop'] - meas[4]['boyTop']} px; costume pattern and line weight also differ. A visible pop in playback; needs an in-between drawing or redrawn frame to fix, not a registration change.",
+            ]
+            # position correction of each frame relative to naive bounding-box bottom-centre placement
+            rec['corrections'] = []
+            for i, ((mrgb, ma), p) in enumerate(zip(ims, place)):
+                ys, xs = np.nonzero(ma)
+                naive = (-int(round((xs.min() + xs.max()) / 2)), -(int(ys.max()) + 1))
+                rec['corrections'].append({'frame': i + 1, 'dx': int(p[0] - naive[0]), 'dy': int(p[1] - naive[1])})
+            rec['unavailable'] = []
+        if q['type'] == 'directional':
+            rec['note'] = 'Eight directional standing poses in reading order. Not measured angles, not a walk cycle, not a lamp handover. Feet anchored at the canvas anchor; no scaling, no mirroring.'
+            rec['unavailable'] = ['walk cycle', 'lamp handover / holding poses']
+            rec['nearDuplicates'] = near_duplicates([masters[f] for f in frames])
+        if q['type'] == 'smoke':
+            rec['note'] = 'Four separately drawn wisps of increasing size. Shown as a possible effect sequence; they are not a seamless loop.'
+        if q['type'] == 'flame':
+            rec['note'] = 'Frames aligned on the wick base (bottom centre of each flame).'
+        out['sequences'].append(rec)
+        print('sequence', q['id'], rec['frameSize'], 'heights', rec['heightRange'])
+    out['inventory'] = inventory(sums)
+    json.dump(out, open(os.path.join(OUT, 'manifest.json'), 'w'), indent=1)
+    print('sprites', len(out['sprites']), 'sequences', len(out['sequences']))
+
+
+def near_duplicates(ims):
+    """Pairs of directional frames whose bottom-aligned silhouettes differ very little."""
+    res = []
+    for i in range(len(ims)):
+        for j in range(i + 1, len(ims)):
+            a, b = ims[i][1], ims[j][1]
+            h, w = max(a.shape[0], b.shape[0]), max(a.shape[1], b.shape[1])
+            A = np.zeros((h, w), bool); B = np.zeros((h, w), bool)
+            A[h - a.shape[0]:, (w - a.shape[1]) // 2:(w - a.shape[1]) // 2 + a.shape[1]] = a
+            B[h - b.shape[0]:, (w - b.shape[1]) // 2:(w - b.shape[1]) // 2 + b.shape[1]] = b
+            iou = (A & B).sum() / max(1, (A | B).sum())
+            if iou > 0.9:
+                res.append({'a': i + 1, 'b': j + 1, 'silhouetteIoU': round(float(iou), 3)})
+    return res
+
+
+def feet_of(a):
+    """Planted-feet measurements of a couple frame: bottom row, boy's outer shoe edge (left), Recipient's outer
+    foot edge (right), from the bottom 25 rows; plus each character's top (left/right of the split)."""
+    ys, xs = np.nonzero(a)
+    bottom = ys.max()
+    band = a[bottom - 25:bottom + 1]
+    cols = np.nonzero(band.any(0))[0]
+    split = int(a.shape[1] * 0.47)
+    left_rows = np.nonzero(a[:, :split].any(1))[0]
+    right_rows = np.nonzero(a[:, split:].any(1))[0]
+    mid = int(bottom - (bottom - ys.min()) * 0.45)  # torso row (above the hem, below the shoulders)
+    row = np.nonzero(a[mid])[0]
+    return {'torsoRow': mid, 'boyTorsoLeft': int(row.min()), 'recipientTorsoRight': int(row.max()),
+            'bottom': int(bottom), 'boyFeetLeft': int(cols.min()), 'recipientFeetRight': int(cols.max()),
+            'boyTop': int(left_rows.min()), 'recipientTop': int(right_rows.min()),
+            'boyBottom': int(left_rows.max()), 'recipientBottom': int(right_rows.max())}
+
+
+def align_couple(ims):
+    """Register every frame on the planted feet, never on heads: vertical = bottom row of the feet,
+    horizontal = midpoint between the boy's outer shoe edge and Recipient's outer foot edge (a stable couple
+    anchor that splits the drawings' own spacing differences instead of letting one figure slide)."""
+    place = []
+    for _, a in ims:
+        f = feet_of(a)
+        place.append((-int(round((f['boyFeetLeft'] + f['recipientFeetRight']) / 2)), -(f['bottom'] + 1)))
+    return place
+
+
+def inventory(sums):
+    used = {}
+    for sh in MAN['sheets']:
+        used[os.path.normpath(sh['file'])] = len(sh['sprites'])
+    cat = {'boy': 'characters (boy, 8 directions per sheet)', 'recipient': 'characters (Recipient, 8 directions per sheet)', 'couple': 'couple sequence (4 poses per sheet)',
+           'Maa Laxmi and alter': 'altar modules', 'Recipient’s hands and lamps': 'hands and lamps (older references)', 'Environment': 'environment composition reference', 'outside': 'exterior / sky composition reference'}
+    rows = []
+    for p in sorted(sums):
+        im = Image.open(os.path.join(SRC, p))
+        rgb = np.asarray(im.convert('RGB')).astype(int)
+        brd = np.concatenate([rgb[:4].reshape(-1, 3), rgb[-4:].reshape(-1, 3)])
+        med = np.median(brd, 0); spread = float(np.abs(brd - med).sum(1).mean())
+        kind = 'flat white' if med.min() >= 248 and spread < 12 else 'flat cream' if med.min() >= 225 and spread < 12 else 'scene / painted background'
+        folder = p.split(os.sep)[0]
+        ref = MAN.get('referenceOnly', {}).get(p)
+        status = f"extracted ({used[p]} sprites)" if p in used else (ref[1] if ref else 'reference only (composition; not a sprite sheet)')
+        kind = MAN.get('inventoryBackground', {}).get(p, kind)
+        rows.append({'file': p, 'size': list(im.size), 'mode': im.mode, 'background': kind, 'borderMedianRGB': [int(v) for v in med], 'intendedCategory': cat.get(folder, folder), 'status': status, 'note': ref[2] if ref else ''})
+    return rows
+
+
+if __name__ == '__main__':
+    main()

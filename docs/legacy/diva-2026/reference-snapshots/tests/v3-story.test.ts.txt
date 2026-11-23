@@ -1,0 +1,173 @@
+// Unit tests for the journey state machine: transitions, input locking, exact message timing,
+// fresh-tap isolation, rereads, departure grace, ownership order and replay.
+import { describe, it, expect } from 'vitest';
+import { Story, IGNITE_TOTAL, type StoryEvent } from '../src/v3/story/machine';
+import { PHASE_DURATION, HANDOVER, IGNITE, MESSAGE, TABLE, KNEEL } from '../src/v3/config/timing';
+import { MESSAGES, GREETING_LINES } from '../src/v3/config/messages';
+
+const DT = 1 / 60;
+function run(s: Story, seconds: number): void { const n = Math.round(seconds / DT); for (let i = 0; i < n; i++) s.update(DT); }
+function toTable(s: Story): void {
+  s.start();
+  run(s, PHASE_DURATION.doors + PHASE_DURATION.enter + 0.1);
+  expect(s.state.phase).toBe('awaitReceive');
+  s.receive();
+  run(s, PHASE_DURATION.handover + PHASE_DURATION.toTable + 0.1);
+  expect(s.state.phase).toBe('table');
+}
+/** Light lamp i and wait until its message is fully open. */
+function lightAndOpen(s: Story, i: number): void {
+  expect(s.tap(i)).toBe(true);
+  run(s, IGNITE_TOTAL + IGNITE.smokeLead + 0.05);
+  expect(s.state.act.kind).toBe('message');
+}
+
+describe('journey state machine', () => {
+  it('uses the exact message strings and greeting', () => {
+    expect(MESSAGES[0]).toBe('May the light of Divali bring peace and joy to your home.');
+    expect(MESSAGES[1]).toBe('May this season bring warmth, kindness and new beginnings.');
+    expect(MESSAGES[2]).toBe("Wishing you and your loved ones a bright and beautiful Divali.");
+    expect(GREETING_LINES.join(' ')).toBe('Happy Divali');
+  });
+
+  it('only starts on the start action and ignores everything else', () => {
+    const s = new Story();
+    expect(s.receive()).toBe(false);
+    expect(s.tap(0)).toBe(false);
+    run(s, 10);
+    expect(s.state.phase).toBe('intro');
+    expect(s.start()).toBe(true);
+    expect(s.start()).toBe(false);
+    expect(s.state.phase).toBe('doors');
+  });
+
+  it('passes ownership boy -> shared -> recipient -> floor, in order, once each', () => {
+    const s = new Story();
+    toTable(s);
+    const owners = s.log.filter((e): e is Extract<StoryEvent, { type: 'owner' }> => e.type === 'owner').map((e) => e.owner);
+    expect(owners).toEqual(['shared', 'recipient']);
+    const share = s.log.findIndex((e) => e.type === 'owner' && e.owner === 'shared');
+    expect(share).toBeGreaterThan(-1);
+    expect(HANDOVER.share[0]).toBeLessThan(HANDOVER.release[0]);
+  });
+
+  it('lights lamps only in order left -> back -> right; out-of-order taps just hint', () => {
+    const s = new Story();
+    toTable(s);
+    expect(s.tap(2)).toBe(false);
+    expect(s.tap(1)).toBe(false);
+    expect(s.state.lit).toEqual([false, false, false]);
+    expect(s.log.filter((e) => e.type === 'hintNext').length).toBe(2);
+    lightAndOpen(s, 0);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('locks input during ignition and drops (does not queue) taps', () => {
+    const s = new Story();
+    toTable(s);
+    s.tap(0);
+    run(s, 0.5);
+    expect(s.tap(0)).toBe(false);
+    expect(s.tap(1)).toBe(false);
+    expect(s.dismiss()).toBe(false);
+    run(s, IGNITE_TOTAL);
+    expect(s.state.lit).toEqual([true, false, false]);
+  });
+
+  it('the lighting tap never dismisses the cloud; only a fresh tap does', () => {
+    const s = new Story();
+    toTable(s);
+    const tapAt = s.state.clock;
+    lightAndOpen(s, 0);
+    // a tap that began before the message opened is stale
+    expect(s.tap(null, tapAt)).toBe(false);
+    expect(s.state.act.kind).toBe('message');
+    // too soon after opening is not fresh either
+    const a = s.state.act;
+    if (a.kind !== 'message') throw new Error('expected message');
+    expect(s.tap(null, a.openedAt + MESSAGE.freshTapGuard * 0.5)).toBe(false);
+    run(s, 0.3);
+    expect(s.dismiss()).toBe(true);
+    expect(s.state.act.kind).toBe('dismissing');
+  });
+
+  it('holds each message for 6 s after the full reveal, then dissolves (no continue button)', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    run(s, MESSAGE.reveal + MESSAGE.hold - 0.1);
+    expect(s.state.act.kind).toBe('message');
+    run(s, 0.2);
+    expect(s.state.act.kind).toBe('dismissing');
+    const close = s.log.filter((e) => e.type === 'messageClose');
+    expect(close.length).toBe(1);
+    expect((close[0] as Extract<StoryEvent, { type: 'messageClose' }>).auto).toBe(true);
+    run(s, MESSAGE.dissolve + 0.05);
+    expect(s.state.act.kind).toBe('idle');
+    expect(s.state.next).toBe(1);
+  });
+
+  it('keep-open accessibility setting disables automatic dismissal', () => {
+    const s = new Story();
+    s.setKeepOpen(true);
+    toTable(s);
+    lightAndOpen(s, 0);
+    run(s, 30);
+    expect(s.state.act.kind).toBe('message');
+    expect(s.dismiss()).toBe(true);
+  });
+
+  it('rereading a lit lamp reopens its message, restarts the timer and never relights or advances', () => {
+    const s = new Story();
+    toTable(s);
+    lightAndOpen(s, 0);
+    s.dismiss(s.state.clock + 1);
+    run(s, MESSAGE.dissolve + 0.05);
+    const ignites = s.log.filter((e) => e.type === 'ignite').length;
+    expect(s.tap(0)).toBe(true);
+    expect(s.state.act.kind).toBe('message');
+    run(s, MESSAGE.reveal + MESSAGE.hold - 0.2);
+    expect(s.state.act.kind).toBe('message');
+    s.dismiss(s.state.clock + 1);
+    run(s, MESSAGE.dissolve + 0.05);
+    expect(s.log.filter((e) => e.type === 'ignite').length).toBe(ignites);
+    expect(s.state.next).toBe(1);
+  });
+
+  it('departs only after all three first messages close and a hold; rereads cancel and restart the grace', () => {
+    const s = new Story();
+    toTable(s);
+    for (let i = 0; i < 3; i++) { lightAndOpen(s, i); run(s, MESSAGE.reveal + MESSAGE.hold + MESSAGE.dissolve + 0.1); }
+    expect(s.state.act.kind).toBe('grace');
+    run(s, TABLE.allLitHold * 0.5);
+    expect(s.tap(1)).toBe(true); // reread during the grace period
+    expect(s.state.act.kind).toBe('message');
+    run(s, MESSAGE.reveal + 1);
+    expect(s.state.phase).toBe('table');
+    s.dismiss(s.state.clock + 1);
+    run(s, MESSAGE.dissolve + TABLE.allLitHold - 0.2);
+    expect(s.state.phase).toBe('table');
+    run(s, 0.4);
+    expect(s.state.phase).toBe('depart');
+    // taps during camera travel do nothing
+    expect(s.tap(0)).toBe(false);
+    expect(s.state.act.kind).toBe('idle');
+  });
+
+  it('places the diya (floor ownership) during the kneel and reaches the greeting; replay resets cleanly', () => {
+    const s = new Story();
+    toTable(s);
+    for (let i = 0; i < 3; i++) { lightAndOpen(s, i); run(s, MESSAGE.reveal + MESSAGE.hold + MESSAGE.dissolve + 0.1); }
+    run(s, TABLE.allLitHold + 0.1 + PHASE_DURATION.depart + PHASE_DURATION.arrive + KNEEL.contact + 0.05);
+    expect(s.state.phase).toBe('kneel');
+    expect(s.state.owner).toBe('floor');
+    run(s, 80);
+    expect(s.state.phase).toBe('greeting');
+    expect(s.replay()).toBe(true);
+    expect(s.state.phase).toBe('intro');
+    expect(s.state.lit).toEqual([false, false, false]);
+    expect(s.state.owner).toBe('boy');
+    expect(s.state.run).toBe(1);
+    expect(s.replay()).toBe(false);
+  });
+});

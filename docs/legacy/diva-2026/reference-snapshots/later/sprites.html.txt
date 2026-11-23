@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite review gallery (development only)</title>
+<style>
+:root{--bg:#1b1416;--panel:#261c1f;--ink:#f2e8dc;--mut:#b9a99b;--acc:#f0b63c;--warn:#ffb44a;--line:#3d2d31}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#140e10;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+header h1{font-size:15px;margin:0 12px 0 0;color:var(--acc)}
+button,select,input{font:inherit;color:var(--ink);background:#33262a;border:1px solid #4a383d;border-radius:6px;padding:4px 8px}
+button.on{background:var(--acc);color:#241a0e;border-color:var(--acc)}
+.tabs button{margin-right:2px}.sp{flex:1}
+main{padding:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px;cursor:pointer}
+.card:hover{border-color:var(--acc)}
+.thumb{height:150px;display:flex;align-items:center;justify-content:center;border-radius:4px;overflow:hidden}
+.thumb img{max-width:100%;max-height:100%;image-rendering:pixelated}
+.id{font:12px ui-monospace,monospace;margin-top:4px;word-break:break-all}.dim{color:var(--mut);font-size:11px}
+.w{color:var(--warn)}
+.bg-checker{background-color:#bbb;background-image:linear-gradient(45deg,#888 25%,transparent 25%),linear-gradient(-45deg,#888 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#888 75%),linear-gradient(-45deg,transparent 75%,#888 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.bg-white{background:#fff}.bg-black{background:#0d0b0c}.bg-burgundy{background:#5a1424}.bg-magenta{background:#ff00ff}
+.pix{image-rendering:pixelated;image-rendering:crisp-edges}
+#detail{position:fixed;inset:0;background:#000b;display:none;z-index:20;overflow:auto}
+#detail .box{background:var(--panel);margin:24px auto;max-width:1400px;border-radius:10px;padding:14px;border:1px solid var(--line)}
+.pair{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.pane{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:6px;position:relative}
+.pane h4{margin:0;padding:4px 8px;background:#0008;position:sticky;top:0;left:0;font-weight:500}
+table.kv{border-collapse:collapse;font:12px ui-monospace,monospace}table.kv td{border-bottom:1px solid var(--line);padding:3px 8px;vertical-align:top}
+table.kv td:first-child{color:var(--mut);white-space:nowrap}
+.note{color:var(--mut)}.ok{color:#9be29b}
+.stage{position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--line)}
+.stage img{position:absolute;image-rendering:pixelated}
+.layers{max-height:620px;overflow:auto;font:12px ui-monospace,monospace}
+.layers label{display:block;padding:2px 4px;border-radius:4px;cursor:pointer}.layers label:hover{background:#3a2a2e}
+.sel{outline:2px dashed #00e5ff;outline-offset:1px}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+canvas{image-rendering:pixelated}
+.badge{display:inline-block;border:1px solid #6b5359;border-radius:10px;padding:1px 8px;margin:2px;font-size:11px;color:var(--mut)}
+.badge.no{border-color:#a6503c;color:#ffb39f}
+section h2{font-size:15px;color:var(--acc);margin:14px 0 6px}
+.inv td,.inv th{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;font-size:12px}
+</style></head>
+<body>
+<header>
+  <h1>Sprite review gallery</h1>
+  <div class="tabs" id="tabs"></div>
+  <span class="sp"></span>
+  <label>background <select id="bgSel"><option value="checker">checkerboard</option><option value="white">white</option><option value="black">near-black</option><option value="burgundy">burgundy</option><option value="magenta">magenta</option></select></label>
+  <label>zoom <select id="zoomSel"><option value="1">1× native</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option><option value="6">6×</option></select></label>
+  <a id="dlManifest" href="/sprites/manifest.json" download>manifest.json</a>
+</header>
+<main id="main"></main>
+<div id="detail"><div class="box" id="detailBox"></div></div>
+<script type="module" src="/src/sprites/gallery.ts"></script>
+</body></html>

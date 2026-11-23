@@ -1,0 +1,268 @@
+// A small software 3D rasteriser for the house interior. Surfaces are textured planar
+// polygons (perspective-correct, near-plane clipped, depth-buffered); props and people are
+// upright sprites. Everything lands on the logical pixel grid with nearest sampling.
+//
+// World axes: x right, y up, z forward (from the front door into the house), metres.
+// yaw 0 looks along +z, positive yaw turns right; positive pitch looks up.
+import { PixBuf } from './pixbuf';
+import { SHADE, mipLevel, scaleColour, shadeColour, type Tex } from './texture';
+
+export interface Cam3 {
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+  /** Focal length in logical pixels. */
+  f: number;
+  /** Principal point (the horizon sits at cy when pitch is 0). */
+  cx: number;
+  cy: number;
+}
+
+export interface Vert { x: number; y: number; z: number; u: number; v: number; l: number }
+
+export interface Poly {
+  v: Vert[];
+  tex: Tex;
+  /** Repeat the texture (tiles) or treat outside as transparent (decals). */
+  wrap: boolean;
+  /** Base texels per metre along the surface (for mip selection). */
+  density: number;
+  /** Optional id written to the tag buffer (tests use it to find what is visible). */
+  tag?: number;
+}
+
+export const NEAR = 0.06;
+
+/** Camera-space coordinates of a world point: [right, up, forward]. */
+export function toCam(c: Cam3, x: number, y: number, z: number): [number, number, number] {
+  const dx = x - c.x, dy = y - c.y, dz = z - c.z;
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  const xr = dx * cy - dz * sy;
+  const zr = dx * sy + dz * cy;
+  const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+  return [xr, dy * cp - zr * sp, dy * sp + zr * cp];
+}
+
+/** Screen position and depth of a world point, or null behind the near plane. */
+export function project(c: Cam3, x: number, y: number, z: number): [number, number, number] | null {
+  const [xc, yc, zc] = toCam(c, x, y, z);
+  if (zc < NEAR) return null;
+  return [c.cx + (c.f * xc) / zc, c.cy - (c.f * yc) / zc, zc];
+}
+
+interface PV { x: number; y: number; iz: number; uz: number; vz: number; lz: number }
+
+export class Raster3D {
+  readonly zbuf: Float32Array;
+  readonly tags: Uint8Array;
+  cam!: Cam3;
+  out!: PixBuf;
+  /** Brightness steps: light is quantised so shading stays discrete. */
+  lightSteps = 10;
+
+  constructor(readonly w: number, readonly h: number) {
+    this.zbuf = new Float32Array(w * h);
+    this.tags = new Uint8Array(w * h);
+  }
+
+  begin(out: PixBuf, cam: Cam3): void {
+    this.out = out;
+    this.cam = cam;
+    this.zbuf.fill(Infinity);
+    this.tags.fill(0);
+  }
+
+  /** Pixels currently showing a tagged surface. */
+  countTag(tag: number): number {
+    let n = 0;
+    for (let i = 0; i < this.tags.length; i++) if (this.tags[i] === tag) n++;
+    return n;
+  }
+
+  /** Depth of the nearest surface at a pixel (Infinity if empty). */
+  depthAt(x: number, y: number): number {
+    x = Math.floor(x); y = Math.floor(y);
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return Infinity;
+    return this.zbuf[y * this.w + x];
+  }
+
+  poly(p: Poly): void {
+    const c = this.cam;
+    // camera space + near clip (Sutherland-Hodgman on z)
+    const cv: { x: number; y: number; z: number; u: number; v: number; l: number }[] = [];
+    for (const v of p.v) {
+      const [x, y, z] = toCam(c, v.x, v.y, v.z);
+      cv.push({ x, y, z, u: v.u, v: v.v, l: v.l });
+    }
+    const clipped: typeof cv = [];
+    for (let i = 0; i < cv.length; i++) {
+      const a = cv[i], b = cv[(i + 1) % cv.length];
+      const ain = a.z >= NEAR, bin = b.z >= NEAR;
+      if (ain) clipped.push(a);
+      if (ain !== bin) {
+        const t = (NEAR - a.z) / (b.z - a.z);
+        clipped.push({
+          x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: NEAR,
+          u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t, l: a.l + (b.l - a.l) * t,
+        });
+      }
+    }
+    if (clipped.length < 3) return;
+    const pv: PV[] = clipped.map((q) => {
+      const iz = 1 / q.z;
+      return { x: c.cx + c.f * q.x * iz, y: c.cy - c.f * q.y * iz, iz, uz: q.u * iz, vz: q.v * iz, lz: q.l * iz };
+    });
+    // trivial reject
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, nearZ = Infinity;
+    for (let i = 0; i < pv.length; i++) {
+      const q = pv[i];
+      if (q.x < minX) minX = q.x; if (q.x > maxX) maxX = q.x;
+      if (q.y < minY) minY = q.y; if (q.y > maxY) maxY = q.y;
+      if (clipped[i].z < nearZ) nearZ = clipped[i].z;
+    }
+    if (maxX < 0 || minX > this.w || maxY < 0 || minY > this.h) return;
+    // screen-space gradients from the largest triangle fan member
+    let best = 0, bi = 1;
+    for (let i = 1; i + 1 < pv.length; i++) {
+      const a = Math.abs((pv[i].x - pv[0].x) * (pv[i + 1].y - pv[0].y) - (pv[i + 1].x - pv[0].x) * (pv[i].y - pv[0].y));
+      if (a > best) { best = a; bi = i; }
+    }
+    if (best < 1e-6) return;
+    const p0 = pv[0], p1 = pv[bi], p2 = pv[bi + 1];
+    const x10 = p1.x - p0.x, y10 = p1.y - p0.y, x20 = p2.x - p0.x, y20 = p2.y - p0.y;
+    const det = x10 * y20 - x20 * y10;
+    const grad = (a0: number, a1: number, a2: number): [number, number] => [
+      ((a1 - a0) * y20 - (a2 - a0) * y10) / det,
+      ((a2 - a0) * x10 - (a1 - a0) * x20) / det,
+    ];
+    const [izx, izy] = grad(p0.iz, p1.iz, p2.iz);
+    const [uzx, uzy] = grad(p0.uz, p1.uz, p2.uz);
+    const [vzx, vzy] = grad(p0.vz, p1.vz, p2.vz);
+    const [lzx, lzy] = grad(p0.lz, p1.lz, p2.lz);
+    const iz0 = p0.iz - izx * p0.x - izy * p0.y;
+    const uz0 = p0.uz - uzx * p0.x - uzy * p0.y;
+    const vz0 = p0.vz - vzx * p0.x - vzy * p0.y;
+    const lz0 = p0.lz - lzx * p0.x - lzy * p0.y;
+
+    // mip level from the texel footprint at a representative depth; surfaces seen edge-on
+    // compress more along one axis, so the footprint is widened by the slant.
+    const midZ = Math.max(nearZ, 1 / Math.max(1e-6, (p0.iz + p1.iz + p2.iz) / 3) * 0.85);
+    const slant = this.slant(p);
+    const lvl = mipLevel(p.tex, (p.density * midZ * slant) / c.f);
+    const m = p.tex.mips[lvl];
+    const ku = m.w / p.tex.w, kv = m.h / p.tex.h;
+    const mw = m.w, mh = m.h, md = m.data;
+    const steps = this.lightSteps;
+    const out = this.out.data, zb = this.zbuf, tags = this.tags, W = this.w;
+    const tag = p.tag ?? 0;
+
+    const y0 = Math.max(0, Math.floor(minY)), y1 = Math.min(this.h - 1, Math.ceil(maxY));
+    const n = pv.length;
+    for (let y = y0; y <= y1; y++) {
+      const sy = y + 0.5;
+      let xl = Infinity, xr = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const a = pv[i], b = pv[(i + 1) % n];
+        if ((a.y <= sy && b.y > sy) || (b.y <= sy && a.y > sy)) {
+          const x = a.x + ((sy - a.y) / (b.y - a.y)) * (b.x - a.x);
+          if (x < xl) xl = x;
+          if (x > xr) xr = x;
+        }
+      }
+      if (xr < xl) continue;
+      const xa = Math.max(0, Math.ceil(xl - 0.5)), xb = Math.min(W - 1, Math.floor(xr - 0.5));
+      for (let x = xa; x <= xb; x++) {
+        const sx = x + 0.5;
+        const iz = iz0 + izx * sx + izy * sy;
+        if (iz <= 0) continue;
+        const z = 1 / iz;
+        const i = y * W + x;
+        if (z >= zb[i]) continue;
+        const u = (uz0 + uzx * sx + uzy * sy) * z * ku;
+        const v = (vz0 + vzx * sx + vzy * sy) * z * kv;
+        let tu = Math.floor(u), tv = Math.floor(v);
+        if (p.wrap) {
+          tu %= mw; if (tu < 0) tu += mw;
+          tv %= mh; if (tv < 0) tv += mh;
+        } else {
+          if (tu < 0 || tv < 0 || tu >= mw || tv >= mh) continue;
+        }
+        const col = md[tv * mw + tu];
+        if (!col) continue;
+        if (col === SHADE) { out[i] = shadeColour(out[i]); continue; }
+        const l = Math.round((lz0 + lzx * sx + lzy * sy) * z * steps) / steps;
+        out[i] = l === 1 ? col : scaleColour(col, l);
+        zb[i] = z;
+        tags[i] = tag;
+      }
+    }
+  }
+
+  /** How strongly a polygon is foreshortened from the current camera (1 = facing it). */
+  private slant(p: Poly): number {
+    const a = p.v[0], b = p.v[1], d = p.v[p.v.length - 1];
+    const ux = b.x - a.x, uy = b.y - a.y, uz = b.z - a.z;
+    const vx = d.x - a.x, vy = d.y - a.y, vz = d.z - a.z;
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    nx /= nl; ny /= nl; nz /= nl;
+    let cx = 0, cy = 0, cz = 0;
+    for (const q of p.v) { cx += q.x; cy += q.y; cz += q.z; }
+    const k = p.v.length;
+    const ex = cx / k - this.cam.x, ey = cy / k - this.cam.y, ez = cz / k - this.cam.z;
+    const el = Math.hypot(ex, ey, ez) || 1;
+    const cos = Math.abs((nx * ex + ny * ey + nz * ez) / el);
+    return Math.min(3, 1 / Math.max(0.33, cos));
+  }
+
+  /**
+   * An upright sprite standing at world (x, y, z): `height` metres tall, texel (ax, ay)
+   * placed on that point. Depth is constant across the sprite.
+   */
+  sprite(t: Tex, x: number, y: number, z: number, height: number, ax: number, ay: number, opts: { flip?: boolean; light?: number; tag?: number; depthBias?: number } = {}): [number, number, number, number] | null {
+    const pr = project(this.cam, x, y, z);
+    if (!pr) return null;
+    const [px, py, depth] = pr;
+    // an upright sprite: its on-screen height comes from projecting its top and bottom, so a
+    // tilted camera does not shrink or grow it (depth of the anchor alone would)
+    const yb = y - (1 - ay / t.h) * height, yt = yb + height;
+    const pb = project(this.cam, x, yb, z), pt = project(this.cam, x, yt, z);
+    const scale = pb && pt ? Math.abs(pb[1] - pt[1]) / t.h : (this.cam.f * height) / t.h / depth; // screen px per texel
+    if (scale < 0.02) return [px, py, depth, scale];
+    const lvl = mipLevel(t, 1 / scale);
+    const m = t.mips[lvl];
+    const kx = m.w / t.w, ky = m.h / t.h;
+    const left = Math.round(px - ax * scale), top = Math.round(py - ay * scale);
+    const Wd = Math.round(t.w * scale), Hd = Math.round(t.h * scale);
+    const x0 = Math.max(0, left), x1 = Math.min(this.w, left + Wd);
+    const y0 = Math.max(0, top), y1 = Math.min(this.h, top + Hd);
+    const inv = 1 / scale;
+    const light = opts.light ?? 1;
+    const dz = depth - (opts.depthBias ?? 0);
+    const out = this.out.data, zb = this.zbuf, tags = this.tags, W = this.w;
+    const tag = opts.tag ?? 0;
+    for (let sy = y0; sy < y1; sy++) {
+      const ty = Math.min(m.h - 1, Math.floor((sy + 0.5 - top) * inv * ky));
+      for (let sx = x0; sx < x1; sx++) {
+        const i = sy * W + sx;
+        if (dz >= zb[i]) continue;
+        let tx = Math.min(m.w - 1, Math.floor((sx + 0.5 - left) * inv * kx));
+        if (opts.flip) tx = m.w - 1 - tx;
+        const c = m.data[ty * m.w + tx];
+        if (!c) continue;
+        if (c === SHADE) { out[i] = shadeColour(out[i]); continue; }
+        out[i] = light === 1 ? c : scaleColour(c, light);
+        zb[i] = dz;
+        tags[i] = tag;
+      }
+    }
+    return [px, py, depth, scale];
+  }
+
+  /** Is a projected point in front of what has been drawn there? */
+  visible(sx: number, sy: number, depth: number, bias = 0.05): boolean {
+    return depth <= this.depthAt(sx, sy) + bias;
+  }
+}

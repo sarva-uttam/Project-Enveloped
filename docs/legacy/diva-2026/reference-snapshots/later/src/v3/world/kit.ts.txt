@@ -1,0 +1,248 @@
+// Construction kit: walls with openings, tiled floors, trims, and batched instancing for repeated
+// decoration (marigolds, string lights, studs) so the many small pieces stay cheap to draw.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { floorTiles, plasterWall, originalPlaster, walnut } from '../render/textures';
+import { walnutV2 } from '../render/texturesFoyer';
+import { PAL, INTERIOR } from '../config/palette';
+
+export const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+export function box(w: number, h: number, d: number, mat: THREE.Material, x = 0, y = 0, z = 0, parent?: THREE.Object3D): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  parent?.add(m);
+  return m;
+}
+
+/** Box whose UVs repeat once per `tile` metres on every face (for walls, wood, floors). */
+export function tiledBox(w: number, h: number, d: number, mat: THREE.Material, tile: number, x = 0, y = 0, z = 0, parent?: THREE.Object3D): THREE.Mesh {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  const n = g.attributes.normal as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i));
+    const [su, sv] = ax > 0.5 ? [d, h] : ay > 0.5 ? [w, d] : [w, h];
+    uv.setXY(i, (uv.getX(i) * su) / tile, (uv.getY(i) * sv) / tile);
+  }
+  const m = new THREE.Mesh(g, mat);
+  m.position.set(x, y, z);
+  parent?.add(m);
+  return m;
+}
+
+export function texRepeat(t: THREE.Texture): THREE.Texture {
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+let _floor: THREE.Material | null = null;
+export const floorMat = (): THREE.Material => (_floor ??= toon(0xffffff, { map: texRepeat(floorTiles()) }));
+let _wall: THREE.Material | null = null;
+/** Interior clay plaster (foyer and hallway). */
+export const wallMat = (): THREE.Material => (_wall ??= toon(0xffffff, { map: texRepeat(plasterWall()), key: 'interiorWall:clay' }));
+let _prayerWall: THREE.Material | null = null;
+/** Original cream plaster: prayer room (out of scope) and the façade-side face of the front wall. */
+export const originalPlasterMat = (): THREE.Material => (_prayerWall ??= toon(0xffffff, { map: texRepeat(originalPlaster()), key: 'interiorWall:prayer' }));
+
+let _wood: THREE.Material | null = null;
+export const woodMat = (): THREE.Material => (_wood ??= toon(0xffffff, { map: texRepeat(walnut()) }));
+
+/** Floor rectangle with 0.6 m tiles. */
+export function floorRect(x0: number, z0: number, x1: number, z1: number, parent: THREE.Object3D, y = 0, mat: THREE.Material = floorMat(), repeatM = 0.6): THREE.Mesh {
+  const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
+  const g = new THREE.PlaneGeometry(w, d);
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / repeatM, (uv.getY(i) * d) / repeatM);
+  const m = new THREE.Mesh(g, mat);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
+  parent.add(m);
+  return m;
+}
+
+export interface Opening { at: number; w: number; h: number }
+
+/**
+ * A straight wall from (x0,z0) to (x1,z1), facing its left-hand normal, with rectangular openings
+ * measured along the wall. Includes a walnut wainscot, gold trim and a cornice on the room side.
+ * `inward` = +1 puts the wainscot on the left of the direction of travel.
+ */
+export interface WallStyle {
+  /** Room-side plaster material (default: interior clay). */
+  mat?: THREE.Material;
+  /** Material for the face pointing away from the room (e.g. exterior plaster on a façade wall). */
+  outer?: THREE.Material;
+  /** Replaces the default wainscot/cornice trim for one wall segment (scoped variants, e.g. the foyer).
+   *  Called with the segment span [a, b] along the wall, its vertical span, the wall group (wall-local
+   *  coordinates: x along the wall, z toward the room = `side` sign) and the room-side offset. */
+  trim?: (a: number, b: number, y0: number, y1: number, g: THREE.Group, side: number, inward: 1 | -1, height: number) => void;
+}
+
+export function wall(x0: number, z0: number, x1: number, z1: number, height: number, parent: THREE.Object3D, openings: Opening[] = [], inward: 1 | -1 = 1, thick = 0.14, style: WallStyle = {}): THREE.Group {
+  const g = new THREE.Group();
+  const len = Math.hypot(x1 - x0, z1 - z0);
+  const ang = Math.atan2(z1 - z0, x1 - x0);
+  g.position.set(x0, 0, z0);
+  g.rotation.y = -ang;
+  parent.add(g);
+  const ops = [...openings].sort((a, b) => a.at - b.at);
+  const segs: [number, number, number, number][] = []; // [from, to, yBottom, yTop]
+  let cur = 0;
+  for (const o of ops) {
+    const a = o.at - o.w / 2, b = o.at + o.w / 2;
+    if (a > cur) segs.push([cur, a, 0, height]);
+    segs.push([a, b, o.h, height]);
+    cur = b;
+  }
+  if (cur < len) segs.push([cur, len, 0, height]);
+  const wm = style.mat ?? wallMat();
+  // BoxGeometry face order: +x, -x, +y, -y, +z, -z. Local +Z is the room side when inward = 1.
+  const faceMats: THREE.Material | THREE.Material[] = style.outer ? [wm, wm, wm, wm, inward > 0 ? wm : style.outer, inward > 0 ? style.outer : wm] : wm;
+  const wd = woodMat();
+  const gold = interiorMat('gold');
+  const side = inward * (thick / 2 + 0.012);
+  for (const [a, b, y0, y1] of segs) {
+    if (b - a < 1e-3 || y1 - y0 < 1e-3) continue;
+    tiledBox(b - a, y1 - y0, thick, faceMats as THREE.Material, 0.8, (a + b) / 2, (y0 + y1) / 2, 0, g);
+    if (style.trim) { style.trim(a, b, y0, y1, g, side, inward, height); continue; }
+    if (y0 === 0) {
+      tiledBox(b - a, 0.78, 0.03, wd, 0.5, (a + b) / 2, 0.39, side, g);
+      box(b - a, 0.035, 0.04, gold, (a + b) / 2, 0.8, side, g);
+      box(b - a, 0.08, 0.045, interiorMat('walnutDeep'), (a + b) / 2, 0.04, side, g);
+    }
+    // cornice and warm trim under the ceiling
+    box(b - a, 0.12, 0.08, interiorMat('walnut'), (a + b) / 2, height - 0.06, inward * (thick / 2 + 0.04), g);
+    box(b - a, 0.03, 0.09, gold, (a + b) / 2, height - 0.135, inward * (thick / 2 + 0.045), g);
+  }
+  return g;
+}
+
+/** Wall-local placement helper: returns a group positioned at distance `along`, height y, on the room side. */
+export function onWall(w: THREE.Group, along: number, y: number, inward: 1 | -1, offset = 0.08): THREE.Group {
+  const g = new THREE.Group();
+  g.position.set(along, y, inward * offset);
+  if (inward < 0) g.rotation.y = Math.PI;
+  w.add(g);
+  return g;
+}
+
+/**
+ * Batches identical small meshes into InstancedMeshes. Instances are grouped by caller key AND the
+ * actual geometry and material, so reusing a key with a different geometry or material can never be
+ * silently merged into the first pair (a development warning names the conflicting key instead).
+ * Supports full matrices and optional per-instance colours.
+ */
+export class Batch {
+  private readonly items = new Map<string, { key: string; geo: THREE.BufferGeometry; mat: THREE.Material; mats: THREE.Matrix4[]; cols: (THREE.Color | null)[] }>();
+  private readonly seen = new Map<string, string>();
+  static warnings: string[] = [];
+  private entry(key: string, geo: THREE.BufferGeometry, mat: THREE.Material): { mats: THREE.Matrix4[]; cols: (THREE.Color | null)[] } {
+    const id = `${key}|${geo.uuid}|${mat.uuid}`;
+    const prev = this.seen.get(key);
+    if (prev === undefined) this.seen.set(key, id);
+    else if (prev !== id) {
+      const msg = `Batch key "${key}" reused with a different geometry/material; kept as separate batches`;
+      if (!Batch.warnings.includes(msg)) { Batch.warnings.push(msg); if (import.meta.env?.DEV) console.warn(msg); }
+    }
+    let e = this.items.get(id);
+    if (!e) { e = { key, geo, mat, mats: [], cols: [] }; this.items.set(id, e); }
+    return e;
+  }
+  add(key: string, geo: THREE.BufferGeometry, mat: THREE.Material, pos: THREE.Vector3, scale: number | THREE.Vector3 = 1, rot?: THREE.Euler | THREE.Quaternion, color?: THREE.Color): void {
+    const q = rot instanceof THREE.Quaternion ? rot : new THREE.Quaternion().setFromEuler(rot ?? new THREE.Euler());
+    const sc = typeof scale === 'number' ? V(scale, scale, scale) : scale;
+    this.addMatrix(key, geo, mat, new THREE.Matrix4().compose(pos, q, sc), color);
+  }
+  addMatrix(key: string, geo: THREE.BufferGeometry, mat: THREE.Material, m: THREE.Matrix4, color?: THREE.Color): void {
+    const e = this.entry(key, geo, mat);
+    e.mats.push(m.clone());
+    e.cols.push(color ?? null);
+  }
+  /** Build the InstancedMeshes. `chunkOf` (optional) splits each batch by instance position into spatial
+   *  chunks so distant instances can be frustum-culled instead of drawing the whole zone's family. */
+  build(parent: THREE.Object3D, chunkOf?: (p: THREE.Vector3) => string): void {
+    const p = new THREE.Vector3();
+    for (const e of this.items.values()) {
+      const parts = new Map<string, number[]>();
+      // only heavy families are worth splitting (many triangles); light ones stay one draw call
+      const tris = (e.geo.index ? e.geo.index.count : e.geo.attributes.position.count) / 3;
+      const split = chunkOf && tris * e.mats.length > 2000;
+      e.mats.forEach((m, i) => { const c = split ? chunkOf(p.setFromMatrixPosition(m)) : 'all'; const l = parts.get(c) ?? []; l.push(i); parts.set(c, l); });
+      for (const [chunk, idx] of parts) {
+        const im = new THREE.InstancedMesh(e.geo, e.mat, idx.length);
+        idx.forEach((src, i) => im.setMatrixAt(i, e.mats[src]));
+        if (e.cols.some(Boolean)) idx.forEach((src, i) => im.setColorAt(i, e.cols[src] ?? new THREE.Color(1, 1, 1)));
+        im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
+        im.name = `batch:${e.key}${split ? `:${chunk}` : ''}`;
+        parent.add(im);
+      }
+    }
+    this.items.clear();
+  }
+}
+
+const G = {
+  marigold: new THREE.IcosahedronGeometry(0.045, 0),
+  marigoldSmall: new THREE.IcosahedronGeometry(0.03, 0),
+  bulb: new THREE.SphereGeometry(0.018, 5, 4),
+  leaf: new THREE.SphereGeometry(1, 5, 4),
+  stud: new THREE.SphereGeometry(0.016, 6, 4),
+};
+export const GEO = G;
+
+/** Marigold garland: a hanging strand (catenary between a and b) of alternating orange/yellow flowers. */
+export function garlandSwag(batch: Batch, a: THREE.Vector3, b: THREE.Vector3, sag: number, small = false): void {
+  const len = a.distanceTo(b);
+  const n = Math.max(4, Math.round(len / (small ? 0.05 : 0.07)));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = a.clone().lerp(b, t);
+    p.y -= sag * 4 * t * (1 - t);
+    const key = i % 3 === 0 ? 'mgY' : 'mgO';
+    batch.add(key + (small ? 's' : ''), small ? G.marigoldSmall : G.marigold, toon(i % 3 === 0 ? PAL.marigold : PAL.marigoldOrange, { flat: true }), p, 1, new THREE.Euler(i, i * 2, 0));
+  }
+}
+
+/** Vertical marigold strand from top point downward. */
+export function garlandDrop(batch: Batch, top: THREE.Vector3, length: number, small = false): void {
+  const step = small ? 0.05 : 0.075;
+  const n = Math.round(length / step);
+  for (let i = 0; i <= n; i++) {
+    const p = top.clone();
+    p.y -= i * step;
+    const yellow = Math.floor(i / 2) % 3 === 0;
+    batch.add((yellow ? 'mgY' : 'mgO') + (small ? 's' : ''), small ? G.marigoldSmall : G.marigold, toon(yellow ? PAL.marigold : PAL.marigoldOrange, { flat: true }), p, 1, new THREE.Euler(i, i * 1.7, 0));
+  }
+}
+
+/** Warm string lights along a line. */
+export function stringLights(batch: Batch, a: THREE.Vector3, b: THREE.Vector3, spacing = 0.22, sag = 0.0): void {
+  const n = Math.max(1, Math.round(a.distanceTo(b) / spacing));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const p = a.clone().lerp(b, t);
+    p.y -= sag * 4 * t * (1 - t);
+    batch.add('bulb', G.bulb, glow(0xffd77a), p);
+  }
+}
+
+export function woodTrim(): THREE.Material { return toon(PAL.walnut); }
+
+let _foyerWood: THREE.Material | null = null;
+/** Foyer/entrance walnut (broad grain clusters, own cache key). Hallway/shrine keep woodMat(). */
+export const foyerWood = (): THREE.Material => (_foyerWood ??= toon(0xffffff, { map: texRepeat(walnutV2()), key: 'foyerWood' }));
+
+/** Interior-scoped solid material for a semantic INTERIOR token. Uses its own cache key so it never
+ *  shares (or mutates) a material used by the exterior, clothing or shrine. */
+export function interiorMat(token: keyof typeof INTERIOR): THREE.Material {
+  return toon(INTERIOR[token], { key: `interior:${token}:${INTERIOR[token]}` });
+}
+
+/** Development swatch board materials: each interior token as a lit toon material. */
+export function interiorSwatchMaterials(): Record<string, THREE.Material> {
+  const out: Record<string, THREE.Material> = {};
+  for (const k of Object.keys(INTERIOR) as (keyof typeof INTERIOR)[]) out[k] = toon(INTERIOR[k], { key: `swatch:${k}:${INTERIOR[k]}` });
+  return out;
+}

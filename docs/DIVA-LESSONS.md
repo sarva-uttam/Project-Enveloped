@@ -32,16 +32,18 @@ Diva-2026 source and history live in a separate repository. Some original prompt
 
 These results belong to their commits. They are not tests of Big-Project-2026 or proof of current device coverage.
 
-## Eight reusable production steps
+## Current six-phase production workflow
 
-1. Define the audience, occasion, emotion and action.
-2. Prove the complete basic journey early.
-3. Construct the setting and spatial route.
-4. Select media appropriate to each view and role.
-5. Make the main interaction physically and narratively coherent.
-6. Refine art, sound, text and controls.
-7. Inspect the full journey and measure appropriate behaviour.
-8. Publish and check the actual invitation delivery channel.
+1. Build the initial environment from a main reference.
+2. Complete it with consistent additional views, boundaries and exploration/planning tools.
+3. Author the owner's directed camera journey.
+4. Develop the main action, reveal, reading and ending.
+5. Add framing, controls, branding, music and response functions.
+6. Validate, obtain the release decision, deploy and verify the public experience.
+
+The earlier eight-item retrospective is superseded by the owner's current six-phase template workflow. See [the detailed workflow](workflow/README.md).
+
+A [privacy-clean Divali foundation](legacy/diva-2026/README.md) now preserves source mechanisms, generic artwork, a cleaned hand model, floor-plan data and phase-by-phase reuse guidance. It excludes the original private dedication and personal media. Historical source outcomes above remain retrospective, not acceptance of a new template.
 
 The new product adds accounts, quoting, managed production, payment verification, privacy, releases and RSVPs around that experience.
 

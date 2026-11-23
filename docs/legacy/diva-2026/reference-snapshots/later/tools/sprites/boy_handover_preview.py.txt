@@ -1,0 +1,68 @@
+"""Compose review previews from the exported boy/handover layers exactly as the game stacks them.
+
+Run from gift/:  ../.venv/bin/python -I tools/sprites/boy_handover_preview.py <outdir>
+Writes per-pose composites (on a neutral room colour and on magenta), a contact sheet and the
+torso/bowl reconstruction views. Uses the FULL-resolution layers in sprites/boy-handover/layers/.
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GIFT = os.path.dirname(os.path.dirname(HERE))
+META = json.load(open(os.path.join(GIFT, 'src', 'v3', 'assets', 'boy', 'boy-sprites.json')))
+LAY = os.path.join(GIFT, 'sprites', 'boy-handover', 'layers')
+FW, FH = META['canvas']['fullW'], META['canvas']['fullH'] + 400
+
+# pose -> (boy patch, boy front, recipient, bowl)  (mirrors src/v3/chars/spriteBoy.ts POSES)
+POSES = {1: ('A', 'A', None), 2: ('A', 'A', 2), 3: ('A', 'A', 3), 4: ('A', 'A', 4), 5: ('A', 'A', 5),
+         6: ('B', 'B', 6), 7: ('C', None, 7), 8: ('D', None, 7)}
+
+
+def paste(canvas, name, dx=0, dy=0):
+    m = META['layers'].get(name)
+    if not m:
+        return
+    im = Image.open(os.path.join(LAY, m['file']))
+    canvas.alpha_composite(im, (m['x'] + dx, m['y'] + dy))
+
+
+def compose(pose, bg=(92, 52, 34, 255), bowl=True, hands=True):
+    c = Image.new('RGBA', (FW, FH), bg)
+    patch, front, recipient = POSES[pose]
+    paste(c, 'boy_base')
+    paste(c, f'boy_patch_{patch}')
+    if bowl:
+        paste(c, 'bowl')
+        paste(c, 'flame')
+    if front:
+        paste(c, f'boy_front_{front}')
+    if recipient and hands:
+        paste(c, f'recipient_{recipient}')
+    return c
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(GIFT, 'sprites', 'boy-handover', 'preview')
+    os.makedirs(out, exist_ok=True)
+    tiles = []
+    for p in range(1, 9):
+        c = compose(p)
+        c.convert('RGB').save(os.path.join(out, f'pose{p}.png'))
+        tiles.append(c.crop((0, 700, FW, 1700)).resize((FW // 3, 1000 // 3), Image.NEAREST))
+    c = compose(8, bowl=False, hands=False)
+    c.convert('RGB').save(os.path.join(out, 'after-carry-no-bowl.png'))
+    sheet = Image.new('RGB', (tiles[0].width * 4, tiles[0].height * 2))
+    for i, t in enumerate(tiles):
+        sheet.paste(t.convert('RGB'), ((i % 4) * t.width, (i // 4) * t.height))
+    sheet.save(os.path.join(out, 'poses-sheet.png'))
+    full = compose(1)
+    full.convert('RGB').resize((FW // 3, FH // 3), Image.NEAREST).save(os.path.join(out, 'waiting-full-small.png'))
+    print('ok', out)
+
+
+if __name__ == '__main__':
+    main()

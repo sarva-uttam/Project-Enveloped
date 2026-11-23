@@ -1,0 +1,122 @@
+[
+  {
+    "name": "narrow-phone",
+    "viewport": "360x640@2",
+    "stage": [
+      360,
+      640
+    ],
+    "logical": [
+      240,
+      427
+    ],
+    "scale": 3,
+    "overflowX": 0,
+    "start": 48,
+    "message": {
+      "fontPx": 16,
+      "inside": true,
+      "noScroll": true,
+      "lines": 6
+    },
+    "resizeKeptState": true,
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "common-phone",
+    "viewport": "390x844@3",
+    "stage": [
+      390,
+      844
+    ],
+    "logical": [
+      293,
+      633
+    ],
+    "scale": 4,
+    "overflowX": 0,
+    "start": 48,
+    "message": {
+      "fontPx": 17.2,
+      "inside": true,
+      "noScroll": true,
+      "lines": 6
+    },
+    "resizeKeptState": true,
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "large-phone",
+    "viewport": "430x932@3",
+    "stage": [
+      430,
+      932
+    ],
+    "logical": [
+      323,
+      699
+    ],
+    "scale": 4,
+    "overflowX": 0,
+    "start": 48,
+    "message": {
+      "fontPx": 18.9,
+      "inside": true,
+      "noScroll": true,
+      "lines": 6
+    },
+    "resizeKeptState": true,
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "desktop",
+    "viewport": "1440x900@1",
+    "stage": [
+      506,
+      900
+    ],
+    "logical": [
+      253,
+      450
+    ],
+    "scale": 2,
+    "overflowX": 0,
+    "start": 48,
+    "message": {
+      "fontPx": 19,
+      "inside": true,
+      "noScroll": true,
+      "lines": 6
+    },
+    "resizeKeptState": true,
+    "errors": [],
+    "pass": true
+  },
+  {
+    "name": "landscape-phone",
+    "viewport": "844x390@3",
+    "stage": [
+      219,
+      390
+    ],
+    "logical": [
+      329,
+      585
+    ],
+    "scale": 2,
+    "overflowX": 0,
+    "start": 48,
+    "message": {
+      "fontPx": 14,
+      "inside": true,
+      "noScroll": true,
+      "lines": 8
+    },
+    "resizeKeptState": true,
+    "errors": [],
+    "pass": true
+  }
+]

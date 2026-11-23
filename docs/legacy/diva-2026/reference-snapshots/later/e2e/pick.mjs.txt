@@ -1,0 +1,9 @@
+// Dev helper: node e2e/pick.mjs "<review query>" nx ny [nx ny ...]  -> meshes under screen points
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path';
+const [q, ...pts] = process.argv.slice(2);
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+await p.goto(`${process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/'}dev.html?review=environment&${q}&overlay=0`);
+await p.waitForFunction(() => window.__review); await p.waitForTimeout(300);
+for (let i = 0; i < pts.length; i += 2) console.log(pts[i], pts[i + 1], JSON.stringify(await p.evaluate(([x, y]) => window.__review.pick(x, y), [Number(pts[i]), Number(pts[i + 1])]), null, 0));
+await b.close();

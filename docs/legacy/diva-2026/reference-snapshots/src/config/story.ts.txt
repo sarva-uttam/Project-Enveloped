@@ -1,0 +1,72 @@
+// Story timings (seconds) and the logical canvas. World positions of the house live in
+// src/world/plan.ts; camera moves in src/world/route.ts.
+//
+// The canvas is 216 x 384 logical pixels (9:16). Each logical pixel is drawn as a whole
+// number of device pixels, so every block on screen is the same size.
+
+export const WORLD = { w: 216, h: 384 } as const;
+
+/** [start, end] in seconds from the start of a scene step. */
+export type Seg = readonly [number, number];
+
+export const TIMING = {
+  welcome: {
+    doors: [0.3, 2.9] as Seg, // both leaves swing open on their hinges
+    walk: [1.7, 6.3] as Seg, // through the doorway toward the boy waiting on the right
+    lookDown: [6.9, 7.9] as Seg, // from his smile down to the lamp he offers
+    total: 8.1,
+  },
+  handover: {
+    handsIn: [0.15, 1.4] as Seg, // her open hands rise from below
+    cup: [1.4, 2.2] as Seg, // her palms come underneath
+    share: [2.2, 2.8] as Seg, // both hold the same bowl
+    release: [2.8, 3.2] as Seg, // he lets go only now
+    withdraw: [3.0, 3.9] as Seg, // his hands lower
+    draw: [3.2, 4.4] as Seg, // she draws the lamp toward herself
+    total: 4.6,
+  },
+  approach: {
+    turn: [0, 2.6] as Seg, // turn LEFT toward the table
+    walk: [0.5, 3.0] as Seg,
+    total: 3.4,
+  },
+  lighting: {
+    reach: [0, 1.0] as Seg, // lean in, hands reach toward the wick
+    contact: [1.0, 2.3] as Seg, // flame held at the wick for about a second
+    ignite: [1.95, 2.3] as Seg, // the wick catches at the end of the hold
+    back: [2.3, 3.1] as Seg,
+    smoke: [2.3, 4.2] as Seg, // smoke rises from the newly lit wick
+    cloud: [3.2, 4.3] as Seg, // and gathers into the oval message cloud
+    total: 4.3,
+  },
+  /** The message text fades in over `reveal`; the 3 s minimum starts once it is fully shown. */
+  message: { reveal: 0.5, minRead: 3.0 },
+  dissolve: { total: 1.1 },
+  hallway: {
+    turn: [0, 1.5] as Seg, // rise and turn RIGHT toward the hallway
+    travel: [0.5, 7.9] as Seg, // along the hallway and into the prayer room
+    admire: [7.9, 9.7] as Seg, // face the altar
+    kneel: [9.7, 11.1] as Seg, // kneel and tilt down: the rangoli comes into view
+    lower: [11.1, 12.3] as Seg,
+    contact: [12.3, 12.6] as Seg, // base on the floor, shadow settles
+    release: [12.6, 13.1] as Seg,
+    withdraw: [13.0, 13.8] as Seg,
+    retreat: [13.9, 16.4] as Seg, // stand and step back to admire
+    total: 16.8,
+  },
+  finale: {
+    fadeOut: [0, 0.7] as Seg,
+    fadeIn: [0.7, 1.5] as Seg,
+    gaze: [1.5, 2.6] as Seg,
+    lean: [2.6, 3.5] as Seg,
+    kiss: [3.5, 4.9] as Seg, // forehead contact and a brief hold
+    back: [4.9, 5.7] as Seg,
+    gaze2: [5.7, 6.7] as Seg,
+    pull: [6.5, 12.2] as Seg,
+    text: [11.5, 12.6] as Seg,
+    total: 13.2,
+  },
+} as const;
+
+/** prefers-reduced-motion: timelines run faster and camera bob is removed. Reading time is untouched. */
+export const REDUCED_MOTION_TIME_SCALE = 1.6;

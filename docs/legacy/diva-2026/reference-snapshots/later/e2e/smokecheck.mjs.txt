@@ -1,0 +1,142 @@
+// Wish-smoke behaviour checks (deterministic stepping, 390x844):
+//  smoke begins at the newly lit lamp's wick (first wisps within a few logical px of the projected wick),
+//  never the carried diya; one effect at a time (repeat taps add no emitters); the lighting tap cannot
+//  dismiss; tap and timeout both dissipate (not instant); reread replays from that lamp without relight
+//  or progress change; reduced motion keeps the full hold, still haze and tap dismissal; no wisps remain
+//  after the table, after replay; particle pool bounded; text stays put while readable.
+// Usage: RECIPIENT_URL=http://127.0.0.1:5173/ node e2e/smokecheck.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const OUT = path.resolve(process.argv[2] || 'review/wish-smoke/e2e'); fs.mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const results = [];
+const check = (name, pass, detail) => { results.push({ name, pass: !!pass, detail }); console.log(pass ? 'PASS' : 'FAIL', name, detail === undefined ? '' : JSON.stringify(detail)); };
+async function open(reduced) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  await p.goto(`${BASE}dev.html`);
+  await p.waitForFunction(() => window.__recipient && window.__diag, null, { timeout: 90000 });
+  await p.evaluate(() => { window.__recipientManual = true; });
+  return { p, ctx, errs };
+}
+const WISH = { rise: 0.95, form: 0.75, hold: 6.0, dissipate: 1.35 };
+const CATCH = 1.1 + 0.75;
+{
+  const { p, ctx, errs } = await open(false);
+  for (const L of [0, 1, 2]) {
+    const r = await p.evaluate(([L, CATCH]) => {
+      const a = window.__recipient; const s = a.story;
+      if (L === 0) { window.__diag.jump('table', 0.4); }
+      s.tap(L);
+      a.step(CATCH + 0.35, 30); // shortly after the catch: the thread from the wick is visible
+      // projected wick vs smoke canvas pixels: centroid of the lowest smoke pixels near the source
+      const lampTip = a.world.tableLamps[L].tipWorld().project(a.world.camera);
+      // (at the catch the carried diya's wick touches this wick by design; it is compared after withdrawal)
+      const carried = a.world.diya.tipWorld().project(a.world.camera);
+      const sm = a.smoke; const W = sm.canvas.width, H = sm.canvas.height;
+      const tip = { x: (lampTip.x * 0.5 + 0.5) * W, y: (-lampTip.y * 0.5 + 0.5) * H };
+      const ctip = { x: (carried.x * 0.5 + 0.5) * W, y: (-carried.y * 0.5 + 0.5) * H };
+      sm.render();
+      const d = sm.canvas.getContext('2d').getImageData(0, 0, W, H).data;
+      let lowest = null;
+      for (let y = H - 1; y >= 0 && !lowest; y--) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 0) { lowest = { x, y }; break; }
+      const wisps0 = sm.live;
+      // after her hands have withdrawn (end of the lean): the emitter must still be this table lamp's wick
+      a.step(1.0, 30);
+      const lt2 = a.world.tableLamps[L].tipWorld().project(a.world.camera);
+      const cd2 = a.world.diya.tipWorld().project(a.world.camera);
+      const tip2 = { x: (lt2.x * 0.5 + 0.5) * W, y: (-lt2.y * 0.5 + 0.5) * H };
+      const ctip2 = { x: (cd2.x * 0.5 + 0.5) * W, y: (-cd2.y * 0.5 + 0.5) * H };
+      sm.render();
+      const d2 = sm.canvas.getContext('2d').getImageData(0, 0, W, H).data;
+      let low2 = null;
+      for (let y = H - 1; y >= 0 && !low2; y--) for (let x = 0; x < W; x++) if (d2[(y * W + x) * 4 + 3] > 0) { low2 = { x, y }; break; }
+      const afterWithdraw = { tip: tip2, carried: ctip2, lowest: low2 };
+      // repeated taps / key presses while rising: no extra effect, no extra emitters
+      const before = s.log.filter((e) => e.type === 'wishStart').length;
+      s.tap(L); s.tap((L + 1) % 3); s.dismiss();
+      const after = s.log.filter((e) => e.type === 'wishStart').length;
+      // to reading: text position must not move while readable
+      a.step(Math.max(0, 0.95 + 0.75 + 0.1 - 0.35 - 1.0), 30);
+      const m = document.getElementById('message');
+      const pos0 = [m.style.left, m.style.top, document.getElementById('message-text').getBoundingClientRect().width];
+      a.step(3, 30);
+      const pos1 = [m.style.left, m.style.top, document.getElementById('message-text').getBoundingClientRect().width];
+      const phaseReading = s.state.wish?.phase;
+      return { L, tip, ctip, lowest, wisps0, afterWithdraw, extraWish: after - before, phaseReading, pos0, pos1, maxPool: 180 };
+    }, [L, CATCH]);
+    const dist = r.lowest ? Math.hypot(r.lowest.x - r.tip.x, r.lowest.y - r.tip.y) : 999;
+    const aw = r.afterWithdraw;
+    const awDist = aw.lowest ? Math.hypot(aw.lowest.x - aw.tip.x, aw.lowest.y - aw.tip.y) : 999;
+    const distCarried = aw.lowest ? Math.hypot(aw.lowest.x - aw.carried.x, aw.lowest.y - aw.carried.y) : 999;
+    check(`lamp ${L}: smoke begins at its own wick (lowest smoke pixel within 6 logical px of the projected wick)`, dist < 6, { dist: +dist.toFixed(1), tip: r.tip, lowest: r.lowest });
+    check(`lamp ${L}: after her hands withdraw the trail still starts at the table lamp, not the carried diya`, awDist < 6 && distCarried > 20, { distFromLampWick: +awDist.toFixed(1), distFromCarriedWick: +distCarried.toFixed(1) });
+    check(`lamp ${L}: repeat taps during the rise start no extra effect`, r.extraWish === 0, r.extraWish);
+    check(`lamp ${L}: text position and wrapping stay fixed while readable`, r.phaseReading === 'reading' && JSON.stringify(r.pos0) === JSON.stringify(r.pos1), { pos0: r.pos0, pos1: r.pos1 });
+    const fin = await p.evaluate(([L]) => {
+      const a = window.__recipient; const s = a.story;
+      const mode = L === 1 ? 'tap' : 'timeout';
+      if (mode === 'tap') s.dismiss();
+      const tapped = s.state.wish?.phase;
+      // dissolving: text still partly visible a moment later (not instant)
+      if (mode === 'tap') { a.step(0.3, 30); }
+      else { for (let i = 0; i < 400 && s.state.wish?.phase === 'reading'; i++) a.step(1 / 30, 30); a.step(0.3, 30); }
+      const midOpacity = +document.getElementById('message-text').style.opacity;
+      const midWisps = a.smoke.live;
+      const midPhase = s.state.wish?.phase;
+      a.step(1.3, 30);
+      return { mode, tapped, midOpacity, midWisps, midPhase, end: s.state.wish, lit: s.state.lit, next: s.state.next, hidden: document.getElementById('message').hidden, wispsAfter: a.smoke.live };
+    }, [L]);
+    check(`lamp ${L}: ${fin.mode} -> smooth dissipation (text fading, wisps drifting, not removed instantly)`, fin.midPhase === 'dissipating' && fin.midOpacity > 0.05 && fin.midOpacity < 0.95 && fin.midWisps > 0, fin);
+    check(`lamp ${L}: after dissipation the lamp stays lit, progress advanced once, no wisps or text remain`, fin.end === null && fin.lit[L] && fin.next === L + 1 && fin.hidden && fin.wispsAfter === 0, fin);
+  }
+  // reread lamp 1 during the grace: no relight, no progress change, replays from that wick
+  const rr = await p.evaluate(() => {
+    const a = window.__recipient; const s = a.story;
+    const ign = s.log.filter((e) => e.type === 'ignite').length;
+    const ok = s.tap(1);
+    const w = s.state.wish && { lamp: s.state.wish.lamp, first: s.state.wish.first, phase: s.state.wish.phase };
+    a.step(0.35, 30);
+    const tip = a.world.tableLamps[1].tipWorld().project(a.world.camera); const W = a.smoke.canvas.width, H = a.smoke.canvas.height;
+    const t = { x: (tip.x * 0.5 + 0.5) * W, y: (-tip.y * 0.5 + 0.5) * H };
+    a.smoke.render();
+    const d = a.smoke.canvas.getContext('2d').getImageData(0, 0, W, H).data; let lowest = null;
+    for (let y = H - 1; y >= 0 && !lowest; y--) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 0) { lowest = { x, y }; break; }
+    for (let i = 0; i < 300 && s.state.wish?.phase !== 'reading'; i++) a.step(1 / 30, 30);
+    s.dismiss(); a.step(1.5, 30);
+    return { ok, w, dist: lowest ? Math.hypot(lowest.x - t.x, lowest.y - t.y) : 999, ignites: s.log.filter((e) => e.type === 'ignite').length - ign, lit: s.state.lit, next: s.state.next, done: s.state.done, act: s.state.act.kind };
+  });
+  check('reread: replays lamp 1 from its wick without relighting or changing progress', rr.ok && rr.w?.lamp === 1 && rr.w.first === false && rr.dist < 6 && rr.ignites === 0 && rr.next === 3 && rr.act === 'grace', rr);
+  const dep = await p.evaluate(() => { const a = window.__recipient; a.step(3.2, 30); return { phase: a.story.state.phase, live: a.smoke.live, active: a.smoke.active, hidden: document.getElementById('message').hidden }; });
+  check('departure: nothing remains attached to the camera', dep.phase === 'depart' && dep.live === 0 && !dep.active && dep.hidden, dep);
+  // replay mid-effect clears everything
+  const rp = await p.evaluate(() => {
+    const a = window.__recipient; window.__diag.jump('table', 0.4); a.story.tap(0); a.step(2.6, 30);
+    const during = a.smoke.live;
+    a.story.devJump('greeting', 5); a.story.replay(); a.step(0.1, 30);
+    return { during, live: a.smoke.live, active: a.smoke.active, wish: a.story.state.wish, hidden: document.getElementById('message').hidden, times: a.wishTimes.length };
+  });
+  check('replay clears every emitter, phase, timer and overlay', rp.during > 0 && rp.live === 0 && !rp.active && rp.wish === null && rp.hidden && rp.times === 0, rp);
+  check('no page errors (normal motion)', errs.length === 0, errs);
+  await ctx.close();
+}
+{
+  const { p, ctx, errs } = await open(true);
+  const r = await p.evaluate(([CATCH]) => {
+    const a = window.__recipient; const s = a.story; window.__diag.jump('table', 0.4);
+    s.tap(0); a.step(CATCH + 0.95 + 0.75 + 0.05, 30);
+    const reading = s.state.wish?.phase; const wispsReading = a.smoke.live;
+    a.step(5.8, 30); const stillReading = s.state.wish?.phase;
+    a.step(0.3, 30); const afterHold = s.state.wish?.phase;
+    a.step(1.5, 30);
+    s.tap(1); a.step(CATCH + 1.8, 30); const r2 = s.state.wish?.phase; const tapOk = s.dismiss(); const p2 = s.state.wish?.phase;
+    return { reduced: a.director.reduced, reading, wispsReading, stillReading, afterHold, r2, tapOk, p2 };
+  }, [CATCH]);
+  check('reduced motion: full 6 s hold, restrained (few) wisps, fresh-tap dismissal works', r.reduced && r.reading === 'reading' && r.stillReading === 'reading' && r.afterHold === 'dissipating' && r.wispsReading < 25 && r.tapOk && r.p2 === 'dissipating', r);
+  check('no page errors (reduced motion)', errs.length === 0, errs);
+  await ctx.close();
+}
+fs.writeFileSync(path.join(OUT, 'smoke-checks.json'), JSON.stringify(results, null, 2));
+console.log(`${results.filter((r) => r.pass).length}/${results.length} passed`);
+await b.close();

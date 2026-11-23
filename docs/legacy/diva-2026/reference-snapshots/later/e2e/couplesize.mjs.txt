@@ -1,0 +1,27 @@
+// measures the keyed couple's on-screen bbox (logical px) from the gameplay couple camera at clip times
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path';
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+await page.goto(process.argv[2] + 'dev.html'); await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+const r = await page.evaluate(async () => {
+  const a = window.__recipient, w = a.world, T = window.__THREE, c = w.couple; window.__recipientManual = true;
+  c.preload(); for (let i = 0; i < 150 && !(c.videoReady && c.revealReady); i++) await new Promise((r) => setTimeout(r, 100));
+  const out = {};
+  for (const [t, tag] of [[0.3, 'start'], [4.0, 'kiss'], [9.99, 'final']]) {
+    window.__diag.jump(t < 6.4 ? 'couple' : 'pullback', t < 6.4 ? t : t - 6.4);
+    if (t >= 6.4) { a.director.freeCamera = true; const cam = a.director.cameraFor('couple', 6.4); w.camera.position.copy(cam.pos); w.camera.rotation.set(cam.pitch, cam.yaw, 0, 'YXZ'); w.camera.updateMatrixWorld(true); }
+    c.manualFrames = true; await c.seekExact(t); await new Promise((r) => setTimeout(r, 200));
+    const saved = w.scene.children.map((o) => o.visible);
+    w.scene.children.forEach((o) => { o.visible = !!(o === c.group || o.isLight || o.isCamera); });
+    const bg = w.scene.background; w.scene.background = new T.Color(0xff00ff);
+    const buf = a.pixel.readLogical(w.scene, w.camera); const W = a.pixel.stats.logicalW, H = a.pixel.stats.logicalH;
+    w.scene.children.forEach((o, i) => { o.visible = saved[i]; }); w.scene.background = bg; a.director.freeCamera = false;
+    let y0 = H, y1 = -1, x0 = W, x1 = -1, green = 0, n = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, R = buf[i], G = buf[i + 1], B = buf[i + 2]; if (R > 200 && G < 60 && B > 200) continue; n++; if (G > 150 && G > R + 70 && G > B + 70) green++; y0 = Math.min(y0, y); y1 = Math.max(y1, y); x0 = Math.min(x0, x); x1 = Math.max(x1, x); }
+    // readLogical rows run bottom-up: y0 is the lowest screen row (shoes), y1 the top (head)
+    out[tag] = { heightPx: y1 - y0 + 1, shoeRowFromBottom: y0, headRowFromBottom: y1, x0, x1, W, H, fgPx: n, keyGreen: green, edgeTouch: x0 === 0 || x1 === W - 1 || y1 === H - 1 };
+  }
+  return out;
+});
+console.log(JSON.stringify(r), errs.slice(0, 3)); await browser.close();

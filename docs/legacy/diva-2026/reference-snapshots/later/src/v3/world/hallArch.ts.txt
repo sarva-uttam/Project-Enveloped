@@ -1,0 +1,254 @@
+// Stage 4 hallway architecture. One continuous corridor: straight north run, a true circular LEFT bend
+// (centre HALL_CURVE_CENTRE, radius HALL.R) and a short west run to the prayer room. Curved walls are
+// real curved slabs (not box strips); every trim layer is swept along the arc so baseboards, dados,
+// beads and cornices join the straight walls without gaps or overlaps. Trim tops stay 4 mm under the
+// ceiling (no coplanar faces). Arches, beams and the prayer portal sit INTO the walls, never flush.
+import * as THREE from 'three';
+import { toon } from '../render/materials';
+import { raisedPanel, carvedPanelV2, floorTilesV2, FLOOR_V2_REPEAT_M } from '../render/texturesFoyer';
+import { HALL, HALL_CURVE_CENTRE as C, PRAYER, FOYER } from '../config/plan';
+import { V, box, interiorMat, foyerWood, wallMat, texRepeat } from './kit';
+
+const HW = HALL.w / 2;
+/** Room-face offset of every hallway wall from the corridor centreline (wall thickness 0.14). */
+export const HALL_FACE = HW - 0.07;
+const CEIL_GAP = 0.004;
+
+// ---------------- curved geometry ----------------
+/** Closed annular sector solid between radii r0<r1, angles f0..f1 (CCW from +x toward -z), heights y0..y1.
+ *  UVs are in world metres / `tile` (arc length along u, height along v) so textures never stretch. */
+export function curvedSlab(r0: number, r1: number, f0: number, f1: number, y0: number, y1: number, tile = 0.8, segsPerRad = 14): THREE.BufferGeometry {
+  const n = Math.max(2, Math.ceil(Math.abs(f1 - f0) * segsPerRad));
+  const P = (r: number, f: number, y: number): THREE.Vector3 => V(C.x + r * Math.cos(f), y, C.z - r * Math.sin(f));
+  const pos: number[] = [], uv: number[] = [];
+  const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, ua: number[], ub: number[], uc: number[], ud: number[]): void => {
+    for (const [p, t] of [[a, ua], [b, ub], [c, uc], [a, ua], [c, uc], [d, ud]] as const) { pos.push(p.x, p.y, p.z); uv.push(t[0], t[1]); }
+  };
+  for (let i = 0; i < n; i++) {
+    const fa = f0 + ((f1 - f0) * i) / n, fb = f0 + ((f1 - f0) * (i + 1)) / n;
+    for (const [r, outward] of [[r1, true], [r0, false]] as const) {
+      const ua = (r * (fa - f0)) / tile, ub = (r * (fb - f0)) / tile, va = y0 / tile, vb = y1 / tile;
+      const A = P(r, fa, y0), B = P(r, fb, y0), Cc = P(r, fb, y1), D = P(r, fa, y1);
+      // counter-clockwise as seen from outside the slab (outer face normal = +radial, inner = -radial)
+      if (outward) quad(A, B, Cc, D, [ua, va], [ub, va], [ub, vb], [ua, vb]);
+      else quad(A, D, Cc, B, [ua, va], [ua, vb], [ub, vb], [ub, va]);
+    }
+    // top and bottom
+    const T = [P(r0, fa, y1), P(r1, fa, y1), P(r1, fb, y1), P(r0, fb, y1)];
+    quad(T[0], T[1], T[2], T[3], [0, 0], [1, 0], [1, 1], [0, 1]);
+    const Bt = [P(r0, fa, y0), P(r0, fb, y0), P(r1, fb, y0), P(r1, fa, y0)];
+    quad(Bt[0], Bt[1], Bt[2], Bt[3], [0, 0], [1, 0], [1, 1], [0, 1]);
+  }
+  // end caps
+  for (const f of [f0, f1]) {
+    const a = P(r0, f, y0), b = P(r1, f, y0), c = P(r1, f, y1), d = P(r0, f, y1);
+    if (f === f0) quad(a, b, c, d, [0, 0], [1, 0], [1, 1], [0, 1]); else quad(a, d, c, b, [0, 0], [0, 1], [1, 1], [1, 0]);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  return g;
+}
+
+const mesh = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D, name = ''): THREE.Mesh => { const o = new THREE.Mesh(g, m); o.name = name; parent.add(o); return o; };
+const panelMat = (): THREE.Material => toon(0xffffff, { map: raisedPanel(), key: 'foyerRaisedPanel' });
+
+/**
+ * Trim layers on a curved wall face at radius `rf`. `s` = +1 when the room lies at larger radius
+ * (inner wall), -1 when it lies at smaller radius (outer wall). Same profile as the foyer trim.
+ */
+function curvedTrim(parent: THREE.Object3D, rf: number, s: 1 | -1, f0: number, f1: number, h: number): void {
+  const L = (o0: number, o1: number): [number, number] => (s > 0 ? [rf + o0, rf + o1] : [rf - o1, rf - o0]);
+  const layer = (o0: number, o1: number, y0: number, y1: number, m: THREE.Material, tile = 0.4): void => { const [a, b] = L(o0, o1); mesh(curvedSlab(a, b, f0, f1, y0, y1, tile), m, parent, 'hallTrim'); };
+  layer(0, 0.032, 0, 0.11, interiorMat('walnutDeep'));
+  layer(0, 0.016, 0.11, 0.74, foyerWood());
+  layer(0, 0.05, 0.74, 0.79, interiorMat('walnut'));
+  layer(0, 0.034, 0.726, 0.74, interiorMat('gold'));
+  layer(0, 0.07, h - 0.1, h - CEIL_GAP, interiorMat('walnut'));
+  layer(0, 0.05, h - 0.135, h - 0.1, foyerWood());
+  layer(0, 0.054, h - 0.147, h - 0.135, interiorMat('gold'));
+  // raised panels: one per ~0.62 m of arc, each a curved board with the panel art on its face
+  const arc = rf * Math.abs(f1 - f0);
+  const n = Math.max(1, Math.round(arc / 0.62));
+  const df = (f1 - f0) / n, gapF = 0.06 / rf;
+  for (let i = 0; i < n; i++) {
+    const a = f0 + i * df + gapF, b = f0 + (i + 1) * df - gapF;
+    const [r0, r1] = L(0.016, 0.028);
+    const g = curvedSlab(r0, r1, a, b, 0.21, 0.65, 1);
+    // map the panel art 0..1 across the room-facing side only
+    const uvA = g.attributes.uv as THREE.BufferAttribute, posA = g.attributes.position as THREE.BufferAttribute;
+    for (let k = 0; k < uvA.count; k++) {
+      const p = V(posA.getX(k) - C.x, 0, posA.getZ(k) - C.z);
+      const f = Math.atan2(-p.z, p.x);
+      uvA.setXY(k, (f - a) / (b - a), (posA.getY(k) - 0.21) / 0.44);
+    }
+    mesh(g, panelMat(), parent, 'hallPanel');
+  }
+}
+
+/** Trim for straight hallway walls (WallStyle.trim): the foyer profile with the cornice 4 mm under the ceiling. */
+export function hallTrim(a: number, b: number, y0: number, _y1: number, g: THREE.Group, _side: number, inward: 1 | -1, height: number): void {
+  const z = (o: number): number => inward * (0.07 + o);
+  const len = b - a, cx = (a + b) / 2;
+  if (y0 === 0) {
+    box(len, 0.11, 0.032, interiorMat('walnutDeep'), cx, 0.055, z(0.016), g);
+    const d = new THREE.Mesh(new THREE.BoxGeometry(len, 0.63, 0.016), foyerWood()); d.position.set(cx, 0.425, z(0.008)); g.add(d);
+    const n = Math.max(1, Math.round(len / 0.62));
+    const pw = len / n - 0.12;
+    if (pw > 0.18) for (let i = 0; i < n; i++) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.44, 0.012), [interiorMat('walnut'), interiorMat('walnut'), interiorMat('walnut'), interiorMat('walnut'), panelMat(), interiorMat('walnut')]);
+      p.position.set(a + (i + 0.5) * (len / n), 0.43, z(0.022));
+      g.add(p);
+    }
+    box(len, 0.05, 0.05, interiorMat('walnut'), cx, 0.765, z(0.025), g);
+    box(len, 0.014, 0.034, interiorMat('gold'), cx, 0.733, z(0.017), g);
+  }
+  box(len, 0.1 - CEIL_GAP, 0.07, interiorMat('walnut'), cx, height - 0.05 - CEIL_GAP / 2, z(0.035), g);
+  const st = new THREE.Mesh(new THREE.BoxGeometry(len, 0.035, 0.05), foyerWood()); st.position.set(cx, height - 0.1175, z(0.025)); g.add(st);
+  box(len, 0.012, 0.054, interiorMat('gold'), cx, height - 0.141, z(0.027), g);
+}
+
+/** The curved part of both hallway walls: plaster slabs plus swept trim. */
+export function buildCurvedWalls(parent: THREE.Object3D): void {
+  const h = HALL.h, f0 = 0, f1 = Math.PI / 2;
+  const rIn = HALL.R - HALL_FACE, rOut = HALL.R + HALL_FACE;
+  mesh(curvedSlab(rIn - 0.14, rIn, f0, f1, 0, h, 0.8), wallMat(), parent, 'hallWall:inner');
+  mesh(curvedSlab(rOut, rOut + 0.14, f0, f1, 0, h, 0.8), wallMat(), parent, 'hallWall:outer');
+  curvedTrim(parent, rIn, 1, f0, f1, h);
+  curvedTrim(parent, rOut, -1, f0, f1, h);
+}
+
+/** A placement frame on the curved OUTER wall face at angle f, height y (+Z faces the corridor). */
+export function outerWallFrame(f: number, y: number, off = 0.01): THREE.Group {
+  const g = new THREE.Group();
+  const r = HALL.R + HALL_FACE - off;
+  g.position.set(C.x + r * Math.cos(f), y, C.z - r * Math.sin(f));
+  g.lookAt(C.x, y, C.z);
+  return g;
+}
+
+// ---------------- arches, beams, thresholds ----------------
+/** Hallway arch: walnut pilasters on plinths with capitals, set 6 cm into the walls, carrying a layered
+ *  scalloped arch with a slim gilt bead and a small carved crest. `at` on the centreline, yaw across. */
+export function hallArchV4(parent: THREE.Object3D, at: THREE.Vector3, yaw: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'hallArchV4';
+  g.position.copy(at);
+  g.rotation.y = yaw;
+  parent.add(g);
+  const h = HALL.h, wood = foyerWood(), wal = interiorMat('walnut'), deep = interiorMat('walnutDeep'), gold = interiorMat('gold');
+  const inner = HALL_FACE - 0.07, outer = HALL_FACE + 0.06; // pilaster spans from 7 cm proud of the wall to 6 cm inside it
+  const pw = outer - inner, px = (inner + outer) / 2;
+  for (const s of [-1, 1]) {
+    box(pw + 0.03, 0.22, 0.2, deep, s * (px + 0.015), 0.11, 0, g); // plinth
+    const shaft = new THREE.Mesh(new THREE.BoxGeometry(pw, 1.78, 0.15), wood); shaft.position.set(s * px, 0.22 + 0.89, 0); g.add(shaft);
+    box(0.012, 1.4, 0.012, gold, s * inner, 0.22 + 0.89, 0.07, g); // slim gilt fillet on the inner edge
+    box(pw + 0.04, 0.09, 0.19, wal, s * (px + 0.02), 2.045, 0, g); // capital
+  }
+  const span = outer;
+  const top = h - CEIL_GAP - 2.09;
+  const sc: THREE.Vector2[] = [];
+  const n = 9;
+  for (let i = 0; i <= n; i++) { const t = i / n; sc.push(new THREE.Vector2(inner - t * 2 * inner, 0.16 + Math.sin(t * Math.PI) * 0.26 + (i % 2 ? 0.035 : 0))); }
+  for (const [layer, depth, mat] of [[0, 0.14, wal], [1, 0.17, wood]] as const) {
+    const s = new THREE.Shape();
+    const W = span - layer * 0.02;
+    const grow = layer * 0.015;
+    s.moveTo(-W, 0); s.lineTo(-W, top - layer * 0.03); s.lineTo(W, top - layer * 0.03); s.lineTo(W, 0); s.lineTo(inner + grow, 0);
+    for (const p of sc) s.lineTo(p.x * (1 + grow), p.y + grow);
+    s.lineTo(-inner - grow, 0); s.lineTo(-W, 0);
+    const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false });
+    geo.translate(0, 2.09, -depth / 2);
+    g.add(new THREE.Mesh(geo, mat));
+  }
+  const bead = new THREE.CatmullRomCurve3(sc.map((p) => V(p.x * 0.985, 2.09 + p.y - 0.008, 0.088)));
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(bead, 36, 0.007, 4, false), gold));
+  const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.16), toon(0xffffff, { map: carvedPanelV2('lotus'), key: 'crestV2', side: THREE.DoubleSide }));
+  crest.position.set(0, 2.09 + 0.47, 0.0875);
+  g.add(crest);
+  return g;
+}
+
+/** Ceiling beam across the corridor on two corbels, ending in the cornice of each wall. */
+export function hallBeam(parent: THREE.Object3D, at: THREE.Vector3, yaw: number): void {
+  const g = new THREE.Group();
+  g.position.copy(at);
+  g.rotation.y = yaw;
+  parent.add(g);
+  const h = HALL.h, len = 2 * (HALL_FACE - 0.03);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(len, 0.1, 0.12), foyerWood()); b.position.set(0, h - CEIL_GAP - 0.05, 0); g.add(b);
+  for (const s of [-1, 1]) box(0.09, 0.09, 0.13, interiorMat('walnut'), s * (HALL_FACE - 0.045), h - 0.2, 0, g);
+}
+
+/** Hallway floor: the foyer's tile family on the SAME world grid (u from FOYER.x0, v from FOYER.z0). */
+let _hf: THREE.Material | null = null;
+export function hallFloor(x0: number, z0: number, x1: number, z1: number, parent: THREE.Object3D): THREE.Mesh {
+  const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0));
+  g.rotateX(-Math.PI / 2);
+  g.translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+  const p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - FOYER.x0) / FLOOR_V2_REPEAT_M, (FOYER.z0 - p.getZ(i)) / FLOOR_V2_REPEAT_M);
+  const m = new THREE.Mesh(g, (_hf ??= toon(0xffffff, { map: texRepeat(floorTilesV2()), key: 'foyerFloorV2' })));
+  m.name = 'hallFloor';
+  parent.add(m);
+  return m;
+}
+
+/** A flush walnut threshold sill (12 mm proud of the floor). */
+export function sill(parent: THREE.Object3D, x: number, z: number, w: number, d: number, yaw = 0): void {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.012, d), interiorMat('walnut'));
+  m.position.set(x, 0.006, z);
+  m.rotation.y = yaw;
+  m.name = 'sill';
+  parent.add(m);
+  const e = new THREE.Mesh(new THREE.BoxGeometry(w, 0.004, 0.012), interiorMat('gold'));
+  e.position.set(x, 0.014, z);
+  e.rotation.y = yaw;
+  parent.add(e);
+}
+
+/**
+ * Prayer-room portal on the hall side of the doorway: pilasters set into the side walls and a layered
+ * arch whose back faces sit 1.5 cm INSIDE the wall (the old frame was coplanar with the wall face and
+ * flickered, and its jambs cut into the side walls). Opening, doors and room are unchanged.
+ */
+export function prayerPortal(parent: THREE.Object3D): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'prayerPortal';
+  const wallFace = PRAYER.x0 + 0.07; // hall-side face of the prayer room's east wall
+  const back = wallFace - 0.015, front = wallFace + 0.12;
+  const depth = front - back, cxw = (back + front) / 2;
+  const wood = foyerWood(), wal = interiorMat('walnut'), deep = interiorMat('walnutDeep'), gold = interiorMat('gold');
+  const zc = HALL.zEnd, inner = PRAYER.door.w / 2 - 0.07, outer = HALL_FACE + 0.03;
+  const doorH = PRAYER.door.h;
+  for (const s of [-1, 1]) {
+    const zm = zc + s * (inner + outer) / 2, wdt = outer - inner;
+    box(depth + 0.04, 0.24, wdt + 0.02, deep, cxw + 0.02, 0.12, zm, g);
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(depth, doorH - 0.34, wdt), wood); sh.position.set(cxw, 0.24 + (doorH - 0.34) / 2, zm); g.add(sh);
+    box(depth + 0.03, 0.1, wdt + 0.03, wal, cxw + 0.015, doorH - 0.05, zm, g);
+    box(0.012, doorH - 0.6, 0.012, gold, front, 0.24 + (doorH - 0.34) / 2, zc + s * inner, g);
+  }
+  // arch above the opening: from the capitals to just under the ceiling
+  const top = HALL.h - CEIL_GAP - doorH;
+  for (const [layer, mat] of [[0, wal], [1, wood]] as const) {
+    const grow = layer * 0.015; // the front layer's opening is slightly larger: no shared surfaces
+    const s = new THREE.Shape();
+    s.moveTo(-outer, 0); s.lineTo(-outer, top - layer * 0.02); s.lineTo(outer, top - layer * 0.02); s.lineTo(outer, 0); s.lineTo(inner + grow, 0);
+    for (let i = 0; i <= 9; i++) { const t = i / 9; s.lineTo((inner + grow) - t * 2 * (inner + grow), 0.04 + grow + Math.sin(t * Math.PI) * 0.22 + (i % 2 ? 0.03 : 0)); }
+    s.lineTo(-inner - grow, 0); s.lineTo(-outer, 0);
+    const d = depth - layer * 0.03;
+    const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
+    geo.translate(0, doorH, -d / 2);
+    const m = new THREE.Mesh(geo, mat);
+    m.rotation.y = Math.PI / 2; // shape plane faces +x (into the hall)
+    m.position.set(back + d / 2 + layer * 0.015, 0, zc);
+    g.add(m);
+  }
+  const crest = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.18), toon(0xffffff, { map: carvedPanelV2('lotus'), key: 'crestV2', side: THREE.DoubleSide }));
+  crest.rotation.y = Math.PI / 2;
+  crest.position.set(front + 0.002, doorH + 0.34, zc);
+  g.add(crest);
+  parent.add(g);
+  return g;
+}

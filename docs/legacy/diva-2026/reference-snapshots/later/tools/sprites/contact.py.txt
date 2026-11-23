@@ -1,0 +1,24 @@
+"""Review contact sheets: every master composited on a diagnostic background (default magenta),
+labelled with its id. Usage: python tools/sprites/contact.py <outdir> [bg r,g,b] [category ...]"""
+import json, os, sys
+from PIL import Image, ImageDraw
+OUT = 'sprites'
+man = json.load(open(f'{OUT}/manifest.json'))
+dst = sys.argv[1]; os.makedirs(dst, exist_ok=True)
+bg = tuple(int(v) for v in (sys.argv[2] if len(sys.argv) > 2 else '255,0,255').split(','))
+cats = sys.argv[3:]
+items = [s for s in man['sprites'] if not cats or s['category'] in cats]
+cell = 260; cols = 6; per = 24
+for page in range(0, len(items), per):
+    chunk = items[page:page + per]
+    rows = (len(chunk) + cols - 1) // cols
+    sheet = Image.new('RGB', (cols * cell, rows * (cell + 16)), (40, 40, 40)); d = ImageDraw.Draw(sheet)
+    for i, s in enumerate(chunk):
+        im = Image.open(f"{OUT}/{s['file']}")
+        k = min((cell - 8) / im.width, (cell - 8) / im.height, 1)
+        im2 = im.resize((max(1, int(im.width * k)), max(1, int(im.height * k))), Image.NEAREST)
+        x, y = (i % cols) * cell, (i // cols) * (cell + 16)
+        tile = Image.new('RGB', (cell, cell), bg); tile.paste(im2, ((cell - im2.width) // 2, (cell - im2.height) // 2), im2)
+        sheet.paste(tile, (x, y + 16)); d.text((x + 3, y + 2), f"{s['id'][:34]}{' !' if s['warnings'] else ''}", fill=(255, 255, 160) if s['warnings'] else (230, 230, 230))
+    sheet.save(f'{dst}/contact-{page // per:02d}.png')
+print(len(items))

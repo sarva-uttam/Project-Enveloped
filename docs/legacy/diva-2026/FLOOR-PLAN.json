@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "status": "recovered fictional scene plan; adapt and review",
+  "units": "metres",
+  "axes": {
+    "x": "east",
+    "y": "up",
+    "negative_z": "north"
+  },
+  "eye": {
+    "standing": 0.945,
+    "kneeling": 0.55,
+    "note": "stylised source scale; not a universal adult eye height"
+  },
+  "foyer": {
+    "x_min": -3.2,
+    "x_max": 3.2,
+    "z_south": 0,
+    "z_north": -6,
+    "height": 2.8,
+    "door": {
+      "x": 0,
+      "width": 1.6,
+      "height": 2.25,
+      "thickness": 0.22
+    }
+  },
+  "offering_table": {
+    "x": 2.86,
+    "z": -3,
+    "length": 1.2,
+    "depth": 0.5,
+    "height": 0.62
+  },
+  "pickup": {
+    "lamp": {
+      "x": 2.71,
+      "z": -3,
+      "yaw": 0,
+      "foot": 0.02
+    },
+    "standing": {
+      "x": 1.95,
+      "z": -3
+    },
+    "step": 0.33
+  },
+  "entrance_stop": {
+    "x": 0.3,
+    "z": -2.6
+  },
+  "wish_table": {
+    "x": -2.62,
+    "z": -3.3,
+    "length": 1.35,
+    "depth": 0.62,
+    "height": 0.62,
+    "standing": {
+      "x": -1.45,
+      "z": -3.3
+    }
+  },
+  "wish_lamps": [
+    {
+      "x": -2.5,
+      "z": -3.05,
+      "yaw": 1.0207963267948965
+    },
+    {
+      "x": -2.74,
+      "z": -3.3,
+      "yaw": 0
+    },
+    {
+      "x": -2.5,
+      "z": -3.55,
+      "yaw": -1.0207963267948965
+    }
+  ],
+  "hall": {
+    "width": 1.7,
+    "height": 2.7,
+    "straight_x": -1.75,
+    "z_start": -6,
+    "z_curve": -9,
+    "left_curve_radius": 3.2,
+    "curve_centre": {
+      "x": -4.95,
+      "z": -9
+    },
+    "z_end": -12.2,
+    "prayer_door_x": -6.6
+  },
+  "prayer_room": {
+    "x_east": -6.6,
+    "x_west": -11.2,
+    "z_south": -10,
+    "z_north": -14.4,
+    "height": 2.9,
+    "door": {
+      "width": 1.5,
+      "height": 2.3
+    },
+    "rangoli": {
+      "x": -8.92,
+      "z": -12.2,
+      "radius": 0.66
+    },
+    "altar_front_x": -9.95,
+    "idol": {
+      "x": -10.62,
+      "z": -12.2
+    }
+  },
+  "house": {
+    "x_min": -6.3,
+    "x_max": 6.3,
+    "z_front": 0,
+    "z_back": -10.4,
+    "ground_storey": 3,
+    "upper_storey": 2.7,
+    "ridge_height": 8.7,
+    "porch_depth": 2.2,
+    "wing": {
+      "x_min": -11.8,
+      "x_max": -1,
+      "z_south": -9.6,
+      "z_north": -14.9,
+      "height": 3.2
+    }
+  },
+  "garden": {
+    "far_camera": {
+      "x": 0,
+      "y": 2.1,
+      "z": 20.5
+    },
+    "z_edge": 22
+  },
+  "sky_greeting": {
+    "z": -46,
+    "centre_y": 104,
+    "line_gap": 10.6,
+    "note": "Recalculate projection/framing for generic greeting and final viewport"
+  }
+}

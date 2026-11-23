@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140605">
+  <meta name="description" content="A little Diwali light for Recipient.">
+  <title>A Little Light for Recipient (previous version)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23140605'/%3E%3Crect x='3' y='1' width='2' height='3' fill='%23FFD34E'/%3E%3Crect x='3' y='2' width='1' height='1' fill='%23FFF1B8'/%3E%3Crect x='1' y='4' width='6' height='2' fill='%239C4B23'/%3E%3Crect x='2' y='6' width='4' height='1' fill='%23682C15'/%3E%3C/svg%3E">
+</head>
+<body>
+  <main id="app" aria-label="A little Diwali story for Recipient">
+    <div id="stage">
+      <canvas id="world" aria-hidden="true"></canvas>
+      <h1 id="title">A little light for you, Recipient</h1>
+      <div id="lamps"></div>
+      <section id="message" hidden aria-label="A message from the lamp">
+        <p id="message-text"></p>
+        <button id="continue" class="pixel-button" type="button" disabled>Continue</button>
+      </section>
+      <div id="loading" role="status">Lighting the lamps…</div>
+    </div>
+    <div id="bar">
+      <p id="hint" hidden></p>
+      <button id="primary" class="pixel-button" type="button">Tap to begin</button>
+    </div>
+    <button id="sound" class="pixel-button icon-button" type="button" aria-pressed="true">
+      <svg class="sound-icon" viewBox="0 0 12 10" aria-hidden="true" shape-rendering="crispEdges">
+        <rect x="0" y="3" width="2" height="4"/><rect x="2" y="3" width="1" height="4"/>
+        <rect x="3" y="2" width="1" height="6"/><rect x="4" y="1" width="1" height="8"/><rect x="5" y="0" width="1" height="10"/>
+        <g class="waves"><rect x="7" y="3" width="1" height="4"/><rect x="9" y="1" width="1" height="2"/><rect x="10" y="3" width="1" height="4"/><rect x="9" y="7" width="1" height="2"/></g>
+        <g class="mute"><rect x="7" y="3" width="1" height="1"/><rect x="8" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="10" y="3" width="1" height="1"/><rect x="9" y="4" width="1" height="1"/><rect x="8" y="5" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/></g>
+      </svg>
+      <span class="visually-hidden" id="sound-label">Sound on</span>
+    </button>
+    <p id="live" class="visually-hidden" aria-live="polite"></p>
+    <noscript><p class="noscript">This little story needs JavaScript to light its lamps.</p></noscript>
+  </main>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

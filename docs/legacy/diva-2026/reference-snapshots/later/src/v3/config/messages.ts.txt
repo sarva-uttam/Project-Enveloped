@@ -1,0 +1,49 @@
+// Every word shown in the journey lives here. The three lamp messages below are generic replacement samples.
+
+/** Messages revealed by the three table lamps, in lighting order: left, back-centre, right. */
+export const MESSAGES: readonly [string, string, string] = [
+  'May the light of Divali bring peace and joy to your home.',
+  'May this season bring warmth, kindness and new beginnings.',
+  "Wishing you and your loved ones a bright and beautiful Divali.",
+];
+
+/** The world-space greeting in the sky, as three centred lines. */
+export const GREETING_LINES: readonly [string, string, string] = ['Happy', 'Divali', ''];
+
+export const UI_TEXT = {
+  title: 'A little light for you',
+  start: 'Tap to begin',
+  receive: 'Take the light',
+  lampHint: 'Tap the glowing lamp',
+  replay: 'Replay',
+  soundOn: 'Sound on',
+  soundOff: 'Sound off',
+  keepMessages: 'Keep messages open until I tap',
+  loading: 'Lighting the lamps…',
+  dismissHint: 'Tap anywhere to close',
+} as const;
+
+export const LAMP_LABELS: readonly [string, string, string] = [
+  'The left lamp',
+  'The lamp at the back',
+  'The right lamp',
+];
+
+/** Short descriptions announced politely to screen readers as the journey moves. */
+export const SCENE_TEXT: Record<string, string> = {
+  intro: 'A carved walnut double door, hung with marigold garlands and brass lanterns. Small lamps glow beside a burgundy runner.',
+  doors: 'Both doors swing open into a warm, lantern-lit room.',
+  enter: 'You step into the warm foyer and turn to your right, to a small walnut offering table laden with sweets, fruit and flowers.',
+  awaitPickup: 'A lit clay diya waits on the offering table among the sweets and puja things.',
+  pickup: 'Your hands reach beneath the diya, cradle it, and lift it gently from the table.',
+  toTable: 'Carrying the light, you turn to the walnut table with three unlit lamps on a festive cloth.',
+  table: 'Three unlit lamps wait on the table: left, back and right.',
+  depart: 'You turn right and run gently down the hallway as it curves to the left.',
+  arrive: 'The prayer room opens ahead. Maa Lakshmi sits on a pink lotus on the altar.',
+  kneel: 'You kneel and lower the diya. A peacock rangoli appears on the floor.',
+  admire: 'The diya glows at the centre of the rangoli, before the altar.',
+  couple: 'The view pauses outside the glowing house.',
+  pullback: 'The view draws back across the lit garden to the whole house.',
+  ascent: 'The view rises past the roof into the starry sky.',
+  greeting: 'Golden letters in the sky read: Happy Divali. Fireworks recipientm around them.',
+};

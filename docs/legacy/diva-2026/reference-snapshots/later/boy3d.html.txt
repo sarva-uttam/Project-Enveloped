@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boy 3D prototype viewer (development only)</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #16181c; color: #e8e2d6; font: 12px/1.35 system-ui, sans-serif; overflow: hidden; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr) 300px; height: 100%; }
+  #view { position: relative; min-width: 0; }
+  #view canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+  #panel { position: absolute; left: 8px; top: 8px; background: #000b; padding: 8px; display: grid; gap: 6px; max-width: 330px; border-radius: 4px; }
+  #panel .row { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  #panel button, #panel select { font: 12px system-ui; background: #2a2d33; color: #eee; border: 1px solid #444; border-radius: 3px; padding: 3px 7px; cursor: pointer; }
+  #panel button.on { background: #6b4f1d; border-color: #c9a24d; }
+  #panel b { color: #f0c870; font-weight: 600; }
+  #stats { font: 11px ui-monospace, monospace; color: #bfe0c0; white-space: pre; }
+  #refs { overflow-y: auto; background: #101114; border-left: 1px solid #2a2a2a; padding: 8px; display: grid; gap: 8px; align-content: start; }
+  #refs figure { margin: 0; }
+  #refs img { width: 100%; display: block; border-radius: 3px; image-rendering: auto; }
+  #refs figcaption { color: #9aa; font-size: 11px; margin-top: 2px; }
+  #panel.hidden { display: none; }
+  @media (max-width: 700px) { #app { grid-template-columns: 1fr; grid-template-rows: 1fr 30%; } #refs { border-left: 0; border-top: 1px solid #2a2a2a; grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="view"><canvas id="c"></canvas><div id="panel"></div></div>
+  <aside id="refs" aria-label="Reference images"></aside>
+</div>
+<script type="module" src="/src/v3/boy3dViewer.ts"></script>
+</body>
+</html>

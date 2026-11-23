@@ -1,0 +1,973 @@
+"""Boy + close-up handover sprite derivation (reproducible).
+
+Run from gift/:  ../.venv/bin/python -I tools/sprites/boy_handover.py [--diag]
+
+Inputs (read-only, checked against SHA256SUMS.txt):
+  ../source/sprites-boy-handover-2026-11-03/boy/
+     Four-frame diya handover close-up-1.png      poses 1-4 (TL, TR, BL, BR)
+     Pixel Art Lamp Handover Sequence-2.png       poses 5-8 (TL, TR, BL, BR)
+     Eight Boy Sprites, Tightly Packed.png        directional sheet A (pose 8 = front, used for head/legs)
+
+The close-up panels are flattened paintings (torso, hands, bowl and flame painted together). This
+script separates them with explicit, recorded rules - nothing is guessed at runtime:
+
+ 1. panel split + integer registration of every panel to pose 1 on the unoccluded upper torso (NCC);
+    all eight share one canvas (CW x CH, pose-1 panel origin at ORIGIN). Scale is 1.0 for all panels.
+ 2. per-pose ownership segmentation: background flood, colour classes, connected components with
+    spatial rules (flame box, bowl hull, skin tone for his/her hands), outline pixels assigned to the
+    geodesically nearest owner. Every mask is written to sprites/boy-handover/masks/ for review.
+ 3. derived layers (all on the same canvas, same scale, trimmed with recorded offsets):
+      torso plate      consensus of poses 1/6/7/8 (arm states differ) - one torso for every pose;
+                       pixels hidden in every pose (behind the bowl) reconstructed: mirror across the
+                       placket, then placket columns and plain fabric (recorded as `reconstructed`)
+      boy patch A/B/C/D  boy arms of pose 1 (used for poses 1-5), 6, 7, 8 over the shared plate
+      boy front A/B    his fingertips that the painting shows IN FRONT of the bowl
+      bowl             one bowl assembled from pose 1 (centre) and pose 7 (sides); the two lower
+                       corners (hidden in every pose) mirrored / nearest-filled (recorded)
+      flame            pose-1 flame, anchored at the wick
+      recipient 2..7        her hands per pose, sleeves extended along the forearm axis below the panel
+ 4. full-body base: head/neck/shoulders and lower coat/legs/feet from the front directional sprite,
+    enlarged by an integer-free nearest resample so its shoulders match the close-up torso width; the
+    close-up rectangle is left transparent (the patch fills it exactly).
+ 5. export at EXPORT_SCALE (nearest) to src/v3/assets/boy/ + boy-sprites.json (anchors in canvas px).
+"""
+import hashlib
+import json
+import os
+import sys
+from collections import deque
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GIFT = os.path.dirname(os.path.dirname(HERE))
+SRC = os.path.normpath(os.path.join(GIFT, '..', 'source', 'sprites-boy-handover-2026-11-03'))
+DIAG = os.path.join(GIFT, 'sprites', 'boy-handover')
+ASSETS = os.path.join(GIFT, 'src', 'v3', 'assets', 'boy')
+SHEET1 = 'boy/Four-frame diya handover close-up-1.png'
+SHEET2 = 'boy/Pixel Art Lamp Handover Sequence-2.png'
+DIR_A = 'boy/Eight Boy Sprites, Tightly Packed.png'
+
+CW, CH = 800, 540
+ORIGIN = (16, 14)  # where pose 1's panel (0,0) lands on the canvas
+EXPORT_SCALE = 1.0
+
+
+def verify():
+    sums = {}
+    for line in open(os.path.join(SRC, 'SHA256SUMS.txt'), encoding='utf-8'):
+        h, p = line.strip().split('  ', 1)
+        sums[os.path.normpath(p)] = h
+    for p, h in sums.items():
+        with open(os.path.join(SRC, p), 'rb') as f:
+            if hashlib.sha256(f.read()).hexdigest() != h:
+                raise SystemExit(f'source artwork changed: {p}')
+    return sums
+
+
+def load(rel):
+    return np.asarray(Image.open(os.path.join(SRC, rel)).convert('RGB'))
+
+
+# ---------------------------------------------------------------- 1. panels + registration
+def panels():
+    out = []
+    for rel in (SHEET1, SHEET2):
+        sh = load(rel)
+        for r in range(2):
+            for c in range(2):
+                out.append(sh[r * 512:(r + 1) * 512, c * 768:(c + 1) * 768])
+    return out
+
+
+def register(P):
+    """Integer offset of each panel's content relative to pose 1, on the upper torso (never occluded)."""
+    g = lambda a: a.astype(float).mean(2)
+    ref = g(P[0])
+    y0, y1, x0, x1 = 14, 150, 240, 530
+    T = ref[y0:y1, x0:x1]
+    T = (T - T.mean()) / T.std()
+    offs, scores = [], []
+    for p in P:
+        q = g(p)
+        best = (-9, 0, 0)
+        for dy in range(-20, 21):
+            for dx in range(-30, 31):
+                if y0 + dy < 0 or x0 + dx < 0:
+                    continue
+                W = q[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+                v =((W - W.mean()) / W.std() * T).mean()
+                if v > best[0]:
+                    best = (v, dx, dy)
+        offs.append((best[1], best[2]))
+        scores.append(round(float(best[0]), 4))
+    return offs, scores
+
+
+def to_canvas(p, off):
+    c = np.full((CH, CW, 3), 255, np.uint8)
+    ox, oy = ORIGIN[0] - off[0], ORIGIN[1] - off[1]
+    c[oy:oy + 512, ox:ox + 768] = p
+    inside = np.zeros((CH, CW), bool)
+    inside[oy + 10:oy + 505, ox:ox + 768] = True  # painted rows of the panel (gutters excluded)
+    return c, inside
+
+
+# ---------------------------------------------------------------- 2. segmentation
+def flood(allowed, seeds):
+    h, w = allowed.shape
+    m = np.zeros((h, w), bool)
+    q = deque()
+    for y, x in seeds:
+        if allowed[y, x] and not m[y, x]:
+            m[y, x] = True
+            q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= yy < h and 0 <= xx < w and allowed[yy, xx] and not m[yy, xx]:
+                m[yy, xx] = True
+                q.append((yy, xx))
+    return m
+
+
+def components(mask):
+    """4-connected labels (0 = none)."""
+    h, w = mask.shape
+    lab = np.zeros((h, w), np.int32)
+    n = 0
+    ys, xs = np.nonzero(mask)
+    for y0, x0 in zip(ys, xs):
+        if lab[y0, x0]:
+            continue
+        n += 1
+        lab[y0, x0] = n
+        q = deque([(y0, x0)])
+        while q:
+            y, x = q.popleft()
+            for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= yy < h and 0 <= xx < w and mask[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = n
+                    q.append((yy, xx))
+    return lab, n
+
+
+CLASSES = ['dark', 'blue', 'lightblue', 'white', 'silver', 'pink', 'green', 'skin', 'gold', 'red', 'orange', 'cream', 'other']
+
+
+def classify(a):
+    r, g, b = [a[..., i].astype(int) for i in range(3)]
+    mx, mn = np.maximum(np.maximum(r, g), b), np.minimum(np.minimum(r, g), b)
+    cls = np.full(r.shape, CLASSES.index('other'), np.int8)
+    def put(name, m):
+        cls[m & (cls == CLASSES.index('other'))] = CLASSES.index(name)
+    put('dark', (r + g + b < 170) & (mx < 100))
+    put('white', mn > 235)
+    put('lightblue', (r >= 130) & (r <= 228) & (g > 190) & (b > 215) & (b > r + 12))
+    put('lightblue', (r >= 90) & (b > 175) & (b > r + 25))
+    put('blue', b > r + 25)
+    put('silver', (mx - mn < 30) & ((r + g + b) / 3 > 80))
+    put('pink', (r > 200) & (g < 175) & (b > 90) & (b > g - 25))
+    put('green', (g > r + 8) & (g > b + 8))
+    put('skin', (r > 185) & (g > 100) & (g < 222) & (b > 55) & (b < 195) & (r - b > 50))
+    put('gold', (r > 180) & (g > 118) & (b < 78))
+    put('red', (r > 70) & (g < 78) & (b < 62))
+    put('orange', (r > 190) & (g >= 60) & (g <= 160) & (b < 60))
+    put('cream', (r > 225) & (g > 195) & (b > 140))
+    return cls
+
+
+def in_ellipse(cx, cy, rx, ry):
+    yy, xx = np.mgrid[0:CH, 0:CW]
+    return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0
+
+
+def in_box(x0, y0, x1, y1):
+    m = np.zeros((CH, CW), bool)
+    m[y0:y1, x0:x1] = True
+    return m
+
+
+# Spatial rules (canvas pixels), chosen by inspecting the registered panels (see masks/ overlays).
+FLAME_BOX = {k: (387, 130, 423, 197) for k in range(1, 9)}
+FLAME_BOX[8] = (386, 150, 426, 226)
+# Bowl silhouette traced on poses 1/7 (outer contour incl. outline, clockwise from the left end).
+BOWL_POLY = [(276, 255), (288, 232), (300, 224), (340, 211), (380, 199), (396, 188), (405, 181), (414, 188),
+             (430, 199), (470, 211), (510, 223), (524, 232), (537, 255), (532, 290), (512, 322), (472, 345),
+             (405, 347), (340, 338), (300, 318), (280, 290)]
+# Pose 8: her hands lowered the bowl and drew it nearer; traced separately (flatter, lower).
+BOWL_POLY8 = [(273, 282), (288, 258), (300, 247), (340, 236), (380, 231), (396, 229), (404, 224), (414, 229),
+              (430, 231), (470, 236), (510, 247), (524, 258), (538, 282), (533, 312), (512, 345), (472, 364),
+              (405, 372), (340, 364), (300, 345), (278, 312)]
+
+
+def poly_mask(pts, grow=0):
+    from PIL import ImageDraw
+    im = Image.new('L', (CW, CH), 0)
+    ImageDraw.Draw(im).polygon(pts, fill=255, outline=255)
+    m = np.asarray(im) > 0
+    for _ in range(grow):
+        g = m.copy()
+        g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+        m = g
+    return m
+
+
+def erode(m, n):
+    for _ in range(n):
+        e = m.copy()
+        e[1:] &= m[:-1]; e[:-1] &= m[1:]; e[:, 1:] &= m[:, :-1]; e[:, :-1] &= m[:, 1:]
+        m = e
+    return m
+
+
+def dilate(m, n):
+    for _ in range(n):
+        g = m.copy()
+        g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]
+        m = g
+    return m
+
+
+def bowl_poly(k):
+    return BOWL_POLY if k < 8 else BOWL_POLY8
+RECIPIENT_TONE = 0.70  # skin component mean B/G: hers >= threshold (lighter, pinker), his below
+OWN = {'bg': 0, 'boy': 1, 'bowl': 2, 'flame': 3, 'recipient': 4}
+
+
+def segment(k, a, inside):
+    cls = classify(a)
+    C = lambda *names: np.isin(cls, [CLASSES.index(n) for n in names])
+    near_white = (a.min(2) >= 236)
+    border = [(y, x) for y in (0, CH - 1) for x in range(CW)] + [(y, x) for x in (0, CW - 1) for y in range(CH)]
+    bg = flood(near_white | ~inside, border) | ~inside
+    # restrained fringe pass: pale pixels within 2 px of the background are background (anti-alias halo)
+    pale = a.min(2) >= 150
+    for _ in range(2):
+        grow = np.zeros_like(bg)
+        grow[1:] |= bg[:-1]; grow[:-1] |= bg[1:]; grow[:, 1:] |= bg[:, :-1]; grow[:, :-1] |= bg[:, 1:]
+        bg = bg | (grow & pale)
+    # enclosed background: pure-white pockets (e.g. between his hanging arm and the coat) outside the
+    # flame / bowl / her zone
+    yy, xx = np.mgrid[0:CH, 0:CW]
+    herzone = (yy > 285) & (np.abs(xx - 405) < 215) & (k >= 2)
+    lab, n = components(~bg & (a.min(2) >= 243))
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() >= 10 and not (m & (in_box(*FLAME_BOX[k]) | poly_mask(bowl_poly(k), 6) | herzone)).any():
+            bg |= m
+    own = np.full((CH, CW), -1, np.int8)
+    own[bg] = OWN['bg']
+    flame_box = in_box(*FLAME_BOX[k])
+    hull = poly_mask(bowl_poly(k), grow=3)
+    hull_edge = hull & ~erode(hull, 7)  # his palms enter the bowl silhouette from outside
+    nondark = ~bg & ~C('dark')
+    # each colour class forms its own components
+    for name in CLASSES[1:]:
+        m = nondark & C(name)
+        if not m.any():
+            continue
+        # connectivity is cut at the flame-box and bowl-hull boundaries (gold touches gold across them)
+        lab = np.zeros((CH, CW), np.int32)
+        n = 0
+        for region in (flame_box, hull & ~flame_box, ~hull & ~flame_box):
+            l2, n2 = components(m & region)
+            sel2 = l2 > 0
+            lab[sel2] = l2[sel2] + n
+            n += n2
+        if n == 0:
+            continue
+        idx = lab.ravel()
+        cnt = np.bincount(idx, minlength=n + 1)
+        sy = np.bincount(idx, weights=np.mgrid[0:CH, 0:CW][0].ravel(), minlength=n + 1)
+        fl = np.bincount(idx, weights=flame_box.ravel(), minlength=n + 1)
+        ed = np.bincount(idx, weights=hull_edge.ravel(), minlength=n + 1)
+        sx = np.bincount(idx, weights=np.mgrid[0:CH, 0:CW][1].ravel(), minlength=n + 1)
+        hu = np.bincount(idx, weights=hull.ravel(), minlength=n + 1)
+        bsum = np.bincount(idx, weights=a[..., 2].ravel().astype(float), minlength=n + 1)
+        gsum = np.bincount(idx, weights=a[..., 1].ravel().astype(float), minlength=n + 1)
+        rsum = np.bincount(idx, weights=a[..., 0].ravel().astype(float), minlength=n + 1)
+        vsum = np.bincount(idx, weights=a.astype(float).mean(2).ravel(), minlength=n + 1)
+        owner = np.zeros(n + 1, np.int8)
+        for i in range(1, n + 1):
+            frac_f, frac_h, cy, cx = fl[i] / cnt[i], hu[i] / cnt[i], sy[i] / cnt[i], sx[i] / cnt[i]
+            tone = bsum[i] / max(1.0, gsum[i])
+            yellow = rsum[i] > 0 and gsum[i] / rsum[i] > 0.84 and tone < 0.75
+            if name in ('gold', 'orange', 'white', 'cream', 'red', 'other', 'skin', 'pink') and frac_f > 0.8:
+                o = 'flame'
+            elif frac_h > 0.85:
+                # inside the bowl silhouette everything is bowl unless it is clearly part of a hand
+                if name == 'skin' and not yellow and cnt[i] >= 30 and k >= 2 and tone >= RECIPIENT_TONE and cy > 270:
+                    o = 'recipient'
+                elif name == 'skin' and not yellow and cnt[i] >= 30 and abs(cx - 405) > 80 and ed[i] > 0:
+                    o = 'boy'  # his palms reach only the bowl's ends; skin-coloured glaze in the middle is bowl
+                elif name in ('cream', 'white') and cnt[i] < 150 and bsum[i] / cnt[i] > 175 and gsum[i] / cnt[i] < 238:
+                    o = 'recipient' if (k >= 2 and tone >= RECIPIENT_TONE and cy > 270) else 'boy'  # skin glint
+                elif name == 'pink' and k >= 2:
+                    o = 'recipient'  # her thumbnail
+                elif name == 'blue' and vsum[i] / cnt[i] >= 70 and frac_h < 0.99:
+                    o = 'boy'  # coat fabric at the silhouette edge
+                else:
+                    o = 'bowl'
+            elif name in ('lightblue', 'pink', 'green', 'silver'):
+                o = 'recipient' if k >= 2 and cy > 285 and abs(cx - 405) < 215 else 'boy'
+            elif name in ('white', 'cream'):
+                o = 'recipient' if k >= 2 and cy > 330 and abs(cx - 405) < 215 else 'boy'
+            elif name == 'skin':
+                o = 'recipient' if (k >= 2 and tone >= RECIPIENT_TONE and cy > 285 and abs(cx - 405) < 215) else 'boy'
+            else:
+                o = 'boy'
+            owner[i] = OWN[o]
+        sel = lab > 0
+        own[sel] = owner[lab[sel]]
+    # outlines: geodesic nearest owner through dark pixels only
+    dark = ~bg & (own < 0)
+    q = deque()
+    ys, xs = np.nonzero(own > 0)
+    for y, x in zip(ys, xs):
+        q.append((y, x))
+    while q:
+        y, x = q.popleft()
+        o = own[y, x]
+        for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+            if 0 <= yy < CH and 0 <= xx < CW and dark[yy, xx] and own[yy, xx] < 0:
+                own[yy, xx] = o
+                q.append((yy, xx))
+    own[own < 0] = OWN['boy']
+    if k >= 2:
+        # gaps between her bangles / sleeve folds (dark or blue-shaded) lie inside her closed silhouette
+        b = own == OWN['recipient']
+        closed = erode(dilate(b, 7), 7)
+        yy, xx = np.mgrid[0:CH, 0:CW]
+        zone = (yy > 285) & (np.abs(xx - 405) < 215)
+        fill = closed & ~b & zone & (own == OWN['boy']) & C('dark', 'blue', 'other', 'silver')
+        own[fill] = OWN['recipient']
+    return clean_islands(own), cls
+
+
+def clean_islands(own, max_area=260):
+    """Small regions of one owner enclosed by another owner take the surrounding owner (two passes)."""
+    for _ in range(2):
+        for o in (OWN['boy'], OWN['recipient'], OWN['bowl']):
+            lab, n = components(own == o)
+            if n == 0:
+                continue
+            cnt = np.bincount(lab.ravel(), minlength=n + 1)
+            small = np.nonzero((cnt > 0) & (cnt <= max_area))[0]
+            small = small[small > 0]
+            for i in small:
+                m = lab == i
+                ring = dilate(m, 1) & ~m
+                vals = own[ring]
+                vals = vals[vals != o]
+                if vals.size == 0:
+                    continue
+                b = np.bincount(vals, minlength=5)
+                if b.argmax() != OWN['bg'] and b.max() >= 0.75 * ring.sum():
+                    own[m] = b.argmax()
+    return own
+
+
+OWN_COL = np.array([[255, 255, 255], [40, 90, 200], [150, 40, 20], [255, 220, 0], [255, 120, 200]], np.uint8)
+
+
+# ---------------------------------------------------------------- 3. derived layers
+SPRITE_FRONT = os.path.join(GIFT, 'sprites', 'png', 'boy_dirA_08.png')  # extracted master (RGBA)
+K_UP = 4.2           # front sprite -> close-up scale (shoulder width at the seam = panel top width)
+SEAM_SPRITE_ROW = 218  # sprite row that meets the panel's flat top edge
+SEAM_TOP, SEAM_BOT = 30, 512  # canvas rows: close-up rectangle used for every pose (inclusive top, exclusive bottom)
+AXIS_X = 405         # placket / mirror axis (canvas)
+SPRITE_AXIS = 105.5  # same axis in the front sprite
+FULL_PAD = (40, 900)  # canvas (x, y) -> full (x + 40, y + 900)
+FW, FH = 880, 2180
+PLACKET_REF_ROW = 430  # canvas row of plain placket in pose 1 (below the bowl, above the panel edge)
+AGREE = 40           # sum |dRGB| for two poses to agree on a torso pixel
+PATCHES = {'A': 1, 'B': 6, 'C': 7, 'D': 8}  # boy arm states; A serves poses 1-5
+RECIPIENT_POSES = [2, 3, 4, 5, 6, 7]
+SLEEVE_EXT = 0       # no synthetic forearm: the camera keeps her sleeves' panel edge below the screen
+CORNERS = [(282, 286, 338, 346), (472, 286, 530, 346)]  # bowl corners hidden in every pose (x0, y0, x1, y1)
+OUTLINE = np.array([38, 12, 6], np.uint8)
+
+
+def to_full(x, y):
+    return x + FULL_PAD[0], y + FULL_PAD[1]
+
+
+def rgba(rgb, alpha):
+    out = np.zeros(rgb.shape[:2] + (4,), np.uint8)
+    out[..., :3] = rgb
+    out[..., 3] = np.where(alpha, 255, 0)
+    out[~alpha, :3] = 0
+    return out
+
+
+def torso_plate(R, O):
+    voters = [1, 8, 7, 6]  # priority order for the consensus value
+    # a voter's pixels right beside its own bowl / flame / her hands are unreliable (shared outlines)
+    boy = {k: (O[k - 1] == OWN['boy']) & ~dilate(np.isin(O[k - 1], [OWN['bowl'], OWN['flame'], OWN['recipient']]), 6) for k in voters}
+    val = np.zeros((CH, CW, 3), np.uint8)
+    has = np.zeros((CH, CW), bool)
+    single = np.zeros((CH, CW), bool)
+    for i in voters:
+        agree_any = np.zeros((CH, CW), bool)
+        for j in voters:
+            if j == i:
+                continue
+            d = np.abs(R[i - 1].astype(int) - R[j - 1].astype(int)).sum(2)
+            agree_any |= boy[j] & (d < AGREE)
+        m = boy[i] & agree_any & ~has
+        val[m] = R[i - 1][m]
+        has |= m
+    nboy = sum(boy[k].astype(int) for k in voters)
+    for i in voters:  # visible in exactly one arm state: take it
+        m = boy[i] & ~has & (nboy == 1)
+        val[m] = R[i - 1][m]
+        has |= m
+        single |= m
+    for i in voters:  # conflicting voters: priority value (arms of other states are drawn over it)
+        m = boy[i] & ~has
+        val[m] = R[i - 1][m]
+        has |= m
+    nbg = sum((O[k - 1] == OWN['bg']).astype(int) for k in voters)
+    transparent = (nbg >= 2) & ~has
+    # behind the bowl / flame (both bowl positions): only clean sources, never the voting result
+    B = poly_mask(BOWL_POLY, 10) | poly_mask(BOWL_POLY8, 10) | in_box(*FLAME_BOX[1]) | in_box(*FLAME_BOX[8])
+    B = dilate(B, 2)
+    has &= ~B
+    for k, poly in ((8, BOWL_POLY8), (1, BOWL_POLY)):
+        cls = classify(R[k - 1])
+        okc = np.isin(cls, [CLASSES.index(n) for n in ('blue', 'gold', 'dark')])
+        xx = np.arange(CW)[None, :]
+        near_other = dilate((O[k - 1] == OWN['recipient']) | (O[k - 1] == OWN['bowl']) | (O[k - 1] == OWN['flame'])
+                            | ((O[k - 1] == OWN['boy']) & (cls == CLASSES.index('skin'))), 7)
+        src = B & ~has & (O[k - 1] == OWN['boy']) & ~poly_mask(poly, 8) & okc & (np.abs(xx - AXIS_X) < 150) & ~near_other
+        if k == 1:  # his hands wrap the bowl's ends in pose 1
+            src &= np.abs(xx - AXIS_X) < 95
+        val[src] = R[k - 1][src]
+        has |= src
+    hidden = ~has & ~transparent
+    hidden |= B & ~has
+    hidden[:SEAM_TOP] = False
+    hidden[SEAM_BOT:] = False
+    # reconstruction of pixels no pose shows (behind the bowl / flame): mirror across the placket ...
+    recon = np.zeros((CH, CW), bool)
+    ys, xs = np.nonzero(hidden)
+    for y, x in zip(ys, xs):
+        xm = 2 * AXIS_X - x
+        if 0 <= xm < CW and has[y, xm] and not hidden[y, xm] and not B[y, xm] | (abs(x - AXIS_X) <= 22):
+            val[y, x] = val[y, xm]
+            recon[y, x] = True
+    left = hidden & ~recon
+    # ... then the placket columns continue from just below the bowl, plain coat fabric elsewhere
+    fab = val[has & (np.abs(val[..., 2].astype(int) - 140) < 12) & (val[..., 0] < 20)]
+    fabric = np.median(fab, axis=0).astype(np.uint8) if len(fab) else np.array([1, 95, 140], np.uint8)
+    ys, xs = np.nonzero(left)
+    for y, x in zip(ys, xs):
+        if abs(x - AXIS_X) <= 22:
+            val[y, x] = R[0][PLACKET_REF_ROW, x]  # plain placket (two gold lines) below the bowl in pose 1
+        else:
+            val[y, x] = fabric
+        recon[y, x] = True
+    has |= recon
+    return val, has, recon, fabric
+
+
+def behind_bowl():
+    return dilate(poly_mask(BOWL_POLY, 10) | poly_mask(BOWL_POLY8, 10) | in_box(*FLAME_BOX[1]) | in_box(*FLAME_BOX[8]), 2)
+
+
+def boy_patch(R, O, plate, plate_has, k):
+    boy = O[k - 1] == OWN['boy']
+    d = np.abs(R[k - 1].astype(int) - plate.astype(int)).sum(2)
+    arm = boy & ((d >= AGREE) | ~plate_has)
+    B = behind_bowl()
+    if k in (7, 8):
+        arm &= ~B  # his hands are away from the bowl in these states
+    else:
+        cls = classify(R[k - 1])
+        arm &= ~B | np.isin(cls, [CLASSES.index(n) for n in ('skin', 'dark', 'gold', 'blue')]) & ~dilate(O[k - 1] == OWN['bowl'], 1) | ~B
+    if k != 1:
+        arm &= ~dilate(np.isin(O[k - 1], [OWN['recipient'], OWN['flame']]), 6)  # shared outlines with her hands
+    arm = erode(dilate(arm, 4), 4) & boy  # bridge creases / outlines that happen to match the plate
+    if k in (7, 8):
+        arm &= ~B
+    if k != 1:
+        arm &= ~dilate(np.isin(O[k - 1], [OWN['recipient'], OWN['flame']]), 6)
+    lab, n = components(arm)
+    if n:
+        cnt = np.bincount(lab.ravel(), minlength=n + 1)
+        keep = np.zeros(n + 1, bool)
+        keep[1:] = cnt[1:] >= 220  # residual one-pixel outline differences stay on the shared plate
+        arm = keep[lab]
+    # creases and outlines inside a hand / sleeve that happen to match the plate belong to the arm
+    holes, nh = components(boy & ~arm)
+    if nh:
+        cnt = np.bincount(holes.ravel(), minlength=nh + 1)
+        for i in np.nonzero((cnt > 0) & (cnt < 600))[0]:
+            if i == 0:
+                continue
+            m = holes == i
+            ring = dilate(m, 1) & ~m
+            if arm[ring].mean() > 0.6:
+                arm |= m
+    img = plate.copy()
+    img[arm] = R[k - 1][arm]
+    alpha = (O[k - 1] != OWN['bg']) & (plate_has | arm)
+    alpha[:SEAM_TOP] = False
+    alpha[SEAM_BOT:] = False
+    return img, alpha, arm
+
+
+def build_bowl(R, O):
+    poly = poly_mask(BOWL_POLY, grow=1)
+    known = np.zeros((CH, CW), bool)
+    img = np.zeros((CH, CW, 3), np.uint8)
+    src = np.zeros((CH, CW), np.int8)
+    for k in [1, 7, 6, 5, 2, 3, 4]:
+        m = (O[k - 1] == OWN['bowl']) & ~known & poly
+        img[m] = R[k - 1][m]
+        src[m] = k
+        known |= m
+    recon = np.zeros((CH, CW), bool)
+    corner = np.zeros((CH, CW), bool)
+    for x0, y0, x1, y1 in CORNERS:
+        corner[y0:y1, x0:x1] = True
+    corner &= poly_mask(BOWL_POLY, grow=0)
+    # mirror first (the bowl is symmetric about the wick)
+    ys, xs = np.nonzero(corner & ~known)
+    for y, x in zip(ys, xs):
+        xm = 2 * AXIS_X + 1 - x
+        if known[y, xm]:
+            img[y, x] = img[y, xm]
+            recon[y, x] = True
+    # then nearest known pixel along the row, toward the wick; outline band on the silhouette
+    edge = corner & ~erode(poly_mask(BOWL_POLY, grow=0), 4)
+    ys, xs = np.nonzero(corner & ~known & ~recon)
+    for y, x in zip(ys, xs):
+        if edge[y, x]:
+            img[y, x] = OUTLINE
+        else:
+            step = 1 if x < AXIS_X else -1
+            xx = x
+            while 0 < xx < CW - 1 and not known[y, xx]:
+                xx += step
+            img[y, x] = img[y, xx]
+        recon[y, x] = True
+    alpha = known | recon
+    return img, alpha, recon, src
+
+
+def sleeve_extend(img, alpha, bottom):
+    """Continue each forearm below the panel edge by repeating its last painted band along the arm axis.
+    Disabled (SLEEVE_EXT = 0): the forearms leave the panel at a steep angle and repetition read badly."""
+    if SLEEVE_EXT <= 0:
+        return img, alpha
+    H = CH + SLEEVE_EXT
+    out = np.zeros((H, CW, 3), np.uint8)
+    oa = np.zeros((H, CW), bool)
+    out[:CH] = img
+    oa[:CH] = alpha
+    cls = classify(img)
+    for half in (slice(0, AXIS_X), slice(AXIS_X, CW)):
+        xs0 = np.arange(CW)[half]
+        # band = bottom-most run of rows that are sleeve fabric only (no cuff border, no bangles)
+        band = 0
+        for y in range(bottom - 1, bottom - 90, -1):
+            row = alpha[y, half]
+            c = cls[y, half][row]
+            if row.sum() < 20:
+                break
+            lb = np.isin(c, [CLASSES.index('lightblue'), CLASSES.index('pink'), CLASSES.index('green'), CLASSES.index('dark'), CLASSES.index('blue')]).mean()
+            bad = np.isin(c, [CLASSES.index('silver'), CLASSES.index('cream'), CLASSES.index('white'), CLASSES.index('skin')]).mean()
+            if lb < 0.8 or bad > 0.12:
+                break
+            band += 1
+        band = max(8, min(band, 64))
+        rows = [(y, np.nonzero(alpha[y, half])[0]) for y in range(bottom - band, bottom)]
+        pts = [(y, xs0[c].mean()) for y, c in rows if len(c) > 20]
+        if len(pts) < 6:
+            continue
+        yy = np.array([p[0] for p in pts], float)
+        cc = np.array([p[1] for p in pts], float)
+        slope = np.polyfit(yy, cc, 1)[0]  # dx per dy along the forearm
+        for y in range(bottom, H):
+            sr = bottom - band + ((y - bottom) % band)
+            shift = int(round(slope * (y - sr)))
+            for x in xs0:
+                xsrc = x - shift
+                if 0 <= xsrc < CW and (xsrc < AXIS_X) == (half.start == 0) and alpha[sr, xsrc]:
+                    out[y, x] = img[sr, xsrc]
+                    oa[y, x] = True
+        oa[bottom:, :][:, half] &= True
+    return out, oa
+
+
+def sleeve_strips(img, alpha, bottom):
+    """Per forearm: the painted sleeve band just above the panel's cut, straightened along the forearm
+    axis and flipped so strip row 0 == the cut row. The game repeats it (mirrored) on a perspective
+    quad from the cut edge downward, so the sleeve continues pixel-continuously out of the view."""
+    cls = classify(img)
+    sleeve_ok = [CLASSES.index(n) for n in ('lightblue', 'pink', 'green', 'dark', 'blue', 'other')]
+    bad_c = [CLASSES.index(n) for n in ('silver', 'cream', 'white')]  # cuff border / bangles end the band
+    out = []
+    for side, half in ((-1, slice(0, AXIS_X)), (1, slice(AXIS_X, CW))):
+        x_off = 0 if side < 0 else AXIS_X
+        def widest(y):
+            on = np.nonzero(alpha[y, half])[0]
+            if len(on) == 0:
+                return 0
+            br = np.nonzero(np.diff(on) > 1)[0]
+            seg = np.split(on, br + 1)
+            return max(len(q) for q in seg)
+        cut_row = bottom - 1
+        while cut_row > 0 and widest(cut_row) < 40:  # stray edge rows of the painted panel
+            cut_row -= 1
+        cut_row -= 1  # the panel's last painted row is soft
+        rows = []
+        for y in range(cut_row, cut_row - 90, -1):
+            on = np.nonzero(alpha[y, half])[0]
+            if len(on) < 10:
+                break
+            c = cls[y, half][alpha[y, half]]
+            if np.isin(c, sleeve_ok + [CLASSES.index('skin')]).mean() < 0.8 or np.isin(c, bad_c).mean() > 0.15:
+                break
+            rows.append((y, on.min() + x_off, on.max() + x_off))
+        if len(rows) < 6:
+            # sleeve barely shown (her hands still low): take the lowest rows anyway
+            rows = []
+            for y in range(cut_row, cut_row - 12, -1):
+                on = np.nonzero(alpha[y, half])[0]
+                if len(on):
+                    rows.append((y, on.min() + x_off, on.max() + x_off))
+        ys = np.array([r[0] for r in rows], float)
+        mids = np.array([(r[1] + r[2]) / 2 for r in rows], float)
+        # axis: robust fit of row midpoints; fall back to bangle-centre -> cut-centre
+        slope = float(np.polyfit(ys, mids, 1)[0]) if len(rows) >= 12 else 0.0
+        if len(rows) < 12 or abs(slope) > 1.6:
+            bang = alpha & (cls == CLASSES.index('silver'))
+            bang[:, :] &= (np.arange(CW)[None, :] < AXIS_X) if side < 0 else (np.arange(CW)[None, :] >= AXIS_X)
+            c = centroid(bang)
+            if c:
+                slope = float((mids[0] - c[0]) / max(1.0, ys[0] - c[1]))
+        y0, xl, xr = rows[0]
+        width = xr - xl + 1
+        band = len(rows)
+        strip = np.zeros((band, width, 3), np.uint8)
+        sa = np.zeros((band, width), bool)
+        for i in range(band):
+            y = int(rows[0][0]) - i
+            shift = slope * (y - y0)  # where the cut-row column x lands on row y
+            for u in range(width):
+                xs = int(round(xl + u + shift))
+                if 0 <= xs < CW and alpha[y, xs]:
+                    strip[i, u] = img[y, xs]
+                    sa[i, u] = True
+        raw_img, raw_a = strip.copy(), sa.copy()
+        # every strip row spans the full cut width (nearest painted pixel in the row), so the repeated
+        # sleeve keeps a straight silhouette; the cut row itself is exactly the painted row
+        for i in range(band):
+            on = np.nonzero(sa[i])[0]
+            if len(on) == 0:
+                if i:
+                    strip[i] = strip[i - 1]
+                    sa[i] = sa[i - 1]
+                continue
+            for u in range(width):
+                if not sa[i, u]:
+                    j = on[np.argmin(np.abs(on - u))]
+                    strip[i, u] = strip[i, j]
+            sa[i] = True
+        out.append({'side': side, 'img': strip, 'alpha': sa, 'cutY': int(y0), 'xl': int(xl), 'xr': int(xr) + 1,
+                    'slope': slope, 'band': band, 'raw': raw_img, 'rawA': raw_a,
+                    'clean': float(np.isin(cls[rows[-1][0]:rows[0][0] + 1, max(0, int(xl)):int(xr) + 1], [CLASSES.index('lightblue')]).mean())})
+    return out
+
+
+def front_sprite_base(plate=None, plate_has=None):
+    """Head / shoulders above the seam and hem border / legs / feet from the front sprite. Between the
+    close-up's lower edge and the sprite's hem border the coat skirt is continued from the close-up's own
+    lower coat (torso plate rows, ping-pong repeated, widened smoothly to the hem), so the change of
+    artwork falls on the hem's natural gold border instead of across the embroidered coat."""
+    sp = np.asarray(Image.open(SPRITE_FRONT).convert('RGBA'))
+    sh, sw = sp.shape[:2]
+    img = np.zeros((FH, FW, 3), np.uint8)
+    alpha = np.zeros((FH, FW), bool)
+    seam_full_top = SEAM_TOP + FULL_PAD[1]
+    seam_full_bot = SEAM_BOT + FULL_PAD[1]
+    cx_full = AXIS_X + FULL_PAD[0]
+    # sprite coat edges at the bottom seam (hands excluded) vs the panel's bottom row
+    sb = SEAM_SPRITE_ROW + (SEAM_BOT - SEAM_TOP) / K_UP
+    hem = 410.0
+    hem_full = SEAM_TOP + FULL_PAD[1] + int(round((HEM_SPRITE_ROW - SEAM_SPRITE_ROW) * K_UP))
+    synth = plate is not None
+    if synth:
+        # sprite coat edges at the hem border (after the taper that applies there)
+        hs = int(HEM_SPRITE_ROW)
+        on = np.nonzero(sp[hs, :, 3] > 0)[0]
+        hem_l = cx_full + (on.min() - SPRITE_AXIS) * K_UP
+        hem_r = cx_full + (on.max() + 1 - SPRITE_AXIS) * K_UP
+        seam_l, seam_r = SEAM_EDGE[0] + FULL_PAD[0], SEAM_EDGE[1] + FULL_PAD[0]
+        band0, band1 = COAT_BAND
+        def span(row):
+            o = np.nonzero(plate_has[row, 120:690])[0] + 120
+            return o.min(), o.max() + 1
+        n = band1 - band0
+        for Y in range(seam_full_bot, hem_full):
+            i = Y - seam_full_bot
+            ph = i % (2 * n)
+            src = band1 - 1 - ph if ph < n else band0 + (ph - n)  # ping-pong upward from the seam row
+            sl, sr = span(src)
+            f = (Y - seam_full_bot) / max(1, hem_full - seam_full_bot)
+            f = f * f * (3 - 2 * f)
+            tl, tr = seam_l + (hem_l - seam_l) * f, seam_r + (hem_r - seam_r) * f
+            for X in range(int(np.floor(tl)), int(np.ceil(tr))):
+                u = (X - tl) / (tr - tl)
+                xs = int(np.floor(sl + u * (sr - sl)))
+                xs = min(max(xs, sl), sr - 1)
+                if plate_has[src, xs]:
+                    img[Y, X] = plate[src, xs]
+                    alpha[Y, X] = True
+    for Y in range(FH):
+        if seam_full_top <= Y < seam_full_bot:
+            continue
+        if synth and seam_full_bot <= Y < hem_full:
+            continue
+        s = SEAM_SPRITE_ROW + (Y - seam_full_top) / K_UP
+        sy = int(np.floor(s))
+        if sy < 0 or sy >= sh:
+            continue
+        hscale = 1.0
+        if Y >= seam_full_bot:
+            # taper: squeeze the skirt to the panel's bottom width at the seam, relax to natural at the hem
+            hscale = TAPER0 + (1 - TAPER0) * min(1.0, max(0.0, (s - sb) / (hem - sb)))
+        for X in range(FW):
+            sxf = SPRITE_AXIS + (X - cx_full) / (K_UP * hscale)
+            sx = int(np.floor(sxf))
+            if 0 <= sx < sw and sp[sy, sx, 3] > 0:
+                img[Y, X] = sp[sy, sx, :3]
+                alpha[Y, X] = True
+        if Y >= seam_full_bot and sy < 364 and not synth:
+            # his empty sprite hands hang beside the coat here (his real hands are in the close-up):
+            # the coat's outer edge continues straight down from the seam, skin pixels become coat edge
+            row = alpha[Y]
+            xs_on = np.nonzero(row)[0]
+            if len(xs_on):
+                skin = (img[Y, :, 0].astype(int) > 180) & (img[Y, :, 2].astype(int) > 60) & (img[Y, :, 0].astype(int) - img[Y, :, 2].astype(int) > 50)
+                for side in (-1, 1):
+                    xe = SEAM_EDGE[0 if side < 0 else 1] + FULL_PAD[0]
+                    rng = range(0, xe) if side < 0 else range(xe + 1, FW)
+                    for X in rng:
+                        alpha[Y, X] = False
+                    # outline + fabric inward from the edge where the sprite shows skin
+                    for j in range(0, 60):
+                        X = xe - side * j
+                        if skin[X] or not alpha[Y, X]:
+                            img[Y, X] = OUTLINE_BOY if j < 6 else FABRIC_BASE
+                            alpha[Y, X] = True
+    return img, alpha
+
+
+TAPER0 = 0.88
+OUTLINE_SLEEVE = np.array([40, 52, 70], np.uint8)
+HEM_SPRITE_ROW = 385.0   # first row of the gold hem border in the front sprite
+COAT_BAND = (392, 511)   # canvas rows of the close-up's lower coat repeated down to the hem
+OUTLINE_BOY = np.array([6, 18, 26], np.uint8)
+FABRIC_BASE = np.array([1, 95, 140], np.uint8)
+SEAM_EDGE = [151, 655]  # coat edges on the panel's bottom row (canvas x), measured in pose 1
+
+
+def trim(img, alpha, pad=2):
+    ys, xs = np.nonzero(alpha)
+    y0, y1 = max(0, ys.min() - pad), min(alpha.shape[0], ys.max() + 1 + pad)
+    x0, x1 = max(0, xs.min() - pad), min(alpha.shape[1], xs.max() + 1 + pad)
+    # even origin so the half-resolution export keeps one pixel grid for every layer
+    x0 -= x0 % 2
+    y0 -= y0 % 2
+    return img[y0:y1, x0:x1], alpha[y0:y1, x0:x1], (int(x0), int(y0))
+
+
+def export(name, img, alpha, origin_full, meta, extra=None):
+    t_img, t_a, (tx, ty) = trim(img, alpha)
+    full = rgba(t_img, t_a)
+    os.makedirs(os.path.join(DIAG, 'layers'), exist_ok=True)
+    Image.fromarray(full).save(os.path.join(DIAG, 'layers', f'{name}.png'))
+    step = int(round(1 / EXPORT_SCALE))
+    half = full[::step, ::step]  # nearest, fixed phase (origins are even)
+    Image.fromarray(half).save(os.path.join(ASSETS, f'{name}.png'))
+    x, y = origin_full[0] + tx, origin_full[1] + ty
+    meta[name] = {'file': f'{name}.png', 'x': x, 'y': y, 'w': int(full.shape[1]), 'h': int(full.shape[0]),
+                  'exportW': int(half.shape[1]), 'exportH': int(half.shape[0])}
+    if extra:
+        meta[name].update(extra)
+
+
+def canvas_to_full_img(img, alpha):
+    fi = np.zeros((FH, FW, 3), np.uint8)
+    fa = np.zeros((FH, FW), bool)
+    h, w = alpha.shape
+    fi[FULL_PAD[1]:FULL_PAD[1] + h, FULL_PAD[0]:FULL_PAD[0] + w] = img
+    fa[FULL_PAD[1]:FULL_PAD[1] + h, FULL_PAD[0]:FULL_PAD[0] + w] = alpha
+    return fi, fa
+
+
+def centroid(m):
+    ys, xs = np.nonzero(m)
+    return (float(xs.mean()), float(ys.mean())) if len(xs) else None
+
+
+def boundary_point(a, b, side, r=8):
+    """Centroid of `a` pixels within r px of `b` pixels, on one side of the axis (wrists, contacts)."""
+    near = a & dilate(b, r)
+    xs = np.arange(CW)[None, :].repeat(CH, 0)
+    near &= (xs < AXIS_X) if side < 0 else (xs >= AXIS_X)
+    c = centroid(near)
+    return None if c is None else [round(c[0] + FULL_PAD[0], 1), round(c[1] + FULL_PAD[1], 1)]
+
+
+def build_layers(R, O):
+    os.makedirs(ASSETS, exist_ok=True)
+    meta = {'canvas': {'fullW': FW, 'fullH': FH, 'pad': FULL_PAD, 'exportScale': EXPORT_SCALE,
+                       'note': 'All rects/anchors in FULL-canvas pixels at source resolution; textures are exported at exportScale.'},
+            'layers': {}, 'anchors': {}, 'reconstructed': {}}
+    L = meta['layers']
+    plate, plate_has, plate_recon, fabric = torso_plate(R, O)
+    meta['reconstructed']['torsoPlatePixels'] = int(plate_recon.sum())
+    Image.fromarray(rgba(plate, plate_has)).save(os.path.join(DIAG, 'masks', 'torso_plate.png'))
+    vis = plate.copy(); vis[plate_recon] = (vis[plate_recon] * 0.5 + np.array([255, 0, 255]) * 0.5).astype(np.uint8)
+    Image.fromarray(rgba(vis, plate_has)).save(os.path.join(DIAG, 'masks', 'torso_plate_reconstructed_marked.png'))
+    # boy patches (close-up rectangle only)
+    bimg, balpha, brecon, bsrc = build_bowl(R, O)
+    bowl_sil = balpha
+    for name, k in PATCHES.items():
+        img, alpha, arm = boy_patch(R, O, plate, plate_has, k)
+        fi, fa = canvas_to_full_img(img, alpha)
+        export(f'boy_patch_{name}', fi, fa, (0, 0), L, {'pose': k})
+        front = (O[k - 1] == OWN['boy']) & bowl_sil & (arm if k != 1 else (O[0] == OWN['boy']))
+        if k == 8:
+            front[:] = False
+        if front.sum() > 30:
+            fi, fa = canvas_to_full_img(R[k - 1], front)
+            export(f'boy_front_{name}', fi, fa, (0, 0), L, {'pose': k, 'note': 'his fingers painted in front of the bowl'})
+    # bowl + flame
+    meta['reconstructed']['bowlPixels'] = int(brecon.sum())
+    meta['reconstructed']['bowlSources'] = {str(k): int((bsrc == k).sum()) for k in range(1, 8) if (bsrc == k).any()}
+    vis = bimg.copy(); vis[brecon] = (vis[brecon] * 0.5 + np.array([255, 0, 255]) * 0.5).astype(np.uint8)
+    Image.fromarray(rgba(vis, balpha)).save(os.path.join(DIAG, 'masks', 'bowl_reconstructed_marked.png'))
+    fi, fa = canvas_to_full_img(bimg, balpha)
+    export('bowl', fi, fa, (0, 0), L)
+    fl = O[0] == OWN['flame']
+    fi, fa = canvas_to_full_img(R[0], fl)
+    ys, xs = np.nonzero(fl)
+    wick = [round(float(xs[ys >= ys.max() - 3].mean()) + FULL_PAD[0], 1), float(ys.max() + FULL_PAD[1])]
+    export('flame', fi, fa, (0, 0), L, {'anchor': wick})
+    meta['anchors']['wick'] = wick
+    ys, xs = np.nonzero(poly_mask(BOWL_POLY, grow=0))
+    meta['anchors']['bowlBase'] = [float(AXIS_X + FULL_PAD[0]), float(ys.max() + FULL_PAD[1])]
+    meta['anchors']['bowlCentre'] = [float(AXIS_X + FULL_PAD[0]), float((ys.min() + ys.max()) / 2 + FULL_PAD[1])]
+    meta['anchors']['bowlWidth'] = float(xs.max() - xs.min() + 1)
+    # her hands, sleeves continued below the panel
+    cand = {}
+    for k in RECIPIENT_POSES:
+        m = O[k - 1] == OWN['recipient']
+        bottom = int(np.nonzero(m.any(1))[0].max()) + 1
+        img, alpha = sleeve_extend(R[k - 1], m, bottom)
+        fi = np.zeros((FH, FW, 3), np.uint8); fa = np.zeros((FH, FW), bool)
+        h = img.shape[0]
+        fi[FULL_PAD[1]:FULL_PAD[1] + h, FULL_PAD[0]:FULL_PAD[0] + CW] = img
+        fa[FULL_PAD[1]:FULL_PAD[1] + h, FULL_PAD[0]:FULL_PAD[0] + CW] = alpha
+        export(f'recipient_{k}', fi, fa, (0, 0), L, {'pose': k, 'panelBottom': bottom + FULL_PAD[1]})
+        strips = sleeve_strips(R[k - 1], m, bottom)
+        for st in strips:
+            if k >= 3 and st['band'] >= 40:
+                cand.setdefault(st['side'], []).append((st['clean'], k, st))
+        for st in strips:
+            nm = f'sleeve_{k}_{"L" if st["side"] < 0 else "R"}'
+            Image.fromarray(rgba(st['img'], st['alpha'])).resize((st['img'].shape[1] * 3, st['img'].shape[0] * 3), Image.NEAREST).save(os.path.join(DIAG, 'layers', f'{nm}_x3.png'))
+            meta.setdefault('sleeves', {})[nm] = {'file': f'{nm}.png', 'pose': k, 'side': st['side'],
+                                                  'cut': [[st['xl'] + FULL_PAD[0], st['cutY'] + 1 + FULL_PAD[1]], [st['xr'] + FULL_PAD[0], st['cutY'] + 1 + FULL_PAD[1]]],
+                                                  'slope': round(st['slope'], 4), 'band': st['band'],
+                                                  'w': int(st['img'].shape[1]), 'h': int(st['img'].shape[0])}
+    # one clean sleeve fabric per side for every forearm continuation: the strip with the most plain
+    # sleeve, each row resampled between its own painted edges (straight silhouette, no smeared outline)
+    meta['sleeveFabric'] = {}
+    for side, lst in cand.items():
+        clean, k, st = max(lst, key=lambda c: c[0])
+        raw, ra = st['raw'], st['rawA']
+        h, w = ra.shape
+        fab = np.zeros_like(raw)
+        for i in range(h):
+            on = np.nonzero(ra[i])[0]
+            if len(on) < 4:
+                fab[i] = fab[i - 1] if i else fab[i]
+                continue
+            a0, a1 = on.min(), on.max() + 1
+            # outer 62 % only: the inner side of the band reaches her wrist / bangles
+            if side < 0:
+                a1 = a0 + int(0.62 * (a1 - a0))
+            else:
+                a0 = a1 - int(0.62 * (a1 - a0))
+            for u in range(w):
+                fab[i, u] = raw[i, min(a1 - 1, a0 + int(u * (a1 - a0) / w))]
+            edge = slice(w - 5, w) if side < 0 else slice(0, 5)
+            fab[i, edge] = OUTLINE_SLEEVE
+        nm = f'sleeve_fabric_{"L" if side < 0 else "R"}'
+        Image.fromarray(rgba(fab, np.ones((h, w), bool))).save(os.path.join(ASSETS, f'{nm}.png'))
+        Image.fromarray(fab).resize((w * 3, h * 3), Image.NEAREST).save(os.path.join(DIAG, 'layers', f'{nm}_x3.png'))
+        meta['sleeveFabric'][nm] = {'file': f'{nm}.png', 'fromPose': k, 'band': h, 'w': w, 'clean': round(clean, 3)}
+    # front-sprite base (head + legs), transparent across the close-up rectangle
+    bi, ba = front_sprite_base(R[0], O[0] == OWN['boy'])  # pose 1: lower coat unobstructed
+    export('boy_base', bi, ba, (0, 0), L, {'seamTop': SEAM_TOP + FULL_PAD[1], 'seamBottom': SEAM_BOT + FULL_PAD[1],
+                                           'source': 'sprites/png/boy_dirA_08.png', 'scale': K_UP, 'taper': TAPER0})
+    ys = np.nonzero(ba.any(1))[0]
+    meta['anchors']['feet'] = [float(AXIS_X + FULL_PAD[0]), float(ys.max() + 1)]
+    meta['anchors']['headTop'] = [float(AXIS_X + FULL_PAD[0]), float(ys.min())]
+    # anchors: wrists and contacts (dev indicators)
+    C = lambda k, *names: np.isin(classify(R[k - 1]), [CLASSES.index(n) for n in names])
+    A = meta['anchors']
+    for name, k in PATCHES.items():
+        boy = O[k - 1] == OWN['boy']
+        skin = boy & C(k, 'skin')
+        cuff = boy & C(k, 'blue', 'gold') & ~skin
+        A[f'boyWrists_{name}'] = [boundary_point(skin, cuff, -1), boundary_point(skin, cuff, 1)]
+        A[f'boyContacts_{name}'] = [boundary_point(skin, O[k - 1] == OWN['bowl'], -1, 3), boundary_point(skin, O[k - 1] == OWN['bowl'], 1, 3)]
+    for k in RECIPIENT_POSES:
+        b = O[k - 1] == OWN['recipient']
+        A[f'recipientWrists_{k}'] = [boundary_point(b & C(k, 'skin'), b & C(k, 'silver'), -1), boundary_point(b & C(k, 'skin'), b & C(k, 'silver'), 1)]
+        A[f'recipientContacts_{k}'] = [boundary_point(b & C(k, 'skin'), O[k - 1] == OWN['bowl'], -1, 3), boundary_point(b & C(k, 'skin'), O[k - 1] == OWN['bowl'], 1, 3)]
+    meta['fabric'] = [int(v) for v in fabric]
+    return meta
+
+
+def main():
+    verify()
+    os.makedirs(os.path.join(DIAG, 'masks'), exist_ok=True)
+    P = panels()
+    offs, scores = register(P)
+    print('registration', offs, scores)
+    cache = os.path.join(DIAG, 'masks', 'owners.npy')
+    regs, owns = [], []
+    for k in range(1, 9):
+        a, inside = to_canvas(P[k - 1], offs[k - 1])
+        regs.append(a)
+    if '--reuse-seg' in sys.argv and os.path.exists(cache):
+        owns = list(np.load(cache))
+    else:
+        for k in range(1, 9):
+            own, cls = segment(k, regs[k - 1], to_canvas(P[k - 1], offs[k - 1])[1])
+            owns.append(own)
+            Image.fromarray(regs[k - 1]).save(os.path.join(DIAG, 'masks', f'pose{k}_registered.png'))
+            ov = (regs[k - 1] * 0.35 + OWN_COL[own] * 0.65).astype(np.uint8)
+            Image.fromarray(ov).save(os.path.join(DIAG, 'masks', f'pose{k}_owners.png'))
+            Image.fromarray(OWN_COL[own]).save(os.path.join(DIAG, 'masks', f'pose{k}_owners_flat.png'))
+        np.save(cache, np.array(owns))
+    R, O = np.array(regs), np.array(owns)
+    meta = build_layers(R, O)
+    meta['registration'] = {'offsets': offs, 'ncc': scores, 'canvas': [CW, CH], 'origin': ORIGIN}
+    meta['sources'] = {k: v for k, v in verify().items()}
+    json.dump(meta, open(os.path.join(ASSETS, 'boy-sprites.json'), 'w'), indent=1)
+    print(json.dumps({k: v for k, v in meta.items() if k in ('anchors', 'reconstructed')}, indent=1))
+
+
+if __name__ == '__main__':
+    main()

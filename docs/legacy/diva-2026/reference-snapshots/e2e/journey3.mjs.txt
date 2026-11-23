@@ -1,0 +1,124 @@
+// Real-time end-to-end run of the journey on index.html (the gift route, no dev tools), recorded.
+// Usage: node e2e/journey3.mjs outDir   (needs `npm run dev` or a preview server; RECIPIENT_URL to override)
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5180/';
+const OUT = path.resolve(process.argv[2] || 'review/v3');
+fs.mkdirSync(OUT, { recursive: true });
+const results = [];
+const check = (name, pass, detail = '') => { results.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? '  ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, recordVideo: { dir: OUT, size: { width: 390, height: 844 } } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(BASE);
+await page.waitForFunction(() => window.__recipient?.ready, null, { timeout: 60000 });
+const S = () => page.evaluate(() => { const s = window.__recipient.story.state; return { phase: s.phase, t: s.t, act: s.act.kind, lit: [...s.lit], owner: s.owner, run: s.run, expects: window.__recipient.story.expects() }; });
+const waitPhase = (p, timeout = 120000) => page.waitForFunction((pp) => window.__recipient.story.state.phase === pp, p, { timeout, polling: 50 });
+const waitAct = (k, timeout = 60000) => page.waitForFunction((kk) => window.__recipient.story.state.act.kind === kk, k, { timeout, polling: 30 });
+const shot = (n) => page.screenshot({ path: path.join(OUT, n + '.png') });
+const tapAt = (x, y) => page.touchscreen.tap(x, y);
+const fps = () => page.evaluate(() => new Promise((res) => { const f0 = window.__recipient.frames, t0 = performance.now(); setTimeout(() => res((window.__recipient.frames - f0) / ((performance.now() - t0) / 1000)), 1500); }));
+
+async function journey(label) {
+  await shot(`${label}-01-closed-door`);
+  check(`${label}: no developer tools in the gift route`, await page.evaluate(() => !window.__diag && !document.querySelector('body > div[style*="monospace"]')));
+  check(`${label}: no Continue button exists`, await page.evaluate(() => ![...document.querySelectorAll('button')].some((b) => /continue/i.test(b.textContent))));
+  await tapAt(195, 500);
+  check(`${label}: first tap starts`, (await S()).phase === 'doors');
+  await page.waitForTimeout(1800); await shot(`${label}-02-doors-opening`);
+  await waitPhase('enter'); await page.waitForTimeout(2600); await shot(`${label}-03-enter`);
+  await waitPhase('awaitReceive'); await page.waitForTimeout(600); await shot(`${label}-04-boy-waits`);
+  check(`${label}: boy already inside on the right holding the lit diya`, await page.evaluate(() => { const w = window.__recipient.world; const b = w.boy.root.position; const d = w.diya.group.position; return b.x > 0.5 && w.diya.lit && Math.hypot(d.x - b.x, d.z - b.z) < 0.45 && d.y > 0.45; }));
+  const ownLog = [];
+  // sample the diya's world transform every frame through the handover to prove continuity
+  await page.evaluate(() => { const a = window.__recipient; a.__trace = []; const tr = () => { const p = a.world.diya.group.position; a.__trace.push({ o: a.story.state.owner, x: p.x, y: p.y, z: p.z, t: a.story.state.t, ph: a.story.state.phase }); if (a.story.state.phase === 'handover' || a.story.state.phase === 'awaitReceive') requestAnimationFrame(tr); }; requestAnimationFrame(tr); });
+  await tapAt(195, 420);
+  check(`${label}: tap receives`, (await S()).phase === 'handover');
+  await page.waitForTimeout(2900); await shot(`${label}-05-shared-support`);
+  await page.waitForTimeout(1000); await shot(`${label}-06-recipient-holds`);
+  await waitPhase('toTable');
+  const trace = await page.evaluate(() => window.__recipient.__trace);
+  let maxJump = 0, ownerChanges = [];
+  for (let i = 1; i < trace.length; i++) { const a = trace[i - 1], b = trace[i]; const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (a.o !== b.o) { ownerChanges.push({ from: a.o, to: b.o, jump: d }); } maxJump = Math.max(maxJump, d); }
+  check(`${label}: ownership boy -> shared -> recipient`, ownerChanges.map((c) => c.to).join(',') === 'shared,recipient', ownerChanges);
+  check(`${label}: no diya jump at ownership changes (< 1 cm per frame)`, ownerChanges.every((c) => c.jump < 0.01), ownerChanges.map((c) => c.jump.toFixed(4)));
+  check(`${label}: handover motion is continuous (max per-frame move < 4 cm)`, maxJump < 0.04, maxJump.toFixed(4));
+  check(`${label}: exactly one carried diya`, await page.evaluate(() => { let n = 0; window.__recipient.world.scene.traverse((o) => { if (o.name === 'carriedDiya') n++; }); return n === 1; }));
+  await waitPhase('table'); await page.waitForTimeout(400); await shot(`${label}-07-three-lamps`);
+  check(`${label}: three unlit lamps at the table`, JSON.stringify((await S()).lit) === '[false,false,false]');
+  // tap the RIGHT lamp first: must not light (only a hint)
+  const ls = (i) => page.evaluate((ii) => window.__recipient.lampScreen(ii), i);
+  let p2 = await ls(2); await tapAt(p2.x, p2.y);
+  check(`${label}: out-of-order lamp does not light`, JSON.stringify((await S()).lit) === '[false,false,false]');
+  for (let i = 0; i < 3; i++) {
+    const p = await ls(i);
+    await tapAt(p.x, p.y);
+    check(`${label}: lamp ${i} tap accepted`, (await S()).act === 'igniting');
+    await tapAt(p.x, p.y); // tap again during ignition: ignored
+    await page.waitForTimeout(1500); if (i === 0) await shot(`${label}-08-flame-at-wick`);
+    await waitAct('message');
+    check(`${label}: lamp ${i} lit, earlier lamps stay lit`, (await S()).lit.slice(0, i + 1).every(Boolean));
+    await page.waitForTimeout(1200);
+    const txt = await page.evaluate(() => document.getElementById('message-text').textContent);
+    check(`${label}: message ${i} exact`, txt === (await page.evaluate((ii) => window.__recipient && ['May the light of Divali bring peace and joy to your home.', 'May this season bring warmth, kindness and new beginnings.', "Wishing you and your loved ones a bright and beautiful Divali."][ii], i)));
+    const fit = await page.evaluate(() => { const t = document.getElementById('message-text'); const r = t.getBoundingClientRect(); const st = document.getElementById('stage').getBoundingClientRect(); return { h: r.height, scroll: t.scrollHeight <= t.clientHeight + 1, inside: r.top >= st.top && r.bottom <= st.bottom && r.left >= st.left && r.right <= st.right }; });
+    check(`${label}: message ${i} fits without scrolling`, fit.scroll && fit.inside, fit);
+    await shot(`${label}-09-message-${i + 1}`);
+    if (i === 1) { await tapAt(60, 700); check(`${label}: fresh tap dismisses message 2 early`, (await S()).act === 'dismissing'); }
+    else {
+      const t0 = Date.now(); await waitAct('dismissing', 15000);
+      const held = (Date.now() - t0) / 1000 + 1.2;
+      check(`${label}: message ${i + 1} auto-dismisses ~6 s after full reveal`, held > 5.6 && held < 7.8, held.toFixed(2));
+    }
+    await waitAct(i === 2 ? 'grace' : 'idle');
+  }
+  await shot(`${label}-10-all-three-lit`);
+  // reread the first lamp during the departure grace period
+  const p0 = await ls(0); await tapAt(p0.x, p0.y);
+  check(`${label}: rereading a lit lamp reopens its message (no relight)`, (await S()).act === 'message');
+  await page.waitForTimeout(1200); await tapAt(60, 700);
+  await waitAct('grace');
+  check(`${label}: departure resumes only after the reread closes`, (await S()).phase === 'table');
+  await waitPhase('depart'); await page.waitForTimeout(2500); await shot(`${label}-11-hallway-run`);
+  await page.waitForTimeout(3000); await shot(`${label}-12-hall-curve`);
+  const f1 = await fps(); check(`${label}: frame rate during run (headless SwiftShader, CPU)`, f1 > 5, f1.toFixed(1) + ' fps');
+  await waitPhase('arrive'); await page.waitForTimeout(1500); await shot(`${label}-13-arrive-altar`);
+  await waitPhase('kneel'); await page.waitForTimeout(2000); await shot(`${label}-14-kneel-reveal`);
+  await page.waitForTimeout(1500); await shot(`${label}-15-placed`);
+  check(`${label}: diya placed at the rangoli centre on the floor`, await page.evaluate(() => { const d = window.__recipient.world.diya.group.position, r = window.__recipient.world.rangoli.position; return Math.hypot(d.x - r.x, d.z - r.z) < 1e-3 && Math.abs(d.y) < 1e-3 && window.__recipient.story.state.owner === 'floor'; }));
+  await waitPhase('admire'); await page.waitForTimeout(4200); await shot(`${label}-16-admire`);
+  await waitPhase('kiss'); await page.waitForTimeout(800); await shot(`${label}-17-garden-gaze`);
+  await page.waitForTimeout(2600); await shot(`${label}-18-forehead-kiss`);
+  check(`${label}: forehead contact (lips within 2.5 cm of her forehead target)`, await page.evaluate(() => window.__recipient.director.kissDistance < 0.025), await page.evaluate(() => window.__recipient.director.kissDistance.toFixed(4)));
+  await waitPhase('pullback'); await page.waitForTimeout(7000); await shot(`${label}-19-whole-house`);
+  await waitPhase('ascent'); await page.waitForTimeout(3500); await shot(`${label}-20-rising`);
+  await page.waitForTimeout(2600); await shot(`${label}-21-sky-only-or-recipient`);
+  await waitPhase('greeting', 60000); await page.waitForTimeout(1500); await shot(`${label}-22-greeting`);
+  await page.waitForTimeout(4000); await shot(`${label}-23-fireworks`);
+  check(`${label}: fireworks only after the greeting is framed`, await page.evaluate(() => window.__recipient.world.fireworks.active));
+  const parts = await page.evaluate(() => window.__recipient.world.fireworks.aliveCount());
+  check(`${label}: particle pool is capped`, parts <= 900, parts);
+  await page.waitForSelector('#replay:not([hidden])', { timeout: 10000 });
+  check(`${label}: no console errors`, errors.length === 0, errors.slice(0, 3));
+}
+
+const t0 = Date.now();
+await journey('run1');
+const mem1 = await page.evaluate(() => ({ geo: window.__recipient.pixel.renderer.info.memory.geometries, tex: window.__recipient.pixel.renderer.info.memory.textures, calls: window.__recipient.pixel.renderer.info.render.calls }));
+console.log('run1 seconds', ((Date.now() - t0) / 1000).toFixed(1), JSON.stringify(mem1));
+await page.click('#replay');
+await page.waitForTimeout(300);
+const st = await S();
+check('replay resets every story state', st.phase === 'intro' && st.lit.every((x) => !x) && st.owner === 'boy' && st.run === 1, st);
+check('replay resets lamps, particles and doors', await page.evaluate(() => { const w = window.__recipient.world; return w.tableLamps.every((d) => !d.lit) && w.fireworks.aliveCount() === 0 && !w.fireworks.active; }));
+await journey('run2');
+const mem2 = await page.evaluate(() => ({ geo: window.__recipient.pixel.renderer.info.memory.geometries, tex: window.__recipient.pixel.renderer.info.memory.textures }));
+check('no runaway resource growth across replays', mem2.geo <= mem1.geo + 5 && mem2.tex <= mem1.tex + 2, { mem1, mem2 });
+const renderer = await page.evaluate(() => { const gl = window.__recipient.pixel.renderer.getContext(); const d = gl.getExtension('WEBGL_debug_renderer_info'); return d ? gl.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
+await ctx.close();
+fs.writeFileSync(path.join(OUT, 'e2e-results.json'), JSON.stringify({ when: new Date().toISOString(), renderer, viewport: '390x844 @2x (mobile emulation, headless Chromium)', results }, null, 2));
+console.log(`\n${results.filter((r) => r.pass).length}/${results.length} passed. Renderer: ${renderer}`);
+await browser.close();

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Art Review</title>
+  <style>
+    body { margin: 0; padding: 12px; background: #1b1513; color: #E5E2CD; font: 13px/1.4 system-ui, sans-serif; }
+    h1 { font-size: 16px; margin: 0 0 8px; }
+    .grid { display: flex; flex-wrap: wrap; gap: 14px; }
+    figure { margin: 0; }
+    figcaption { margin-top: 4px; max-width: 376px; }
+    canvas { display: block; image-rendering: pixelated; background: #000; }
+  </style>
+</head>
+<body>
+  <h1>Art review (development only) — every panel is the 188×334 logical frame</h1>
+  <div class="grid" id="grid"></div>
+  <script type="module" src="/src/review.ts"></script>
+</body>
+</html>

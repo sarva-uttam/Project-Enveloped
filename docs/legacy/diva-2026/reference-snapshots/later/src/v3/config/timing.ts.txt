@@ -1,0 +1,81 @@
+// All journey timings in seconds. Tune here while watching real-time playback.
+
+export const PHASE_DURATION = {
+  doors: 3.4, // doors swing open, welcoming hold
+  enter: 8.6, // a few steps in, ease to a stop, quarter-turn right, approach the offering table (ENTER beats)
+  pickup: 3.1, // reach, contact, lift, draw in, settle (PICKUP beats)
+  toTable: 5.6, // turn left (via north) and walk to the three-lamp table, arriving at rest
+  depart: 9.5, // turn RIGHT, rhythmic run along the left-curving hallway, through the open prayer-room door
+  arrive: 3.2, // slow down, attention on the altar
+  kneel: 5.6, // kneel, lower, reveal rangoli, place diya, release, withdraw
+  admire: 5.5, // retreat backward and up, hold
+  toGarden: 2.4, // soft cross-fade to the garden (the couple's first frame is already decoded)
+  couple: 6.4, // the approved animation plays once; the kiss (~3.0-5.2 s into the clip) reads at the close view
+  pullback: 7.5, // camera moves backward along the established direction (the clip finishes ~3.6 s in; final pose holds)
+  settle: 1.2, // complete orientation to horizontal before ascent (if needed)
+  ascent: 10.0, // height-only rise; actual heights are solved from projection (see world/greeting.ts)
+} as const;
+
+/** Beats inside the entrance walk, [start, end] seconds from phase start. */
+export const ENTER = {
+  walk: [0.0, 5.0], // through the doorway and a few natural steps into the foyer, easing to a stop
+  turn: [4.3, 6.2], // about a quarter-turn toward the offering table on her right
+  approach: [5.6, 8.6], // step up to the table, gaze lowering just enough to see the lamp
+} as const;
+
+/** Beats inside the pickup (starting timings, tuned after visual review; not measured from the video). */
+export const PICKUP = {
+  reach: [0.0, 0.85], // empty hands rise from the lower edge and travel toward the lamp, palms up and in
+  contact: [0.75, 1.2], // palms align beneath the bowl; fingers and thumbs form the support progressively
+  lift: [1.2, 1.8], // ownership TABLE -> HANDS at the start; the lamp clears the tabletop vertically
+  draw: [1.75, 2.55], // the supported lamp moves toward her
+  settle: [2.5, 2.85], // hands arrive in the stable carry
+} as const;
+
+/** Beats for one table ignition (camera lean and hand choreography; story clock). */
+export const IGNITE = {
+  reach: 1.1, // hands and diya travel to the target wick
+  hold: 1.05, // flame held near the target wick (about one second)
+  catchAt: 0.75, // inside the hold, the wick catches -> the wish smoke starts at that wick
+  back: 0.9, // withdraw to carry
+} as const;
+
+/**
+ * The wish-smoke message lifecycle, one phase after another. These run on VISIBLE, UNPAUSED wall time
+ * (not the per-frame clamped story delta), so the six-second readable hold stays six seconds on slow
+ * devices and hidden-tab time never consumes it.
+ *   rising      a delicate wisp climbs from the lamp's wick (no text yet)
+ *   forming     the wisps gather into a loose oval haze; the text fades in and is fully readable at the end
+ *   reading     fully readable for `hold` seconds (unless a fresh tap dismisses it)
+ *   dissipating text fades, the haze thins and breaks up, the wisps drift upward and away
+ */
+export const WISH = {
+  rise: 0.95,
+  form: 0.75,
+  hold: 6.0,
+  dissipate: 1.35,
+  /** Text opacity reaches 0 at this fraction of the dissipation (the haze lingers a little longer). */
+  textOut: 0.55,
+} as const;
+
+export const TABLE = {
+  allLitHold: 2.6, // admire all three lit lamps before departing
+} as const;
+
+export const KNEEL = {
+  down: [0.0, 1.4], // camera height lowers, pitch tilts down
+  lower: [0.5, 2.6], // both hands lower together; the lamp clears the sightline
+  contact: 2.6, // bowl base meets the floor: ownership -> floor
+  release: [2.6, 3.2], // fingers open after contact
+  withdraw: [3.1, 4.4],
+} as const;
+
+export const FIREWORKS = {
+  sparkleStart: 0.6, // after the greeting is fully framed and the camera stops
+  richStart: 3.5,
+  sustainStart: 22, // after the development, a lighter sustainable rhythm
+  maxParticles: 3600, // pooled; bounded however long the ending runs
+} as const;
+
+/** Reduced motion: no bob, gentler run, sparkles only. Story timings are unchanged. */
+export const REDUCED_MOTION = { bob: 0.12, runSpeedScale: 0.85 } as const;

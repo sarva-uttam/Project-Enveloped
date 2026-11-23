@@ -1,0 +1,369 @@
+// Finale fireworks: pooled, crisp square pixel particles in ONE draw call (custom points shader with
+// per-particle size), composed around and behind the world-space wish.
+//
+// Burst kinds: peony (bright core + outer shell), chrysanthemum (trailing stars), gold willow (long
+// drooping trails), ring (tilted), crackle cluster (delayed popping sparks). Each burst has a size class
+// (near / mid / distant) that sets its radius, star size and brightness; at peak some bursts span
+// roughly a quarter to two-fifths of the portrait width. Sequence: an opening salvo once the wish is
+// readable, a varied development, then a lighter sustainable rhythm. Launch rockets rise from below the
+// frame. Reduced motion: fewer, smaller, slower bursts without rockets or crackle.
+// Every launch / burst / crackle is reported through `onEvent` so sound follows the visible event.
+import * as THREE from 'three';
+import { FIREWORKS } from '../config/timing';
+import { rng } from '../render/textures';
+
+const GOLD = 0xffcf5a, GOLD2 = 0xffe9a8, ORANGE = 0xff9a3c, ROSE = 0xff7fa8, MAGENTA = 0xf04fc0, CYAN = 0x5fe6e0, BLUE = 0x6c9cff, IVORY = 0xfff6dc;
+const PAIRS: [number, number][] = [[GOLD, ORANGE], [ROSE, MAGENTA], [CYAN, BLUE], [MAGENTA, GOLD2], [BLUE, IVORY], [ORANGE, ROSE], [CYAN, GOLD], [ROSE, IVORY]];
+
+export type FwKind = 'peony' | 'chrys' | 'willow' | 'ring' | 'crackle';
+type BurstKind = FwKind | 'pop';
+export type FwSize = 'near' | 'mid' | 'far';
+export interface FwEvent { type: 'launch' | 'burst' | 'crackle'; pan: number; size: number; kind?: FwKind }
+
+interface P {
+  alive: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number;
+  life: number; max: number; r: number; g: number; b: number; drag: number; grav: number;
+  size: number; twinkle: number; trail: number; trailT: number; flicker: number;
+  /** rocket: explodes into `payload` at the end of its life */
+  rocket: Pending | null;
+}
+interface Pending { at: number; x: number; y: number; z: number; kind: BurstKind; size: FwSize; c1: number; c2: number }
+interface LaunchReq { at: number; kind: FwKind; size: FwSize }
+
+const VERT = /* glsl */ `
+attribute float psize;
+attribute vec3 pcolor;
+varying vec3 vColor;
+void main() {
+  vColor = pcolor;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = psize;
+}`;
+const FRAG = /* glsl */ `
+varying vec3 vColor;
+void main() {
+  if (dot(vColor, vec3(1.0)) < 0.004) discard;
+  gl_FragColor = vec4(vColor, 1.0);
+}`;
+
+export class Fireworks {
+  readonly points: THREE.Points;
+  private readonly pool: P[] = [];
+  private readonly pos: Float32Array;
+  private readonly col: Float32Array;
+  private readonly siz: Float32Array;
+  private rand: () => number;
+  private readonly seed: number;
+  private t = 0;
+  private nextBurst = 0;
+  private salvo = 0;
+  private pending: Pending[] = [];
+  private queue: LaunchReq[] = [];
+  active = false;
+  reduced = false;
+  /** 0.6..1: optional density scaling for slow devices (set from sustained frame time). */
+  density = 1;
+  /** Area around/behind the greeting where bursts may appear. */
+  centre = new THREE.Vector3();
+  span = new THREE.Vector2(30, 34);
+  textBox = new THREE.Box2();
+  onEvent: ((e: FwEvent) => void) | null = null;
+  readonly stats = { bursts: 0, launches: 0, peakAlive: 0, dropped: 0 };
+  private readonly _c = new THREE.Color();
+  private readonly _v2 = new THREE.Vector2();
+
+  constructor(scene: THREE.Object3D, seed = 2024, maxParticles: number = FIREWORKS.maxParticles) {
+    this.seed = seed;
+    this.rand = rng(seed);
+    const n = maxParticles;
+    this.pos = new Float32Array(n * 3);
+    this.col = new Float32Array(n * 3);
+    this.siz = new Float32Array(n);
+    for (let i = 0; i < n; i++) this.pool.push({ alive: false, x: 0, y: -9999, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, r: 0, g: 0, b: 0, drag: 0.98, grav: 0, size: 1, twinkle: 0, trail: 0, trailT: 0, flicker: 0, rocket: null });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('pcolor', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('psize', new THREE.BufferAttribute(this.siz, 1).setUsage(THREE.DynamicDrawUsage));
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    this.points = new THREE.Points(g, m);
+    this.points.frustumCulled = false;
+    this.points.name = 'fireworks';
+    scene.add(this.points);
+  }
+
+  reset(): void {
+    for (const p of this.pool) { p.alive = false; p.rocket = null; }
+    this.pending = [];
+    this.queue = [];
+    this.t = 0;
+    this.nextBurst = 0;
+    this.salvo = 0;
+    this.active = false;
+    this.rand = rng(this.seed);
+    this.cursor = 0;
+    this.flushedEmpty = false;
+    this.flush();
+  }
+
+  aliveCount(): number { let n = 0; for (const p of this.pool) if (p.alive) n++; return n; }
+  get capacity(): number { return this.pool.length; }
+
+  /** Free-slot search from a rotating cursor (O(1) amortised instead of scanning from the start). */
+  private cursor = 0;
+  private spawn(): P | null {
+    const n = this.pool.length;
+    for (let k = 0; k < n; k++) {
+      const i = (this.cursor + k) % n;
+      if (!this.pool[i].alive) { this.cursor = (i + 1) % n; return this.pool[i]; }
+    }
+    this.stats.dropped++;
+    return null;
+  }
+  private flushedEmpty = false;
+  private lastAlive = 0;
+
+  private emit(x: number, y: number, z: number, vx: number, vy: number, vz: number, c: number, life: number, grav: number, drag: number, size: number, extra: Partial<P> = {}): P | null {
+    const p = this.spawn();
+    if (!p) return null;
+    this._c.set(c);
+    p.alive = true; p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz;
+    p.life = life; p.max = life; p.r = this._c.r; p.g = this._c.g; p.b = this._c.b;
+    p.drag = drag; p.grav = grav; p.size = size; p.twinkle = 0; p.trail = 0; p.trailT = 0; p.flicker = 0; p.rocket = null;
+    Object.assign(p, extra);
+    return p;
+  }
+
+  private pan(x: number): number { return Math.max(-1, Math.min(1, (x - this.centre.x) / (this.span.x * 0.8))); }
+
+  /** Choose a burst centre around the letters (bright, near bursts beside / above / below them; only
+   *  distant, dimmer bursts may sit behind the text). */
+  private place(size: FwSize, slot?: number): { x: number; y: number; z: number } {
+    const R = this.rand;
+    const sx = this.span.x, sy = this.span.y;
+    let x = 0, y = 0;
+    // the open sky above and below the wish (the letters fill the middle third of the view)
+    const slots = [[-0.3, 0.92], [0.32, 0.86], [0, 1.12], [-0.3, -0.95], [0.3, -1.0], [0, -1.18], [-0.42, 0.05], [0.42, -0.05]];
+    for (let k = 0; k < 10; k++) {
+      if (slot !== undefined && k === 0) { x = this.centre.x + slots[slot % slots.length][0] * sx; y = this.centre.y + slots[slot % slots.length][1] * sy; }
+      else { x = this.centre.x + (R() - 0.5) * sx * 1.05; y = this.centre.y + (R() < 0.5 ? 1 : -1) * (0.55 + R() * 0.7) * sy; }
+      const inText = this.textBox.containsPoint(this._v2.set(x, y));
+      if (!inText || size === 'far') break;
+    }
+    // always behind the letters but in front of the cloud layer (clouds start ~24 m behind the wish)
+    const z = this.centre.z - (size === 'near' ? 3 + R() * 3 : size === 'mid' ? 6 + R() * 5 : 11 + R() * 6);
+    return { x, y, z };
+  }
+
+  /** Queue a launch (rocket rising from below the frame) that bursts at `at` seconds. */
+  private launch(kind: FwKind, size: FwSize, slot?: number): void {
+    const R = this.rand;
+    const c = PAIRS[Math.floor(R() * PAIRS.length)];
+    const pl = this.place(size, slot);
+    const pd: Pending = { at: this.t + (this.reduced ? 0 : 0.85 + R() * 0.25), ...pl, kind, size, c1: kind === 'willow' ? GOLD : c[0], c2: kind === 'willow' ? GOLD2 : c[1] };
+    if (this.reduced) { this.pending.push(pd); return; }
+    // the visible rocket: a short warm streak with a fading spark trail
+    const rise = pd.at - this.t;
+    const startY = this.centre.y - this.span.y * 1.6;
+    const vy = (pl.y - startY) / Math.max(0.4, rise);
+    const rk = this.emit(pl.x + (R() - 0.5) * 2, startY, pl.z, (R() - 0.5) * 0.6, vy, 0, GOLD2, rise, 0, 1, 2, { trail: 0.03, trailT: 0 });
+    if (rk) rk.rocket = pd; else this.pending.push(pd);
+    this.stats.launches++;
+    this.onEvent?.({ type: 'launch', pan: this.pan(pl.x), size: size === 'near' ? 1 : size === 'mid' ? 0.6 : 0.3 });
+  }
+
+  private explode(pd: Pending): void {
+    const R = this.rand;
+    const sizeK = pd.size === 'near' ? 1 : pd.size === 'mid' ? 0.66 : 0.4;
+    const reduceK = this.reduced ? 0.55 : 1;
+    const radius = (pd.size === 'near' ? 9.5 + R() * 3 : pd.size === 'mid' ? 5.0 + R() * 1.5 : 3.2 + R() * 1.0) * (this.reduced ? 0.75 : 1);
+    const star = pd.size === 'near' ? 3 : 2;
+    const bright = pd.size === 'far' ? 0.7 : 1;
+    const lam = 2.2; // drag 0.964 per frame -> e^-2.2t, so radius ~ v / lam
+    const v0 = radius * lam;
+    const dens = this.density * reduceK;
+    const { x, y, z } = pd;
+    const shell = (n: number, speed: number, c: number, life: number, grav: number, drag: number, sz: number, extra: Partial<P> = {}, flatten = 0.45): void => {
+      for (let i = 0; i < n; i++) {
+        const u = R() * 2 - 1, a = R() * Math.PI * 2, rr = Math.sqrt(1 - u * u);
+        const sp = speed * (0.92 + R() * 0.12);
+        const vx = Math.cos(a) * rr * sp, vy = u * sp, vz = Math.sin(a) * rr * sp * flatten;
+        // stars start already slightly spread (no single-point white flash on the explosion frame)
+        const e0 = 0.035 + R() * 0.02;
+        this.emit(x + vx * e0, y + vy * e0, z + vz * e0, vx, vy, vz, this.dim(c, bright), life * (0.85 + R() * 0.3), grav, drag, sz, extra);
+      }
+    };
+    // bright central ignition (references: a white-gold core flash before the stars spread); small and
+    // short so it never blows out to white
+    if (pd.kind !== 'pop') {
+      for (let i = 0; i < (this.reduced ? 4 : 10); i++) { const a = R() * Math.PI * 2, sp = 1 + R() * 2.5; this.emit(x, y, z, Math.cos(a) * sp, Math.sin(a) * sp, 0, i % 2 ? IVORY : GOLD2, 0.1 + R() * 0.08, 0, 0.9, star + 1); }
+    }
+    // falling gold embers that twinkle after big bursts
+    const embers = (n: number): void => { if (this.reduced) return; for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, sp = v0 * (0.3 + R() * 0.5); this.emit(x, y, z, Math.cos(a) * sp, Math.sin(a) * sp * 0.6, 0, R() < 0.6 ? GOLD : GOLD2, 2.4 + R() * 1.2, 4.2, 0.95, 1, { twinkle: 1 }); } };
+    switch (pd.kind) {
+      case 'peony':
+        embers(Math.round(26 * dens * sizeK));
+        shell(Math.round(150 * dens * (0.55 + sizeK * 0.45)), v0, pd.c2, 1.8, 2.4, 0.964, star, { twinkle: R() < 0.4 ? 1 : 0, trail: !this.reduced && R() < 0.35 ? 0.06 : 0 });
+        shell(Math.round(55 * dens), v0 * 0.45, pd.c1, 1.3, 1.6, 0.96, star, { flicker: 1 });
+        break;
+      case 'chrys':
+        shell(Math.round(120 * dens * (0.55 + sizeK * 0.45)), v0, pd.c1, 2.0, 2.0, 0.965, star, { trail: this.reduced ? 0 : 0.05 });
+        embers(Math.round(18 * dens * sizeK));
+        shell(Math.round(28 * dens), v0 * 0.35, IVORY, 0.9, 1, 0.95, Math.max(1, star - 1));
+        break;
+      case 'willow':
+        shell(Math.round(100 * dens * (0.55 + sizeK * 0.45)), v0 * 0.8, GOLD, 3.2, 3.6, 0.952, star, { trail: this.reduced ? 0 : 0.06 });
+        break;
+      case 'ring': {
+        const n = Math.round(100 * dens);
+        const tilt = (R() - 0.5) * 1.2, rot = R() * Math.PI;
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2;
+          let vx = Math.cos(a) * v0, vy = Math.sin(a) * v0 * Math.cos(tilt);
+          const vz = Math.sin(a) * v0 * Math.sin(tilt) * 0.4;
+          const cx = vx * Math.cos(rot) - vy * Math.sin(rot); vy = vx * Math.sin(rot) + vy * Math.cos(rot); vx = cx;
+          this.emit(x, y, z, vx, vy, vz, this.dim(pd.c1, bright), 1.6, 1.8, 0.965, star);
+        }
+        shell(Math.round(24 * dens), v0 * 0.3, pd.c2, 1.0, 1.2, 0.95, star);
+        break;
+      }
+      case 'crackle': {
+        shell(Math.round(36 * dens), v0 * 0.55, GOLD2, 0.9, 2, 0.955, star);
+        // delayed popping clusters around the burst
+        if (!this.reduced) {
+          const k = 5 + Math.floor(R() * 4);
+          for (let i = 0; i < k; i++) {
+            const a = R() * Math.PI * 2, d = radius * (0.35 + R() * 0.55);
+            this.pending.push({ at: this.t + 0.55 + R() * 0.6, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, z, kind: 'pop', size: 'far', c1: R() < 0.5 ? IVORY : GOLD2, c2: IVORY });
+          }
+          this.onEvent?.({ type: 'crackle', pan: this.pan(x), size: sizeK });
+        }
+        break;
+      }
+      default: // 'pop': a tiny white-gold spark cluster
+        for (let i = 0; i < 10; i++) { const a = R() * Math.PI * 2, s = 2 + R() * 3; this.emit(x, y, z, Math.cos(a) * s, Math.sin(a) * s, 0, pd.c1, 0.35 + R() * 0.2, 0, 0.93, 1, { flicker: 1 }); }
+        return;
+    }
+    this.stats.bursts++;
+    this.onEvent?.({ type: 'burst', pan: this.pan(x), size: sizeK, kind: pd.kind as FwKind });
+  }
+
+  private dim(c: number, k: number): number {
+    if (k >= 1) return c;
+    this._c.set(c).multiplyScalar(k);
+    return this._c.getHex();
+  }
+
+  private sparkle(): void {
+    const R = this.rand;
+    const x = this.centre.x + (R() - 0.5) * this.span.x * 1.5;
+    const y = this.centre.y + (R() - 0.5) * this.span.y * 1.3;
+    this.emit(x, y, this.centre.z - 3, (R() - 0.5) * 0.6, 0.3 + R() * 0.4, 0, R() < 0.5 ? IVORY : GOLD2, 0.8 + R() * 0.7, 0, 0.99, 1, { twinkle: 1 });
+  }
+
+  /** Advance the show. `since` = seconds since the greeting became fully framed. */
+  update(dt: number, since: number): void {
+    if (!this.active) return;
+    dt = Math.min(dt, 0.05);
+    this.t += dt;
+    const R = this.rand;
+    const start = FIREWORKS.sparkleStart;
+    // sparkles throughout (lighter later)
+    const sparkRate = this.reduced ? 3 : since < FIREWORKS.richStart ? 10 : 5;
+    const ns = Math.floor(sparkRate * dt + R());
+    for (let i = 0; i < ns; i++) this.sparkle();
+    if (since >= start) {
+      if (this.reduced) {
+        if (this.t >= this.nextBurst) { this.launch(R() < 0.5 ? 'peony' : 'ring', R() < 0.5 ? 'mid' : 'far'); this.nextBurst = this.t + 2.6 + R() * 1.2; }
+      } else if (this.salvo < 3) {
+        // the opening: three clear, large bursts left, right and above the wish
+        if (this.t >= this.nextBurst) {
+          this.launch(['peony', 'chrys', 'peony'][this.salvo] as FwKind, 'near', [0, 1, 2][this.salvo]);
+          this.salvo++;
+          this.nextBurst = this.t + 0.38;
+        }
+      } else if (since < FIREWORKS.sustainStart) {
+        // development: varied kinds and sizes, occasional pairs and crackle
+        if (this.t >= this.nextBurst) {
+          const r = R();
+          const kind: FwKind = r < 0.26 ? 'peony' : r < 0.48 ? 'chrys' : r < 0.66 ? 'willow' : r < 0.82 ? 'ring' : 'crackle';
+          const size: FwSize = R() < 0.35 ? 'near' : R() < 0.65 ? 'mid' : 'far';
+          if (R() < 0.2) {
+            // a cake-style fan: 3-5 shells in a quick stagger, mixed sizes and heights
+            const k = 3 + Math.floor(R() * 3);
+            for (let i = 0; i < k; i++) this.queue.push({ at: this.t + i * 0.09, kind: R() < 0.5 ? 'chrys' : 'peony', size: i % 2 ? 'mid' : 'far' });
+          } else this.launch(kind, size);
+          if (R() < 0.3) this.queue.push({ at: this.t + 0.18, kind: R() < 0.5 ? 'peony' : 'chrys', size: R() < 0.5 ? 'mid' : 'far' });
+          this.nextBurst = this.t + 0.5 + R() * 0.55;
+        }
+      } else if (this.t >= this.nextBurst) {
+        // sustainable ending: one medium or distant burst every couple of seconds
+        const r = R();
+        this.launch(r < 0.35 ? 'peony' : r < 0.6 ? 'willow' : r < 0.85 ? 'chrys' : 'ring', R() < 0.4 ? 'mid' : 'far');
+        this.nextBurst = this.t + 1.3 + R() * 0.9;
+      }
+    }
+    // queued launches and pending bursts (rockets in flight carry their own payload)
+    if (this.queue.length) {
+      const due = this.queue.filter((q) => q.at <= this.t);
+      if (due.length) { this.queue = this.queue.filter((q) => q.at > this.t); for (const q of due) this.launch(q.kind, q.size); }
+    }
+    if (this.pending.length) {
+      const due = this.pending.filter((p) => p.at <= this.t);
+      if (due.length) { this.pending = this.pending.filter((p) => p.at > this.t); for (const d of due) this.explode(d); }
+    }
+    let alive = 0;
+    for (const p of this.pool) {
+      if (!p.alive) continue;
+      p.life -= dt;
+      if (p.life <= 0) {
+        p.alive = false;
+        if (p.rocket) { const pd = p.rocket; p.rocket = null; this.explode({ ...pd, x: p.x, y: p.y }); }
+        continue;
+      }
+      const k = Math.pow(p.drag, dt * 60);
+      p.vx *= k; p.vy = p.vy * k - p.grav * dt; p.vz *= k;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (p.trail > 0 && this.lastAlive < this.pool.length * 0.8) { // stars have priority over trails
+        p.trailT += dt;
+        if (p.trailT >= p.trail) {
+          p.trailT = 0;
+          const f = p.life / p.max;
+          // trail sparks: dimmer, smaller, short-lived, no further trails
+          this.emit(p.x, p.y, p.z, p.vx * 0.05, p.vy * 0.05 - 0.2, 0, this._c.setRGB(p.r * 0.6 * f, p.g * 0.5 * f, p.b * 0.4 * f).getHex(), 0.26, 0.8, 0.95, 1);
+        }
+      }
+      alive++;
+    }
+    this.stats.peakAlive = Math.max(this.stats.peakAlive, alive);
+    this.lastAlive = alive;
+    // nothing alive and already uploaded empty: skip the buffer rewrite / upload this frame
+    if (alive === 0 && this.flushedEmpty) return;
+    this.flushedEmpty = alive === 0;
+    this.flush();
+  }
+
+  private flush(): void {
+    let i = 0;
+    for (const p of this.pool) {
+      if (p.alive) {
+        const f = Math.min(1, (p.life / p.max) * 1.7);
+        const tw = p.twinkle ? (Math.sin((p.life + p.x) * 38) > 0 ? 1 : 0.35) : 1;
+        const fl = p.flicker ? (Math.sin(p.life * 61 + p.y) > -0.2 ? 1 : 0.2) : 1;
+        const a = f * tw * fl;
+        this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
+        this.col[i * 3] = p.r * a; this.col[i * 3 + 1] = p.g * a; this.col[i * 3 + 2] = p.b * a;
+        this.siz[i] = p.size > 1 && f < 0.45 ? p.size - 1 : p.size;
+      } else {
+        this.pos[i * 3 + 1] = -99999;
+        this.col[i * 3] = this.col[i * 3 + 1] = this.col[i * 3 + 2] = 0;
+        this.siz[i] = 0;
+      }
+      i++;
+    }
+    const g = this.points.geometry;
+    (g.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (g.attributes.pcolor as THREE.BufferAttribute).needsUpdate = true;
+    (g.attributes.psize as THREE.BufferAttribute).needsUpdate = true;
+  }
+}

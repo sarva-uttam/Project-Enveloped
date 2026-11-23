@@ -1,0 +1,144 @@
+// Assembles the one world: interior zones, exterior and garden, sky, greeting, fireworks,
+// characters, the single carried diya and the three separate table lamps. Zones are toggled for
+// draw-call economy; lights are a fixed set re-positioned per zone (no shader recompiles).
+import * as THREE from 'three';
+import { Batch } from './kit';
+import { buildInterior, type Interior } from './interior';
+import { buildExterior, Sky, type Exterior } from './exterior';
+import { buildShrine } from './shrine';
+import { buildGreeting, type Greeting } from './greeting';
+import { Fireworks } from './fireworks';
+import { buildBoy, buildRecipient, type Character } from '../chars/characters';
+import { Diya } from '../chars/diya';
+import { FirstPersonArms } from '../chars/fpArms';
+import { toon } from '../render/materials';
+import { rangoliTexture } from '../render/textures';
+import { PRAYER, TABLE, TABLE_LAMPS, BOY, MEET, HALL, HALL_CURVE_CENTRE } from '../config/plan';
+
+export type Zone = 'entrance' | 'foyer' | 'hall' | 'prayer' | 'garden';
+
+export interface World {
+  scene: THREE.Scene;
+  camera: THREE.PerspectiveCamera;
+  interior: Interior;
+  exterior: Exterior;
+  sky: Sky;
+  greeting: Greeting;
+  fireworks: Fireworks;
+  boy: Character;
+  recipient: Character;
+  fp: FirstPersonArms;
+  diya: Diya;
+  tableLamps: Diya[];
+  rangoli: THREE.Mesh;
+  shrine: THREE.Group;
+  hemi: THREE.HemisphereLight;
+  lights: THREE.PointLight[];
+  zone: Zone | null;
+  setZone(z: Zone): void;
+}
+
+const LIGHTS: Record<Zone, { hemi: [number, number, number]; pts: [number, number, number, number, number][] }> = {
+  // [x, y, z, intensity, distance]
+  entrance: { hemi: [0xb0a4cc, 0x4a2a1a, 1.15], pts: [[0, 2.6, 1.6, 2.2, 6], [0, 2.2, -2.6, 2.5, 7], [-2.4, 1.8, -3.3, 1.0, 4], [2.6, 1.8, -3.0, 1.2, 4]] },
+  foyer: { hemi: [0xffe6c8, 0x5a2a1a, 1.05], pts: [[0, 2.2, -2.8, 2.5, 7], [-2.3, 1.8, -3.3, 1.2, 4], [2.6, 1.9, -3.0, 1.2, 4], [-1.75, 2.0, -5.6, 1.2, 4]] },
+  hall: { hemi: [0xffe6c8, 0x5a2a1a, 1.05], pts: [[-1.75, 2.1, -7.2, 1.8, 5], [HALL_CURVE_CENTRE.x + 2.8, 2.1, -10.6, 1.8, 5], [HALL_CURVE_CENTRE.x + 1.0, 2.1, -11.9, 1.8, 5], [-7.6, 2.1, -12.2, 2.2, 6]] },
+  prayer: { hemi: [0xffe6c8, 0x5a2a1a, 1.05], pts: [[PRAYER.rangoli.x, 2.2, PRAYER.rangoli.z, 1.8, 5], [PRAYER.idol.x + 1.0, 1.9, PRAYER.idol.z, 2.6, 5], [-7.5, 1.9, -10.6, 1.0, 4], [-7.5, 1.9, -13.8, 1.0, 4]] },
+  garden: { hemi: [0x8a96d0, 0x3a3018, 1.35], pts: [[0, 2.5, 1.8, 4, 9], [-4.2, 2.0, 1.2, 1.6, 6], [4.2, 2.0, 1.2, 1.6, 6], [0.5, 2.2, 6.8, 1.8, 6]] },
+};
+
+export async function buildWorld(): Promise<World> {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0716);
+  const camera = new THREE.PerspectiveCamera(62, 9 / 16, 0.03, 600);
+  camera.rotation.order = 'YXZ';
+  scene.add(camera);
+
+  const bInt = new Batch(), bHall = new Batch(), bPrayer = new Batch(), bExt = new Batch(), bSky = new Batch();
+  const interior = buildInterior({ foyer: bInt, hall: bHall, prayer: bPrayer });
+  scene.add(interior.foyer, interior.hall, interior.prayer);
+  const exterior = buildExterior(bExt);
+  scene.add(exterior.group);
+  // local +Z (the shrine's front) must face east (+X) into the room: rotation.y = +PI/2
+  const shrine = buildShrine(bPrayer, new THREE.Vector3(PRAYER.altarFront, 0, PRAYER.idol.z), Math.PI / 2, interior.prayer);
+  interior.prayer.add(shrine);
+  const sky = new Sky(scene, bSky);
+  bSky.build(sky.clouds);
+  bInt.build(interior.foyer);
+  bHall.build(interior.hall);
+  bPrayer.build(interior.prayer);
+  bExt.build(exterior.group);
+  // the front door belongs to both the entrance and the garden views
+  const door = interior.frontDoor.group;
+  scene.attach(door);
+
+  // Rangoli: floor-aligned, circular in world space, centre EMPTY until the diya is placed.
+  const rg = new THREE.Mesh(new THREE.CircleGeometry(PRAYER.rangoli.r, 64), new THREE.MeshToonMaterial({ map: rangoliTexture(), transparent: false, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 }));
+  (rg.material as THREE.MeshToonMaterial).gradientMap = (toon(0xffffff) as THREE.MeshToonMaterial).gradientMap;
+  rg.rotation.x = -Math.PI / 2;
+  rg.position.set(PRAYER.rangoli.x, 0.003, PRAYER.rangoli.z);
+  rg.name = 'rangoli';
+  interior.prayer.add(rg);
+
+  const greeting = await buildGreeting();
+  scene.add(greeting.group);
+  const fireworks = new Fireworks(scene);
+
+  const boy = buildBoy();
+  boy.root.position.set(BOY.x, 0, BOY.z);
+  boy.root.rotation.y = Math.atan2(MEET.x - BOY.x, MEET.z - BOY.z);
+  scene.add(boy.root);
+  const recipient = buildRecipient();
+  recipient.root.visible = false;
+  scene.add(recipient.root);
+
+  const fp = new FirstPersonArms(scene);
+  const diya = new Diya({ name: 'carriedDiya', lit: true, withLight: true });
+  scene.add(diya.group);
+  const tableLamps = TABLE_LAMPS.map((L, i) => {
+    const d = new Diya({ name: `tableLamp${i}`, lit: false });
+    d.group.position.set(L.x, TABLE.h + 0.004, L.z);
+    d.group.rotation.y = L.yaw;
+    interior.foyer.add(d.group);
+    return d;
+  });
+
+  const hemi = new THREE.HemisphereLight(0xffd9a8, 0x5a2a1a, 1.2);
+  scene.add(hemi);
+  const lights = [0, 1, 2, 3].map(() => { const l = new THREE.PointLight(0xffc27a, 0, 6, 1.6); scene.add(l); return l; });
+  // moonlight: always present (constant light count), only lit outdoors
+  const moon = new THREE.DirectionalLight(0xa8b8ff, 0);
+  moon.position.set(-6, 14, 12);
+  scene.add(moon);
+
+  const world: World = {
+    scene, camera, interior, exterior, sky, greeting, fireworks, boy, recipient, fp, diya, tableLamps, rangoli: rg, shrine, hemi, lights, zone: null,
+    setZone(z: Zone): void {
+      if (world.zone === z) return;
+      world.zone = z;
+      const inside = z !== 'garden';
+      interior.foyer.visible = z === 'entrance' || z === 'foyer' || z === 'hall';
+      interior.hall.visible = z === 'foyer' || z === 'hall' || z === 'prayer';
+      interior.prayer.visible = z === 'hall' || z === 'prayer';
+      exterior.group.visible = z === 'entrance' || z === 'garden';
+      exterior.garden.visible = z === 'garden';
+      sky.dome.visible = z === 'entrance' || z === 'garden';
+      sky.clouds.visible = z === 'garden';
+      greeting.group.visible = z === 'garden';
+      fireworks.points.visible = z === 'garden';
+      boy.root.visible = true;
+      recipient.root.visible = z === 'garden';
+      fp.group.visible = inside;
+      const L = LIGHTS[z];
+      hemi.color.setHex(L.hemi[0]);
+      hemi.groundColor.setHex(L.hemi[1]);
+      hemi.intensity = L.hemi[2];
+      L.pts.forEach(([x, y, zz, it, dist], i) => { lights[i].position.set(x, y, zz); lights[i].intensity = it; lights[i].distance = dist; });
+      moon.intensity = inside ? 0 : 0.9;
+      scene.background = new THREE.Color(inside ? 0x140806 : 0x070b22);
+    },
+  };
+  world.setZone('entrance');
+  void HALL;
+  return world;
+}

@@ -1,0 +1,125 @@
+// Recipient's first-person arms. One arm/hand construction per side is used for receiving, supporting,
+// carrying, lighting and releasing; poses interpolate joint targets continuously (no image swaps).
+// The camera is Recipient's virtual eye at her head centre. Arms hang from a yaw-only BODY frame at the same
+// position (head pitch never moves the shoulders); shoulders sit at her real chibi offsets.
+import * as THREE from 'three';
+import { buildArm, dressRecipientArm, RECIPIENT_ARM } from './characters';
+import { solveArm, handQuaternion, poseHand, lerpPose, type Arm, type HandPose, type Side } from './rig';
+import { PAL } from '../config/palette';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+
+/** A carrying frame: position of the diya base centre and an upright (yaw-only) orientation whose
+ *  -Z points away from Recipient. Hand contacts are defined in this frame, so the bowl can turn gently
+ *  about its vertical axis inside her cupped palms without the hands orbiting it. */
+export interface HoldFrame { pos: THREE.Vector3; q: THREE.Quaternion }
+
+export const FP = {
+  /** The virtual eye sits 0.11 m behind her head centre, so shoulders are slightly ahead of it. */
+  shoulder: V(RECIPIENT_ARM.shoulderX, -0.272, -0.11),
+  /** Carry pose: diya base centre in BODY space, in front of her chest. */
+  carry: V(0, -0.225, -0.37),
+  /** Lower carry at the table so the three lamps read above the carried one. */
+  carryLow: V(0, -0.3, -0.33),
+  /** Raised carry for the run / prayer-room approach (nearer eye level, partly blocking the floor). */
+  carryRaised: V(0, -0.118, -0.35),
+  /** Offering carry on the final approach: lifted to chin height toward the altar. With the head
+   *  pitched up it still covers the lower-centre floor strip, which keeps the rangoli hidden. */
+  carryOffer: V(0, -0.112, -0.345),
+  /** Head pitch that frames the carried lamp in the lower centre. */
+  carryPitch: -0.3,
+} as const;
+
+export const HOLD_CONTACT = { x: 0.055, y: -0.006, z: 0.016, fx: 0.3, fy: 0.16, nx: 0.6, nz: 0.08 };
+export const HOLD_POSE: HandPose = { curl: 0.3, spread: 0.1, thumbOut: 0.25, thumbCurl: 0.5 };
+const RECEIVE_POSE: HandPose = { curl: 0.18, spread: 0.12, thumbOut: 0.55, thumbCurl: 0.12 };
+const REST_POSE: HandPose = { curl: 0.35, spread: 0.1, thumbOut: 0.3, thumbCurl: 0.2 };
+const RELEASE_POSE: HandPose = { curl: 0.1, spread: 0.3, thumbOut: 0.7, thumbCurl: 0.05 };
+
+interface Target { wrist: THREE.Vector3; q: THREE.Quaternion; pose: HandPose }
+
+function contactTarget(arm: Arm, H: HoldFrame, side: Side, release: number): Target {
+  const s = side;
+  // contact on the bowl's lower side, a little toward Recipient; palm cups inward and up
+  // palm centre under the bowl's lower side; fingers run forward along the outer wall
+  const c = V(s * HOLD_CONTACT.x, HOLD_CONTACT.y, HOLD_CONTACT.z).applyQuaternion(H.q).add(H.pos);
+  const f = V(-s * HOLD_CONTACT.fx, HOLD_CONTACT.fy, -1).applyQuaternion(H.q);
+  const n = V(-s * HOLD_CONTACT.nx, 1, HOLD_CONTACT.nz).applyQuaternion(H.q);
+  // releasing: palms open and ease slightly outward/down, leaving the bowl
+  if (release > 0) {
+    c.add(V(s * 0.03 * release, -0.02 * release, 0.01 * release).applyQuaternion(H.q));
+  }
+  const q = handQuaternion(f, n);
+  const wrist = c.clone().sub(arm.hand.palmCentre.clone().applyQuaternion(q));
+  return { wrist, q, pose: lerpPose(HOLD_POSE, RELEASE_POSE, release) };
+}
+
+export class FirstPersonArms {
+  /** Yaw-only body frame; the caller keeps it at the camera position with the camera's yaw. */
+  readonly group = new THREE.Group();
+  readonly armR: Arm;
+  readonly armL: Arm;
+  private readonly cam: THREE.Object3D;
+
+  constructor(parent: THREE.Object3D) {
+    this.cam = this.group;
+    this.group.name = 'fpBody';
+    this.armR = buildArm('fp.R', 1, this.group, V(FP.shoulder.x, FP.shoulder.y, FP.shoulder.z), RECIPIENT_ARM.upper, RECIPIENT_ARM.fore, RECIPIENT_ARM.hand, PAL.skin);
+    this.armL = buildArm('fp.L', -1, this.group, V(-FP.shoulder.x, FP.shoulder.y, FP.shoulder.z), RECIPIENT_ARM.upper, RECIPIENT_ARM.fore, RECIPIENT_ARM.hand, PAL.skin);
+    dressRecipientArm(this.armR, { upperVisible: true });
+    dressRecipientArm(this.armL, { upperVisible: true });
+    this.group.traverse((o) => { o.frustumCulled = false; });
+    parent.add(this.group);
+  }
+
+  /** Keep the body frame at the eye with the camera's yaw only. */
+  follow(camera: THREE.Camera): void {
+    camera.updateWorldMatrix(true, false);
+    camera.getWorldPosition(this.group.position);
+    const fwd = V(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+    this.group.quaternion.setFromAxisAngle(V(0, 1, 0), Math.atan2(-fwd.x, -fwd.z));
+    this.group.updateWorldMatrix(true, true);
+  }
+
+  private camLocal(side: Side, p: THREE.Vector3, f: THREE.Vector3, n: THREE.Vector3, pose: HandPose, arm: Arm): Target {
+    const cq = this.cam.getWorldQuaternion(new THREE.Quaternion());
+    const q = handQuaternion(V(side * f.x, f.y, f.z).applyQuaternion(cq), V(side * n.x, n.y, n.z).applyQuaternion(cq));
+    const wrist = V(side * p.x, p.y, p.z);
+    this.cam.localToWorld(wrist);
+    void arm;
+    return { wrist, q, pose };
+  }
+
+  /**
+   * Pose both arms. Weights blend REST -> RECEIVE -> HOLD continuously.
+   * @param receive 0..1 weight toward open receiving palms
+   * @param hold 0..1 weight toward contact with the hold frame
+   * @param release 0..1 fingers opening after the bowl rests on the floor
+   */
+  solve(H: HoldFrame | null, receive: number, hold: number, release = 0, bob = 0): void {
+    this.cam.updateWorldMatrix(true, true);
+    for (const [arm, side] of [[this.armR, 1], [this.armL, -1]] as const) {
+      const rest = this.camLocal(side, V(0.07, -0.55 + bob * 0.01, -0.2), V(-0.1, 0.3, -1), V(-0.5, 1, 0.1), REST_POSE, arm);
+      const recv = this.camLocal(side, V(0.052, -0.26 + bob * 0.006, -0.33), V(-0.14, 0.22, -1), V(-0.4, 1, 0.1), RECEIVE_POSE, arm);
+      let t = blendTarget(rest, recv, receive);
+      if (H && hold > 0) t = blendTarget(t, contactTarget(arm, H, side, release), hold);
+      poseHand(arm.hand, t.pose);
+      const poleCam = V(side * 0.08, -1, 0.3).applyQuaternion(this.cam.getWorldQuaternion(new THREE.Quaternion()));
+      solveArm(arm, t.wrist, t.q, poleCam);
+    }
+  }
+
+  /** Largest reach fraction of the last solve (> 1 would mean the hand could not reach). */
+  reach(): number { return Math.max(this.armL.lastReach, this.armR.lastReach); }
+}
+
+function blendTarget(a: Target, b: Target, t: number): Target {
+  const k = Math.min(1, Math.max(0, t));
+  return { wrist: a.wrist.clone().lerp(b.wrist, k), q: a.q.clone().slerp(b.q, k), pose: lerpPose(a.pose, b.pose, k) };
+}
+
+/** Upright hold frame at a BODY-space offset. */
+export function holdFrameFromBody(body: THREE.Object3D, local: THREE.Vector3): HoldFrame {
+  body.updateWorldMatrix(true, false);
+  return { pos: body.localToWorld(local.clone()), q: body.getWorldQuaternion(new THREE.Quaternion()) };
+}

@@ -1,0 +1,612 @@
+// The director turns story state into the picture: the camera route, Recipient's first-person arms and the
+// one portable diya. Camera moves and poses are functions of (phase, t) with eased segments.
+//
+// Lamp ownership is explicit: TABLE -> HANDS -> FLOOR (the rangoli). While the table or the floor owns it,
+// the lamp stands still; while the hands own it, the lamp follows a body-space hold path and the hands are
+// solved FROM the lamp's contact anchors (so the grip can never float or cut through the bowl). Every
+// ownership change captures the lamp's world transform and continues from it exactly.
+import * as THREE from 'three';
+import type { World } from '../world/world';
+import type { Story, Owner } from './machine';
+import { IGNITE_TOTAL } from './machine';
+import { EYE, TABLE_STAND, HALL, HALL_CURVE_CENTRE as HC, PRAYER, GARDEN, OFFERING, PICKUP_LAMP, PICKUP_STAND, PICKUP_STEP, ENTER_STOP } from '../config/plan';
+import { ENTER, PICKUP, IGNITE, KNEEL, PHASE_DURATION, REDUCED_MOTION } from '../config/timing';
+import { FP, holdFrameFromBody, gripTarget, type HoldFrame } from '../chars/recipient/carry';
+import { POSES, lerpPose, handFrame, type ArmTarget, type HandPose, type Side, type ContactField } from '../chars/recipient/arms';
+import { planAscent, type AscentPlan } from '../world/greeting';
+
+const V = (x = 0, y = 0, z = 0): THREE.Vector3 => new THREE.Vector3(x, y, z);
+const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
+export const seg = (t: number, a: number, b: number): number => clamp01((t - a) / (b - a));
+export const ease = (x: number): number => { const k = clamp01(x); return k * k * (3 - 2 * k); };
+const easeOut = (x: number): number => 1 - (1 - clamp01(x)) ** 2;
+const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
+/** Shortest-path angle lerp. */
+function lerpAngle(a: number, b: number, t: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+const yawTo = (from: { x: number; z: number }, to: { x: number; z: number }): number => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+const YAW_WEST = Math.PI / 2;
+/** Couple establishing camera (z eases from z0 to z1) and where it looks (their mid-height). */
+const COUPLE_CAM = { x: GARDEN.couple.x - 0.03, y: 1.0, z0: GARDEN.couple.z + 1.78, z1: GARDEN.couple.z + 1.62 } as const;
+const COUPLE_LOOK = { x: GARDEN.couple.x, y: 0.7, z: GARDEN.couple.z } as const;
+/** Facing the offering table on her right after entering: east. */
+const YAW_EAST = -Math.PI / 2;
+const Y_AXIS = V(0, 1, 0);
+/** Standing view of the offering table: modest downward gaze so the lamp and the hands are both seen. */
+const STAND_PITCH = -0.40;
+/** The pickup lift: the lamp clears the tabletop by this much before drawing in (m). */
+const LIFT = 0.045;
+/** Lighting: lamp offset from the body at full extension (body space); further than the carry so the
+ *  arms visibly extend toward the wick while the head leans less. */
+const LEAN_BODY = V(0, -0.29, -0.43);
+/** Kneeling: eye distance behind the rangoli centre (m). 0.34 before the hands were 3D; 0.28 keeps the
+ *  floor within her real arm reach with the shoulders tucked under the eye (see shoulderFor). */
+const KNEEL_BACK = 0.28;
+/** Kneeling and bending over the rangoli, the head comes forward over the shoulders: the shoulder joints
+ *  move from slightly ahead of the eye to under it, which keeps them (and the upper sleeves) out of the
+ *  steeply downward view. */
+const SHOULDER_KNEEL = V(0.15, -0.26, 0.02);
+
+interface CamPose { pos: THREE.Vector3; yaw: number; pitch: number; roll?: number }
+
+export class Director {
+  readonly w: World;
+  readonly story: Story;
+  reduced = false;
+  /** When true the director does not drive the camera (development orbit inspection). */
+  freeCamera = false;
+  /** Development: freeze the arms' contact solve (review of raw targets). */
+  devNoContact = false;
+  private time = 0;
+  private hallCurve: THREE.CatmullRomCurve3;
+  private hallLen: number;
+  private hallVmax = 1;
+  private enterCurve: THREE.CatmullRomCurve3;
+  private toTableCurve: THREE.CatmullRomCurve3;
+  private ascent: AscentPlan | null = null;
+  /** Yaw-only body frame at the eye (shoulders hang from it). */
+  readonly body = new THREE.Object3D();
+  /** Recipient's eye in the gameplay pose (equals the camera except under a development free camera). */
+  readonly eye = new THREE.Object3D();
+  // lamp ownership continuity
+  private owner: Owner = 'table';
+  private captured = { pos: V(), q: new THREE.Quaternion() };
+  private capturedLocal = { pos: V(), yaw: 0 };
+  readonly ownershipLog: { owner: Owner; prev: Owner; at: number; pos: THREE.Vector3; q: THREE.Quaternion; prevPos: THREE.Vector3; prevQ: THREE.Quaternion }[] = [];
+  private prevLampPos = V();
+  private prevLampQ = new THREE.Quaternion();
+  /** Last frame's arm targets and diagnostics (dev indicators, tests). */
+  readonly armState = { grip: 0, contactPen: -1, reach: 0, wristBend: 0, visible: false, pose: 'rest' };
+
+  constructor(w: World, story: Story) {
+    this.w = w;
+    this.story = story;
+    const pts: THREE.Vector3[] = [V(TABLE_STAND.x, 0, TABLE_STAND.z), V(-1.76, 0, -4.3), V(HALL.cx, 0, HALL.zStart + 0.2), V(HALL.cx, 0, -7.6), V(HALL.cx, 0, HALL.zCurve)];
+    for (let i = 1; i <= 8; i++) { const f = (i / 8) * (Math.PI / 2); pts.push(V(HC.x + HALL.R * Math.cos(f), 0, HC.z - HALL.R * Math.sin(f))); }
+    pts.push(V(HC.x - 0.9, 0, HALL.zEnd), V(PRAYER.x0 - 0.25, 0, HALL.zEnd));
+    this.hallCurve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    this.hallLen = this.hallCurve.getLength();
+    // speed profile: accelerate into a light run, ease at the door; vmax solved so distance fits
+    let area = 0;
+    const T = PHASE_DURATION.depart;
+    for (let i = 0; i < 400; i++) area += this.speedShape(((i + 0.5) / 400) * T) * (T / 400);
+    this.hallVmax = this.hallLen / area;
+    // entrance: through the doorway and a few steps in, easing to a stop (the turn and the approach follow)
+    this.enterCurve = new THREE.CatmullRomCurve3([V(0, 0, 3.7), V(0, 0, 1.6), V(0.04, 0, 0.1), V(0.14, 0, -1.4), V(ENTER_STOP.x, 0, ENTER_STOP.z)], false, 'centripetal');
+    // offering table -> three-lamp table: turn LEFT through north and walk a gentle arc that clears the
+    // central lantern's runner area and arrives facing west, at rest
+    this.toTableCurve = new THREE.CatmullRomCurve3([V(PICKUP_STAND.x, 0, PICKUP_STAND.z), V(PICKUP_STAND.x - 0.3, 0, -3.5), V(0.55, 0, -3.78), V(-0.55, 0, -3.6), V(TABLE_STAND.x, 0, TABLE_STAND.z)], false, 'centripetal');
+    w.scene.add(this.body, this.eye);
+  }
+
+  /** Development: list of points on the walking route for clearance tests. */
+  routeSamples(n = 200): THREE.Vector3[] { return Array.from({ length: n + 1 }, (_, i) => this.hallCurve.getPointAt(i / n)); }
+  /** Development: the entrance and table-approach paths (clearance tests). */
+  entranceSamples(n = 120): THREE.Vector3[] {
+    const a = Array.from({ length: n + 1 }, (_, i) => this.enterCurve.getPointAt(i / n));
+    const b = Array.from({ length: n + 1 }, (_, i) => V(ENTER_STOP.x, 0, ENTER_STOP.z).lerp(V(PICKUP_STAND.x, 0, PICKUP_STAND.z), i / n));
+    const c = Array.from({ length: n + 1 }, (_, i) => this.toTableCurve.getPointAt(i / n));
+    return [...a, ...b, ...c];
+  }
+
+  private speedShape(t: number): number { return ease(seg(t, 0.5, 2.6)) * (1 - 0.6 * ease(seg(t, PHASE_DURATION.depart - 1.4, PHASE_DURATION.depart))); }
+
+  private distanceAt(t: number): number {
+    let d = 0;
+    const n = 120;
+    for (let i = 0; i < n; i++) d += this.speedShape(((i + 0.5) / n) * t) * (t / n);
+    return Math.min(this.hallLen, d * this.hallVmax);
+  }
+
+  /** The lamp's resting place on the offering table. */
+  tablePose(): { pos: THREE.Vector3; q: THREE.Quaternion } {
+    return { pos: V(PICKUP_LAMP.x, OFFERING.h + 0.004, PICKUP_LAMP.z), q: new THREE.Quaternion().setFromAxisAngle(Y_AXIS, PICKUP_LAMP.yaw) };
+  }
+
+  reset(): void {
+    this.owner = 'table';
+    this.ascent = null;
+    this.ownershipLog.length = 0;
+    this.w.tableLamps.forEach((d) => d.setLit(false));
+    this.w.diya.setLit(true);
+    this.w.fireworks.reset();
+    this.w.couple.reset();
+    this.w.interior.frontDoor.setOpen(0);
+    const tp = this.tablePose();
+    this.placeLamp(tp.pos, tp.q);
+    this.prevLampPos.copy(tp.pos);
+    this.prevLampQ.copy(tp.q);
+    this.bangleSnap = true;
+  }
+  private bangleSnap = true;
+
+  fovFor(aspect: number): number {
+    // keep ~38-40 degrees horizontal on portrait phones, clamped so tall phones don't get fish-eyed
+    const v = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(39) / 2) / aspect));
+    return Math.min(68, Math.max(52, v));
+  }
+
+  // ---------------- per-frame ----------------
+  update(dt: number): void {
+    this.time += dt;
+    const s = this.story.state;
+    const w = this.w;
+    const zone = s.phase === 'intro' || s.phase === 'doors' || (s.phase === 'enter' && s.t < 2.2) ? 'entrance'
+      : ['awaitPickup', 'pickup', 'toTable', 'table', 'enter'].includes(s.phase) ? 'foyer'
+      : s.phase === 'depart' ? (s.t < 3.5 ? 'foyer' : 'hall')
+      : s.phase === 'arrive' ? 'hall'
+      : s.phase === 'kneel' || s.phase === 'admire' || (s.phase === 'toGarden' && s.t < 1.0) ? 'prayer'
+      : 'garden';
+    w.setZone(zone);
+    w.updateLights(dt);
+    const doorOpen = s.phase === 'intro' ? 0 : s.phase === 'doors' ? ease(seg(s.t, 0.35, 2.5)) : zone === 'garden' ? 0 : 1;
+    w.interior.frontDoor.setOpen(doorOpen);
+    w.setEntranceInteriorVisible(doorOpen > 0.001);
+    const pd = s.phase === 'depart' ? ease(seg(this.distanceAt(s.t) / this.hallLen, 0.84, 0.95)) : ['arrive', 'kneel', 'admire'].includes(s.phase) ? 1 : 0;
+    w.interior.prayerDoor.setOpen(pd);
+
+    const cam = this.cameraFor(s.phase, s.t);
+    if (!this.freeCamera) {
+      w.camera.position.copy(cam.pos);
+      w.camera.rotation.set(cam.pitch, cam.yaw, cam.roll ?? 0, 'YXZ');
+    }
+    // kneeling and looking steeply down, the shoulders sit just under the eye: after the release, a
+    // slightly deeper near plane keeps the upper sleeves (centimetres from the lens) out of the picture
+    // while the hands withdraw; the rangoli and lamp are > 0.3 m away
+    const kneelNear = (s.phase === 'kneel' && s.t > KNEEL.release[0]) || s.phase === 'admire' ? 0.16 : 0.03;
+    w.camera.near = zone === 'garden' ? 0.25 : kneelNear;
+    w.camera.updateProjectionMatrix();
+    w.camera.updateMatrixWorld(true);
+    w.sky.follow(w.camera);
+    // the body (and the virtual eye the arms use) follow the GAMEPLAY pose, even when a development
+    // free camera is looking at the scene from elsewhere
+    this.eye.position.copy(cam.pos);
+    this.eye.rotation.set(cam.pitch, cam.yaw, cam.roll ?? 0, 'YXZ');
+    this.eye.updateMatrixWorld(true);
+    this.followBody(this.eye);
+
+    this.updateLampAndHands(s.phase, s.t, dt);
+    this.updateCouple(s.phase, s.t);
+    this.updateFinale(s.phase, s.t, dt);
+    w.diya.update(dt, this.reduced);
+    w.tableLamps.forEach((d) => d.update(dt, this.reduced));
+  }
+
+  /** Keep the body frame at the eye with the camera's yaw only. */
+  private followBody(camera: THREE.Object3D): void {
+    camera.getWorldPosition(this.body.position);
+    const fwd = V(0, 0, -1).applyQuaternion(camera.getWorldQuaternion(new THREE.Quaternion()));
+    this.body.quaternion.setFromAxisAngle(Y_AXIS, Math.atan2(-fwd.x, -fwd.z));
+    this.body.updateMatrixWorld(true);
+  }
+
+  // ---------------- camera ----------------
+  private bob(speed01: number, freq: number, amp: number): THREE.Vector3 {
+    const k = this.reduced ? REDUCED_MOTION.bob : 1;
+    const ph = this.time * freq * Math.PI * 2;
+    return V(Math.sin(ph / 2) * amp * 0.45 * speed01 * k, Math.abs(Math.sin(ph / 2)) * amp * speed01 * k - amp * 0.5 * speed01 * k, 0);
+  }
+
+  /** The standing view in front of the offering table (no sway). */
+  standPose(): CamPose { return { pos: V(PICKUP_STAND.x, EYE.stand, PICKUP_STAND.z), yaw: YAW_EAST, pitch: STAND_PITCH }; }
+
+  cameraFor(phase: string, t: number): CamPose {
+    const sway = Math.sin(this.time * 0.6) * 0.004;
+    switch (phase) {
+      case 'intro': return { pos: V(0, EYE.stand + 0.1, 4.6), yaw: sway * 0.3, pitch: 0.1 + sway };
+      case 'doors': { const k = ease(seg(t, 1.4, PHASE_DURATION.doors)); return { pos: V(0, EYE.stand + 0.1 - 0.1 * k, 4.6 - 0.9 * k), yaw: 0, pitch: lerp(0.1, 0.03, ease(seg(t, 1.6, 3.4))) }; }
+      case 'enter': {
+        // 1) a few steps in, easing to a comfortable stop
+        const u = ease(seg(t, ENTER.walk[0], ENTER.walk[1]));
+        const p = this.enterCurve.getPointAt(u);
+        // 2) step up to the offering table (starts from rest, ends at rest)
+        const a = ease(seg(t, ENTER.approach[0], ENTER.approach[1]));
+        p.lerp(V(PICKUP_STAND.x, 0, PICKUP_STAND.z), a);
+        const walkSpeed = Math.sin(Math.PI * seg(t, ENTER.walk[0], ENTER.walk[1]));
+        const apSpeed = Math.sin(Math.PI * a) * 0.8;
+        const b = this.bob(Math.max(walkSpeed, apSpeed), 1.7, 0.016);
+        // 3) about a quarter-turn to the right (toward the table), then square up to it while approaching
+        const yawStop = yawTo(ENTER_STOP, PICKUP_LAMP);
+        let yaw = lerpAngle(0, yawStop, ease(seg(t, ENTER.turn[0], ENTER.turn[1])));
+        yaw = lerpAngle(yaw, YAW_EAST, ease(seg(t, ENTER.approach[0] + 0.6, ENTER.approach[1])));
+        const pitch = lerp(0.04, STAND_PITCH, ease(seg(t, ENTER.approach[0] + 0.8, ENTER.approach[1])));
+        return { pos: V(p.x, EYE.stand + b.y, p.z), yaw: yaw + b.x * 0.5, pitch };
+      }
+      case 'awaitPickup': { const st = this.standPose(); return { pos: st.pos.add(V(0, sway * 0.5, 0)), yaw: st.yaw, pitch: st.pitch + sway * 0.5 }; }
+      case 'pickup': {
+        // a slight lean into the reach, then easing back while drawing the lamp in to the carry framing
+        // a short step in with the reach (and a slight lean into the contact), then a step back while
+        // drawing the lamp in to the carry framing; starts and ends at rest
+        const st = this.standPose();
+        const step = ease(seg(t, 0.0, PICKUP.reach[1] + 0.1)) * (1 - ease(seg(t, PICKUP.draw[0], PICKUP.settle[1] + 0.1)));
+        const lean = ease(seg(t, 0.4, PICKUP.contact[1])) * (1 - ease(seg(t, PICKUP.lift[1] - 0.2, PICKUP.settle[1])));
+        const b = this.bob(Math.sin(Math.PI * seg(t, 0.0, PICKUP.reach[1] + 0.1)) * 0.6 + Math.sin(Math.PI * seg(t, PICKUP.draw[0], PICKUP.settle[1] + 0.1)) * 0.6, 1.7, 0.012);
+        const pos = st.pos.add(V(PICKUP_STEP * step + 0.03 * lean, -0.015 * lean + b.y, 0));
+        const pitch = lerp(lerp(STAND_PITCH, -0.5, step), FP.carryPitch, ease(seg(t, PICKUP.draw[0], PICKUP.settle[1] + 0.1)));
+        return { pos, yaw: YAW_EAST, pitch };
+      }
+      case 'toTable': {
+        const T = PHASE_DURATION.toTable;
+        const u = ease(seg(t, 0.8, T));
+        const p = this.toTableCurve.getPointAt(u);
+        const ahead = this.toTableCurve.getPointAt(Math.min(1, u + 0.09));
+        const pathYaw = ahead.distanceToSquared(p) > 1e-8 ? yawTo(p, ahead) : YAW_WEST;
+        // turn left through north into the walking direction, then settle facing the table (west)
+        let yaw = lerpAngle(YAW_EAST, pathYaw, ease(seg(t, 0.0, 2.4)));
+        yaw = lerpAngle(yaw, YAW_WEST, ease(seg(t, T - 1.3, T)));
+        const speed = Math.sin(Math.PI * u);
+        const b = this.bob(speed, 1.7, 0.012);
+        return { pos: V(p.x, EYE.stand + b.y, p.z), yaw, pitch: lerp(FP.carryPitch, -0.25, ease(seg(t, T - 2.0, T))) };
+      }
+      case 'table': return this.tableCamera();
+      case 'depart': {
+        const d = this.distanceAt(t);
+        const u = d / this.hallLen;
+        const p = this.hallCurve.getPointAt(u);
+        const ahead = this.hallCurve.getPointAt(Math.min(1, u + 0.7 / this.hallLen));
+        const pathYaw = ahead.distanceToSquared(p) > 1e-6 ? yawTo(p, ahead) : 0;
+        const yaw = lerpAngle(YAW_WEST, pathYaw, ease(seg(t, 0.0, 1.0)));
+        const speed01 = this.speedShape(t);
+        const b = this.bob(speed01, 2.5, 0.024);
+        // as the prayer-room doorway comes into view, look up toward the altar (with the lamp raised)
+        const finalStraight = ease(seg(u, 0.56, 0.74));
+        const pitch = lerp(lerp(-0.4, -0.06, ease(seg(t, 0, 1.4))), 0.34, finalStraight);
+        const side = V(Math.cos(yaw), 0, -Math.sin(yaw)).multiplyScalar(b.x);
+        return { pos: V(p.x + side.x, EYE.stand + b.y, p.z + side.z), yaw, pitch, roll: b.x * 0.6 };
+      }
+      case 'arrive': {
+        const k = easeOut(seg(t, 0, 2.2));
+        return { pos: V(lerp(PRAYER.x0 - 0.25, PRAYER.x0 - 0.62, k), EYE.stand, HALL.zEnd), yaw: YAW_WEST, pitch: 0.34 + Math.sin(t * 0.8) * 0.006 };
+      }
+      case 'kneel': {
+        const k = ease(seg(t, KNEEL.down[0], KNEEL.down[1] + 0.4));
+        const kx = PRAYER.rangoli.x + KNEEL_BACK;
+        return { pos: V(lerp(PRAYER.x0 - 0.62, kx, k), lerp(EYE.stand, 0.47, k), HALL.zEnd), yaw: YAW_WEST, pitch: lerp(0.34, -0.95, ease(seg(t, 0.15, 1.9))) };
+      }
+      case 'admire': {
+        const k = ease(seg(t, 0.2, 3.6));
+        return { pos: V(lerp(PRAYER.rangoli.x + KNEEL_BACK, PRAYER.x0 - 0.12, k), lerp(0.47, 1.45, k), HALL.zEnd), yaw: YAW_WEST, pitch: lerp(-0.95, -0.36, k) };
+      }
+      case 'toGarden': {
+        if (t < 1.0) return this.cameraFor('admire', PHASE_DURATION.admire);
+        return this.cameraFor('couple', 0);
+      }
+      case 'couple': {
+        // establishing view: the couple in front of the lit house, framed head to shoes, a very slow
+        // push-in while the animation plays once (the kiss reads here, before any retreat)
+        const k = ease(seg(t, 0, PHASE_DURATION.couple));
+        const c = COUPLE_CAM;
+        const pos = V(c.x, c.y, lerp(c.z0, c.z1, k));
+        return { pos, yaw: yawTo(pos, COUPLE_LOOK), pitch: Math.atan2(COUPLE_LOOK.y - pos.y, Math.hypot(COUPLE_LOOK.x - pos.x, COUPLE_LOOK.z - pos.z)) };
+      }
+      case 'pullback': {
+        // backward along the established direction (z only increases: the camera never nears the
+        // couple's plane), levelling to the horizontal gaze of the far viewpoint, then it stops
+        const c = this.cameraFor('couple', PHASE_DURATION.couple), f = GARDEN.farCam;
+        const k = ease(seg(t, 0, PHASE_DURATION.pullback));
+        return { pos: V(lerp(c.pos.x, f.x, k), lerp(c.pos.y, f.y, ease(seg(t, 0.4, PHASE_DURATION.pullback))), lerp(c.pos.z, f.z, k)), yaw: lerpAngle(c.yaw, 0, k), pitch: lerp(c.pitch, 0, ease(seg(t, 0.3, PHASE_DURATION.pullback - 0.4))) };
+      }
+      case 'settle': { const f = GARDEN.farCam; return { pos: V(f.x, f.y, f.z), yaw: 0, pitch: 0 }; }
+      case 'ascent': case 'greeting': {
+        const f = GARDEN.farCam;
+        const plan = this.ensureAscent();
+        const T = this.story.state.ascentDuration;
+        const k = phase === 'greeting' ? 1 : ease(seg(t, 0, T));
+        return { pos: V(f.x, lerp(plan.startY, plan.finalY, k), f.z), yaw: 0, pitch: 0 };
+      }
+    }
+    return { pos: V(0, EYE.stand, 2.6), yaw: 0, pitch: 0 };
+  }
+
+  /** Solve the ascent once per run from the current projection; also sets the phase duration so the
+   *  sky-only interval lasts at least ~1.3 s at peak speed. */
+  ensureAscent(): AscentPlan {
+    if (this.ascent) return this.ascent;
+    const plan = planAscent(this.w.camera.fov, this.w.greeting, this.w.exterior.group);
+    const span = plan.finalY - plan.startY;
+    const T = Math.max(PHASE_DURATION.ascent, (1.5 * span * 1.3) / Math.max(1, plan.skyGap));
+    this.story.state.ascentDuration = T;
+    this.ascent = plan;
+    return plan;
+  }
+  get ascentPlan(): AscentPlan | null { return this.ascent; }
+
+  /** The table-stand view (no sway): where the camera rests while a lamp's message is read. */
+  tableStandPose(): CamPose { return { pos: V(TABLE_STAND.x, EYE.stand, TABLE_STAND.z), yaw: YAW_WEST, pitch: -0.25 }; }
+
+  /** Table: standing pose, or a lean toward the target wick during ignition. */
+  private tableCamera(): CamPose {
+    const s = this.story.state;
+    const stand: CamPose = { pos: V(TABLE_STAND.x, EYE.stand + Math.sin(this.time * 0.7) * 0.003, TABLE_STAND.z), yaw: YAW_WEST, pitch: -0.25 };
+    if (s.act.kind !== 'igniting') return stand;
+    const lean = this.leanPose(s.act.lamp);
+    const t = s.act.t;
+    const k = ease(seg(t, 0, IGNITE.reach * 0.9)) * (1 - ease(seg(t, IGNITE.reach + IGNITE.hold, IGNITE_TOTAL)));
+    return { pos: stand.pos.clone().lerp(lean.pos, k), yaw: lerpAngle(stand.yaw, lean.yaw, k), pitch: lerp(stand.pitch, lean.pitch, k) };
+  }
+
+  /** Body/camera pose that brings the portable lamp's wick tip beside the target lamp's exposed wick,
+   *  with the arms extended (LEAN_BODY) rather than the head pushed in. */
+  private leanPose(lamp: number): CamPose & { H: THREE.Vector3 } {
+    const target = this.w.tableLamps[lamp].tipWorld();
+    const yaw = lerpAngle(YAW_WEST, yawTo(TABLE_STAND, target), 0.55);
+    const q = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw);
+    const tipInH = this.w.diya.tipLocal.clone().applyAxisAngle(Y_AXIS, Math.PI / 2); // spout points away
+    const towardUs = V(0, 0, 1).applyQuaternion(q);
+    const H = target.clone().add(V(0, 0.016, 0)).addScaledVector(towardUs, 0.006).sub(tipInH.applyQuaternion(q));
+    const body = H.clone().sub(LEAN_BODY.clone().applyQuaternion(q));
+    const pitch = -Math.atan2(body.y - target.y, Math.hypot(body.x - target.x, body.z - target.z)) + 0.3;
+    return { pos: body, yaw, pitch, H };
+  }
+
+  // ---------------- lamp ownership ----------------
+  private setOwner(o: Owner, at: number): void {
+    if (o === this.owner) return;
+    const d = this.w.diya.group;
+    d.updateWorldMatrix(true, false);
+    const pos = d.getWorldPosition(V());
+    const q = d.getWorldQuaternion(new THREE.Quaternion());
+    this.captured = { pos, q };
+    this.capturedLocal.pos = this.body.worldToLocal(pos.clone());
+    const bodyYaw = new THREE.Euler().setFromQuaternion(this.body.quaternion, 'YXZ').y;
+    this.capturedLocal.yaw = new THREE.Euler().setFromQuaternion(q, 'YXZ').y - bodyYaw;
+    this.ownershipLog.push({ owner: o, prev: this.owner, at, pos: pos.clone(), q: q.clone(), prevPos: this.prevLampPos.clone(), prevQ: this.prevLampQ.clone() });
+    this.owner = o;
+  }
+
+  private placeLamp(pos: THREE.Vector3, q: THREE.Quaternion): void {
+    const d = this.w.diya.group;
+    d.position.copy(pos);
+    d.quaternion.copy(q);
+    d.updateWorldMatrix(true, true);
+  }
+
+  /** Lamp pose while the hands carry it: body-local position + relative yaw, upright. */
+  private carryPose(local: THREE.Vector3, relYaw: number): { pos: THREE.Vector3; q: THREE.Quaternion; H: HoldFrame } {
+    const H = holdFrameFromBody(this.body, local);
+    const q = H.q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, relYaw));
+    return { pos: H.pos, q, H };
+  }
+
+  /** Carry target (body space) for the current phase: normal, low at the table, raised for the run. */
+  private carryTarget(phase: string, t: number): THREE.Vector3 {
+    const raisedK = phase === 'depart' ? ease(seg(t, 0.8, 3.0)) : phase === 'arrive' || phase === 'kneel' ? 1 : 0;
+    const lowK = phase === 'toTable' ? ease(seg(t, PHASE_DURATION.toTable - 2.0, PHASE_DURATION.toTable)) : phase === 'table' ? 1 : phase === 'depart' ? 1 - ease(seg(t, 0, 0.8)) : 0;
+    const offerK = phase === 'depart' ? ease(seg(this.distanceAt(t) / this.hallLen, 0.5, 0.68)) : phase === 'arrive' || phase === 'kneel' ? 1 : 0;
+    return FP.carry.clone().lerp(FP.carryLow, lowK).lerp(FP.carryRaised, raisedK).lerp(FP.carryOffer, offerK);
+  }
+
+  private updateLampAndHands(phase: string, t: number, dt: number): void {
+    const s = this.story.state;
+    const w = this.w;
+    if (s.owner !== this.owner) this.setOwner(s.owner, t);
+    // ---- the lamp
+    if (this.owner === 'table') {
+      const tp = this.tablePose();
+      this.placeLamp(tp.pos, tp.q);
+    } else if (this.owner === 'hands') {
+      const target = this.carryTarget(phase, t);
+      let pose = this.carryPose(target, 0); // relYaw 0: the lamp's +X (spout) along the body's forward
+      pose.q = this.body.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(Y_AXIS, Math.PI / 2));
+      if (phase === 'pickup') {
+        // lift straight up from where the table released it, then draw in toward the carry (grip unchanged)
+        const lift = ease(seg(t, PICKUP.lift[0], PICKUP.lift[1]));
+        const lifted = this.captured.pos.clone().add(V(0, LIFT * lift, 0));
+        const draw = ease(seg(t, PICKUP.draw[0], PICKUP.settle[1]));
+        // the draw follows a short arc: up a little more first, then in and down to the carry
+        const arc = V(0, 0.018 * Math.sin(Math.PI * draw), 0);
+        const pos = lifted.clone().lerp(pose.pos, draw).add(arc);
+        const q = this.captured.q.clone().slerp(pose.q, ease(seg(t, PICKUP.draw[0] + 0.1, PICKUP.settle[1])));
+        pose = { pos, q, H: pose.H };
+      }
+      if (phase === 'table' && s.act.kind === 'igniting') {
+        // lighting: bring the burning tip to the target wick and back; arms and lamp move together
+        const lean = this.leanPose(s.act.lamp);
+        const tt = s.act.t;
+        const k = ease(seg(tt, 0.05, IGNITE.reach)) * (1 - ease(seg(tt, IGNITE.reach + IGNITE.hold, IGNITE_TOTAL)));
+        const qT = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, lean.yaw + Math.PI / 2);
+        pose = { pos: pose.pos.clone().lerp(lean.H, k), q: pose.q.clone().slerp(qT, k), H: pose.H };
+      }
+      if (phase === 'kneel') {
+        // lower both hands together until the foot meets the rangoli centre exactly (then the floor owns it)
+        const k = ease(seg(t, KNEEL.lower[0], KNEEL.contact));
+        const centre = V(PRAYER.rangoli.x, 0, PRAYER.rangoli.z);
+        pose = { pos: pose.pos.clone().lerp(centre, k), q: pose.q, H: pose.H };
+      }
+      this.placeLamp(pose.pos, pose.q);
+    } else {
+      // floor: resting exactly where the hands set it down
+      this.placeLamp(V(PRAYER.rangoli.x, 0, PRAYER.rangoli.z), this.captured.q);
+    }
+    this.updateArms(phase, t, dt);
+    this.prevLampPos.copy(w.diya.group.position);
+    this.prevLampQ.copy(w.diya.group.quaternion);
+    w.diya.group.visible = !(w.zone === 'garden');
+  }
+
+  // ---------------- arms ----------------
+  /** BODY-space point -> world. */
+  private bw(x: number, y: number, z: number): THREE.Vector3 { return this.body.localToWorld(V(x, y, z)); }
+  /** BODY-space direction -> world. */
+  private bd(x: number, y: number, z: number): THREE.Vector3 { return V(x, y, z).applyQuaternion(this.body.quaternion).normalize(); }
+  /** CAMERA-space point -> world. */
+  private cw(x: number, y: number, z: number): THREE.Vector3 { return this.eye.localToWorld(V(x, y, z)); }
+
+  /** Empty hands relaxed below the frame (arms hanging, fingers softly curled). */
+  private restTarget(side: Side): ArmTarget {
+    return { wrist: this.bw(side * 0.15, -0.6, -0.13), q: handFrame(this.bd(0, -1, -0.12), this.bd(side, 0, 0.15)), pose: POSES.rest, grip: 0, pole: this.bd(side * 0.6, -0.3, 0.8) };
+  }
+
+  /** Hands withdrawn after the release: drawn back beside the body, out of the kneeling view. */
+  private withdrawnTarget(side: Side): ArmTarget {
+    // camera-space: low and wide of the view's side edges (|x/z| well beyond the half-FOV), in reach
+    // camera space: below and just in front of the eye (|y/z| far beyond the half-FOV), drawn back
+    // toward the body; the whole arm then lies under the view
+    return { wrist: this.cw(side * 0.25, -0.27, -0.12), q: handFrame(this.cd(side * 0.6, -0.6, -0.5), this.cd(side * 0.5, 0.2, 0.8)), pose: POSES.relaxed, grip: 0, pole: this.cd(side, -0.5, 0.4) };
+  }
+  private cd(x: number, y: number, z: number): THREE.Vector3 { return V(x, y, z).applyQuaternion(this.eye.quaternion).normalize(); }
+
+  private gripPole(side: Side): THREE.Vector3 { return this.bd(side * 0.75, -0.65, 0.25); }
+
+  /** Contact field for the grip: the solid lamp, plus the supporting surface under it (tabletop / floor). */
+  contactField(): ContactField {
+    const lamp = this.w.diya;
+    const base = lamp.group.position.y;
+    const s = this.story.state;
+    // the tabletop matters only while the lamp is on / just above it; the floor while placing on the rangoli
+    const onTable = (s.phase === 'pickup' && s.t < PICKUP.draw[1]) || s.phase === 'awaitPickup';
+    const frontEdge = OFFERING.x - OFFERING.depth / 2 - 0.01;
+    // the offering table as a solid box (top, front face and cloth drop), plus the lamp
+    const top = OFFERING.h + 0.004, cx = OFFERING.x + 0.005, hx = OFFERING.depth / 2 + 0.006, hz = OFFERING.len / 2;
+    void frontEdge;
+    const box = (p: THREE.Vector3, r: number): number => {
+      const dx = Math.abs(p.x - cx) - hx, dy = p.y - top, dz = Math.abs(p.z - OFFERING.z) - hz;
+      const out = Math.hypot(Math.max(dx, 0), Math.max(dy, 0), Math.max(dz, 0)), inside = Math.min(Math.max(dx, dy, dz), 0);
+      return r - (out + inside);
+    };
+    if (onTable) return (p, r) => Math.max(lamp.penetration(p, r), box(p, r));
+    if (s.phase === 'kneel') return (p, r) => Math.max(lamp.penetration(p, r), r - p.y);
+    void base;
+    return (p, r) => lamp.penetration(p, r);
+  }
+
+  private targetsFor(phase: string, t: number, side: Side): { tg: ArmTarget; visible: boolean; label: string } {
+    const s = this.story.state;
+    const lamp = this.w.diya;
+    const before = ['intro', 'doors', 'enter', 'awaitPickup'].includes(phase);
+    const rest = this.restTarget(side);
+    if (before) return { tg: rest, visible: false, label: 'rest' }; // below the frame: not submitted
+    if (phase === 'pickup') {
+      const g = gripTarget(lamp, side);
+      const pre = gripTarget(lamp, side, 0.045, -0.012, 0.035); // beside the support and just above the cloth, palms up/in
+      const reach = ease(seg(t, PICKUP.reach[0], PICKUP.reach[1]));
+      const close = ease(seg(t, PICKUP.contact[0], PICKUP.contact[1]));
+      // reach along an arc: up from below, forward past the table edge, then in to the bowl
+      const mid = this.bw(side * 0.12, -0.27, -0.25); // in front of the table edge, above the tabletop
+      const a = rest.wrist.clone().lerp(mid, reach), b = mid.clone().lerp(pre.wrist, reach);
+      let wrist = a.lerp(b, reach);
+      wrist = wrist.lerp(g.wrist, close);
+      const q = rest.q.clone().slerp(pre.q, ease(seg(t, 0.1, PICKUP.reach[1]))).slerp(g.q, close);
+      let pose: HandPose = lerpPose(POSES.rest, POSES.reach, ease(seg(t, 0, 0.5)));
+      pose = lerpPose(pose, POSES.receive, ease(seg(t, 0.45, PICKUP.reach[1])));
+      pose = lerpPose(pose, POSES.hold, close);
+      // the support is fully formed by the end of the contact beat, before the lift begins
+      const grip = ease(seg(t, PICKUP.contact[0] + 0.1, PICKUP.contact[1]));
+      return { tg: { wrist, q, pose, grip, pole: this.gripPole(side).lerp(rest.pole, 1 - reach).normalize(), avoid: true }, visible: true, label: t < PICKUP.reach[1] ? 'reach' : t < PICKUP.lift[0] ? 'contact' : t < PICKUP.draw[0] ? 'lift' : t < PICKUP.settle[0] ? 'draw' : 'settle' };
+    }
+    if (s.owner === 'hands') {
+      const g = gripTarget(lamp, side);
+      return { tg: { wrist: g.wrist, q: g.q, pose: POSES.hold, grip: 1, pole: this.gripPole(side) }, visible: true, label: phase === 'table' && s.act.kind === 'igniting' ? 'present' : phase === 'kneel' ? 'place' : 'carry' };
+    }
+    if (s.owner === 'floor' && phase === 'kneel') {
+      // released only after contact: thumbs relax, fingers uncurl, hands ease outward, then withdraw
+      const rel = ease(seg(t, KNEEL.release[0], KNEEL.release[1]));
+      const wd = ease(seg(t, KNEEL.withdraw[0], KNEEL.withdraw[1]));
+      const g = gripTarget(lamp, side, 0.022 * rel, -0.006 * rel, 0.012 * rel);
+      const out = this.withdrawnTarget(side);
+      // withdraw along an arc: back and up out of the bowl's way, then down out of the frame
+      const lift = V(0, 0.05 * Math.sin(Math.PI * wd), 0);
+      const wrist = g.wrist.clone().lerp(out.wrist, wd).add(lift);
+      const q = g.q.clone().slerp(out.q, ease(seg(t, KNEEL.withdraw[0] + 0.2, KNEEL.withdraw[1])));
+      const pose = lerpPose(lerpPose(POSES.hold, POSES.release, rel), POSES.relaxed, wd);
+      return { tg: { wrist, q, pose, grip: 1 - rel, pole: this.gripPole(side).lerp(out.pole, wd).normalize(), avoid: wd < 0.6 }, visible: t < KNEEL.withdraw[1] + 0.05, label: rel < 1 ? 'release' : 'withdraw' };
+    }
+    return { tg: this.withdrawnTarget(side), visible: false, label: 'away' };
+  }
+
+  private updateArms(phase: string, t: number, dt: number): void {
+    const arms = this.w.arms;
+    const field = this.contactField();
+    let visible = false;
+    let pen = -1, reach = 0, bend = 0, grip = 0;
+    let label = 'rest';
+    for (const side of [1, -1] as Side[]) {
+      const r = this.targetsFor(phase, t, side);
+      visible ||= r.visible;
+      label = r.label;
+      const arm = arms.arm(side);
+      const sh = this.shoulderFor(phase, t);
+      const shoulder = this.bw(side * sh.x, sh.y, sh.z);
+      arm.solveArm(shoulder, r.tg);
+      if ((r.tg.grip > 0 || r.tg.avoid) && !this.devNoContact) arm.solveContact(shoulder, r.tg, field, r.tg.grip, this.w.diya.group.matrixWorld);
+      else arm.lastPenetration = -1;
+      arm.updateBangles(dt, this.reduced, this.bangleSnap);
+      pen = Math.max(pen, arm.lastPenetration);
+      reach = Math.max(reach, arm.lastReach);
+      bend = Math.max(bend, arm.lastWristBend);
+      grip = Math.max(grip, r.tg.grip);
+    }
+    this.bangleSnap = false;
+    arms.syncBangles();
+    arms.visible = visible && this.w.zone !== 'garden';
+    Object.assign(this.armState, { grip, contactPen: pen, reach, wristBend: bend, visible: arms.visible, pose: label });
+  }
+
+  /** Shoulder joint in BODY space (right side) for the moment: standing, or tucked under the eye while
+   *  kneeling over the rangoli (and easing back as she rises). */
+  shoulderFor(phase: string, t: number): THREE.Vector3 {
+    const k = phase === 'kneel' ? ease(seg(t, KNEEL.down[0] + 0.2, KNEEL.down[1])) : phase === 'admire' ? 1 - ease(seg(t, 0.2, 2.0)) : 0;
+    return FP.shoulder.clone().lerp(SHOULDER_KNEEL, k);
+  }
+
+  /** Development: snap secondary motion (bangles) after a time jump. */
+  snapSecondary(): void { this.bangleSnap = true; }
+
+  // ---------------- couple ----------------
+  /** Seconds into the couple clip for this story moment (negative = before it starts). */
+  coupleTime(phase: string, t: number): number {
+    if (phase === 'couple') return t;
+    if (phase === 'pullback') return PHASE_DURATION.couple + t;
+    if (phase === 'settle' || phase === 'ascent' || phase === 'greeting') return 999;
+    return -1;
+  }
+  private updateCouple(phase: string, t: number): void {
+    const c = this.w.couple;
+    c.group.visible = this.w.zone === 'garden' && c.revealReady;
+    if (this.w.zone !== 'garden') return;
+    c.sync(this.coupleTime(phase, t), true);
+  }
+
+  // ---------------- finale ----------------
+  private updateFinale(phase: string, t: number, dt: number): void {
+    const w = this.w;
+    if (w.zone !== 'garden') return;
+    // fireworks after the greeting is fully framed and the camera has stopped
+    if (phase === 'greeting') {
+      const f = w.fireworks;
+      if (!f.active) {
+        f.active = true;
+        f.reduced = this.reduced;
+        const g = w.greeting;
+        f.centre.set(0, (g.bottomY + g.topY) / 2, g.group.position.z);
+        f.span.set(g.width * 1.15, (g.topY - g.bottomY) * 1.2);
+        f.textBox.set(new THREE.Vector2(-g.width / 2, g.bottomY), new THREE.Vector2(g.width / 2, g.topY));
+      }
+      f.update(dt, t);
+    }
+  }
+}

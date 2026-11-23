@@ -1,0 +1,349 @@
+// The house exterior and garden (authority: "Diwali twilight garden home-10"), shared by the opening
+// closed-entrance shot and the garden finale. Cream plaster, red clay tile roofs, wooden porch and
+// balcony, warm windows, marigold swags, lanterns and golden bulbs, and a layered garden.
+import * as THREE from 'three';
+import { toon, glow } from '../render/materials';
+import { roofTiles, exteriorPlaster, grass, pathStone, litWindow } from '../render/textures';
+import { PAL } from '../config/palette';
+import { HOUSE, FOYER } from '../config/plan';
+import { V, box, tiledBox, Batch, garlandSwag, stringLights, texRepeat, woodMat, floorRect } from './kit';
+import { planter, floorDiya } from './props';
+import { entranceFrameV2 } from './foyerArch';
+import { emitHangingLantern, emitGarlandDrop, marker, emitPlanter } from './foyerProps';
+import { runnerV2 } from '../render/texturesFoyer';
+import { rng } from '../render/textures';
+
+function hipRoof(x0: number, x1: number, z0: number, z1: number, y: number, ridgeY: number, mat: THREE.Material): THREE.Mesh {
+  // z0 front (larger z), z1 back. Ridge along x, inset by half the depth.
+  const d = z0 - z1;
+  const inset = Math.min(d / 2, (x1 - x0) / 2 - 0.01);
+  const zc = (z0 + z1) / 2;
+  const A = V(x0, y, z0), B = V(x1, y, z0), Cc = V(x1, y, z1), D = V(x0, y, z1);
+  const R0 = V(x0 + inset, ridgeY, zc), R1 = V(x1 - inset, ridgeY, zc);
+  const tris = [[A, B, R1], [A, R1, R0], [B, Cc, R1], [Cc, D, R0], [Cc, R0, R1], [D, A, R0]];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (const t of tris) for (const p of t) { pos.push(p.x, p.y, p.z); uv.push((p.x + p.z) / 1.2, p.y / 0.6); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, mat);
+  m.name = 'roof';
+  return m;
+}
+
+function gableRoof(cx: number, w: number, z0: number, z1: number, y: number, ridgeY: number, mat: THREE.Material): THREE.Mesh {
+  // ridge runs along z (front gable faces +z)
+  const L = V(cx - w / 2, y, 0), R = V(cx + w / 2, y, 0), T = V(cx, ridgeY, 0);
+  const at = (p: THREE.Vector3, z: number): THREE.Vector3 => p.clone().setZ(z);
+  const quads = [[at(L, z0), at(T, z0), at(T, z1), at(L, z1)], [at(T, z0), at(R, z0), at(R, z1), at(T, z1)]];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (const [a, b, c, d] of quads) for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); uv.push(p.z / 0.6, (p.y + Math.abs(p.x - cx)) / 0.6); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, toon(0xffffff, { map: (mat as THREE.MeshToonMaterial).map, side: THREE.DoubleSide, key: 'gableRoof' }));
+  return m;
+}
+
+function windowAt(parent: THREE.Object3D, x: number, y: number, z: number, w: number, h: number): void {
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glow(0xffffff));
+  (win.material as THREE.MeshBasicMaterial).map = litWindow();
+  win.material = new THREE.MeshBasicMaterial({ map: litWindow(), toneMapped: false });
+  win.position.set(x, y, z + 0.02);
+  parent.add(win);
+  const wd = toon(PAL.walnut);
+  box(w + 0.16, 0.1, 0.1, wd, x, y + h / 2 + 0.05, z + 0.05, parent);
+  box(w + 0.22, 0.08, 0.16, wd, x, y - h / 2 - 0.04, z + 0.08, parent);
+  box(0.08, h, 0.08, wd, x - w / 2 - 0.04, y, z + 0.04, parent);
+  box(0.08, h, 0.08, wd, x + w / 2 + 0.04, y, z + 0.04, parent);
+  const arch = new THREE.Mesh(new THREE.CircleGeometry(w / 2 + 0.08, 10, 0, Math.PI), toon(PAL.walnutMid));
+  arch.position.set(x, y + h / 2 + 0.1, z + 0.03);
+  parent.add(arch);
+}
+
+/** Shared garden geometries (identical shapes were previously re-created per call, one batch each). */
+const TREE_GEO = {
+  trunk: new THREE.CylinderGeometry(0.12, 0.2, 5.4 * 0.6, 7),
+  leaf: new THREE.IcosahedronGeometry(1, 0),
+  flower: new THREE.IcosahedronGeometry(0.07, 0),
+  shrubFlower: new THREE.IcosahedronGeometry(0.06, 0),
+};
+
+function tree(batch: Batch, x: number, z: number, h: number, spread: number, blossom: number, seed: number): void {
+  const r = rng(seed);
+  const trunk = TREE_GEO.trunk; // NOTE: all trunks share the first tree's height (as rendered since v3); garden is out of scope
+  batch.add('trunk', trunk, toon(0x4a2f1c), V(x, h * 0.3, z));
+  const leafG = TREE_GEO.leaf;
+  for (let i = 0; i < 26; i++) {
+    const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * spread;
+    const p = V(x + Math.cos(a) * rr, h * (0.62 + r() * 0.4), z + Math.sin(a) * rr * 0.8);
+    const s = 0.7 + r() * 0.7;
+    batch.add(i % 3 === 0 ? 'canopyD' : 'canopy', leafG, toon(i % 3 === 0 ? 0x24401b : 0x335a24, { flat: true }), p, s, new THREE.Euler(r() * 3, r() * 3, 0));
+  }
+  const fl = TREE_GEO.flower;
+  for (let i = 0; i < 70; i++) {
+    const a = r() * Math.PI * 2, rr = Math.sqrt(r()) * (spread + 0.6);
+    const p = V(x + Math.cos(a) * rr, h * (0.6 + r() * 0.48), z + Math.sin(a) * rr * 0.8 + 0.4);
+    batch.add(blossom === 0 ? 'jasmine' : 'pinkBlossom', fl, toon(blossom === 0 ? 0xf6f1e4 : 0xf08aa8), p, 1.2 + r());
+  }
+}
+
+function shrub(batch: Batch, x: number, z: number, s: number, flowers: number, seed: number): void {
+  const r = rng(seed);
+  const g = TREE_GEO.leaf;
+  for (let i = 0; i < 5; i++) {
+    const p = V(x + (r() - 0.5) * s * 1.2, s * (0.35 + r() * 0.35), z + (r() - 0.5) * s);
+    batch.add('shrub', g, toon(0x2c5220, { flat: true }), p, s * (0.45 + r() * 0.25), new THREE.Euler(r() * 3, r() * 3, 0));
+  }
+  const fg = TREE_GEO.shrubFlower;
+  const cols = [PAL.marigold, PAL.marigoldOrange, 0xe8578a, 0xf6f1e4];
+  for (let i = 0; i < 9; i++) {
+    const c = cols[(flowers + i) % (flowers === 2 ? 2 : 4)];
+    const p = V(x + (r() - 0.5) * s * 1.3, s * (0.55 + r() * 0.35), z + (r() - 0.5) * s * 1.1 + s * 0.2);
+    batch.add('gflower' + c, fg, toon(c, { flat: true }), p, 1 + r() * 0.6);
+  }
+}
+
+export interface Exterior { group: THREE.Group; porch: THREE.Group; garden: THREE.Group }
+
+export function buildExterior(batch: Batch): Exterior {
+  const group = new THREE.Group();
+  group.name = 'zone:exterior';
+  const H = HOUSE;
+  const plaster = toon(0xffffff, { map: texRepeat(exteriorPlaster()) });
+  const roofM = toon(0xffffff, { map: texRepeat(roofTiles()) });
+  const wd = woodMat();
+  // Ground floor shell (front wall has the door opening; interior walls are separate)
+  // façade opening: exactly the doorway width plus its frame; the wall above it is closed down to the
+  // door head (the layered arch sits in front), so no interior strip shows through above the door
+  const dw = FOYER.door.w + 0.32, dh = FOYER.door.h;
+  tiledBox(-dw / 2 - H.x0, H.floor1, 0.2, plaster, 1, (H.x0 - dw / 2) / 2, H.floor1 / 2, H.zFront + 0.1, group);
+  tiledBox(H.x1 - dw / 2, H.floor1, 0.2, plaster, 1, (H.x1 + dw / 2) / 2, H.floor1 / 2, H.zFront + 0.1, group);
+  tiledBox(dw, H.floor1 - dh, 0.2, plaster, 1, 0, dh + (H.floor1 - dh) / 2, H.zFront + 0.1, group);
+  tiledBox(0.2, H.floor1, H.zFront - H.zBack, plaster, 1, H.x0, H.floor1 / 2, (H.zFront + H.zBack) / 2, group);
+  tiledBox(0.2, H.floor1, H.zFront - H.zBack, plaster, 1, H.x1, H.floor1 / 2, (H.zFront + H.zBack) / 2, group);
+  box(H.x1 - H.x0 + 0.3, 0.18, 0.3, wd, 0, H.floor1, H.zFront + 0.1, group);
+  // façade plinth, split around the doorway (it used to run across the opening as a 0.3 m slab)
+  const plinthGap = FOYER.door.w / 2 + 0.25; // clear of the frame's plinth blocks
+  for (const s of [-1, 1]) {
+    const a = s * plinthGap, b = s * (H.x1 - H.x0 + 0.2) / 2;
+    box(Math.abs(b - a), 0.3, 0.26, toon(PAL.creamDark), (a + b) / 2, 0.15, H.zFront + 0.18, group);
+  }
+  // a low stone sill in the doorway, outside the plane the door leaves swing through
+  box(FOYER.door.w + 0.04, 0.012, 0.14, toon(0x7d4128), 0, 0.006, H.zFront + 0.11, group);
+  // ground-floor windows
+  for (const x of [-4.9, -3.1, 3.1, 4.9]) windowAt(group, x, 1.55, H.zFront + 0.2, 0.8, 1.2);
+  // pent roofs either side of the porch
+  for (const [a, b] of [[H.x0 - 0.2, -2.5], [2.5, H.x1 + 0.2]] as const) {
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 0.95), roofM);
+    g.position.set((a + b) / 2, H.floor1 + 0.12, H.zFront + 0.55);
+    g.rotation.x = -Math.PI / 2 + 0.42;
+    group.add(g);
+  }
+  // Upper floor, set back to make a balcony over the ground floor
+  const uz0 = H.zFront - 1.2;
+  tiledBox(10.6, H.floor2, 0.2, plaster, 1, 0, H.floor1 + H.floor2 / 2, uz0, group);
+  tiledBox(0.2, H.floor2, uz0 - H.zBack, plaster, 1, -5.3, H.floor1 + H.floor2 / 2, (uz0 + H.zBack) / 2, group);
+  tiledBox(0.2, H.floor2, uz0 - H.zBack, plaster, 1, 5.3, H.floor1 + H.floor2 / 2, (uz0 + H.zBack) / 2, group);
+  for (const x of [-3.9, -1.4, 1.4, 3.9]) windowAt(group, x, H.floor1 + 1.3, uz0 + 0.1, 0.9, 1.25);
+  // balcony floor + carved railing + marigold swags + bulbs
+  box(H.x1 - H.x0 - 1.0, 0.1, 1.3, toon(PAL.terracotta2), 0, H.floor1 + 0.05, H.zFront - 0.55, group);
+  const railZ = H.zFront + 0.05;
+  box(H.x1 - H.x0, 0.08, 0.1, wd, 0, H.floor1 + 0.95, railZ, group);
+  box(H.x1 - H.x0, 0.08, 0.1, wd, 0, H.floor1 + 0.2, railZ, group);
+  for (let x = H.x0 + 0.1; x <= H.x1 - 0.09; x += 0.3) box(0.05, 0.75, 0.05, toon(PAL.walnutMid), x, H.floor1 + 0.57, railZ, group);
+  for (let x = -6; x < 5.9; x += 2) garlandSwag(batch, V(x, H.floor1 + 0.98, railZ + 0.08), V(x + 2, H.floor1 + 0.98, railZ + 0.08), 0.35);
+  stringLights(batch, V(H.x0 + 0.1, H.floor1 + 1.02, railZ), V(H.x1 - 0.1, H.floor1 + 1.02, railZ), 0.3);
+  // Main hip roof with deep eaves and bulbs along the eave
+  const ry = H.floor1 + H.floor2;
+  group.add(hipRoof(-6.0, 6.0, uz0 + 0.9, H.zBack - 0.5, ry, H.ridge, roofM));
+  box(12.1, 0.14, 0.12, wd, 0, ry - 0.02, uz0 + 0.88, group);
+  stringLights(batch, V(-6.0, ry - 0.1, uz0 + 0.95), V(6.0, ry - 0.1, uz0 + 0.95), 0.3);
+  // Rear wing (contains the prayer room) with its own low roof
+  const W = H.wing;
+  tiledBox(W.x1 - W.x0, W.h, W.z0 - W.z1, plaster, 1, (W.x0 + W.x1) / 2, W.h / 2, (W.z0 + W.z1) / 2, group);
+  group.add(hipRoof(W.x0 - 0.4, W.x1 + 0.4, W.z0 + 0.4, W.z1 - 0.4, W.h, W.h + 1.8, roofM));
+  // Porch: carved walnut pillars, gable roof, swag and centre lantern
+  const porch = new THREE.Group();
+  porch.name = 'porch';
+  group.add(porch);
+  floorRect(-2.3, H.zFront, 2.3, H.zFront + H.porchDepth, porch, 0.002);
+  box(4.8, 0.12, 0.3, toon(PAL.creamDark), 0, 0.06, H.zFront + H.porchDepth + 0.1, porch);
+  box(4.8, 0.06, 0.3, toon(PAL.creamDark), 0, 0.03, H.zFront + H.porchDepth + 0.38, porch);
+  for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.16, 0], [0.16, 0.2], [0.1, 0.3], [0.11, 1.4], [0.08, 2.2], [0.12, 2.5], [0.16, 2.7], [0, 2.7]].map(([r, y]) => new THREE.Vector2(r, y)), 10), toon(PAL.walnutMid));
+    p.position.set(s * 2.05, 0, H.zFront + H.porchDepth - 0.1);
+    porch.add(p);
+  }
+  box(4.6, 0.2, 0.22, wd, 0, 2.8, H.zFront + H.porchDepth - 0.1, porch);
+  porch.add(gableRoof(0, 5.0, H.zFront + H.porchDepth + 0.35, H.zFront - 0.6, 2.88, 4.05, roofM));
+  // gable front triangle (carved wood with lotus) and edge bulbs
+  const tri = new THREE.Shape();
+  tri.moveTo(-2.4, 0); tri.lineTo(0, 1.1); tri.lineTo(2.4, 0); tri.lineTo(-2.4, 0);
+  const triM = new THREE.Mesh(new THREE.ShapeGeometry(tri), toon(PAL.walnut));
+  triM.position.set(0, 2.9, H.zFront + H.porchDepth + 0.2);
+  porch.add(triM);
+  const crest = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), toon(PAL.gold2));
+  crest.scale.set(0.3, 0.2, 0.04);
+  crest.position.set(0, 3.3, H.zFront + H.porchDepth + 0.24);
+  porch.add(crest);
+  stringLights(batch, V(-2.5, 2.88, H.zFront + H.porchDepth + 0.36), V(0, 4.0, H.zFront + H.porchDepth + 0.36), 0.25);
+  stringLights(batch, V(0, 4.0, H.zFront + H.porchDepth + 0.36), V(2.5, 2.88, H.zFront + H.porchDepth + 0.36), 0.25);
+  for (let x = -2.0; x < 2.0; x += 1.0) garlandSwag(batch, V(x, 2.72, H.zFront + H.porchDepth + 0.05), V(x + 1.0, 2.72, H.zFront + H.porchDepth + 0.05), 0.2);
+  // porch lantern on a long chain from the gable ridge beam (a real support), Stage 3 lantern
+  emitHangingLantern(batch, V(0, 3.98, H.zFront + 0.75), 2.45, 1.1);
+  // Closed-entrance dressing outside the front door
+  const frame = entranceFrameV2(batch, FOYER.door.w, FOYER.door.h, true, true, { pos: V(0, 0, H.zFront + 0.12) });
+  porch.add(frame);
+  const rt = texRepeat(runnerV2().clone());
+  rt.needsUpdate = true;
+  rt.repeat.set(1, 2.1 / 0.95); // square motif repeats (no stretch)
+  const run = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 2.1), toon(0xffffff, { map: rt, key: 'porchRunner' }));
+  run.rotation.x = -Math.PI / 2;
+  run.position.set(0, 0.008, H.zFront + 1.12);
+  porch.add(run);
+  emitPlanter(batch, -1.25, H.zFront + 0.5, 'marigoldBush', 1.25, 0.3, 11);
+  emitPlanter(batch, 1.25, H.zFront + 0.5, 'marigoldBush', 1.25, 2.4, 12);
+  for (const [x, z] of [[-0.78, 0.55], [0.78, 0.55], [-0.85, 1.4], [0.85, 1.4], [-1.55, 1.1], [1.55, 1.1], [-0.65, 2.0], [0.65, 2.0]] as const) floorDiya(batch, x, 0, H.zFront + z, 1.15);
+  // marigold petals scattered
+  const pet = new THREE.CircleGeometry(0.018, 5);
+  const r = rng(5);
+  for (let i = 0; i < 40; i++) {
+    const p = V((r() - 0.5) * 2.8, 0.01, H.zFront + 0.3 + r() * 1.8);
+    if (Math.abs(p.x) < 0.5) continue;
+    batch.add(i % 2 ? 'petalO' : 'petalY', pet, toon(i % 2 ? PAL.marigoldOrange : PAL.marigold), p, 1, new THREE.Euler(-Math.PI / 2, 0, 0));
+  }
+  for (const s of [-1, 1]) {
+    emitGarlandDrop(batch, V(s * 2.05, 2.62, H.zFront + H.porchDepth + 0.1), 1.0, 0.9, 40 + s);
+    // façade lanterns on wall brackets (they used to float in front of the wall)
+    const wl = marker('sconce', { scale: 1.1, lanternScale: 0.8 });
+    wl.position.set(s * 1.55, 2.15, H.zFront + 0.2);
+    porch.add(wl);
+  }
+
+  // ---------------- Garden ----------------
+  const garden = new THREE.Group();
+  garden.name = 'garden';
+  group.add(garden);
+  const gT = texRepeat(grass());
+  const lawn = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), toon(0xffffff, { map: gT }));
+  const uv = lawn.geometry.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 60, uv.getY(i) * 40);
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set(0, -0.005, H.zFront + 18);
+  garden.add(lawn);
+  const backLawn = new THREE.Mesh(new THREE.PlaneGeometry(60, 21), toon(0x23401a));
+  backLawn.rotation.x = -Math.PI / 2;
+  backLawn.position.set(0, -0.01, -9.5);
+  garden.add(backLawn);
+  // central path with brick edging and diyas
+  const pT = texRepeat(pathStone());
+  const path = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 13), toon(0xffffff, { map: pT }));
+  const puv = path.geometry.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < puv.count; i++) puv.setXY(i, puv.getX(i) * 2.5, puv.getY(i) * 21);
+  path.rotation.x = -Math.PI / 2;
+  path.position.set(0, 0.004, H.zFront + H.porchDepth + 6.6);
+  garden.add(path);
+  for (const s of [-1, 1]) {
+    box(0.1, 0.08, 13, toon(0x8a3f24), s * 0.8, 0.04, H.zFront + H.porchDepth + 6.6, garden);
+    for (let z = H.zFront + H.porchDepth + 0.6; z < 15; z += 0.9) floorDiya(batch, s * 0.95, 0, z, 1.25);
+  }
+  // raised flower beds along the path near the house, with marigolds, pink flowers and jasmine
+  for (const s of [-1, 1]) {
+    box(3.2, 0.3, 1.2, toon(PAL.creamDark), s * 3.6, 0.15, H.zFront + 3.0, garden);
+    for (let i = 0; i < 6; i++) shrub(batch, s * (2.3 + i * 0.5), H.zFront + 3.0, 0.42, i % 3, 31 + i * 7 + s);
+    planter(batch, s * 1.9, H.zFront + 2.75, garden, 1.25, true, 40 + s);
+  }
+  for (let i = 0; i < 16; i++) {
+    const s = i % 2 ? 1 : -1;
+    const z = H.zFront + 4.5 + Math.floor(i / 2) * 1.2;
+    shrub(batch, s * (1.6 + (i % 3) * 0.35), z, 0.5 + (i % 3) * 0.08, i % 4, 90 + i);
+  }
+  for (let i = 0; i < 10; i++) shrub(batch, (i % 2 ? 1 : -1) * (4.6 + (i % 4) * 0.9), H.zFront + 5 + i * 1.1, 0.7, i % 4, 200 + i);
+  // flowering trees and a banana plant framing the house
+  tree(batch, -6.3, H.zFront + 8.5, 5.4, 1.9, 0, 3);
+  tree(batch, 6.6, H.zFront + 6.2, 4.8, 1.7, 1, 4);
+  tree(batch, -9.5, H.zFront + 3.0, 5.8, 2.2, 1, 5);
+  tree(batch, 9.8, H.zFront + 12, 6.0, 2.2, 0, 6);
+  tree(batch, -10.5, H.zFront + 14, 6.2, 2.4, 0, 7);
+  for (let i = 0; i < 6; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4), toon(i % 2 ? 0x4c7a2c : 0x3b6624));
+    const a = (i / 6) * Math.PI * 2;
+    leaf.scale.set(0.25, 0.9, 0.04);
+    leaf.position.set(-4.2 + Math.cos(a) * 0.45, 1.6, H.zFront + 1.8 + Math.sin(a) * 0.45);
+    leaf.rotation.set(Math.sin(a) * 0.9, -a, -Math.cos(a) * 0.9);
+    garden.add(leaf);
+  }
+  box(0.14, 1.3, 0.14, toon(0x6a7a3a), -4.2, 0.65, H.zFront + 1.8, garden);
+  // potted plants along the façade
+  for (const x of [-5.7, -4.0, 4.0, 5.7]) planter(batch, x, H.zFront + 0.6, garden, 1.1, true, x);
+  // distant hedge / tree line to close the view
+  for (let x = -26; x <= 26; x += 2.4) shrub(batch, x, -17.5 + Math.sin(x) * 1.2, 1.6, 3, 400 + x);
+  for (const x of [-22, -16, 15, 21]) tree(batch, x, -6, 7.5, 3, 3, 500 + x);
+  return { group, porch, garden };
+}
+
+/** Night sky: dome and stars at infinity (they follow the camera position, so they never translate). */
+export class Sky {
+  readonly dome = new THREE.Group();
+  readonly clouds = new THREE.Group();
+  constructor(scene: THREE.Scene, batch: Batch) {
+    const geo = new THREE.SphereGeometry(400, 24, 16);
+    const col: number[] = [];
+    const pos = geo.attributes.position;
+    const top = new THREE.Color(0x060a24), mid = new THREE.Color(0x0e1a4e), low = new THREE.Color(0x1d2a6a);
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / 400;
+      const c = y > 0.3 ? mid.clone().lerp(top, Math.min(1, (y - 0.3) / 0.7)) : low.clone().lerp(mid, Math.max(0, (y + 0.1) / 0.4));
+      col.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const domeM = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, depthWrite: false, toneMapped: false }));
+    domeM.renderOrder = -10;
+    this.dome.add(domeM);
+    const r = rng(77);
+    const sp: number[] = [];
+    const sc: number[] = [];
+    for (let i = 0; i < 700; i++) {
+      const u = r() * 2 - 1, a = r() * Math.PI * 2;
+      const y = Math.abs(u) * 0.95 + 0.05;
+      const rr = Math.sqrt(1 - y * y);
+      const v = V(Math.cos(a) * rr, y, Math.sin(a) * rr).multiplyScalar(380);
+      sp.push(v.x, v.y, v.z);
+      const b = 0.55 + r() * 0.45;
+      sc.push(b, b * 0.95, b * 0.8 + 0.2);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1, sizeAttenuation: false, vertexColors: true, depthWrite: false, toneMapped: false }));
+    stars.renderOrder = -9;
+    this.dome.add(stars);
+    // a few brighter twinkle stars (2 px)
+    const bp: number[] = [];
+    for (let i = 0; i < 40; i++) { const k = Math.floor(r() * 700); bp.push(sp[k * 3], sp[k * 3 + 1], sp[k * 3 + 2]); }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3));
+    this.dome.add(Object.assign(new THREE.Points(bg, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, color: 0xfff3c8, depthWrite: false, toneMapped: false })), { renderOrder: -8 }));
+    this.dome.name = 'skyDome';
+    scene.add(this.dome);
+    // dimensional cloud clusters fixed in the world (consistent parallax while rising)
+    const cg = new THREE.IcosahedronGeometry(1, 1);
+    const cr = rng(9);
+    for (let i = 0; i < 26; i++) {
+      const cx = (cr() - 0.5) * 140, cy = 14 + cr() * 110, cz = -70 - cr() * 70;
+      for (let k = 0; k < 7; k++) {
+        const p = V(cx + (k - 3) * 3.2 + cr() * 2, cy + Math.sin(k) * 1.2 + cr(), cz + cr() * 3);
+        const s = 2.6 + cr() * 2.2;
+        batch.add(k % 3 === 0 ? 'cloudHi' : 'cloud', cg, toon(k % 3 === 0 ? 0x34449a : 0x1d2a6e, { flat: true }), p, s);
+      }
+    }
+    this.clouds.name = 'clouds';
+    scene.add(this.clouds);
+  }
+  follow(cam: THREE.Camera): void { cam.getWorldPosition(this.dome.position); }
+}

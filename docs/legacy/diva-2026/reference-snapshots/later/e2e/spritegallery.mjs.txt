@@ -1,0 +1,38 @@
+// Captures the development sprite gallery (sprites.html): every tab, labelled detail views, the couple
+// player with registration guides, and a short real-time recording of the couple playback.
+// Usage: node e2e/spritegallery.mjs <outDir>
+import { chromium } from 'playwright-core'; import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs';
+const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
+const BASE = process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/';
+const b = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome') });
+const ctx = await b.newContext({ viewport: { width: 1500, height: 1000 } });
+const p = await ctx.newPage();
+const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errs.push(m.text()); });
+for (const tab of ['assets', 'characters', 'couple', 'fx', 'altar', 'inventory']) {
+  await p.goto(`${BASE}sprites.html?tab=${tab}`); await p.waitForTimeout(2500);
+  await p.screenshot({ path: `${out}/tab-${tab}.png`, fullPage: ['couple', 'fx', 'altar'].includes(tab) });
+}
+await p.setViewportSize({ width: 1500, height: 2700 });
+for (const id of ['lantern_brass_glow', 'fp_hands_diya_lit_near', 'candelabra_five_cup', 'diya_ref5_carry_lit', 'lamp_standing_tall', 'toran_mango_leaf', 'garland_marigold_string_a']) {
+  await p.goto(`${BASE}sprites.html?tab=assets&id=${id}`); await p.waitForTimeout(1800);
+  await p.locator('#detailBox').screenshot({ path: `${out}/detail-${id}.png` });
+}
+await p.setViewportSize({ width: 1500, height: 1000 });
+await p.goto(`${BASE}sprites.html?tab=couple`); await p.waitForTimeout(2000);
+await p.selectOption('#zoomSel', '2'); await p.waitForTimeout(800);
+await p.check('[data-a=guides]'); await p.waitForTimeout(400);
+await p.click('[data-a=next]'); await p.click('[data-a=next]'); await p.click('[data-a=next]'); await p.waitForTimeout(500);
+await p.screenshot({ path: `${out}/couple-guides-frame4.png`, clip: { x: 0, y: 0, width: 1500, height: 1000 } });
+await p.click('[data-a=next]'); await p.waitForTimeout(500);
+await p.screenshot({ path: `${out}/couple-guides-frame5.png`, clip: { x: 0, y: 0, width: 1500, height: 1000 } });
+await ctx.close();
+// short real-time recording of the couple playback (discrete frames, manifest holds, 2x zoom)
+const vctx = await b.newContext({ viewport: { width: 820, height: 1200 }, recordVideo: { dir: out, size: { width: 820, height: 1200 } } });
+const v = await vctx.newPage();
+await v.goto(`${BASE}sprites.html?tab=couple`);
+await v.selectOption('#zoomSel', '2'); await v.waitForTimeout(1500);
+await v.click('[data-a=play]'); await v.waitForTimeout(16000);
+const vid = v.video(); await vctx.close();
+fs.renameSync(await vid.path(), `${out}/couple-playback-recording.webm`);
+console.log('page errors', errs);
+await b.close();

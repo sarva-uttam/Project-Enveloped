@@ -1,0 +1,149 @@
+// "Happy / Divali / Recipient": tangible extruded gold letters fixed in world space, high above and
+// behind the house, facing the established forward (-Z) camera axis. Letters are rasterised from a
+// bundled serif (Playfair Display Black) to a pixel mask, then extruded as voxels: a gold front layer
+// with amber highlights and a dark warm, slightly dilated back layer that reads as a carved outline.
+import * as THREE from 'three';
+import fontUrl from '@fontsource/playfair-display/files/playfair-display-latin-900-normal.woff2?url';
+import { GREETING_LINES } from '../config/messages';
+import { GREETING, HOUSE, GARDEN } from '../config/plan';
+
+export interface Greeting { group: THREE.Group; height: number; width: number; bottomY: number; topY: number; lineBottoms: number[] }
+
+const VOXEL = 0.215; // metres per text pixel
+const FONT_PX = 46;
+
+async function loadFont(): Promise<string> {
+  try {
+    const f = new FontFace('RecipientGreeting', `url(${fontUrl})`, { weight: '900' });
+    await f.load();
+    document.fonts.add(f);
+    return 'RecipientGreeting';
+  } catch {
+    return 'Georgia, serif';
+  }
+}
+
+function lineMask(text: string, family: string): { w: number; h: number; on: Uint8Array; base: number } {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d')!;
+  g.font = `900 ${FONT_PX}px ${family}`;
+  const m = g.measureText(text);
+  const w = Math.ceil(m.width) + 6;
+  const asc = Math.ceil(m.actualBoundingBoxAscent) + 2, desc = Math.ceil(m.actualBoundingBoxDescent) + 2;
+  c.width = w;
+  c.height = asc + desc;
+  g.font = `900 ${FONT_PX}px ${family}`;
+  g.fillStyle = '#fff';
+  g.textBaseline = 'alphabetic';
+  g.fillText(text, 3, asc);
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  const on = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < on.length; i++) on[i] = d[i * 4 + 3] > 120 ? 1 : 0;
+  return { w: c.width, h: c.height, on, base: asc };
+}
+
+/** Voxel faces for a mask, merged into one geometry with per-vertex colours. */
+function voxelGeometry(w: number, h: number, on: (x: number, y: number) => boolean, z0: number, z1: number, colour: (x: number, y: number, face: string) => THREE.Color): THREE.BufferGeometry {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const nrm: number[] = [];
+  const quad = (a: number[], b: number[], c: number[], d: number[], n: number[], cl: THREE.Color): void => {
+    for (const p of [a, b, c, a, c, d]) { pos.push(p[0], p[1], p[2]); nrm.push(n[0], n[1], n[2]); col.push(cl.r, cl.g, cl.b); }
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!on(x, y)) continue;
+    const X0 = x * VOXEL, X1 = (x + 1) * VOXEL, Y0 = (h - 1 - y) * VOXEL, Y1 = (h - y) * VOXEL;
+    quad([X0, Y0, z1], [X1, Y0, z1], [X1, Y1, z1], [X0, Y1, z1], [0, 0, 1], colour(x, y, 'front'));
+    if (!on(x, y - 1)) quad([X0, Y1, z1], [X1, Y1, z1], [X1, Y1, z0], [X0, Y1, z0], [0, 1, 0], colour(x, y, 'top'));
+    if (!on(x, y + 1)) quad([X0, Y0, z0], [X1, Y0, z0], [X1, Y0, z1], [X0, Y0, z1], [0, -1, 0], colour(x, y, 'bottom'));
+    if (!on(x - 1, y)) quad([X0, Y0, z0], [X0, Y0, z1], [X0, Y1, z1], [X0, Y1, z0], [-1, 0, 0], colour(x, y, 'side'));
+    if (!on(x + 1, y)) quad([X1, Y0, z1], [X1, Y0, z0], [X1, Y1, z0], [X1, Y1, z1], [1, 0, 0], colour(x, y, 'side'));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+
+export async function buildGreeting(): Promise<Greeting> {
+  const family = await loadFont();
+  const group = new THREE.Group();
+  group.name = 'greeting';
+  const lines = GREETING_LINES.map((t) => lineMask(t, family));
+  const lineH = GREETING.lineGap;
+  const lineBottoms: number[] = [];
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+  const gold = new THREE.Color(0xf5c24a), amber = new THREE.Color(0xffe58a), deep = new THREE.Color(0xd08a22), side = new THREE.Color(0x8a3e12), outline = new THREE.Color(0x4a1a08);
+  let maxW = 0;
+  lines.forEach((L, i) => {
+    const on = (x: number, y: number): boolean => x >= 0 && y >= 0 && x < L.w && y < L.h && L.on[y * L.w + x] === 1;
+    const dil = (x: number, y: number): boolean => on(x, y) || on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) || on(x + 1, y + 1);
+    const front = voxelGeometry(L.w, L.h, on, -0.6, 0, (x, y, face) => {
+      if (face === 'front') {
+        const t = y / L.h;
+        const edgeTop = !on(x, y - 1) || !on(x - 1, y);
+        if (edgeTop) return amber;
+        return t < 0.45 ? gold.clone().lerp(amber, 0.25) : gold.clone().lerp(deep, (t - 0.45) * 1.2);
+      }
+      return face === 'top' ? deep : side;
+    });
+    const back = voxelGeometry(L.w + 1, L.h + 1, dil, -1.4, -0.55, () => outline);
+    const lg = new THREE.Group();
+    lg.add(new THREE.Mesh(front, mat), new THREE.Mesh(back, mat));
+    const wM = L.w * VOXEL;
+    maxW = Math.max(maxW, wM);
+    // centre the line; its baseline sits at lineY
+    const lineY = (GREETING_LINES.length - 1 - i) * lineH;
+    const descM = (L.h - L.base) * VOXEL;
+    lg.position.set(-wM / 2, lineY - descM, 0);
+    lineBottoms[i] = lineY - descM;
+    lg.name = `greeting:${GREETING_LINES[i]}`;
+    group.add(lg);
+  });
+  // centre vertically around GREETING.centreY
+  const box = new THREE.Box3().setFromObject(group);
+  const cy = (box.min.y + box.max.y) / 2;
+  group.position.set(0, GREETING.centreY - cy, GREETING.z);
+  group.updateWorldMatrix(true, true);
+  const wb = new THREE.Box3().setFromObject(group);
+  return { group, height: wb.max.y - wb.min.y, width: maxW, bottomY: wb.min.y, topY: wb.max.y, lineBottoms: lineBottoms.map((b) => b + GREETING.centreY - cy) };
+}
+
+/**
+ * Solve the vertical ascent from the camera projection. For a horizontal camera at height h with
+ * vertical FOV θ, the frame's top edge at depth d is h + d·tan(θ/2) and its bottom edge h − d·tan(θ/2).
+ */
+export interface AscentPlan { startY: number; houseGoneY: number; textEntersY: number; finalY: number; skyGap: number; tanHalf: number }
+export function planAscent(fovDeg: number, greeting: Greeting, ground: THREE.Object3D, camZ = GARDEN.farCam.z, startY = GARDEN.farCam.y): AscentPlan {
+  const tanHalf = Math.tan(THREE.MathUtils.degToRad(fovDeg) / 2);
+  // The house and garden have left the frame once every vertex-bounding point is below the bottom
+  // edge at its own depth: y < h - d*tan  =>  h > y + d*tan. Measured from the actual geometry.
+  let houseGoneY: number = HOUSE.ridge;
+  const box = new THREE.Box3();
+  const m = new THREE.Matrix4();
+  const corner = new THREE.Vector3();
+  const consider = (b: THREE.Box3): void => {
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+      const d = camZ - corner.z;
+      if (d <= 0.5) continue; // behind or beside the camera
+      houseGoneY = Math.max(houseGoneY, corner.y + d * tanHalf);
+    }
+  };
+  ground.updateWorldMatrix(true, true);
+  ground.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || !mesh.visible) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const inst = o as THREE.InstancedMesh;
+    if (inst.isInstancedMesh) {
+      for (let i = 0; i < inst.count; i++) { inst.getMatrixAt(i, m); box.copy(mesh.geometry.boundingBox!).applyMatrix4(m.premultiply(o.matrixWorld)); consider(box); }
+    } else { box.copy(mesh.geometry.boundingBox!).applyMatrix4(o.matrixWorld); consider(box); }
+  });
+  houseGoneY += 0.2;
+  const dG = camZ - GREETING.z;
+  const textEntersY = greeting.bottomY - dG * tanHalf;
+  const finalY = (greeting.bottomY + greeting.topY) / 2;
+  return { startY, houseGoneY, textEntersY, finalY, skyGap: textEntersY - houseGoneY, tanHalf };
+}

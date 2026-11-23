@@ -1,0 +1,41 @@
+// Frame-exact recordings of story segments (dev.html, deterministic stepping, one screenshot per frame),
+// assembled with ffmpeg. Usage: node e2e/handsrecord.mjs outDir name [speed]
+//   names: pickup | lighting | placement | entrance | exterior
+import { chromium } from 'playwright-core';
+import os from 'node:os'; import path from 'node:path'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
+const [out, name, speedArg] = process.argv.slice(2);
+const speed = Number(speedArg || 1), FPS = 30;
+const FF = process.env.FFMPEG || path.resolve('../.venv/lib/python3.14/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2');
+const W = +(process.env.W || 390), H = +(process.env.H || 844);
+const frames = path.join(out, `_frames-${name}-${speed}`);
+fs.mkdirSync(frames, { recursive: true });
+const browser = await chromium.launch({ executablePath: path.join(os.homedir(), '.cache/ms-playwright/chromium-1243/chrome-linux64/chrome'), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await (await browser.newContext({ viewport: { width: W, height: H } })).newPage();
+const errs = []; page.on('pageerror', (e) => errs.push(e.message));
+await page.goto((process.env.RECIPIENT_URL || 'http://127.0.0.1:5173/') + 'dev.html');
+await page.waitForFunction(() => window.__diag, null, { timeout: 90000 });
+await page.evaluate(() => { window.__recipientManual = true; const p = document.querySelector('body > div[style]'); if (p) p.style.display = 'none'; });
+// each segment: setup JS, then a list of [seconds, optional JS to run at the start of that span]
+const SEG = {
+  pickup: { setup: "window.__diag.jump('awaitPickup', 0.2)", spans: [[0.6], [3.4, 'window.__recipient.story.pickup()'], [1.2]] },
+  lighting: { setup: "window.__diag.jump('table', 0.4)", spans: [[0.4], [3.2, 'window.__recipient.story.tap(0)'], [9.5], [0.4, "(()=>{const s=window.__recipient.story.state; if (s.wish) window.__recipient.story.dismiss(s.vclock+1);})()"], [2.0], [3.2, 'window.__recipient.story.tap(1)'], [1.2]] },
+  placement: { setup: "window.__diag.jump('arrive', 2.6)", spans: [[0.6], [5.6], [2.0]] },
+  entrance: { setup: "window.__diag.jump('doors', 0)", spans: [[3.4], [8.6], [1.0]] },
+  exterior: { setup: "window.__diag.jump('toGarden', 0)", spans: [[2.4], [7.5], [1.2], [16]] },
+};
+const seg = SEG[name];
+await page.evaluate(seg.setup);
+let n = 0;
+for (const [sec, js] of seg.spans) {
+  if (js) await page.evaluate(js);
+  const count = Math.round((sec / speed) * FPS);
+  for (let i = 0; i < count; i++) {
+    await page.evaluate((d) => window.__recipient.step(d, 60), speed / FPS);
+    await page.screenshot({ path: path.join(frames, `${String(n++).padStart(5, '0')}.png`) });
+  }
+}
+await browser.close();
+const file = path.join(out, `${name}${speed !== 1 ? `-x${speed}` : ''}.mp4`);
+execFileSync(FF, ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frames, '%05d.png'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', file]);
+fs.rmSync(frames, { recursive: true, force: true });
+console.log(file, n, 'frames', errs.slice(0, 3));
