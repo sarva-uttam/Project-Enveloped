@@ -30,8 +30,12 @@ npm run dev                  # http://127.0.0.1:5190/
 | Review checks + screenshots + recording | see the header of `e2e/review.mjs` (configured and unconfigured runs) |
 | Regenerate the share image | `npm run dev`, then `node e2e/make-share-image.mjs` |
 
-Review on a PC at a 16:9 window (1280×720 or 1920×1080) for the desktop layout, and with the browser's device
-toolbar at 360×740, 384×832 or 412×915 for phones. Reduced motion follows the operating-system setting.
+**Localhost review defaults to the mobile presentation.** On a PC, the dev server shows the website centred in a
+384 × 832 portrait preview (scaled down to fit shorter screens), with the real mobile layout, navigation and
+controls; the site scrolls inside it. A development-only toggle above it switches between **Mobile preview** and
+**Desktop preview** (the responsive 16:9 layout); the choice is remembered, and `?preview=desktop` or
+`?preview=mobile` overrides it once. On a real phone there is no frame or toggle; the site fills the screen and
+respects safe areas. The preview shell lives in `src/dev/` and is not included in `npm run build`.
 
 ## Pages
 

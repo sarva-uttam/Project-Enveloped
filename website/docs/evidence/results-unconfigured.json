@@ -272,6 +272,127 @@
       ]
     },
     {
+      "name": "1280x720: defaults to a 384×832 mobile preview showing the mobile layout",
+      "pass": true,
+      "detail": {
+        "box": {
+          "w": 384,
+          "h": 832,
+          "overflow": 0,
+          "menuBtn": true,
+          "nav": false
+        },
+        "outer": {
+          "scroll": 0,
+          "overflowX": 0,
+          "toggle": "Mobile preview:true,Desktop preview:false"
+        }
+      }
+    },
+    {
+      "name": "1280x720: outer page does not scroll or overflow",
+      "pass": true,
+      "detail": {
+        "scroll": 0,
+        "overflowX": 0,
+        "toggle": "Mobile preview:true,Desktop preview:false"
+      }
+    },
+    {
+      "name": "mobile preview scrolls vertically to the end of the page without clipping",
+      "pass": true,
+      "detail": {
+        "sc": {
+          "y": 5752,
+          "max": 5752,
+          "footerTop": 832
+        },
+        "end": {
+          "y": 5752,
+          "max": 5752,
+          "baseBottom": 832,
+          "h": 832
+        }
+      }
+    },
+    {
+      "name": "menu navigation inside the preview works and the address is mirrored",
+      "pass": true,
+      "detail": "http://127.0.0.1:5190/templates?occasion=christmas"
+    },
+    {
+      "name": "template page and bottom sheet fit the preview frame",
+      "pass": true,
+      "detail": {
+        "detailUrl": "/templates/christmas-magic",
+        "sheet": {
+          "open": true,
+          "w": 384,
+          "bottom": 832
+        }
+      }
+    },
+    {
+      "name": "browser Back works inside the preview",
+      "pass": true,
+      "detail": "http://127.0.0.1:5190/templates?occasion=christmas"
+    },
+    {
+      "name": "reload keeps the current page in the preview",
+      "pass": true
+    },
+    {
+      "name": "toggle switches to the responsive Desktop preview (same page)",
+      "pass": true,
+      "detail": {
+        "frame": false,
+        "nav": true,
+        "w": 1280,
+        "label": "true"
+      }
+    },
+    {
+      "name": "toggle returns to Mobile preview",
+      "pass": true
+    },
+    {
+      "name": "1920x1080: defaults to a 384×832 mobile preview showing the mobile layout",
+      "pass": true,
+      "detail": {
+        "box": {
+          "w": 384,
+          "h": 832,
+          "overflow": 0,
+          "menuBtn": true,
+          "nav": false
+        },
+        "outer": {
+          "scroll": 0,
+          "overflowX": 0,
+          "toggle": "Mobile preview:true,Desktop preview:false"
+        }
+      }
+    },
+    {
+      "name": "1920x1080: outer page does not scroll or overflow",
+      "pass": true,
+      "detail": {
+        "scroll": 0,
+        "overflowX": 0,
+        "toggle": "Mobile preview:true,Desktop preview:false"
+      }
+    },
+    {
+      "name": "on a phone (touch emulation) the site fills the screen with no frame or toggle",
+      "pass": true,
+      "detail": {
+        "frame": false,
+        "toggle": false,
+        "w": 412,
+        "overflow": 0
+      }
+    },
+    {
       "name": "no page errors",
       "pass": true,
       "detail": []

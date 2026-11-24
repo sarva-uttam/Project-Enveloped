@@ -131,3 +131,5 @@ The owner requested a mobile-first showroom website, using Evite's mobile browsi
 - No account provider was selected, so there is no sign-in. Favourites are stored on this device only and say so. Supabase and other services were not added; that needs owner approval.
 - No prices, turnaround, revision or hosting promises appear. Policy pages are drafts listing the missing business details.
 - Checks: typecheck, 22 unit tests, and 47 configured plus 44 unconfigured browser checks in emulated phone and 16:9 desktop viewports. Physical-phone testing is pending. Design approval, merge and deployment remain owner decisions.
+
+Later the same day the owner changed the localhost default: on a PC the dev server now shows the site in a centred 384 × 832 mobile preview, with a development-only Mobile preview / Desktop preview toggle (Mobile by default). This replaces the earlier 16:9 desktop default for review. Real phones get no frame. The production build is unchanged and the responsive desktop layout is kept.

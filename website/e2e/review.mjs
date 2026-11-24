@@ -17,8 +17,12 @@ const ok = (name, pass, detail) => { results.push({ name, pass: !!pass, detail }
 
 const browser = await chromium.launch();
 const errors = [];
-async function ctx(opts = {}) {
+const DEV = MODE === 'unconfigured'; // dev server: has the development-only preview shell
+async function ctx(opts = {}, { shell = false } = {}) {
   const c = await browser.newContext({ viewport: { width: 384, height: 832 }, ...opts });
+  // The general checks exercise the site itself; on the dev server, select Desktop preview so wide viewports show the
+  // responsive layout. The shell has its own checks below.
+  if (DEV && !shell) await c.addInitScript(() => { try { localStorage.setItem('enveloped.dev.preview', 'desktop'); } catch {} });
   await c.route(/^https:\/\/(wa\.me|docs\.google\.com|forms\.gle)\//, (r) => r.abort());
   c.on('page', (pg) => { pg.on('pageerror', (e) => errors.push(String(e))); });
   return c;
@@ -285,6 +289,65 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('[data-back]'); await settle(p, 1200);
   await p.click('[data-open-menu]'); await settle(p, 900);
   await p.keyboard.press('Escape'); await settle(p, 600);
+  await c.close();
+}
+
+// 11. Development-only mobile preview shell (dev server).
+if (DEV) {
+  for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+    const c = await ctx({ viewport: { width: w, height: h } }, { shell: true });
+    const p = await c.newPage();
+    await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+    await p.waitForSelector('iframe.dev-frame');
+    const f = p.frameLocator('iframe.dev-frame');
+    const frame = p.frames().find((fr) => fr !== p.mainFrame());
+    await frame.waitForSelector('.site-header'); await settle(p, 1500);
+    const box = await frame.evaluate(() => ({ w: innerWidth, h: innerHeight, overflow: document.documentElement.scrollWidth - innerWidth,
+      menuBtn: getComputedStyle(document.querySelector('.site-header__menu')).display !== 'none', nav: getComputedStyle(document.querySelector('.site-nav')).display !== 'none' }));
+    const outer = await p.evaluate(() => ({ scroll: document.documentElement.scrollHeight - innerHeight, overflowX: document.documentElement.scrollWidth - innerWidth,
+      toggle: [...document.querySelectorAll('[data-preview-mode]')].map((b) => `${b.textContent}:${b.getAttribute('aria-pressed')}`).join(',') }));
+    await p.screenshot({ path: `${OUT}/shots/${w}x${h}-mobile-preview.png` });
+    ok(`${w}x${h}: defaults to a 384×832 mobile preview showing the mobile layout`, box.w === 384 && box.h === 832 && box.menuBtn && !box.nav && box.overflow <= 0 && outer.toggle === 'Mobile preview:true,Desktop preview:false', { box, outer });
+    ok(`${w}x${h}: outer page does not scroll or overflow`, outer.scroll <= 0 && outer.overflowX <= 0, outer);
+    if (w === 1280) {
+      await frame.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-revealed')));
+      await f.locator('.site-footer').scrollIntoViewIfNeeded(); await settle(p, 500);
+      const sc = await frame.evaluate(() => ({ y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight, footerTop: Math.round(document.querySelector('.site-footer__base').getBoundingClientRect().bottom) }));
+      await frame.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await settle(p, 300);
+      const end = await frame.evaluate(() => ({ y: Math.round(scrollY), max: document.documentElement.scrollHeight - innerHeight, baseBottom: Math.round(document.querySelector('.site-footer__base').getBoundingClientRect().bottom), h: innerHeight }));
+      ok('mobile preview scrolls vertically to the end of the page without clipping', end.max > 2000 && Math.abs(end.y - end.max) <= 1 && end.baseBottom <= end.h + 1, { sc, end });
+      await frame.evaluate(() => window.scrollTo(0, 0));
+      await f.locator('[data-open-menu]').click(); await settle(p, 400);
+      await f.locator('#site-menu a[href="/templates?occasion=christmas"]').click();
+      await frame.waitForURL('**/templates?occasion=christmas'); await settle(p, 600);
+      ok('menu navigation inside the preview works and the address is mirrored', new URL(p.url()).search === '?occasion=christmas' && (await f.locator('h1').textContent()) === 'Christmas templates', p.url());
+      await f.locator('.card__link[href="/templates/christmas-magic"]').click(); await settle(p, 700);
+      const detailUrl = new URL(p.url()).pathname;
+      await f.locator('.action-bar [data-enquire]').click(); await settle(p, 600);
+      const sheet = await frame.evaluate(() => { const d = document.querySelector('dialog.enquiry'); const r = d.getBoundingClientRect(); return { open: d.open, w: Math.round(r.width), bottom: Math.round(r.bottom) }; });
+      await p.screenshot({ path: `${OUT}/shots/${w}x${h}-mobile-preview-enquiry.png` });
+      await p.keyboard.press('Escape');
+      ok('template page and bottom sheet fit the preview frame', detailUrl === '/templates/christmas-magic' && sheet.open && sheet.w === 384 && sheet.bottom === 832, { detailUrl, sheet });
+      await p.goBack(); await settle(p, 700);
+      ok('browser Back works inside the preview', new URL(p.url()).pathname === '/templates' && (await f.locator('h1').textContent()) === 'Christmas templates', p.url());
+      await p.reload({ waitUntil: 'networkidle' }); await p.waitForSelector('iframe.dev-frame');
+      const fr2 = p.frames().find((fr) => fr !== p.mainFrame()); await fr2.waitForSelector('h1');
+      ok('reload keeps the current page in the preview', (await fr2.locator('h1').textContent()) === 'Christmas templates');
+      await p.click('[data-preview-mode="desktop"]'); await p.waitForLoadState('networkidle'); await settle(p, 800);
+      const desk = await p.evaluate(() => ({ frame: !!document.querySelector('iframe.dev-frame'), nav: getComputedStyle(document.querySelector('.site-nav')).display !== 'none', w: innerWidth, label: document.querySelector('[data-preview-mode="desktop"]')?.getAttribute('aria-pressed') }));
+      await p.screenshot({ path: `${OUT}/shots/${w}x${h}-desktop-preview.png` });
+      ok('toggle switches to the responsive Desktop preview (same page)', !desk.frame && desk.nav && desk.label === 'true' && new URL(p.url()).search === '?occasion=christmas', desk);
+      await p.click('[data-preview-mode="mobile"]'); await p.waitForSelector('iframe.dev-frame');
+      ok('toggle returns to Mobile preview', await p.locator('iframe.dev-frame').count() === 1);
+    }
+    await c.close();
+  }
+  // Real-phone emulation: no frame, the site fills the screen.
+  const c = await ctx({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2.6 }, { shell: true });
+  const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  const phone = await p.evaluate(() => ({ frame: !!document.querySelector('iframe.dev-frame'), toggle: !!document.querySelector('.dev-toggle'), w: document.querySelector('.site-header').getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth }));
+  ok('on a phone (touch emulation) the site fills the screen with no frame or toggle', !phone.frame && !phone.toggle && phone.w === 412 && phone.overflow <= 0, phone);
   await c.close();
 }
 

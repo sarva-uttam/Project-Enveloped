@@ -1,4 +1,4 @@
-.container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 var(--gutter); }
+.container { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left)); }
 .container--narrow { max-width: 820px; }
 @media (min-width: 1600px) { .container:not(.container--narrow) { max-width: 1400px; } }
 .stack > * + * { margin-top: 18px; }
@@ -21,6 +21,7 @@
   -webkit-backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--line);
   view-transition-name: site-header;
+  padding-top: env(safe-area-inset-top);
 }
 .site-header__bar { height: var(--header-h); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
 .site-header__menu { justify-self: start; }
