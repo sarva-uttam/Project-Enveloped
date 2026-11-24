@@ -46,6 +46,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
       if (['home', 'templates', 'detail', 'concept'].includes(name) || (w === 384 && ['custom', 'favourites', 'account', '404'].includes(name))) {
         await p.screenshot({ path: `${OUT}/shots/${w}x${h}-${name}.png` });
       }
+      if (name === 'home' && (w === 384 || w === 1280)) await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; }); scrollTo(0, 0); await new Promise((r) => setTimeout(r, 600)); });
       if (name === 'home' && (w === 384 || w === 1280)) await p.screenshot({ path: `${OUT}/shots/${w}x${h}-home-full.png`, fullPage: true });
     }
     const bad = Object.entries(over).filter(([, v]) => v > 0);
@@ -96,12 +97,13 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const t1 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
   ok('returning home resumes the animation instead of restarting the entrance', t0 > 1.5 && t1 >= t0 - 0.2, { t0, t1 });
   await p.locator('.story').scrollIntoViewIfNeeded();
-  await p.click('[data-chapter="3"]'); await settle(p, 500);
+  await p.click('[data-chapter="3"]');
+  await p.waitForFunction(() => { const i = document.querySelector('.device__shot.is-on'); return i?.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {}); await settle(p, 500);
   const story = await p.evaluate(() => {
     const tab = document.querySelector('[data-chapter="3"]').getBoundingClientRect(); const shot = document.querySelector('.device__shot.is-on'); const txt = document.querySelector('[data-story-title]');
-    return { sel: document.querySelector('[data-chapter="3"]').getAttribute('aria-selected'), shot: shot?.dataset.shot, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), shotInView: shot.getBoundingClientRect().top < innerHeight };
+    return { loaded: shot.complete && shot.naturalWidth > 0, sel: document.querySelector('[data-chapter="3"]').getAttribute('aria-selected'), shot: shot?.dataset.shot, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), shotInView: shot.getBoundingClientRect().top < innerHeight };
   });
-  ok('story: a tapped step changes the picture and the explanation right beside it', story.sel === 'true' && story.shot === '3' && /message/.test(story.title) && story.gap < 400 && story.shotInView, story);
+  ok('story: a tapped step shows its loaded picture and the explanation right beside it', story.loaded && story.sel === 'true' && story.shot === '3' && /message/.test(story.title) && story.gap < 400 && story.shotInView, story);
   await p.click('[data-part="music"]');
   const part = await p.evaluate(() => ({ line: document.querySelector('.letter__line.is-on')?.dataset.line, note: document.querySelector('[data-part-note]').textContent, tag: document.querySelector('.letter__tag')?.textContent }));
   ok('personalisation example highlights the part and is labelled as an example, not an editor', part.line === 'music' && /track/.test(part.note) && /not an editor/i.test(part.tag ?? ''), part);
@@ -199,6 +201,11 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.locator('.card__link[href="/templates/christmas-magic"]').dblclick();
   await p.waitForURL('**/christmas-magic'); await settle(p, 700);
   ok('double tap on a card opens the template once', (await p.locator('h1').count()) === 1 && /Christmas Magic/.test(await p.locator('h1').textContent()));
+  await p.click('.site-header__logo'); await p.waitForURL(/\/$/); await settle(p, 700);
+  await p.evaluate(() => scrollTo(0, 900)); await settle(p, 300);
+  const histLen = await p.evaluate(() => history.length);
+  await p.click('.site-header__logo'); await settle(p, 1200);
+  ok('tapping the logo on the home page scrolls back to the top without a duplicate history entry', (await p.evaluate(() => scrollY)) < 5 && (await p.evaluate(() => history.length)) === histLen);
   // Deep link (fresh visit): the return link opens the collection rather than leaving the site.
   const d = await c.newPage();
   await d.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });

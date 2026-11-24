@@ -87,7 +87,10 @@ export class Router {
     const samePage = url.pathname === location.pathname && url.search === location.search;
     // A second tap on the link of the page already shown (or a rapid double tap) must not stack a duplicate entry
     // or start a second transition.
-    if (samePage && !url.hash && !opts.replace) return;
+    if (samePage && !url.hash && !opts.replace) {
+      window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+      return;
+    }
     if (samePage && url.hash) {
       history.pushState({ idx: ++this.idx, scroll: window.scrollY } satisfies EntryState, '', url);
       this.scrollToHash(url.hash, true);

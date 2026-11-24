@@ -114,14 +114,15 @@
       "name": "returning home resumes the animation instead of restarting the entrance",
       "pass": true,
       "detail": {
-        "t0": 5.3919,
-        "t1": 6.3376
+        "t0": 5.4078,
+        "t1": 6.3277
       }
     },
     {
-      "name": "story: a tapped step changes the picture and the explanation right beside it",
+      "name": "story: a tapped step shows its loaded picture and the explanation right beside it",
       "pass": true,
       "detail": {
+        "loaded": true,
         "sel": "true",
         "shot": "3",
         "title": "Your message appears",
@@ -244,6 +245,10 @@
       "pass": true
     },
     {
+      "name": "tapping the logo on the home page scrolls back to the top without a duplicate history entry",
+      "pass": true
+    },
+    {
       "name": "return link on a deep-linked template opens the collection",
       "pass": true
     },
@@ -342,7 +347,7 @@
         },
         "tgt": {
           "x": 52,
-          "y": 275.17188262939453,
+          "y": 275.17186737060547,
           "open": true
         }
       }
@@ -490,13 +495,13 @@
       "pass": true,
       "detail": {
         "sc": {
-          "y": 6177,
-          "max": 6177,
+          "y": 6293,
+          "max": 6293,
           "footerTop": 832
         },
         "end": {
-          "y": 6177,
-          "max": 6177,
+          "y": 6293,
+          "max": 6293,
           "baseBottom": 832,
           "h": 832
         }

@@ -41,8 +41,8 @@
 .device__shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: translateX(8%) scale(1.02); transition: opacity .45s ease, transform .55s var(--ease-out); }
 .device__shot.is-on { opacity: 1; transform: none; }
 /* The letter step zooms into the greeting and names so they are readable at phone size. */
-.device__shot--letter { transform-origin: 50% 14%; transform: translateX(8%) scale(1.75); }
-.device__shot--letter.is-on { transform: scale(1.75); }
+.device__shot--letter { transform-origin: 50% 10%; transform: translateX(8%) scale(1.38); }
+.device__shot--letter.is-on { transform: scale(1.38); }
 @media (min-width: 900px) {
   .story__inner { grid-template-columns: 1fr 1fr; grid-template-areas: "head panel" "steps panel"; gap: var(--s-5) var(--s-8); align-items: center; }
   .story__head { grid-area: head; align-self: end; } .story__steps { grid-area: steps; align-self: start; } .story__panel { grid-area: panel; }
@@ -104,6 +104,10 @@
 .guest { display: flex; gap: var(--s-4); align-items: flex-start; padding: var(--s-4); border-radius: var(--radius); background: var(--card); box-shadow: 0 0 0 1px rgb(36 24 21 / 6%), var(--shadow-sm); }
 .guest h3 { font-size: 1.06rem; margin-bottom: 2px; }
 .guest p { margin: 0; color: var(--ink-2); font-size: .96rem; }
+.guest__tag { display: inline-block; margin-bottom: 4px; font: 650 var(--fs-meta)/1.2 var(--sans); color: var(--whatsapp); }
+.guest--planned .guest__tag { color: var(--ink-3); }
+.guest--limit .guest__tag { color: var(--vermilion-2); }
+.guest--planned .guest__mark { background: var(--paper-2); color: var(--ink-3); }
 .guest__mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgb(31 122 77 / 12%); color: var(--whatsapp); flex: none; font: 700 1rem/1 var(--sans); }
 .guest__mark .icon { width: 18px; height: 18px; }
 .guest--limit { background: var(--paper-2); box-shadow: 0 0 0 1px var(--line); }
@@ -112,6 +116,7 @@
 @media (min-width: 1100px) { .guests__list { grid-template-columns: repeat(4, 1fr); } }
 
 /* ───── Enquiry band: part of the page, not a promotion banner ───── */
+.enquiry-band-wrap { padding: calc(var(--section) * .45) 0; }
 .enquiry-band { display: grid; gap: var(--s-4); padding: var(--s-5); border-radius: var(--radius-lg); background: var(--card); box-shadow: 0 0 0 1px rgb(36 24 21 / 6%), var(--shadow); border-top: 3px solid var(--vermilion); }
 .enquiry-band h2 { font-size: clamp(1.45rem, 5.4vw, 2rem); margin-bottom: var(--s-2); }
 .enquiry-band p { margin: 0; color: var(--ink-2); max-width: 32rem; }
@@ -204,7 +209,7 @@
 .action-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; display: flex; gap: 10px; align-items: center; padding: 10px max(var(--gutter), env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left)); background: rgb(250 246 241 / 94%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform .4s var(--ease-out), visibility 0s .4s; }
 .action-bar.is-shown { transform: none; visibility: visible; transition: transform .4s var(--ease-out), visibility 0s; }
 .action-bar__heart { border: 1.5px solid var(--line-2); background: var(--card); width: 50px; height: 50px; flex: none; }
-.action-bar__go { flex: 1; padding: 0 14px; white-space: nowrap; font-size: .97rem; }
+.action-bar__go { flex: 1; min-width: 0; padding: 0 10px; white-space: nowrap; font-size: clamp(.84rem, 3.6vw, .97rem); }
 body:has(.action-bar) .site-footer { padding-bottom: 76px; }
 @media (min-width: 900px) { .action-bar { display: none; } body:has(.action-bar) .site-footer { padding-bottom: 0; } }
 

@@ -1,7 +1,7 @@
 {
   "cpu_x1": {
-    "fcp": 100,
-    "lcp": 100,
+    "fcp": 84,
+    "lcp": 84,
     "lcpEl": "hero-media__still",
     "cls": 0,
     "longTasks": [],
@@ -12,15 +12,15 @@
     }
   },
   "cpu_x4": {
-    "fcp": 204,
-    "lcp": 272,
+    "fcp": 212,
+    "lcp": 292,
     "lcpEl": "hero-media__video",
     "cls": 0,
     "longTasks": [
-      135
+      137
     ],
     "video": {
-      "fps": 24.2,
+      "fps": 24,
       "dropped": 0,
       "src": "hero-envelope.webm"
     }

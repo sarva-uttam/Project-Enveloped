@@ -38,15 +38,25 @@ export const FAQS: Faq[] = [
   { id: 'replies', q: 'How do guests reply?', a: 'Where a design includes a reply card, it opens WhatsApp with a prepared message that the guest sends to you themselves. This website does not collect or store replies.' },
 ];
 
-/** What guests can rely on. `known` separates checked behaviour from limits we are still confirming. */
-export interface GuestNote { title: string; text: string; known: boolean }
+/**
+ * What guests can rely on. `checked` = behaviour of the existing Christmas Magic template; `planned` = how delivery
+ * will work once invitation hosting is built (not built yet); `limit` = known limits still being confirmed.
+ */
+export type GuestStatus = 'checked' | 'planned' | 'limit';
+export interface GuestNote { title: string; text: string; status: GuestStatus }
+
+export const GUEST_STATUS_LABEL: Record<GuestStatus, string> = {
+  checked: 'Checked in Christmas Magic',
+  planned: 'How delivery will work',
+  limit: 'Still being confirmed',
+};
 
 export const GUEST_NOTES: GuestNote[] = [
-  { title: 'No account for guests', text: 'Guests open the link and the invitation starts. They do not sign up or log in.', known: true },
-  { title: 'Nothing to install', text: 'It runs in the phone’s web browser. There is no app to download.', known: true },
-  { title: 'Shared as a link', text: 'You send one link however you usually share things: WhatsApp, Messenger, SMS or email.', known: true },
-  { title: 'Fine without sound', text: 'Music is a soft background. Every word of your message is on screen, so it reads the same with the sound off.', known: true },
-  { title: 'Known device limits', text: 'It uses 3D graphics in the browser and is made for recent phones. Very old phones or battery-saving modes may run it more slowly. So far it has been checked in desktop Chrome with phone-sized screens; checks on a range of real phones are still to come.', known: false },
+  { title: 'Nothing to install', text: 'The invitation runs in the phone’s web browser. There is no app to download.', status: 'checked' },
+  { title: 'No sign-up for guests', text: 'Opening the invitation does not ask guests to create an account or log in.', status: 'checked' },
+  { title: 'Fine without sound', text: 'Music is a soft background. Every word of your message is on screen, so it reads the same with the sound off.', status: 'checked' },
+  { title: 'Shared as one link', text: 'You will receive a link to send however you usually share things: WhatsApp, Messenger, SMS or email. Hosting finished invitations is still being built.', status: 'planned' },
+  { title: 'Known device limits', text: 'It uses 3D graphics in the browser and is made for recent phones. Very old phones or battery-saving modes may run it more slowly. So far it has been checked in desktop Chrome with phone-sized screens; checks on a range of real phones are still to come.', status: 'limit' },
 ];
 
 export const POLICY_MISSING = [

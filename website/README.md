@@ -87,7 +87,7 @@ Catalogue data is plain data, so later owner-admin work can manage it without re
 | --- | --- | --- |
 | Christmas Magic stills (`public/images/templates/`) | Rendered on 24 Nov 2026 from `templates/christmas-magic` (commit d2161a3, template 28854e2) with the frame and controls hidden; WebP | Project code renders. No Play controls shown |
 | Concept illustrations (`public/images/concepts/`) | Original SVGs drawn for this site, labelled "Concept illustration" | Temporary; replace with real design art |
-| Hero envelope animation (`public/media/hero/`) | Supplied clip `gemini_generated_video_fd68397e.mp4` (owner-supplied, AI-generated), cleaned and keyed by `tools/hero-video/` | Frames 0–57 only; lettering removed; the source's game-screenshot scene is not used |
+| Hero envelope animation (`public/media/hero/`) | Supplied clip `gemini_generated_video_fd68397e.mp4` (owner-supplied; the file name suggests it was AI-generated), cleaned and keyed by `tools/hero-video/` | Frames 0–57 only; letter text removed; the source's game-screenshot scene is not used. A decorative “N” monogram on the flap and “M” on the seal remain (owner to judge) |
 | Stacked logo, favicon | Derived from the approved references used in the Christmas template (concept 09 double-E gateway emblem, concept 20 wordmark): two upright three-armed E's facing across a four-point star, one cut for header, drawer and footer | **Provisional** — final brand artwork not supplied |
 | Fraunces display font (`public/fonts/`) | Fraunces variable, Latin subset, from the `@fontsource-variable/fraunces` 5.3.0 package; self-hosted, no font service | SIL Open Font License 1.1 (`public/fonts/Fraunces-OFL.txt`) |
 | Share image (`public/images/share/`) | Generated from the above by `e2e/make-share-image.mjs` | Provisional |
@@ -102,8 +102,9 @@ sprites and previews. No Evite artwork or wording was copied; the Evite recordin
   small accents; the ivory-and-gold envelope sits on the same paper.
 - **Type:** Fraunces for expressive headings (one red italic phrase, in the home headline only); system sans for
   functional text; small uppercase labels in a quiet grey with a vermilion rule. Metadata is never below 13px.
-- **Controls:** solid red button = the main action; outlined button = secondary action; red text link = navigation;
-  rounded chip = a selectable filter or occasion.
+- **Controls:** solid red button = the main action; solid green button = WhatsApp (always the same colour, never the
+  main action's red); outlined button = other secondary actions; red text link = navigation; rounded chip = a
+  selectable filter or occasion.
 - **Artwork:** every design sits in the same ivory mat with the title, then "Ready to personalise" or "Design
   concept" and the occasion.
 - **Motion:** the hero envelope loop (pauses off screen and in hidden tabs, resumes after navigation, still image
@@ -129,7 +130,7 @@ sprites and previews. No Evite artwork or wording was copied; the Evite recordin
   recording at normal speed with three hero cycles and the main journey, check results, local performance) and
   `docs/evidence/before-4ccdad2/` (the previous refinement) and `before-a220bdb/` (the first version). The configured run used
   **placeholder test values** (`10000000000`, `TEST-FORM-ID`, `entry.1000000`), not business contacts. The current
-  real state, with no contacts configured, is shown in `384x832-enquiry-panel-unconfigured.jpg` and
+  real state, with no contacts configured, is shown in `384x832-enquiry-panel.jpg` and
   `results-unconfigured.json`.
 - Recording and timings come from headless desktop Chromium (software rendering) on a local server: they are not
   phone frame rates or real network load times.

@@ -2,7 +2,7 @@
 // (what exists), the story (how an invitation unfolds), the personalisation example (what is yours), the steps (the
 // human service), guest notes (reassurance), the enquiry band and questions.
 import { OCCASIONS, TEMPLATES, countByOccasion, findTemplate, srcset, defaultSrc } from '../content/catalogue';
-import { FAQS, GUEST_NOTES, ORDER_STEPS } from '../content/site';
+import { FAQS, GUEST_NOTES, GUEST_STATUS_LABEL, ORDER_STEPS } from '../content/site';
 import { esc } from '../lib/dom';
 import { customRequestCard, templateCard } from '../ui/card';
 import { ICON, OCCASION_ICON } from '../ui/icons';
@@ -239,9 +239,9 @@ export function guestSection(): string {
         <p class="eyebrow">For your guests</p>
         <h2 id="guests-title">Simple to open</h2>
       </div>
-      <ul class="guests__list" data-stagger>${GUEST_NOTES.map((g) => `<li class="guest${g.known ? '' : ' guest--limit'}">
-        <span class="guest__mark" aria-hidden="true">${g.known ? ICON.check : '!'}</span>
-        <div><h3>${esc(g.title)}</h3><p>${esc(g.text)}</p></div>
+      <ul class="guests__list" data-stagger>${GUEST_NOTES.map((g) => `<li class="guest guest--${g.status}">
+        <span class="guest__mark" aria-hidden="true">${g.status === 'checked' ? ICON.check : g.status === 'planned' ? '…' : '!'}</span>
+        <div><span class="guest__tag">${esc(GUEST_STATUS_LABEL[g.status])}</span><h3>${esc(g.title)}</h3><p>${esc(g.text)}</p></div>
       </li>`).join('')}</ul>
     </div>
   </section>`;
@@ -259,7 +259,7 @@ export function enquiryBand(): string {
         </div>
         <div class="enquiry-band__actions">
           <button type="button" class="btn btn--primary btn--lg" data-enquire>${ICON.envelope}Start an enquiry</button>
-          ${whatsappLink({ templateName: null }, 'WhatsApp us', 'btn btn--ghost btn--lg')}
+          ${whatsappLink({ templateName: null }, 'WhatsApp us', 'btn btn--whatsapp btn--lg')}
         </div>
       </div>
     </div>
