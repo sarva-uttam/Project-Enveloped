@@ -79,6 +79,28 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await c.close();
 }
 
+// 1c. Home: a design shown twice (hero and rail) morphs from the copy that was tapped, both ways.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 2000);
+  const railCard = p.locator('.rail .card__link[href="/templates/christmas-magic"]');
+  await railCard.scrollIntoViewIfNeeded(); await settle(p, 500);
+  await railCard.hover(); await settle(p, 300); // Playwright may scroll before clicking; measure where the tap happens
+  const y0 = await p.evaluate(() => Math.round(scrollY));
+  const named = await p.evaluate(() => new Promise((res) => {
+    const seen = [];
+    const mo = new MutationObserver(() => document.querySelectorAll('[data-morph-key]').forEach((e) => { if (e.style.viewTransitionName === 'template-art') seen.push(e.closest('.rail') ? 'rail' : e.closest('.hero') ? 'hero' : e.closest('.detail') ? 'detail' : 'other'); }));
+    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true });
+    window.__morphSeen = seen; res(true);
+  }));
+  await railCard.click(); await p.waitForURL('**/christmas-magic'); await settle(p, 700);
+  const fwd = await p.evaluate(() => window.__morphSeen?.slice() ?? []);
+  await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 700);
+  const back = await p.evaluate(() => { const v = document.querySelector('.rail .card__link[href="/templates/christmas-magic"]').getBoundingClientRect(); return { y: Math.round(scrollY), railInView: v.top < innerHeight && v.bottom > 0 }; });
+  ok('home rail card morphs from the tapped copy, and Back restores the rail position', named && fwd[0] === 'rail' && Math.abs(back.y - y0) <= 4 && back.railInView, { fwd: fwd.slice(0, 3), y0, back });
+  await c.close();
+}
+
 // 2. Categories, filters and the empty state (mobile).
 {
   const c = await ctx(); const p = await c.newPage();
@@ -206,7 +228,19 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('.detail__cta [data-enquire]');
   await settle(p, 150);
   const flying = await p.locator('.flying-token--envelope').count();
-  await settle(p, 700);
+  // Sample the token's path: it must stay on screen and end close to the panel's envelope once the sheet settles.
+  const path = await p.evaluate(() => new Promise((res) => {
+    const pts = []; const t0 = performance.now();
+    const tick = () => { const el = document.querySelector('.flying-token--envelope'); if (el) { const r = el.getBoundingClientRect(); pts.push({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); }
+      if (performance.now() - t0 < 700 && (el || pts.length === 0)) requestAnimationFrame(tick); else res(pts); };
+    tick();
+  }));
+  await settle(p, 300);
+  const tgt = await p.evaluate(() => { const r = document.querySelector('[data-envelope-target]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, open: document.querySelector('[data-envelope-target]').classList.contains('is-open') }; });
+  const last = path[path.length - 1];
+  const onScreen = path.every((pt) => pt.y > -60 && pt.y < 832 + 10);
+  ok('envelope token stays on screen and lands in the panel envelope, which opens', path.length > 3 && onScreen && last && Math.hypot(last.x - tgt.x, last.y - tgt.y) < 40 && tgt.open, { n: path.length, last, tgt });
+  await settle(p, 300);
   await p.screenshot({ path: `${OUT}/shots/384x832-enquiry-panel.png` });
   const panel = await p.evaluate(() => ({
     open: document.querySelector('dialog.enquiry')?.open,

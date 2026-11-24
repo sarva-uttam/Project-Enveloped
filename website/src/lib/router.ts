@@ -44,6 +44,8 @@ export class Router {
   private cleanup: (() => void) | null = null;
   private idx = 0;
   private morphKey: string | null = null;
+  /** The image inside the tapped link, so a page with two copies of a design morphs from the one that was tapped. */
+  private morphSource: HTMLElement | null = null;
   private rendering = Promise.resolve();
   private firstRender = true;
 
@@ -108,7 +110,10 @@ export class Router {
     if (!href || !href.startsWith('/')) return;
     e.preventDefault();
     const key = a.dataset.morph ?? null;
-    if (key) this.setMorph(key);
+    if (key) {
+      this.setMorph(key);
+      this.morphSource = a.querySelector<HTMLElement>(`[data-morph-key="${CSS.escape(key)}"]`);
+    }
     this.navigate(href);
   }
 
@@ -143,7 +148,9 @@ export class Router {
     const doc = document as DocWithVT;
     const animate = direction !== 'none' && !prefersReducedMotion() && typeof doc.startViewTransition === 'function';
     const key = this.morphKey ?? this.currentMorphKey();
+    const source = this.morphSource;
     this.morphKey = null;
+    this.morphSource = null;
 
     const swap = async () => {
       this.cleanup?.();
@@ -156,9 +163,10 @@ export class Router {
       const c = view.mount?.(root);
       this.cleanup = typeof c === 'function' ? c : null;
       this.opts.afterRender?.(ctx);
-      if (animate && key) nameMorph(root, key);
       if (location.hash) this.scrollToHash(location.hash, false);
       else window.scrollTo({ top: scroll, left: 0, behavior: 'instant' });
+      // Name the new page's target after scrolling, so a page with several copies picks the one in view.
+      if (animate && key) nameMorph(root, key, null, true);
       if (!this.firstRender) focusHeading(root);
       this.firstRender = false;
       // Returning to a list: make sure the morph target has pixels before the new snapshot is taken.
@@ -175,7 +183,7 @@ export class Router {
       return;
     }
     document.documentElement.dataset.nav = direction;
-    if (key) nameMorph(root, key);
+    if (key) nameMorph(root, key, source && source.isConnected ? source : null, true);
     const vt = doc.startViewTransition!(swap);
     await vt.updateCallbackDone;
     vt.finished.finally(() => {
@@ -202,9 +210,11 @@ export class Router {
   }
 }
 
-function nameMorph(root: HTMLElement, key: string): void {
+function nameMorph(root: HTMLElement, key: string, preferred: HTMLElement | null = null, inView = false): void {
   clearMorph();
-  const el = root.querySelector<HTMLElement>(`[data-morph-key="${CSS.escape(key)}"]`);
+  const all = Array.from(root.querySelectorAll<HTMLElement>(`[data-morph-key="${CSS.escape(key)}"]`));
+  const visible = (e: HTMLElement) => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; };
+  const el = preferred ?? (inView ? all.find(visible) : undefined) ?? all[0];
   if (!el) return;
   el.style.viewTransitionName = 'template-art';
   if (el instanceof HTMLImageElement && el.loading === 'lazy') el.loading = 'eager';

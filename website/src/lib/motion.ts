@@ -98,7 +98,11 @@ const TOKENS = {
 export function flyTo(from: Element, to: Element | null, kind: keyof typeof TOKENS, onLand?: () => void): boolean {
   if (prefersReducedMotion() || !to || typeof Element.prototype.animate !== 'function') return false;
   const a = from.getBoundingClientRect();
-  const b = to.getBoundingClientRect();
+  const r = to.getBoundingClientRect();
+  // If the destination sits in a dialog that is still sliding in, aim for where it will settle, not where it starts.
+  const host = to.closest('dialog');
+  const m = host ? new DOMMatrix(getComputedStyle(host).transform) : null;
+  const b = m && !m.isIdentity ? { left: r.left - m.m41, top: r.top - m.m42, width: r.width, height: r.height } : r;
   if ((!b.width && !b.height) || (!a.width && !a.height)) return false;
   const tk = TOKENS[kind];
   const el = document.createElement('div');
@@ -133,6 +137,7 @@ export function flyTo(from: Element, to: Element | null, kind: keyof typeof TOKE
 }
 
 type VT = { finished: Promise<void> };
+let rearrangeSeq = 0;
 type DocVT = Document & { startViewTransition?: (cb: () => void | Promise<void>) => VT };
 
 /**
@@ -147,6 +152,8 @@ export function rearrange(scope: HTMLElement, selector: string, update: () => vo
   const clear = () => scope.querySelectorAll<HTMLElement>(selector).forEach((el) => { el.style.viewTransitionName = ''; });
   name();
   document.documentElement.dataset.vt = 'rearrange';
+  const token = ++rearrangeSeq;
   const vt = doc.startViewTransition(() => { update(); name(); });
-  vt.finished.finally(() => { clear(); delete document.documentElement.dataset.vt; });
+  // Only the latest transition cleans up, so rapid taps never fall back to the page slide mid-way.
+  vt.finished.finally(() => { if (token !== rearrangeSeq) return; clear(); delete document.documentElement.dataset.vt; });
 }

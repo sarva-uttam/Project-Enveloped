@@ -70,10 +70,10 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
     <div class="sheet__actions">
       ${survey
         ? `<a class="btn btn--primary btn--block btn--lg" href="${esc(survey)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">${ICON.form}Open the form${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`
-        : unavailableSlot('survey', ICON.form, 'Enquiry form', 'Not connected yet. Please use WhatsApp, or check back soon.')}
+        : unavailableSlot('survey', ICON.form, 'Enquiry form', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
       ${wa
         ? `<a class="btn btn--whatsapp btn--block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff="whatsapp">${ICON.chat}Message us on WhatsApp<span class="visually-hidden">(opens WhatsApp)</span></a>`
-        : unavailableSlot('whatsapp', ICON.chat, 'WhatsApp', 'Not connected yet.')}
+        : unavailableSlot('whatsapp', ICON.chat, 'WhatsApp', survey ? 'Not connected yet. Please use the form above.' : 'Not connected yet.')}
       <p class="handoff-status small" role="status" aria-live="polite" data-handoff-status></p>
     </div>
   </div>`;

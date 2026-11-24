@@ -143,5 +143,5 @@ The owner reviewed the first website version and agreed with fourteen design fin
 - Menu shows ready occasions and routes the rest to "More celebrations" and custom requests. The header has no account icon; `/account` opens Saved designs with data controls. No sign-in is imitated.
 - Logo: a provisional small-size cut of the same redrawn emblem for the header; final brand artwork is still not supplied.
 - Contact settings are still missing (no legitimate values in the repository). The owner was asked for the WhatsApp Business number and Google Form link; the site shows designed "not connected yet" states.
-- Checks: typecheck, 22 unit tests, 64/64 dev and 55/55 production-build browser checks (placeholder contacts), local performance measurement and a normal-speed recording. Physical-phone checks pending. Passing checks are not design approval; visual acceptance, merge and deployment remain owner decisions.
+- Checks: typecheck, 22 unit tests, 66/66 dev and 57/57 production-build browser checks (placeholder contacts), local performance measurement and a normal-speed recording. Physical-phone checks pending. Passing checks are not design approval; visual acceptance, merge and deployment remain owner decisions.
 

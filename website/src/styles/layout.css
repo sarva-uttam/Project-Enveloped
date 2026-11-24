@@ -38,7 +38,7 @@
 .saved-link[aria-current="page"] { color: var(--red); }
 .saved-link[aria-current="page"] .heart-path { fill: currentColor; }
 .saved-link__label { display: none; }
-.count-dot { position: absolute; top: 4px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--vermilion); color: #fff; font: 700 .75rem/18px var(--sans); text-align: center; box-shadow: 0 0 0 2px var(--paper); }
+.count-dot { position: absolute; top: 4px; right: 0; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--vermilion); color: #fff; font: 700 var(--fs-meta)/18px var(--sans); text-align: center; box-shadow: 0 0 0 2px var(--paper); }
 .count-dot--inline { position: static; box-shadow: none; margin-left: auto; }
 .site-nav { display: none; }
 

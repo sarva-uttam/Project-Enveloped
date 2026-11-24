@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:4191",
+  "base": "http://127.0.0.1:4192",
   "mode": "configured",
   "browser": "Chromium (playwright-core 1.64.1), headless, desktop emulation",
   "results": [
@@ -100,6 +100,22 @@
       }
     },
     {
+      "name": "home rail card morphs from the tapped copy, and Back restores the rail position",
+      "pass": true,
+      "detail": {
+        "fwd": [
+          "rail",
+          "rail",
+          "rail"
+        ],
+        "y0": 973,
+        "back": {
+          "y": 973,
+          "railInView": true
+        }
+      }
+    },
+    {
       "name": "Christmas category shows Christmas Magic only",
       "pass": true,
       "detail": {
@@ -110,7 +126,7 @@
     {
       "name": "category is kept in the address",
       "pass": true,
-      "detail": "http://127.0.0.1:4191/templates?occasion=christmas"
+      "detail": "http://127.0.0.1:4192/templates?occasion=christmas"
     },
     {
       "name": "category without designs shows an honest empty state with a custom-request route",
@@ -243,6 +259,22 @@
       "detail": {
         "account": 0,
         "saved": "/favourites"
+      }
+    },
+    {
+      "name": "envelope token stays on screen and lands in the panel envelope, which opens",
+      "pass": true,
+      "detail": {
+        "n": 29,
+        "last": {
+          "x": 52.000003814697266,
+          "y": 295.6877899169922
+        },
+        "tgt": {
+          "x": 52,
+          "y": 292.6875,
+          "open": true
+        }
       }
     },
     {

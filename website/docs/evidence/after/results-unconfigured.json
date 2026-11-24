@@ -100,6 +100,22 @@
       }
     },
     {
+      "name": "home rail card morphs from the tapped copy, and Back restores the rail position",
+      "pass": true,
+      "detail": {
+        "fwd": [
+          "rail",
+          "rail",
+          "rail"
+        ],
+        "y0": 973,
+        "back": {
+          "y": 973,
+          "railInView": true
+        }
+      }
+    },
+    {
       "name": "Christmas category shows Christmas Magic only",
       "pass": true,
       "detail": {
@@ -243,6 +259,22 @@
       "detail": {
         "account": 0,
         "saved": "/favourites"
+      }
+    },
+    {
+      "name": "envelope token stays on screen and lands in the panel envelope, which opens",
+      "pass": true,
+      "detail": {
+        "n": 29,
+        "last": {
+          "x": 52.00000190734863,
+          "y": 288.6718292236328
+        },
+        "tgt": {
+          "x": 51.999996185302734,
+          "y": 285.671875,
+          "open": true
+        }
       }
     },
     {

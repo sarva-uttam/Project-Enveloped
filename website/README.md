@@ -113,7 +113,7 @@ sprites and previews. No Evite artwork or wording was copied; the Evite recordin
 - Share previews: a crawler-facing preview exists only site-wide, as a relative image URL until `VITE_SITE_URL`
   is set. Per-template previews would need pre-rendering. `noindex` and `robots.txt` block indexing for review.
 - Policy pages are labelled drafts listing the missing owner details; they have had no legal review.
-- Review evidence: `docs/evidence/after/` (screenshots, a 28-second motion recording at normal speed, check results,
+- Review evidence: `docs/evidence/after/` (screenshots, a 31-second motion recording at normal speed, check results,
   local performance measurements) and `docs/evidence/before-a220bdb/` (the first version). The configured run used
   **placeholder test values** (`10000000000`, `TEST-FORM-ID`, `entry.1000000`), not business contacts. The current
   real state, with no contacts configured, is shown in `384x832-enquiry-panel-unconfigured.jpg` and
