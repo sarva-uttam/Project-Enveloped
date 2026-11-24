@@ -205,15 +205,15 @@ export const TEMPLATES: Template[] = [
 ];
 
 export const AVAILABILITY_LABEL: Record<Availability, string> = {
-  available: 'Available',
+  available: 'Ready to personalise',
   'in-preparation': 'In preparation',
-  concept: 'Concept',
+  concept: 'Design concept',
 };
 
 export const AVAILABILITY_HINT: Record<Availability, string> = {
-  available: 'Ready to personalise',
+  available: 'Finished template · order it with your own details',
   'in-preparation': 'Being made · not orderable yet',
-  concept: 'A design in the making · not orderable yet',
+  concept: 'An idea we are developing · not orderable yet, and the finished design may differ',
 };
 
 export const KIND_LABEL: Record<ExperienceKind, string> = { invitation: 'Invitation', wish: 'Wish' };

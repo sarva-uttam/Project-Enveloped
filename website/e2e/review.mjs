@@ -58,46 +58,83 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await c.close();
 }
 
-// 1b. Signature hero and the story section.
+// 1b. Hero animation, story and personalisation example.
 {
   const c = await ctx(); const p = await c.newPage();
-  await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-  await p.waitForSelector('.hero a[href="/templates"]');
-  const early = await p.evaluate(() => ({ cta: !!document.querySelector('.hero a[href="/templates"]'), ctaVisible: document.querySelector('.hero a[href="/templates"]').getBoundingClientRect().bottom < innerHeight }));
-  await settle(p, 2300);
+  for (const [w, h] of [[360, 740], [384, 832]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+    await p.waitForSelector('.hero a[href="/templates"]');
+    const fold = await p.evaluate(() => ({ h1: document.querySelector('.hero h1').getBoundingClientRect().bottom, cta: document.querySelector('.hero a[href="/templates"]').getBoundingClientRect().bottom, h: innerHeight }));
+    ok(`hero ${w}x${h}: headline and main browsing action sit above the fold`, fold.h1 < fold.h && fold.cta < fold.h, fold);
+  }
+  await p.setViewportSize({ width: 384, height: 832 });
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1500);
   const hero = await p.evaluate(() => {
-    const st = document.querySelector('[data-hero-stage]'); const card = document.querySelector('.env__card').getBoundingClientRect(); const env = document.querySelector('.env').getBoundingClientRect();
-    return { settled: st.classList.contains('is-settled'), cardAboveEnvelope: card.top < env.top - 40, plays: [...document.querySelectorAll('.hero a, .hero button')].filter((e) => /play/i.test(e.textContent)).length };
+    const v = document.querySelector('.hero-media__video');
+    return { still: !!document.querySelector('.hero-media__still')?.complete, video: !!v, muted: v?.muted, controls: v?.controls, loop: v?.loop, playing: document.querySelector('[data-hero-media]').classList.contains('is-playing') && !v.paused,
+      plays: [...document.querySelectorAll('.hero a, .hero button')].filter((e) => /play/i.test(e.textContent)).length, oldEnvelope: document.querySelectorAll('.env, .env__card').length };
   });
-  ok('hero: browse action is visible at once; envelope opens and the card settles above it', early.cta && early.ctaVisible && hero.settled && hero.cardAboveEnvelope && hero.plays === 0, { early, hero });
-  await p.click('[data-chapter="2"]'); await settle(p, 500);
-  const story = await p.evaluate(() => ({ sel: document.querySelector('[data-chapter="2"]').getAttribute('aria-selected'), shot: document.querySelector('.device__shot.is-on')?.dataset.shot }));
-  ok('story chapters switch the still image (tabs)', story.sel === 'true' && story.shot === '2', story);
+  ok('hero: still image in place, muted looping video without controls plays, no Play control, old CSS envelope gone', hero.still && hero.video && hero.muted && !hero.controls && hero.loop && hero.playing && hero.plays === 0 && hero.oldEnvelope === 0, hero);
+  // Pauses off screen, resumes on return; pauses while the tab is hidden.
+  await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await settle(p, 600);
+  const offscreen = await p.evaluate(() => document.querySelector('.hero-media__video').paused);
+  await p.evaluate(() => scrollTo(0, 0)); await settle(p, 600);
+  const back = await p.evaluate(() => !document.querySelector('.hero-media__video').paused);
+  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await settle(p, 200);
+  const hidden = await p.evaluate(() => document.querySelector('.hero-media__video').paused);
+  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+  await settle(p, 300);
+  const visible = await p.evaluate(() => !document.querySelector('.hero-media__video').paused);
+  ok('hero video pauses off screen and in a hidden tab, and resumes', offscreen && back && hidden && visible, { offscreen, back, hidden, visible });
+  // Visiting another page does not restart the entrance.
+  await settle(p, 2500);
+  const t0 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
+  await p.click('.hero a[href="/templates"]'); await p.waitForURL('**/templates'); await settle(p, 400);
+  await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 900);
+  const t1 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
+  ok('returning home resumes the animation instead of restarting the entrance', t0 > 1.5 && t1 >= t0 - 0.2, { t0, t1 });
+  await p.locator('.story').scrollIntoViewIfNeeded();
+  await p.click('[data-chapter="3"]'); await settle(p, 500);
+  const story = await p.evaluate(() => {
+    const tab = document.querySelector('[data-chapter="3"]').getBoundingClientRect(); const shot = document.querySelector('.device__shot.is-on'); const txt = document.querySelector('[data-story-title]');
+    return { sel: document.querySelector('[data-chapter="3"]').getAttribute('aria-selected'), shot: shot?.dataset.shot, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), shotInView: shot.getBoundingClientRect().top < innerHeight };
+  });
+  ok('story: a tapped step changes the picture and the explanation right beside it', story.sel === 'true' && story.shot === '3' && /message/.test(story.title) && story.gap < 400 && story.shotInView, story);
   await p.click('[data-part="music"]');
-  const part = await p.evaluate(() => ({ line: document.querySelector('.letter__line.is-on')?.dataset.line, note: document.querySelector('[data-part-note]').textContent }));
-  ok('personalisation keys highlight the matching part of the invitation', part.line === 'music' && /track/.test(part.note), part);
+  const part = await p.evaluate(() => ({ line: document.querySelector('.letter__line.is-on')?.dataset.line, note: document.querySelector('[data-part-note]').textContent, tag: document.querySelector('.letter__tag')?.textContent }));
+  ok('personalisation example highlights the part and is labelled as an example, not an editor', part.line === 'music' && /track/.test(part.note) && /not an editor/i.test(part.tag ?? ''), part);
   await c.close();
 }
 
-// 1c. Home: a design shown twice (hero and rail) morphs from the copy that was tapped, both ways.
+// 1b2. Hero fallback: if the video cannot load, the still image stays and nothing breaks.
+{
+  const c = await ctx(); await c.route(/\/media\/hero\/.*\.(mp4|webm)$/, (r) => r.abort());
+  const p = await c.newPage(); await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1200);
+  const fb = await p.evaluate(() => ({ still: document.querySelector('.hero-media__still').naturalWidth, playing: document.querySelector('[data-hero-media]').classList.contains('is-playing'), stillOpacity: getComputedStyle(document.querySelector('.hero-media__still')).opacity }));
+  ok('hero fallback: blocked video leaves the still image showing, no controls appear', fb.still > 0 && !fb.playing && fb.stillOpacity === '1', fb);
+  await c.close();
+}
+
+// 1c. Home carousel: position indicator and buttons; opening a design and Back restores page and carousel position.
 {
   const c = await ctx(); const p = await c.newPage();
-  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 2000);
-  const railCard = p.locator('.rail .card__link[href="/templates/christmas-magic"]');
-  await railCard.scrollIntoViewIfNeeded(); await settle(p, 500);
-  await railCard.hover(); await settle(p, 300); // Playwright may scroll before clicking; measure where the tap happens
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1200);
+  await p.locator('[data-rail-nav]').scrollIntoViewIfNeeded(); await settle(p, 300);
+  const before = await p.locator('[data-rail-pos]').textContent();
+  await p.click('[data-rail-step="1"]'); await settle(p, 900);
+  const after = await p.evaluate(() => ({ pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }));
+  ok('carousel shows its position and the Next button moves one design', before === '1' && after.pos === '2' && after.left > 50, { before, after });
+  const card = p.locator('.rail .card__link[href="/templates/festival-of-lights"]');
+  await card.hover(); await settle(p, 300); // Playwright may scroll before clicking; measure where the tap happens
   const y0 = await p.evaluate(() => Math.round(scrollY));
-  const named = await p.evaluate(() => new Promise((res) => {
-    const seen = [];
-    const mo = new MutationObserver(() => document.querySelectorAll('[data-morph-key]').forEach((e) => { if (e.style.viewTransitionName === 'template-art') seen.push(e.closest('.rail') ? 'rail' : e.closest('.hero') ? 'hero' : e.closest('.detail') ? 'detail' : 'other'); }));
-    mo.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true });
-    window.__morphSeen = seen; res(true);
-  }));
-  await railCard.click(); await p.waitForURL('**/christmas-magic'); await settle(p, 700);
+  const named = await p.evaluate(() => { const seen = []; new MutationObserver(() => document.querySelectorAll('[data-morph-key]').forEach((e) => { if (e.style.viewTransitionName === 'template-art') seen.push(e.closest('.rail') ? 'rail' : e.closest('.detail') ? 'detail' : 'other'); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true }); window.__morphSeen = seen; return true; });
+  await card.click(); await p.waitForURL('**/festival-of-lights'); await settle(p, 700);
   const fwd = await p.evaluate(() => window.__morphSeen?.slice() ?? []);
-  await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 700);
-  const back = await p.evaluate(() => { const v = document.querySelector('.rail .card__link[href="/templates/christmas-magic"]').getBoundingClientRect(); return { y: Math.round(scrollY), railInView: v.top < innerHeight && v.bottom > 0 }; });
-  ok('home rail card morphs from the tapped copy, and Back restores the rail position', named && fwd[0] === 'rail' && Math.abs(back.y - y0) <= 4 && back.railInView, { fwd: fwd.slice(0, 3), y0, back });
+  await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 800);
+  const back = await p.evaluate(() => ({ y: Math.round(scrollY), pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }));
+  ok('carousel card morphs from the tapped copy; Back restores the page and carousel position', named && fwd[0] === 'rail' && Math.abs(back.y - y0) <= 4 && back.pos === '2' && Math.abs(back.left - after.left) <= 4, { fwd: fwd.slice(0, 2), y0, back });
   await c.close();
 }
 
@@ -180,7 +217,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
     note: document.querySelector('.preview-note')?.textContent,
     cta: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
   }));
-  ok('concept detail is labelled Concept / not orderable', info.badge === 'Concept' && /not orderable/.test(info.hint) && /Concept illustration/.test(info.note) && info.cta === 'Ask about this idea', info);
+  ok('concept detail is labelled Design concept / not orderable', info.badge === 'Design concept' && /not orderable/.test(info.hint) && /Concept illustration/.test(info.note) && info.cta === 'Ask about Red Envelope', info);
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   const xm = await p.evaluate(() => ({ note: document.querySelector('.preview-note')?.textContent, gallery: document.querySelectorAll('.gallery img').length }));
   ok('Christmas Magic preview is labelled as a still image', /Still image/.test(xm.note) && xm.gallery === 4, xm);
@@ -205,6 +242,9 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const toast = await p.locator('.toast p').textContent();
   ok('saving a design says it is kept on this device', /on this device/.test(toast) && !/account/i.test(toast), toast);
   ok('a small heart flies to the Saved designs link', heartToken === 1, { heartToken });
+  await p.click('button[data-fav="red-envelope"]'); await p.click('button[data-fav="red-envelope"]'); await settle(p, 120);
+  const toasts = await p.evaluate(() => ({ regions: document.querySelectorAll('.toast').length, lines: document.querySelectorAll('.toast p').length, text: document.querySelector('.toast p')?.textContent }));
+  ok('rapid save/remove replaces the notice instead of piling up', toasts.regions === 1 && toasts.lines === 1 && /Removed Red Envelope/.test(toasts.text ?? ''), toasts);
   ok('heart reflects the saved state and header counts it', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true' && (await p.locator('[data-fav-count]').first().textContent()) === '1');
   await p.reload({ waitUntil: 'networkidle' });
   ok('favourite survives a reload (local storage)', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true');
@@ -214,10 +254,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('button[data-fav="christmas-magic"]'); await settle(p, 700);
   ok('removing the saved design returns to the empty state', /Nothing saved yet/.test(await p.locator('.empty h2').textContent()));
   await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
-  const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, signIn: [...document.querySelectorAll('a,button')].filter((e) => /sign.?in|log.?in/i.test(e.textContent)).length, inputs: document.querySelectorAll('input[type="password"], input[type="email"]').length, clear: !!document.querySelector('[data-clear-device]') }));
-  ok('/account opens Saved designs with data controls, and no sign-in button or fake form', acct.h1 === 'Saved designs' && acct.signIn === 0 && acct.inputs === 0 && acct.clear, acct);
-  const header = await p.evaluate(() => ({ account: document.querySelectorAll('.site-header a[href="/account"]').length, saved: document.querySelector('.site-header [data-saved-target]')?.getAttribute('href') }));
-  ok('header offers Saved designs and no account icon', header.account === 0 && header.saved === '/favourites', header);
+  const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, status: document.querySelector('.account__status h2')?.textContent, signIn: [...document.querySelectorAll('main a, main button')].filter((e) => /sign.?in|log.?in|create account/i.test(e.textContent)).length, inputs: document.querySelectorAll('input[type="password"], input[type="email"]').length, clear: !!document.querySelector('[data-clear-device]'), saved: !!document.querySelector('main a[href="/favourites"]') }));
+  ok('/account is its own page: honest status, no sign-in control or fake form, links to saved designs and data controls', acct.h1 === 'Your account' && /not available yet/.test(acct.status ?? '') && acct.signIn === 0 && acct.inputs === 0 && acct.clear && acct.saved, acct);
+  const header = await p.evaluate(() => ({ account: document.querySelector('.site-header a[href="/account"]')?.getAttribute('aria-current'), saved: document.querySelector('.site-header [data-saved-target]')?.getAttribute('href') }));
+  ok('header has separate Account and Saved designs entries', header.account === 'page' && header.saved === '/favourites', header);
   await c.close();
 }
 
@@ -245,13 +285,15 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const panel = await p.evaluate(() => ({
     open: document.querySelector('dialog.enquiry')?.open,
     about: document.querySelector('.enquiry__about')?.textContent,
+    title: document.querySelector('#enquiry-title')?.textContent,
+    button: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
     survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null,
     surveyTarget: document.querySelector('[data-handoff="survey"]')?.getAttribute('target') ?? null,
     wa: document.querySelector('[data-handoff="whatsapp"]')?.getAttribute('href') ?? null,
     unavailable: [...document.querySelectorAll('dialog.enquiry [data-unavailable]')].map((e) => e.dataset.unavailable),
     text: document.querySelector('dialog.enquiry')?.textContent ?? '',
   }));
-  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /reply personally/.test(panel.text), panel.about);
+  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /reply personally/.test(panel.text) && panel.title === 'Enquire about Christmas Magic' && panel.button === 'Enquire about Christmas Magic', { about: panel.about, title: panel.title, button: panel.button });
   ok('envelope flight runs when the panel opens', flying === 1, { flying });
   if (MODE === 'configured') {
     const s = panel.survey && new URL(panel.survey);
@@ -274,8 +316,8 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   ok('Escape closes the enquiry panel', !(await p.evaluate(() => document.querySelector('dialog.enquiry').open)));
   await p.goto(`${BASE}/custom`, { waitUntil: 'networkidle' });
   await p.click('.page-head [data-enquire]'); await settle(p, 500);
-  const custom = await p.evaluate(() => ({ about: document.querySelector('.enquiry__about')?.textContent, survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null }));
-  ok('custom request opens its own enquiry', /Custom request/.test(custom.about) && (MODE !== 'configured' || new URL(custom.survey).searchParams.get('entry.1000000') === 'Custom request'), custom);
+  const custom = await p.evaluate(() => ({ about: document.querySelector('.enquiry__about')?.textContent, example: document.querySelector('dialog.enquiry .brief-example blockquote')?.textContent ?? '', optional: /optional/.test(document.querySelector('dialog.enquiry .brief-example')?.textContent ?? ''), survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null }));
+  ok('custom request opens its own enquiry with an example brief and says references are optional', /Custom request/.test(custom.about) && custom.example.length > 40 && custom.optional && (MODE !== 'configured' || new URL(custom.survey).searchParams.get('entry.1000000') === 'Custom request'), custom);
   await c.close();
 }
 
@@ -323,9 +365,11 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   ok('reduced motion: all content visible immediately, navigation still works', r.attr === 'reduce' && r.hidden === 0 && r.total > 10 && /\/templates\//.test(p.url()), r);
   await p.click('.detail__cta [data-enquire]'); await settle(p, 100);
   ok('reduced motion: no envelope flight', (await p.locator('.flying-token').count()) === 0);
-  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
-  const hero = await p.evaluate(() => ({ open: document.querySelector('[data-hero-stage]')?.classList.contains('is-settled'), card: getComputedStyle(document.querySelector('.env__card')).transform }));
-  ok('reduced motion: the hero shows its final opened state at once', hero.open && hero.card !== 'none', hero);
+  const media = [];
+  p.on('request', (rq) => { if (/\/media\/hero\/.*\.(mp4|webm)$/.test(rq.url())) media.push(rq.url()); });
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 800);
+  const hero = await p.evaluate(() => ({ video: document.querySelectorAll('.hero-media video').length, still: document.querySelector('.hero-media__still')?.getAttribute('src') }));
+  ok('reduced motion: no video is requested; the settled (open) still is shown', hero.video === 0 && media.length === 0 && /open\.webp$/.test(hero.still ?? ''), { ...hero, media });
   await c.close();
 }
 
@@ -346,7 +390,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
 {
   const c = await ctx({ recordVideo: { dir: `${OUT}/video`, size: { width: 384, height: 832 } } });
   const p = await c.newPage();
-  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 2200);
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 27500); // three full hero cycles (8.9 s each)
   for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 380); await settle(p, 380); }
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' }); await settle(p, 900);
   await p.click('[data-occasion="christmas"]'); await settle(p, 700);

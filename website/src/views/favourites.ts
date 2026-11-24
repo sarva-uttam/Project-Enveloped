@@ -33,7 +33,7 @@ export function favouritesView(): View {
     title: 'Saved designs',
     description: 'Designs you have saved in this browser.',
     html: `<section class="page-head page-head--saved"><div class="container">
-      <h1>Saved <em>designs</em></h1>
+      <h1>Saved designs</h1>
       <p class="saved-note" data-device-note>${ICON.heart}<span>${deviceNote()}</span></p>
     </div></section>
     <section class="section section--flush"><div class="container" data-fav-body>${list()}</div></section>

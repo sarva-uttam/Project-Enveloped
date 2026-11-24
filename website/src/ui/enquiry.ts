@@ -8,6 +8,7 @@ import { esc } from '../lib/dom';
 import { flyTo } from '../lib/motion';
 import { closeDialog } from '../lib/dialog';
 import { ICON } from './icons';
+import { CUSTOM_BRIEF_EXAMPLE, CUSTOM_BRIEF_NOTE } from '../content/site';
 
 const ASKED = [
   'The occasion, and the design or idea you have in mind',
@@ -19,6 +20,12 @@ const ASKED = [
 ];
 
 let dialog: HTMLDialogElement | null = null;
+
+/** The action names the design, so the visitor always knows what the enquiry is about. */
+export function enquiryTitle(subject: EnquirySubject): string {
+  if (subject.custom) return 'Custom request';
+  return subject.templateName ? `Enquire about ${subject.templateName}` : 'Start an enquiry';
+}
 
 function ensureDialog(): HTMLDialogElement {
   if (dialog) return dialog;
@@ -54,12 +61,13 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       <span class="enquiry__env" data-envelope-target aria-hidden="true"><span class="mini-env"><span class="mini-env__flap"></span></span></span>
       <div>
         <p class="enquiry__about">${esc(about)}</p>
-        <h2 id="enquiry-title">Start an enquiry</h2>
+        <h2 id="enquiry-title">${esc(enquiryTitle(subject))}</h2>
       </div>
       <button type="button" class="icon-btn" data-close-dialog aria-label="Close">${ICON.close}</button>
     </div>
     <div class="sheet__body">
       <p class="enquiry__lead">A short <strong>Google Form</strong> about your celebration. It opens in a new tab.</p>
+      ${subject.custom ? `<div class="brief-example brief-example--compact"><p class="brief-example__label">Example of a useful brief</p><blockquote>${esc(CUSTOM_BRIEF_EXAMPLE)}</blockquote><p>${esc(CUSTOM_BRIEF_NOTE)}</p></div>` : ''}
       <details class="enquiry__asks">
         <summary>What it asks</summary>
         <ul class="ticks">${ASKED.map((a) => `<li>${ICON.check}<span>${esc(a)}</span></li>`).join('')}</ul>

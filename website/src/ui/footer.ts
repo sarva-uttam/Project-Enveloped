@@ -1,9 +1,9 @@
 import { brandLogo } from './brand';
 
 const GROUPS: { title: string; links: [string, string][] }[] = [
-  { title: 'Explore', links: [['/templates', 'All templates'], ['/occasions', 'Occasions'], ['/custom', 'Custom request']] },
+  { title: 'Browse', links: [['/templates', 'Templates'], ['/occasions', 'Occasions'], ['/custom', 'Custom request']] },
   { title: 'Help', links: [['/how-it-works', 'How it works'], ['/how-it-works#faq', 'Questions'], ['/contact', 'Contact']] },
-  { title: 'Yours', links: [['/favourites', 'Saved designs'], ['/account', 'Your data on this device']] },
+  { title: 'Your account', links: [['/account', 'Account'], ['/favourites', 'Saved designs']] },
   { title: 'Policies', links: [['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/refunds', 'Refunds and cancellations'], ['/cookies', 'Cookies and storage']] },
 ];
 

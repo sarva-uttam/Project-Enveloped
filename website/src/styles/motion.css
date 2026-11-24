@@ -3,8 +3,8 @@
    Reduced motion swaps everything for instant states. Hidden tabs pause loops. */
 
 /* Reveal: a sheet of paper settling onto the page */
-.motion-ready [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(18px) rotate(.4deg); }
-.motion-ready [data-reveal] { transition: opacity .55s var(--ease-out), transform .65s var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+.motion-ready [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(12px); }
+.motion-ready [data-reveal] { transition: opacity .4s var(--ease-out), transform .5s var(--ease-out); transition-delay: calc(min(var(--i, 0), 4) * 50ms); }
 .is-tab-hidden * { animation-play-state: paused !important; }
 
 /* Button press + one gleam */
@@ -44,9 +44,10 @@ dialog.is-closing::backdrop { animation: fade-out .22s ease-in forwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes fade-out { to { opacity: 0; } }
 
-/* Page changes: a fast, shallow paper slide. The selected card's artwork continues into the detail view and back. */
-::view-transition-old(root) { animation: paper-out .24s ease-in both; }
-::view-transition-new(root) { animation: paper-in .32s var(--ease-out) both; }
+/* Page changes: a fast, shallow paper slide. The selected card's artwork continues into the detail view and back.
+   The old page leaves quickly before the new one arrives, so old and new text never overlap under the moving art. */
+::view-transition-old(root) { animation: paper-out .14s ease-in both; }
+::view-transition-new(root) { animation: paper-in .3s var(--ease-out) .12s both; }
 html[data-nav="back"]::view-transition-old(root) { animation-name: paper-out-back; }
 html[data-nav="back"]::view-transition-new(root) { animation-name: paper-in-back; }
 ::view-transition-group(template-art) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .8, .25, 1); z-index: 5; }
@@ -75,6 +76,4 @@ html[data-motion="reduce"] ::view-transition-group(*), html[data-motion="reduce"
   animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
   transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
 }
-html[data-motion="reduce"] .env__card { transform: translateY(calc(var(--w) * -.39)) rotate(-2.5deg); animation: none !important; }
-html[data-motion="reduce"] .env__flecks { display: none; }
 html[data-motion="reduce"] .card__mat { transform: none !important; }

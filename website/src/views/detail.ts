@@ -21,8 +21,8 @@ function gallery(t: Template): string {
 
 function enquiryCopy(t: Template): { lead: string; button: string } {
   return t.availability === 'available'
-    ? { lead: 'Tell us about your event. We agree the scope and price with you personally before any work starts.', button: 'Start an enquiry' }
-    : { lead: 'Not orderable yet. Tell us you are interested, or ask for a custom design based on this idea.', button: 'Ask about this idea' };
+    ? { lead: 'Tell us about your event. We agree the scope and price with you personally before any work starts.', button: `Enquire about ${t.name}` }
+    : { lead: 'Not orderable yet. Tell us you are interested, or ask for a custom design based on this idea.', button: `Ask about ${t.name}` };
 }
 
 export function detailView(ctx: RouteContext): View {
@@ -106,7 +106,7 @@ export function detailView(ctx: RouteContext): View {
 
       <div class="action-bar" role="region" aria-label="Quick actions">
         ${raw(heartButton(t, saved, 'action-bar__heart'))}
-        <button type="button" class="btn btn--primary action-bar__go" data-enquire>${raw(ICON.envelope)}${copy.button}</button>
+        <button type="button" class="btn btn--primary action-bar__go" data-enquire>${copy.button}</button>
       </div>
     </article>`,
     mount(root) {

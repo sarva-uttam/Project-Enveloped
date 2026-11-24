@@ -85,6 +85,9 @@ export class Router {
     const url = new URL(href, location.href);
     if (url.origin !== location.origin) { location.href = href; return; }
     const samePage = url.pathname === location.pathname && url.search === location.search;
+    // A second tap on the link of the page already shown (or a rapid double tap) must not stack a duplicate entry
+    // or start a second transition.
+    if (samePage && !url.hash && !opts.replace) return;
     if (samePage && url.hash) {
       history.pushState({ idx: ++this.idx, scroll: window.scrollY } satisfies EntryState, '', url);
       this.scrollToHash(url.hash, true);

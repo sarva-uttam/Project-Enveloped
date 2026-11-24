@@ -28,6 +28,7 @@ export function headerHtml(): string {
         <ul>${NAV.map((n) => `<li><a href="${n.href}" data-nav="${n.href}">${esc(n.label)}</a></li>`).join('')}</ul>
       </nav>
       <div class="site-header__actions">
+        <a class="icon-btn site-header__account" href="/account" aria-label="Account" data-nav="/account">${ICON.user}</a>
         <a class="saved-link site-header__fav" href="/favourites" aria-label="Saved designs" data-nav="/favourites" data-saved-target>${ICON.heart}<span class="saved-link__label">Saved</span><span class="count-dot" data-fav-count hidden></span></a>
         <a class="btn btn--primary btn--sm site-header__cta" href="/templates">Browse templates</a>
       </div>
@@ -44,6 +45,7 @@ export function headerHtml(): string {
         <li><a href="/custom"><span>Custom request</span>${ICON.arrowRight}</a></li>
         <li><a href="/how-it-works"><span>How it works</span>${ICON.arrowRight}</a></li>
         <li><a href="/favourites"><span>Saved designs</span><span class="count-dot count-dot--inline" data-fav-count hidden></span></a></li>
+        <li><a href="/account"><span>Account</span>${ICON.arrowRight}</a></li>
       </ul>
       <p class="drawer__label">Ready to personalise</p>
       <ul class="drawer__occasions">${ready.map((o) => {
@@ -66,7 +68,7 @@ export function headerHtml(): string {
 export function updateHeader(path: string): void {
   document.querySelectorAll<HTMLAnchorElement>('[data-nav]').forEach((a) => {
     const nav = NAV.find((n) => n.href === a.dataset.nav);
-    const active = nav ? nav.match.test(path) : a.dataset.nav === path || (a.dataset.nav === '/favourites' && path === '/account');
+    const active = nav ? nav.match.test(path) : a.dataset.nav === path;
     if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   updateFavCount();

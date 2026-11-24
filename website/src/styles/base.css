@@ -38,8 +38,8 @@ h1:focus, h1:focus-visible, section:focus, [tabindex="-1"]:focus { outline: none
 .small { font-size: var(--fs-small); }
 .center { text-align: center; }
 .lead { font-size: var(--fs-lead); color: var(--ink-2); max-width: 40rem; }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 650 var(--fs-meta)/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin-bottom: var(--s-3); }
-.eyebrow::before { content: ""; width: 22px; height: 1.5px; background: currentColor; opacity: .7; }
+.eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 650 var(--fs-meta)/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: var(--s-3); }
+.eyebrow::before { content: ""; width: 22px; height: 1.5px; background: var(--vermilion); }
 .accent { color: var(--vermilion); }
 .text-link { display: inline-flex; align-items: center; gap: .35em; font-weight: 600; text-decoration: none; color: var(--red); }
 .text-link .icon { width: 18px; height: 18px; transition: transform var(--t-med) var(--ease-out); }

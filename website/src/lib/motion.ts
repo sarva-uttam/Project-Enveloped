@@ -22,7 +22,7 @@ export function initMotion(): void {
         e.target.classList.add('is-revealed');
         observer?.unobserve(e.target);
       }
-    }, { rootMargin: '0px 0px -4% 0px', threshold: 0.05 });
+    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     docEl.classList.add('motion-ready');
   }
   // Pause every looping animation while the tab is hidden.

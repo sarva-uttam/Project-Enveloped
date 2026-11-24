@@ -1,20 +1,33 @@
 {
- "cpu x1": {
-  "fcp": 20,
-  "dcl": 27,
-  "lcp": 60,
-  "cls": 0,
-  "longTaskTotalMs": 0,
-  "longTaskMaxMs": 0,
-  "rafPerSecDuringHero": 61
- },
- "cpu x4": {
-  "fcp": 184,
-  "dcl": 87,
-  "lcp": 184,
-  "cls": 0,
-  "longTaskTotalMs": 127,
-  "longTaskMaxMs": 76,
-  "rafPerSecDuringHero": 61
- }
+  "cpu_x1": {
+    "fcp": 100,
+    "lcp": 100,
+    "lcpEl": "hero-media__still",
+    "cls": 0,
+    "longTasks": [],
+    "video": {
+      "fps": 24,
+      "dropped": 0,
+      "src": "hero-envelope.webm"
+    }
+  },
+  "cpu_x4": {
+    "fcp": 204,
+    "lcp": 272,
+    "lcpEl": "hero-media__video",
+    "cls": 0,
+    "longTasks": [
+      135
+    ],
+    "video": {
+      "fps": 24.2,
+      "dropped": 0,
+      "src": "hero-envelope.webm"
+    }
+  },
+  "mp4Fallback": {
+    "src": "hero-envelope.mp4",
+    "playing": true
+  },
+  "method": "Production build served by vite preview on localhost; headless Chromium (desktop, software rendering) with a 384x832 viewport at DPR 2; CPU throttling via CDP. Not a physical phone, not a real network."
 }

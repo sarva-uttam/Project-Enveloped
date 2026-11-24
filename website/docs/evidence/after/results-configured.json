@@ -1,5 +1,5 @@
 {
-  "base": "http://127.0.0.1:4192",
+  "base": "http://127.0.0.1:4190",
   "mode": "configured",
   "browser": "Chromium (playwright-core 1.64.1), headless, desktop emulation",
   "results": [
@@ -69,49 +69,108 @@
       "detail": "This envelope is empty"
     },
     {
-      "name": "hero: browse action is visible at once; envelope opens and the card settles above it",
+      "name": "hero 360x740: headline and main browsing action sit above the fold",
       "pass": true,
       "detail": {
-        "early": {
-          "cta": true,
-          "ctaVisible": true
-        },
-        "hero": {
-          "settled": true,
-          "cardAboveEnvelope": true,
-          "plays": 0
+        "h1": 200.71875,
+        "cta": 361.890625,
+        "h": 740
+      }
+    },
+    {
+      "name": "hero 384x832: headline and main browsing action sit above the fold",
+      "pass": true,
+      "detail": {
+        "h1": 205.09375,
+        "cta": 366.265625,
+        "h": 832
+      }
+    },
+    {
+      "name": "hero: still image in place, muted looping video without controls plays, no Play control, old CSS envelope gone",
+      "pass": true,
+      "detail": {
+        "still": true,
+        "video": true,
+        "muted": true,
+        "controls": false,
+        "loop": true,
+        "playing": true,
+        "plays": 0,
+        "oldEnvelope": 0
+      }
+    },
+    {
+      "name": "hero video pauses off screen and in a hidden tab, and resumes",
+      "pass": true,
+      "detail": {
+        "offscreen": true,
+        "back": true,
+        "hidden": true,
+        "visible": true
+      }
+    },
+    {
+      "name": "returning home resumes the animation instead of restarting the entrance",
+      "pass": true,
+      "detail": {
+        "t0": 5.4006,
+        "t1": 6.3341
+      }
+    },
+    {
+      "name": "story: a tapped step changes the picture and the explanation right beside it",
+      "pass": true,
+      "detail": {
+        "sel": "true",
+        "shot": "3",
+        "title": "Your message appears",
+        "gap": 53,
+        "shotInView": true
+      }
+    },
+    {
+      "name": "personalisation example highlights the part and is labelled as an example, not an editor",
+      "pass": true,
+      "detail": {
+        "line": "music",
+        "note": "A track from our collection, or one you supply that we check is suitable.",
+        "tag": "Example · not an editor"
+      }
+    },
+    {
+      "name": "hero fallback: blocked video leaves the still image showing, no controls appear",
+      "pass": true,
+      "detail": {
+        "still": 692,
+        "playing": false,
+        "stillOpacity": "1"
+      }
+    },
+    {
+      "name": "carousel shows its position and the Next button moves one design",
+      "pass": true,
+      "detail": {
+        "before": "1",
+        "after": {
+          "pos": "2",
+          "left": 239
         }
       }
     },
     {
-      "name": "story chapters switch the still image (tabs)",
-      "pass": true,
-      "detail": {
-        "sel": "true",
-        "shot": "2"
-      }
-    },
-    {
-      "name": "personalisation keys highlight the matching part of the invitation",
-      "pass": true,
-      "detail": {
-        "line": "music",
-        "note": "A track from our collection, or one you supply that we check is suitable."
-      }
-    },
-    {
-      "name": "home rail card morphs from the tapped copy, and Back restores the rail position",
+      "name": "carousel card morphs from the tapped copy; Back restores the page and carousel position",
       "pass": true,
       "detail": {
         "fwd": [
           "rail",
-          "rail",
           "rail"
         ],
-        "y0": 973,
+        "y0": 1040,
         "back": {
-          "y": 973,
-          "railInView": true
+          "y": 1040,
+          "pos": "2",
+          "left": 239
         }
       }
     },
@@ -126,7 +185,7 @@
     {
       "name": "category is kept in the address",
       "pass": true,
-      "detail": "http://127.0.0.1:4192/templates?occasion=christmas"
+      "detail": "http://127.0.0.1:4190/templates?occasion=christmas"
     },
     {
       "name": "category without designs shows an honest empty state with a custom-request route",
@@ -163,8 +222,8 @@
       "name": "\"Back to templates\" returns to the same scroll position",
       "pass": true,
       "detail": {
-        "y0": 547,
-        "y1": 547,
+        "y0": 913,
+        "y1": 913,
         "backText": "Back to templates"
       }
     },
@@ -172,8 +231,8 @@
       "name": "browser Back returns to the same scroll position",
       "pass": true,
       "detail": {
-        "y0b": 547,
-        "y2": 547
+        "y0b": 1007,
+        "y2": 1007
       }
     },
     {
@@ -189,13 +248,13 @@
       "pass": true
     },
     {
-      "name": "concept detail is labelled Concept / not orderable",
+      "name": "concept detail is labelled Design concept / not orderable",
       "pass": true,
       "detail": {
-        "badge": "Concept",
-        "hint": "A design in the making · not orderable yet",
+        "badge": "Design concept",
+        "hint": "An idea we are developing · not orderable yet, and the finished design may differ",
         "note": "Concept illustration of a design in the making. The finished setting may look different.",
-        "cta": "Ask about this idea"
+        "cta": "Ask about Red Envelope"
       }
     },
     {
@@ -228,6 +287,15 @@
       }
     },
     {
+      "name": "rapid save/remove replaces the notice instead of piling up",
+      "pass": true,
+      "detail": {
+        "regions": 1,
+        "lines": 1,
+        "text": "Removed Red Envelope."
+      }
+    },
+    {
       "name": "heart reflects the saved state and header counts it",
       "pass": true
     },
@@ -244,20 +312,22 @@
       "pass": true
     },
     {
-      "name": "/account opens Saved designs with data controls, and no sign-in button or fake form",
+      "name": "/account is its own page: honest status, no sign-in control or fake form, links to saved designs and data controls",
       "pass": true,
       "detail": {
-        "h1": "Saved designs",
+        "h1": "Your account",
+        "status": "Signing in is not available yet",
         "signIn": 0,
         "inputs": 0,
-        "clear": true
+        "clear": true,
+        "saved": true
       }
     },
     {
-      "name": "header offers Saved designs and no account icon",
+      "name": "header has separate Account and Saved designs entries",
       "pass": true,
       "detail": {
-        "account": 0,
+        "account": "page",
         "saved": "/favourites"
       }
     },
@@ -267,12 +337,12 @@
       "detail": {
         "n": 29,
         "last": {
-          "x": 52.000003814697266,
-          "y": 295.6877899169922
+          "x": 52.00000190734863,
+          "y": 285.1871795654297
         },
         "tgt": {
           "x": 52,
-          "y": 292.6875,
+          "y": 282.18748474121094,
           "open": true
         }
       }
@@ -280,7 +350,11 @@
     {
       "name": "enquiry panel opens for the selected template and explains the survey",
       "pass": true,
-      "detail": "Christmas Magic · Christmas"
+      "detail": {
+        "about": "Christmas Magic · Christmas",
+        "title": "Enquire about Christmas Magic",
+        "button": "Enquire about Christmas Magic"
+      }
     },
     {
       "name": "envelope flight runs when the panel opens",
@@ -314,10 +388,12 @@
       "pass": true
     },
     {
-      "name": "custom request opens its own enquiry",
+      "name": "custom request opens its own enquiry with an example brief and says references are optional",
       "pass": true,
       "detail": {
         "about": "Custom request",
+        "example": "“A Divali invitation for a family dinner on a Saturday evening. Guests arrive in a courtyard with diyas and a rangoli, then find our message. About 60 guests, replying on WhatsApp.”",
+        "optional": true,
         "survey": "https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform?usp=pp_url&entry.1000000=Custom+request"
       }
     },
@@ -352,7 +428,7 @@
       "detail": {
         "attr": "reduce",
         "hidden": 0,
-        "total": 23
+        "total": 27
       }
     },
     {
@@ -360,11 +436,12 @@
       "pass": true
     },
     {
-      "name": "reduced motion: the hero shows its final opened state at once",
+      "name": "reduced motion: no video is requested; the settled (open) still is shown",
       "pass": true,
       "detail": {
-        "open": true,
-        "card": "matrix(0.999048, -0.0436194, 0.0436194, 0.999048, 0, -110.822)"
+        "video": 0,
+        "still": "/media/hero/hero-envelope-open.webp",
+        "media": []
       }
     },
     {

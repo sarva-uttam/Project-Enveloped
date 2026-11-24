@@ -9,11 +9,12 @@ export const SITE = {
 
 export interface Step { title: string; text: string }
 
+// The human service, in the order it happens. No turnaround, revision or price promises.
 export const ORDER_STEPS: Step[] = [
-  { title: 'Choose a design or an idea', text: 'Pick from the collection, or describe something new.' },
-  { title: 'Tell us about your event', text: 'A short Google Form or a WhatsApp message. Nothing is ordered yet.' },
-  { title: 'We talk it through', text: 'We agree the scope and price with you personally before any work starts.' },
-  { title: 'We prepare, you check', text: 'We personalise it and share it with you before it goes to your guests.' },
+  { title: 'Choose a design', text: 'Pick a template, or describe an idea of your own.' },
+  { title: 'We discuss the brief', text: 'Through a short form or WhatsApp. We agree the scope and price with you before any work starts.' },
+  { title: 'We prepare it', text: 'We personalise the invitation with your words, details and music.' },
+  { title: 'You review it', text: 'We share it with you to check before it is released to your guests.' },
 ];
 
 export const PERSONALISE_ITEMS: Step[] = [
@@ -25,17 +26,27 @@ export const PERSONALISE_ITEMS: Step[] = [
 
 export const FIXED_EXPLAINER = 'Each template has a setting, objects, camera journey and story that we design and keep fixed, so every invitation stays polished. If you want a different setting or story, ask for a custom design.';
 
-export interface Faq { q: string; a: string }
+export interface Faq { id: string; q: string; a: string }
 
 export const FAQS: Faq[] = [
-  { q: 'What do my guests receive?', a: 'A link. Opening it plays the interactive invitation or wish in their phone browser — there is nothing to install. The designs are made for phone screens first.' },
-  { q: 'Can I see Christmas Magic in motion?', a: 'The pictures on this website are still images. Ask us and we can show you more of Christmas Magic while we discuss your event.' },
-  { q: 'How much does it cost?', a: 'It depends on the design and what you need. We discuss your requirements with you and agree a quote before any work or payment. There is no payment on this website.' },
-  { q: 'How long does it take?', a: 'It depends on the scope and on having your details. We will give you an estimate when we agree the quote.' },
-  { q: 'Can I change the setting, objects or story?', a: 'Not in a catalogue template — those are designed by us and stay fixed. You personalise the wording, event details, music and replies. For a different idea, send a custom request.' },
-  { q: 'What do “Available” and “Concept” mean?', a: 'Available designs exist and can be personalised now. A concept is an idea for a future design: its picture is an illustration, and it cannot be ordered yet.' },
-  { q: 'Do I need an account?', a: 'No. You can browse, save designs and enquire without signing in. Saved designs stay in this browser on this device.' },
-  { q: 'How do guests reply?', a: 'Where a design includes a reply card, it opens WhatsApp with a prepared message that the guest sends to you themselves. This website does not collect or store replies.' },
+  { id: 'cost', q: 'How much does it cost?', a: 'It depends on the design and what you need. We agree a quote with you before any work or payment. There is no payment on this website.' },
+  { id: 'time', q: 'How long does it take?', a: 'It depends on the scope and on having your details. We give you an estimate when we agree the quote.' },
+  { id: 'change', q: 'Can I change the setting, objects or story?', a: 'Not in a catalogue template: those are designed by us and stay fixed. You personalise the wording, event details, music and replies. For a different idea, send a custom request.' },
+  { id: 'labels', q: 'What do “Ready to personalise” and “Design concept” mean?', a: 'A template that is ready to personalise exists and can be ordered now. A design concept is an idea we are developing: its picture is an illustration and it cannot be ordered yet.' },
+  { id: 'motion', q: 'Can I see Christmas Magic in motion?', a: 'The template pictures on this website are still images. Ask us and we can show you more of Christmas Magic while we discuss your event.' },
+  { id: 'account', q: 'Do I need an account?', a: 'No. You can browse, save designs and enquire without signing in. Saved designs stay in this browser on this device. Customer accounts are planned but not available yet.' },
+  { id: 'replies', q: 'How do guests reply?', a: 'Where a design includes a reply card, it opens WhatsApp with a prepared message that the guest sends to you themselves. This website does not collect or store replies.' },
+];
+
+/** What guests can rely on. `known` separates checked behaviour from limits we are still confirming. */
+export interface GuestNote { title: string; text: string; known: boolean }
+
+export const GUEST_NOTES: GuestNote[] = [
+  { title: 'No account for guests', text: 'Guests open the link and the invitation starts. They do not sign up or log in.', known: true },
+  { title: 'Nothing to install', text: 'It runs in the phone’s web browser. There is no app to download.', known: true },
+  { title: 'Shared as a link', text: 'You send one link however you usually share things: WhatsApp, Messenger, SMS or email.', known: true },
+  { title: 'Fine without sound', text: 'Music is a soft background. Every word of your message is on screen, so it reads the same with the sound off.', known: true },
+  { title: 'Known device limits', text: 'It uses 3D graphics in the browser and is made for recent phones. Very old phones or battery-saving modes may run it more slowly. So far it has been checked in desktop Chrome with phone-sized screens; checks on a range of real phones are still to come.', known: false },
 ];
 
 export const POLICY_MISSING = [
@@ -44,3 +55,7 @@ export const POLICY_MISSING = [
   'Payment, cancellation and refund terms',
   'How long enquiry details are kept',
 ];
+
+/** A short example of a useful custom brief (illustrative, not a real client). */
+export const CUSTOM_BRIEF_EXAMPLE = '“A Divali invitation for a family dinner on a Saturday evening. Guests arrive in a courtyard with diyas and a rangoli, then find our message. About 60 guests, replying on WhatsApp.”';
+export const CUSTOM_BRIEF_NOTE = 'References, photos or a sketch are welcome but optional. A few sentences are enough to start.';
