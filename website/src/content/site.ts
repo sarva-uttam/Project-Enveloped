@@ -10,10 +10,10 @@ export const SITE = {
 export interface Step { title: string; text: string }
 
 export const ORDER_STEPS: Step[] = [
-  { title: 'Choose a design or describe an idea', text: 'Pick a template from the collection, or tell us about something new for a custom request.' },
-  { title: 'Tell us about your event', text: 'Fill in a short Google Form, or message us on WhatsApp. Either way, nothing is ordered yet.' },
-  { title: 'We talk it through', text: 'We contact you personally to go over your details and what is possible, then agree the scope and a quote with you before any work starts.' },
-  { title: 'We prepare and you check', text: 'We personalise the invitation and share it with you to check before it goes to your guests.' },
+  { title: 'Choose a design or an idea', text: 'Pick from the collection, or describe something new.' },
+  { title: 'Tell us about your event', text: 'A short Google Form or a WhatsApp message. Nothing is ordered yet.' },
+  { title: 'We talk it through', text: 'We agree the scope and price with you personally before any work starts.' },
+  { title: 'We prepare, you check', text: 'We personalise it and share it with you before it goes to your guests.' },
 ];
 
 export const PERSONALISE_ITEMS: Step[] = [
@@ -29,12 +29,12 @@ export interface Faq { q: string; a: string }
 
 export const FAQS: Faq[] = [
   { q: 'What do my guests receive?', a: 'A link. Opening it plays the interactive invitation or wish in their phone browser — there is nothing to install. The designs are made for phone screens first.' },
-  { q: 'Can I play Christmas Magic on this website?', a: 'Not yet. This first version of the website shows still images of each design. Ask us on WhatsApp if you would like to see more of Christmas Magic.' },
+  { q: 'Can I see Christmas Magic in motion?', a: 'The pictures on this website are still images. Ask us and we can show you more of Christmas Magic while we discuss your event.' },
   { q: 'How much does it cost?', a: 'It depends on the design and what you need. We discuss your requirements with you and agree a quote before any work or payment. There is no payment on this website.' },
   { q: 'How long does it take?', a: 'It depends on the scope and on having your details. We will give you an estimate when we agree the quote.' },
   { q: 'Can I change the setting, objects or story?', a: 'Not in a catalogue template — those are designed by us and stay fixed. You personalise the wording, event details, music and replies. For a different idea, send a custom request.' },
-  { q: 'What do “Concept” and “Available” mean?', a: 'Available means the template exists and can be personalised. Concept means an idea for a future design: the picture is an illustration and the template cannot be ordered yet.' },
-  { q: 'Do I need an account?', a: 'No. You can browse and enquire without signing in. Accounts are not available yet; for now, favourites are saved on this device only.' },
+  { q: 'What do “Available” and “Concept” mean?', a: 'Available designs exist and can be personalised now. A concept is an idea for a future design: its picture is an illustration, and it cannot be ordered yet.' },
+  { q: 'Do I need an account?', a: 'No. You can browse, save designs and enquire without signing in. Saved designs stay in this browser on this device.' },
   { q: 'How do guests reply?', a: 'Where a design includes a reply card, it opens WhatsApp with a prepared message that the guest sends to you themselves. This website does not collect or store replies.' },
 ];
 

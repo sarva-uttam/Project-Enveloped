@@ -74,7 +74,7 @@ const CONCEPT_PERSONALISED = [
   'Music chosen with you',
   'An invitation or a simple wish',
 ];
-const CONCEPT_NOTE = 'This is a concept illustration of a design we would like to make. The template does not exist yet; the finished setting may look different.';
+const CONCEPT_NOTE = 'Concept illustration of a design in the making. The finished setting may look different.';
 
 export const TEMPLATES: Template[] = [
   {
@@ -101,7 +101,7 @@ export const TEMPLATES: Template[] = [
       'Music from our collection, or a track you supply (we check it is suitable to use)',
       'Invitation or wish: guests reply with attendance and numbers, or send a short message back through WhatsApp',
     ],
-    previewNote: 'These are still images from the Christmas Magic template. The playable experience is not on this website yet.',
+    previewNote: 'Still image from Christmas Magic. The invitation itself moves and opens on your guests’ phones.',
     card: {
       src: '/images/templates/christmas-magic-card',
       widths: [400, 800],
@@ -211,9 +211,9 @@ export const AVAILABILITY_LABEL: Record<Availability, string> = {
 };
 
 export const AVAILABILITY_HINT: Record<Availability, string> = {
-  available: 'Ready to personalise · static preview shown',
+  available: 'Ready to personalise',
   'in-preparation': 'Being made · not orderable yet',
-  concept: 'Idea for a future design · not orderable yet',
+  concept: 'A design in the making · not orderable yet',
 };
 
 export const KIND_LABEL: Record<ExperienceKind, string> = { invitation: 'Invitation', wish: 'Wish' };

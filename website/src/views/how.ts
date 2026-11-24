@@ -1,6 +1,7 @@
 import type { View } from '../lib/router';
 import { revealIn } from '../lib/motion';
-import { faqSection, personaliseSection, stepsSection, whatsappBand } from './sections';
+import { bindEnquiryButtons } from '../ui/enquiry';
+import { anatomySection, enquiryFinale, faqSection, mountAnatomy, mountStory, storySection, trailSection } from './sections';
 
 export function howView(): View {
   return {
@@ -8,15 +9,20 @@ export function howView(): View {
     description: 'How ordering a personalised interactive invitation from Enveloped works: choose, tell us, agree a quote, review.',
     html: `<section class="page-head">
       <div class="container">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">How it works</span></nav>
-        <h1>How it works</h1>
-        <p class="lead">An Enveloped invitation is a small interactive 3D experience. Your guests open it from a link on their phone, follow a short guided journey and find your message inside.</p>
+        <h1>How it <em>works</em></h1>
+        <p class="lead">Your guests open a link on their phone, follow a short guided journey and find your message inside.</p>
       </div>
     </section>
-    ${stepsSection({ heading: 'Ordering, step by step' })}
-    ${personaliseSection()}
+    ${trailSection({ heading: 'Ordering, <em>step by step</em>' })}
+    ${storySection()}
+    ${anatomySection()}
     ${faqSection({ id: 'faq' })}
-    ${whatsappBand()}`,
-    mount: (root) => revealIn(root),
+    ${enquiryFinale()}`,
+    mount(root) {
+      revealIn(root);
+      mountStory(root);
+      mountAnatomy(root);
+      bindEnquiryButtons(root, () => ({ templateName: null }));
+    },
   };
 }

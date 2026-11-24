@@ -2,11 +2,13 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/components.css';
+import './styles/hero.css';
 import './styles/pages.css';
 import './styles/motion.css';
 
 import { CONTACT, missingSettings } from './config/contact';
 import { initMotion, revealIn } from './lib/motion';
+import { closeDialog } from './lib/dialog';
 import { Router } from './lib/router';
 import { setRouter } from './state';
 import { footerHtml, syncFooter } from './ui/footer';
@@ -41,8 +43,19 @@ function startSite(): void {
   document.querySelector('[data-open-menu]')?.addEventListener('click', () => menu.showModal());
   menu.addEventListener('click', (e) => {
     const t = e.target as Element;
-    if (t === menu || t.closest('[data-close-dialog]') || t.closest('a[href]')) menu.close();
+    if (t.closest('a[href]')) { menu.close(); return; } // navigation: close at once so the page change is seen
+    if (t === menu || t.closest('[data-close-dialog]')) closeDialog(menu);
   });
+  // Escape also closes with the exit animation.
+  document.addEventListener('cancel', (e) => {
+    const d = e.target;
+    if (d instanceof HTMLDialogElement) { e.preventDefault(); closeDialog(d); }
+  }, true);
+  // Header gains a hairline once the page scrolls under it.
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  const onScroll = () => header?.classList.toggle('is-scrolled', window.scrollY > 4);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
   document.querySelector('[data-to-top]')?.addEventListener('click', (e) => {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: document.documentElement.dataset.motion === 'reduce' ? 'instant' : 'smooth' });

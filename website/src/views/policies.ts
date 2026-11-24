@@ -12,7 +12,6 @@ function page(title: string, description: string, body: string, missing: string[
     title,
     description,
     html: `<section class="page-head"><div class="container container--narrow">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">${esc(title)}</span></nav>
       <h1>${esc(title)}</h1>
     </div></section>
     <section class="section section--flush"><div class="container container--narrow prose">

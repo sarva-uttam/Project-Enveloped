@@ -8,7 +8,6 @@ export function occasionsView(): View {
     description: 'Festivals and family celebrations in Mauritius that Enveloped designs interactive invitations and wishes for.',
     html: `<section class="page-head">
       <div class="container">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Occasions</span></nav>
         <h1>Occasions</h1>
         <p class="lead">Festivals and family celebrations in Mauritius. Some have designs today; for others we can discuss a custom design.</p>
       </div>

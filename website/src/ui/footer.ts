@@ -3,7 +3,7 @@ import { brandLogo } from './brand';
 const GROUPS: { title: string; links: [string, string][] }[] = [
   { title: 'Explore', links: [['/templates', 'All templates'], ['/occasions', 'Occasions'], ['/custom', 'Custom request']] },
   { title: 'Help', links: [['/how-it-works', 'How it works'], ['/how-it-works#faq', 'Questions'], ['/contact', 'Contact']] },
-  { title: 'Your saved designs', links: [['/favourites', 'Favourites'], ['/account', 'Account and privacy']] },
+  { title: 'Yours', links: [['/favourites', 'Saved designs'], ['/account', 'Your data on this device']] },
   { title: 'Policies', links: [['/privacy', 'Privacy'], ['/terms', 'Terms'], ['/refunds', 'Refunds and cancellations'], ['/cookies', 'Cookies and storage']] },
 ];
 
@@ -12,7 +12,7 @@ export function footerHtml(): string {
     <div class="container site-footer__inner">
       <div class="site-footer__brand">
         <a href="/" aria-label="Enveloped home">${brandLogo('lg', 'light')}</a>
-        <p>Personalised interactive 3D invitations and wishes for celebrations in Mauritius.</p>
+        <p>Personalised 3D invitations and wishes for celebrations in Mauritius, opened through a simple link.</p>
       </div>
       <div class="site-footer__groups">
         ${GROUPS.map((g) => `<details class="site-footer__group" data-footer-group>
@@ -22,7 +22,7 @@ export function footerHtml(): string {
       </div>
     </div>
     <div class="container site-footer__base">
-      <p>© ${new Date().getFullYear()} Enveloped. Review version — not yet public.</p>
+      <p>© ${new Date().getFullYear()} Enveloped${import.meta.env.DEV ? ' · review build' : ''}</p>
       <a href="#main" data-to-top>Back to top</a>
     </div>
   </footer>`;

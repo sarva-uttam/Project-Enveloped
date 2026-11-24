@@ -10,7 +10,6 @@ export function contactView(): View {
     title: 'Contact',
     description: 'Contact Enveloped on WhatsApp Business or through our Google Forms survey.',
     html: `<section class="page-head"><div class="container">
-      <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Contact</span></nav>
       <h1>Contact us</h1>
       <p class="lead">We discuss every invitation personally — your requirements, the scope and the quote.</p>
     </div></section>

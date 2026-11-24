@@ -133,3 +133,15 @@ The owner requested a mobile-first showroom website, using Evite's mobile browsi
 - Checks: typecheck, 22 unit tests, and 47 configured plus 44 unconfigured browser checks in emulated phone and 16:9 desktop viewports. Physical-phone testing is pending. Design approval, merge and deployment remain owner decisions.
 
 Later the same day the owner changed the localhost default: on a PC the dev server now shows the site in a centred 384 × 832 mobile preview, with a development-only Mobile preview / Desktop preview toggle (Mobile by default). This replaces the earlier 16:9 desktop default for review. Real phones get no frame. The production build is unchanged and the responsive desktop layout is kept.
+
+## 25 November 2026 — public website visual refinement
+
+The owner reviewed the first website version and agreed with fourteen design findings: copy too long, flat hero, brochure feel, inconsistent artwork, colour carrying the identity, weak small logo, menu over-weighting unfinished categories, account dead end, disconnected enquiry routes, development wording, uneven spacing, small text, no motion signature, and tests treated as design approval. The owner asked for substantially stronger visual impact. Refined on `feat/public-website-showroom` (checkpoint tag `checkpoint/pre-showroom-refinement-a220bdb`).
+
+- New visual language: ivory paper with grain, one dark surface, vermilion for focal points; self-hosted Fraunces headings (OFL); 13px minimum metadata; one card presentation standard for finished stills and concepts.
+- Signature hero: a layered envelope whose seal releases, flap opens with its lining and card rises and settles. The template image stays static and nothing blocks browsing. Motion system: flying envelope into the enquiry panel, heart to Saved designs, card-to-detail morph and back, rearranging filters, paper page slides, animated dialogs. Reduced motion and hidden tabs handled.
+- Menu shows ready occasions and routes the rest to "More celebrations" and custom requests. The header has no account icon; `/account` opens Saved designs with data controls. No sign-in is imitated.
+- Logo: a provisional small-size cut of the same redrawn emblem for the header; final brand artwork is still not supplied.
+- Contact settings are still missing (no legitimate values in the repository). The owner was asked for the WhatsApp Business number and Google Form link; the site shows designed "not connected yet" states.
+- Checks: typecheck, 22 unit tests, 64/64 dev and 55/55 production-build browser checks (placeholder contacts), local performance measurement and a normal-speed recording. Physical-phone checks pending. Passing checks are not design approval; visual acceptance, merge and deployment remain owner decisions.
+

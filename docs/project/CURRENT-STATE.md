@@ -24,7 +24,7 @@ This document reconciles repository records with the owner’s later conversatio
 | Built-in response storage | Deferred | Future client survey choice; no backend implementation claimed |
 | Physical-phone validation | Pending | Desktop emulation/software rendering does not replace it |
 | Saved template package | Merged into `main` as templates/christmas-magic | Preserved development template; not visual or release approval |
-| Public website (showroom) | First review version on `feat/public-website-showroom` (`website/`) | Static previews, device-only favourites, Google Forms/WhatsApp handoffs. Business contact settings, account provider and physical-phone checks pending; not merged, deployed or design-approved |
+| Public website (showroom) | Refined review version on `feat/public-website-showroom` (`website/`) | Envelope hero and motion system, static previews in one presentation standard, Saved designs on this device, Google Forms/WhatsApp handoffs. Business contact settings, final logo, account provider and physical-phone checks pending; not merged, deployed or design-approved |
 | Public deployment | Pending | No deployment/production approval inferred |
 
 ## Source and evidence

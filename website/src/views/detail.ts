@@ -12,7 +12,7 @@ import { notFoundView } from './not-found';
 function gallery(t: Template): string {
   if (!t.gallery.length) return '';
   return html`<section class="detail__gallery" aria-labelledby="gallery-title">
-    <h2 id="gallery-title" class="h3">Still images from the template</h2>
+    <h2 id="gallery-title" class="h3">Moments from the template</h2><p class="small muted">Still images</p>
     <ul class="gallery" data-stagger>${t.gallery.map((g) => raw(html`<li><figure>
       <img src="${defaultSrc(g)}" srcset="${srcset(g) ?? ''}" sizes="(min-width: 1000px) 200px, 42vw" alt="${g.alt}" width="420" height="${Math.round(420 / g.ratio)}" loading="lazy" decoding="async">
       <figcaption>${g.caption}</figcaption></figure></li>`))}</ul>
@@ -21,8 +21,8 @@ function gallery(t: Template): string {
 
 function enquiryCopy(t: Template): { lead: string; button: string } {
   return t.availability === 'available'
-    ? { lead: 'Tell us about your event. We discuss your requirements and agree a quote with you before any work starts.', button: 'Start an enquiry' }
-    : { lead: 'This design cannot be ordered yet. You can tell us you are interested, or ask about a custom design based on this idea.', button: 'Ask about this idea' };
+    ? { lead: 'Tell us about your event. We agree the scope and price with you personally before any work starts.', button: 'Start an enquiry' }
+    : { lead: 'Not orderable yet. Tell us you are interested, or ask for a custom design based on this idea.', button: 'Ask about this idea' };
 }
 
 export function detailView(ctx: RouteContext): View {
@@ -44,21 +44,23 @@ export function detailView(ctx: RouteContext): View {
         </div>
         <div class="detail__layout">
           <div class="detail__media">
-            <div class="detail__frame">
-              ${raw(templateImage(t, { sizes: '(min-width: 900px) 440px, 92vw', eager: true, primary: true, cls: 'detail__img' }))}
+            <div class="detail__glow" aria-hidden="true"></div>
+            <div class="detail__mat">
+              <div class="detail__frame">
+                ${raw(templateImage(t, { sizes: '(min-width: 900px) 440px, 86vw', eager: true, primary: true, cls: 'detail__img' }))}
+              </div>
               ${raw(heartButton(t, saved, 'detail__heart'))}
             </div>
-            <p class="preview-note">${raw(ICON.info)}<span>${t.previewNote}</span></p>
+            <p class="preview-note">${t.previewNote}</p>
           </div>
 
           <div class="detail__info">
-            <p class="detail__occasion"><a href="/templates?occasion=${t.occasion}">${occ?.name ?? ''}</a></p>
+            <p class="detail__occasion"><a href="/templates?occasion=${t.occasion}">${occ?.name ?? ''}</a><span aria-hidden="true"> · </span>${t.kinds.map((k) => KIND_LABEL[k]).join(' or ')}</p>
             <h1 class="detail__title">${t.name}</h1>
             <div class="detail__badges">
               ${raw(availabilityBadge(t, 'badge--lg'))}
               <span class="detail__hint">${AVAILABILITY_HINT[t.availability]}</span>
             </div>
-            <p class="detail__kinds">For: ${t.kinds.map((k) => KIND_LABEL[k]).join(' or ')}</p>
             <p class="detail__summary">${t.summary}</p>
 
             <div class="detail__cta" data-reveal>
@@ -74,21 +76,21 @@ export function detailView(ctx: RouteContext): View {
               ${t.experience.map((p) => raw(`<p>${esc(p)}</p>`))}
             </section>
 
-            <section class="detail__section detail__split" data-reveal aria-label="Fixed and personalised parts">
-              <div class="split-card split-card--fixed">
-                <h2 class="h4">${raw(ICON.lock)}Stays as designed</h2>
-                <ul>${t.fixed.map((x) => raw(`<li>${esc(x)}</li>`))}</ul>
-              </div>
-              <div class="split-card split-card--yours">
-                <h2 class="h4">${raw(ICON.pencil)}Personalised for you</h2>
+            <section class="detail__section ledger" data-reveal aria-label="Personalised and fixed parts">
+              <div class="ledger__col ledger__col--yours">
+                <h2 class="ledger__title">${raw(ICON.pencil)}Yours to personalise</h2>
                 <ul>${t.personalised.map((x) => raw(`<li>${esc(x)}</li>`))}</ul>
               </div>
+              <div class="ledger__col ledger__col--ours">
+                <h2 class="ledger__title">${raw(ICON.lock)}Stays as designed</h2>
+                <ul>${t.fixed.map((x) => raw(`<li>${esc(x)}</li>`))}</ul>
+              </div>
             </section>
-            <p class="small muted" data-reveal>${FIXED_EXPLAINER} Colour options are discussed during your enquiry.</p>
+            <p class="small muted" data-reveal>${FIXED_EXPLAINER}</p>
 
-            <section class="detail__section" data-reveal aria-labelledby="price-title">
+            <section class="detail__section detail__price" data-reveal aria-labelledby="price-title">
               <h2 id="price-title" class="h4">Price</h2>
-              <p>Each invitation is quoted individually. We go through your requirements and scope together and agree the price before any work or payment. There is no payment on this website.</p>
+              <p>Quoted individually. We agree the scope and price with you before any work or payment.</p>
             </section>
           </div>
         </div>
@@ -118,6 +120,13 @@ export function detailView(ctx: RouteContext): View {
       }
       bindEnquiryButtons(root, () => subject);
       revealIn(root);
+      // The phone action bar slides in whenever the in-page enquiry box is out of view.
+      const bar = root.querySelector<HTMLElement>('.action-bar');
+      const cta = root.querySelector<HTMLElement>('.detail__cta');
+      if (!bar || !cta || !('IntersectionObserver' in window)) { bar?.classList.add('is-shown'); return; }
+      const io = new IntersectionObserver(([e]) => bar.classList.toggle('is-shown', !e.isIntersecting));
+      io.observe(cta);
+      return () => io.disconnect();
     },
   };
 }

@@ -1,6 +1,7 @@
 import { OCCASIONS, TEMPLATES, filterTemplates, findOccasion, AVAILABILITY_LABEL, KIND_LABEL, type Availability, type CatalogueFilter, type ExperienceKind } from '../content/catalogue';
 import { esc } from '../lib/dom';
-import { revealIn } from '../lib/motion';
+import { rearrange, revealIn } from '../lib/motion';
+import { closeDialog } from '../lib/dialog';
 import type { RouteContext, View } from '../lib/router';
 import { customRequestCard, templateCard } from '../ui/card';
 import { ICON } from '../ui/icons';
@@ -35,7 +36,9 @@ function chipsHtml(f: CatalogueFilter): string {
     const on = (f.occasion ?? null) === slug;
     return `<li><button type="button" class="chip${on ? ' is-on' : ''}" data-occasion="${slug ?? ''}" aria-pressed="${on}">${esc(label)}</button></li>`;
   };
-  return `<ul class="chips" aria-label="Occasion">${chip(null, 'All')}${OCCASIONS.map((o) => chip(o.slug, o.name)).join('')}</ul>`;
+  // Only occasions with designs get a chip; the rest are reachable through "All occasions" below.
+  const withDesigns = OCCASIONS.filter((o) => TEMPLATES.some((t) => t.occasion === o.slug) || f.occasion === o.slug);
+  return `<ul class="chips" aria-label="Occasion">${chip(null, 'All')}${withDesigns.map((o) => chip(o.slug, o.name)).join('')}</ul>`;
 }
 
 function resultsHtml(f: CatalogueFilter): string {
@@ -57,7 +60,7 @@ function resultsHtml(f: CatalogueFilter): string {
 function headingFor(f: CatalogueFilter): { title: string; lead: string } {
   const occ = findOccasion(f.occasion);
   if (occ) return { title: `${occ.name} templates`, lead: occ.blurb + '.' };
-  return { title: 'Templates', lead: 'A small, considered collection. Each design is made by us; you personalise the details.' };
+  return { title: 'Templates', lead: 'A small collection, made by us. You personalise the words, details and music.' };
 }
 
 function filterSheet(f: CatalogueFilter): string {
@@ -90,7 +93,6 @@ export function catalogueView(ctx: RouteContext): View {
     description: 'Browse Enveloped interactive invitation and wish templates for Christmas, Divali, Eid, Chinese Spring Festival, weddings and birthdays.',
     html: `<section class="page-head">
       <div class="container">
-        <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page">Templates</span></nav>
         <h1 data-cat-title>${esc(h.title)}</h1>
         <p class="lead" data-cat-lead>${esc(h.lead)}</p>
       </div>
@@ -111,7 +113,7 @@ export function catalogueView(ctx: RouteContext): View {
     </section>
     <section class="section section--tint" aria-labelledby="occ-all-title">
       <div class="container">
-        <div class="section__head" data-reveal><h2 id="occ-all-title">All occasions</h2></div>
+        <div class="section__head" data-reveal><h2 id="occ-all-title">All occasions</h2><p class="lead">Concepts are ideas in the making. For anything else, ask for a custom design.</p></div>
         ${occasionTiles()}
       </div>
     </section>
@@ -129,9 +131,16 @@ export function catalogueView(ctx: RouteContext): View {
         root.querySelector('[data-cat-title]')!.textContent = head.title;
         root.querySelector('[data-cat-lead]')!.textContent = head.lead;
         document.title = `${head.title} · Enveloped`;
-        root.querySelector('.chips-scroller')!.innerHTML = chipsHtml(f);
-        results.innerHTML = resultsHtml(f);
-        revealIn(results);
+        const scroller = root.querySelector<HTMLElement>('.chips-scroller')!;
+        const keep = scroller.scrollLeft;
+        scroller.innerHTML = chipsHtml(f);
+        scroller.scrollLeft = keep;
+        rearrange(results, '[data-card]', () => {
+          results.innerHTML = resultsHtml(f);
+          // Swapped-in results are shown at once; the rearrange transition is their entrance.
+          results.querySelectorAll('[data-reveal], [data-stagger] > *').forEach((n) => n.classList.add('is-revealed'));
+          revealIn(results);
+        });
         syncCounts();
         if (focusResults) results.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
       };
@@ -173,16 +182,20 @@ export function catalogueView(ctx: RouteContext): View {
           (form.elements.namedItem('occasion') as HTMLSelectElement).value = '';
           syncApplyLabel();
         }
-        if (t.closest('[data-close-dialog]') || t === sheet) sheet.close();
+        if (t.closest('[data-close-dialog]') || t === sheet) closeDialog(sheet);
       });
       form.addEventListener('change', syncApplyLabel);
       form.addEventListener('submit', (e) => {
         e.preventDefault();
-        sheet.close();
+        closeDialog(sheet);
         update(formFilter(), true);
       });
       syncCounts();
       revealIn(root);
+      // Bring the selected chip into view (e.g. when arriving on a filtered address).
+      const scroller = root.querySelector<HTMLElement>('.chips-scroller');
+      const on = scroller?.querySelector<HTMLElement>('.chip.is-on');
+      if (scroller && on && on.offsetLeft + on.offsetWidth > scroller.clientWidth) scroller.scrollLeft = on.offsetLeft - 20;
     },
   };
 }

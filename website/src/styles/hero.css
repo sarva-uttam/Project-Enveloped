@@ -1,0 +1,89 @@
+/* ───── Hero ───── */
+.hero { position: relative; overflow: hidden; padding: var(--s-5) 0 var(--s-4);
+  background:
+    radial-gradient(60% 45% at 50% 78%, rgb(240 138 36 / 14%), transparent 70%),
+    radial-gradient(80% 50% at 100% 0%, rgb(200 56 26 / 7%), transparent 60%); }
+.hero__inner { display: grid; gap: var(--s-4); align-items: center; }
+.hero__title { font-size: clamp(2.05rem, 9.1vw, 4.1rem); line-height: 1.02; letter-spacing: -.03em; margin-bottom: var(--s-3); font-weight: 600; }
+.hero__title em { display: block; }
+.hero__alt { min-height: 44px; padding: 0 4px; }
+.hero__lead { font-size: 1.1rem; line-height: 1.5; color: var(--ink-2); max-width: 24rem; margin-bottom: var(--s-4); }
+.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-5); }
+.hero__actions .btn { flex: 1 1 100%; }
+@media (max-width: 380px) { .hero__actions .btn--lg { padding: 0 18px; font-size: 1rem; } }
+@media (min-width: 560px) { .hero__actions .btn { flex: 0 0 auto; } }
+@media (min-width: 900px) {
+  .hero { padding: var(--s-7) 0 var(--s-8); }
+  .hero__inner { grid-template-columns: 1fr 1fr; gap: var(--s-6); min-height: min(640px, calc(100vh - var(--header-h) - 60px)); }
+}
+
+@media (min-width: 560px) { .hero__actions .btn { flex: 0 0 auto; } }
+/* Envelope stage. All sizes derive from --w (envelope width) so the composition scales as one object. */
+.hero-stage { --w: min(74vw, 290px); position: relative; display: grid; justify-items: center; padding-top: calc(var(--w) * .64); margin-top: var(--s-2); }
+@media (min-width: 900px) { .hero-stage { --w: min(36vw, 400px); margin-top: 0; } }
+.hs-glow { position: absolute; left: 50%; top: 48%; width: calc(var(--w) * 1.35); aspect-ratio: 1; transform: translate(-50%, -50%) scale(.7); border-radius: 50%; background: radial-gradient(closest-side, rgb(244 194 124 / 55%), rgb(240 138 36 / 14%) 55%, transparent); opacity: 0; transition: opacity 1.2s ease .6s, transform 1.6s var(--ease-out) .5s; pointer-events: none; }
+.hs-tilt { perspective: 1100px; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s var(--ease-out); }
+.env { position: relative; width: var(--w); height: calc(var(--w) * .66); perspective: 900px; animation: env-in .7s var(--ease-out) both; }
+@keyframes env-in { from { opacity: 0; transform: translateY(22px) rotate(-2deg) scale(.96); } }
+.env > * { position: absolute; }
+.env__shadow { left: 4%; right: 4%; bottom: -10%; height: 22%; border-radius: 50%; background: radial-gradient(closest-side, rgb(80 25 10 / 38%), transparent); filter: blur(4px); }
+.env__back { inset: 0; border-radius: 8px; background: linear-gradient(180deg, #8f2512, #a92e15 60%, #9b2812); box-shadow: 0 1px 0 rgb(255 255 255 / 10%) inset; z-index: 1; }
+/* The lining: a fine gold lattice on deep red, seen inside the back and on the flap's inner face. */
+.env__liner, .env__flap-in { background:
+  repeating-linear-gradient(45deg, rgb(244 194 124 / 22%) 0 1px, transparent 1px 11px),
+  repeating-linear-gradient(-45deg, rgb(244 194 124 / 22%) 0 1px, transparent 1px 11px),
+  linear-gradient(180deg, #6e170c, #8a2010); }
+.env__liner { left: 3.5%; right: 3.5%; top: 3%; height: 62%; border-radius: 5px 5px 0 0; z-index: 2; }
+.env__light { left: 10%; right: 10%; top: -30%; height: 80%; z-index: 3; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 226 170 / 90%), rgb(244 160 80 / 35%) 55%, transparent); filter: blur(6px); opacity: 0; transform: scaleY(.4); transform-origin: 50% 70%; transition: opacity .7s ease .55s, transform .9s var(--ease-out) .55s; }
+.env__card { left: 20%; width: 60%; bottom: 6%; aspect-ratio: 5 / 7; z-index: 4; display: block; border-radius: 9px; transform-origin: 50% 100%; transform: translateY(0) scale(.72); -webkit-tap-highlight-color: transparent; }
+.env__card-float { display: block; width: 100%; height: 100%; padding: 5px; border-radius: inherit; background: #fffdf9; box-shadow: 0 1px 2px rgb(36 24 21 / 20%), 0 18px 30px -10px rgb(60 20 10 / 45%); }
+.env__card img { width: 100%; height: 100%; object-fit: cover; border-radius: 5px; }
+.env__pocket { inset: 0; z-index: 5; pointer-events: none; }
+.env__pocket > span { position: absolute; inset: 0; border-radius: 8px; }
+.env__side--l { background: linear-gradient(100deg, #cc4220, #b9381a 70%); clip-path: polygon(0 0, 53% 54%, 0 100%); }
+.env__side--r { background: linear-gradient(260deg, #c63e1e, #b13417 70%); clip-path: polygon(100% 0, 47% 54%, 100% 100%); }
+.env__bottom { background: linear-gradient(180deg, #e3572b, #d14822 55%, #c53f1d); clip-path: polygon(0 100%, 50% 42%, 100% 100%); filter: drop-shadow(0 -2px 2px rgb(60 15 5 / 28%)); }
+.env__side { z-index: 0; }
+.env__pocket::before { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 8px; background: linear-gradient(180deg, #f48a5a, #e86a3c); clip-path: polygon(0 calc(100% - 1px), 50% calc(42% - 2px), 100% calc(100% - 1px), 100% 100%, 0 100%); }
+.env__bottom { z-index: 2; }
+.env__pocket::after { z-index: 3; content: ""; position: absolute; inset: 0; border-radius: 8px; background: var(--grain); opacity: .8; mix-blend-mode: multiply; }
+.env__flap { left: 0; right: 0; top: 0; height: 58%; z-index: 6; transform-origin: 50% 0; transform-style: preserve-3d; transform: rotateX(0deg); transition: transform .62s cubic-bezier(.55, 0, .25, 1) .32s, z-index 0s .6s; }
+.env__flap > span { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 52% 97%, 50% 100%, 48% 97%); backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 8px 8px 0 0; }
+.env__flap-out { background: linear-gradient(180deg, #ef6835, #db4f25 70%, #cd4420); filter: drop-shadow(0 3px 3px rgb(60 15 5 / 30%)); }
+.env__flap-in { transform: rotateX(180deg); }
+.env__seal { left: 50%; top: 58%; width: 19%; aspect-ratio: 1; z-index: 7; transform: translate(-50%, -62%); display: grid; place-items: center; }
+.env__seal-half { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #e04a2c, #a2210f 70%); box-shadow: 0 2px 4px rgb(50 10 0 / 40%), inset 0 0 0 3px rgb(255 255 255 / 8%); transition: transform .45s var(--ease-out) .18s, opacity .35s ease .22s; }
+.env__seal-half--l { clip-path: polygon(0 0, 54% 0, 46% 40%, 55% 62%, 47% 100%, 0 100%); }
+.env__seal-half--r { clip-path: polygon(54% 0, 100% 0, 100% 100%, 47% 100%, 55% 62%, 46% 40%); }
+.env__seal-mark { position: relative; width: 52%; fill: #f6c27c; filter: drop-shadow(0 1px 0 rgb(80 10 0 / 50%)); transition: opacity .2s ease .18s, transform .3s ease .1s; }
+.env__flecks { left: 30%; right: 30%; top: 0; height: 1px; z-index: 3; }
+.env__flecks i { position: absolute; bottom: 0; left: calc(var(--k) * 20%); width: 4px; height: 4px; border-radius: 50%; background: #ffd99a; box-shadow: 0 0 6px 1px rgb(255 200 120 / 70%); opacity: 0; }
+.env__flecks i:nth-child(1) { --k: 0; --d: 0s; } .env__flecks i:nth-child(2) { --k: 1.2; --d: 1.4s; } .env__flecks i:nth-child(3) { --k: 2.4; --d: .7s; }
+.env__flecks i:nth-child(4) { --k: 3.1; --d: 2.2s; } .env__flecks i:nth-child(5) { --k: 4; --d: 3s; } .env__flecks i:nth-child(6) { --k: 4.8; --d: 1.9s; }
+.hero-caption { position: relative; margin: calc(var(--w) * .14) 0 0; font-size: var(--fs-small); color: var(--ink-3); text-align: center; }
+.hero-caption a { font-weight: 650; color: var(--ink); text-decoration-color: var(--line-2); }
+
+/* Opening sequence: seal releases → flap opens on its hinge → light escapes → card rises and settles. ~1.6 s. */
+.is-open .env__seal { animation: seal-press .26s ease-out .05s both; }
+@keyframes seal-press { 50% { transform: translate(-50%, -62%) scale(.88); } 100% { transform: translate(-50%, -62%) scale(1.04); } }
+.is-open .env__seal-half--l { transform: translate(-40%, 30%) rotate(-38deg); opacity: 0; }
+.is-open .env__seal-half--r { transform: translate(40%, 34%) rotate(34deg); opacity: 0; }
+.is-open .env__seal-mark { opacity: 0; transform: scale(.4) rotate(40deg); }
+.is-open .env__flap { transform: rotateX(178deg); z-index: 2; }
+.is-open .env__light { opacity: 1; transform: scaleY(1); }
+.is-open .hs-glow { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.is-open .env__card { animation: card-rise .95s var(--ease-settle) .62s both; }
+@keyframes card-rise {
+  0% { transform: translateY(0) scale(.72); }
+  70% { transform: translateY(calc(var(--w) * -.43)) scale(1.01) rotate(-1deg); }
+  100% { transform: translateY(calc(var(--w) * -.39)) scale(1) rotate(-2.5deg); }
+}
+/* Idle: the card breathes, light shimmers, a few flecks drift. Paused off screen and in hidden tabs. */
+.is-settled .env__card-float { animation: card-float 6s ease-in-out infinite alternate; }
+.is-settled .env__light { animation: light-breathe 5s ease-in-out infinite alternate; }
+.is-settled .env__flecks i { animation: fleck 4.6s ease-out var(--d) infinite; }
+@keyframes card-float { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-6px) rotate(.8deg); } }
+@keyframes light-breathe { from { opacity: .75; } to { opacity: 1; } }
+@keyframes fleck { 0% { opacity: 0; transform: translate(0, 0); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, calc(var(--w) * -.5)); } }
+.is-paused *, .is-tab-hidden .hero-stage * { animation-play-state: paused !important; }
+.env__card:hover .env__card-float { box-shadow: 0 1px 2px rgb(36 24 21 / 20%), 0 26px 40px -12px rgb(60 20 10 / 55%); }

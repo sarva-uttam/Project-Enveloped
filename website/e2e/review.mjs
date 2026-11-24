@@ -58,6 +58,27 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await c.close();
 }
 
+// 1b. Signature hero and the story section.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
+  await p.waitForSelector('.hero a[href="/templates"]');
+  const early = await p.evaluate(() => ({ cta: !!document.querySelector('.hero a[href="/templates"]'), ctaVisible: document.querySelector('.hero a[href="/templates"]').getBoundingClientRect().bottom < innerHeight }));
+  await settle(p, 2300);
+  const hero = await p.evaluate(() => {
+    const st = document.querySelector('[data-hero-stage]'); const card = document.querySelector('.env__card').getBoundingClientRect(); const env = document.querySelector('.env').getBoundingClientRect();
+    return { settled: st.classList.contains('is-settled'), cardAboveEnvelope: card.top < env.top - 40, plays: [...document.querySelectorAll('.hero a, .hero button')].filter((e) => /play/i.test(e.textContent)).length };
+  });
+  ok('hero: browse action is visible at once; envelope opens and the card settles above it', early.cta && early.ctaVisible && hero.settled && hero.cardAboveEnvelope && hero.plays === 0, { early, hero });
+  await p.click('[data-chapter="2"]'); await settle(p, 500);
+  const story = await p.evaluate(() => ({ sel: document.querySelector('[data-chapter="2"]').getAttribute('aria-selected'), shot: document.querySelector('.device__shot.is-on')?.dataset.shot }));
+  ok('story chapters switch the still image (tabs)', story.sel === 'true' && story.shot === '2', story);
+  await p.click('[data-part="music"]');
+  const part = await p.evaluate(() => ({ line: document.querySelector('.letter__line.is-on')?.dataset.line, note: document.querySelector('[data-part-note]').textContent }));
+  ok('personalisation keys highlight the matching part of the invitation', part.line === 'music' && /track/.test(part.note), part);
+  await c.close();
+}
+
 // 2. Categories, filters and the empty state (mobile).
 {
   const c = await ctx(); const p = await c.newPage();
@@ -67,22 +88,26 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const xmas = await p.locator('[data-results] .card').allTextContents();
   ok('Christmas category shows Christmas Magic only', xmas.length === 1 && /Christmas Magic/.test(xmas[0]), { all, xmas: xmas.length });
   ok('category is kept in the address', new URL(p.url()).searchParams.get('occasion') === 'christmas', p.url());
-  await p.click('[data-occasion="ganesh-chaturthi"]');
+  await p.goto(`${BASE}/templates?occasion=ganesh-chaturthi`, { waitUntil: 'networkidle' });
+  const chipsShown = await p.locator('[data-occasion]').allTextContents();
   const empty = await p.locator('.empty h2').textContent();
   ok('category without designs shows an honest empty state with a custom-request route', /No Ganesh Chaturthi designs yet/.test(empty ?? '') && await p.locator('.empty a[href="/custom"]').count() === 1, empty);
   await settle(p, 700);
   await p.screenshot({ path: `${OUT}/shots/384x832-empty-category.png` });
-  await p.click('[data-occasion=""]');
+  ok('chips list only occasions with designs (plus the one being viewed)', !chipsShown.includes('Thaipoosam Cavadee') && chipsShown.includes('Christmas'), chipsShown);
+  await p.click('[data-occasion=""]'); await settle(p, 500);
   await p.click('[data-open-filter]');
+  await settle(p, 450);
   const sheetOpen = await p.evaluate(() => document.querySelector('#filter-sheet').open);
   await p.check('input[name="status"][value="concept"]', { force: true });
   const applyLabel = await p.locator('[data-filter-apply]').textContent();
   await settle(p, 400);
   await p.screenshot({ path: `${OUT}/shots/384x832-filter-sheet.png` });
   await p.click('[data-filter-apply]');
-  const concepts = await p.locator('[data-results] .badge').allTextContents();
+  await settle(p, 600);
+  const concepts = await p.locator('[data-results] .status').allTextContents();
   ok('filter panel narrows to concepts and reports the count', sheetOpen && /Show 5 results/.test(applyLabel ?? '') && concepts.every((t) => /concept/i.test(t)) && concepts.length === 5, { applyLabel, n: concepts.length });
-  await p.click('[data-open-filter]'); await p.keyboard.press('Escape');
+  await p.click('[data-open-filter]'); await settle(p, 400); await p.keyboard.press('Escape'); await settle(p, 400);
   const focusBack = await p.evaluate(() => document.activeElement?.matches('[data-open-filter]'));
   ok('Escape closes the filter panel and returns focus to its button', focusBack && !(await p.evaluate(() => document.querySelector('#filter-sheet').open)));
   await c.close();
@@ -133,10 +158,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
     note: document.querySelector('.preview-note')?.textContent,
     cta: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
   }));
-  ok('concept detail is labelled Concept / not orderable', info.badge === 'Concept' && /not orderable/.test(info.hint) && /does not exist yet/.test(info.note) && info.cta === 'Ask about this idea', info);
+  ok('concept detail is labelled Concept / not orderable', info.badge === 'Concept' && /not orderable/.test(info.hint) && /Concept illustration/.test(info.note) && info.cta === 'Ask about this idea', info);
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   const xm = await p.evaluate(() => ({ note: document.querySelector('.preview-note')?.textContent, gallery: document.querySelectorAll('.gallery img').length }));
-  ok('Christmas Magic is Available and says its preview is static', /still images/.test(xm.note) && /not on this website/.test(xm.note) && xm.gallery === 4, xm);
+  ok('Christmas Magic preview is labelled as a still image', /Still image/.test(xm.note) && xm.gallery === 4, xm);
   let plays = [];
   for (const r of ['/', '/templates', '/templates/christmas-magic', '/templates/red-envelope']) {
     await p.goto(BASE + r, { waitUntil: 'networkidle' });
@@ -146,25 +171,31 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await c.close();
 }
 
-// 5. Favourites (device only; no account provider configured).
+// 5. Saved designs (device only; no account provider configured).
 {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
-  ok('empty favourites state', /No favourites yet/.test(await p.locator('.empty h2').textContent()) && /on this device only/.test(await p.locator('.device-note').textContent()));
+  ok('empty saved-designs state says saving is on this device', /Nothing saved yet/.test(await p.locator('.empty h2').textContent()) && /on this device/.test(await p.locator('[data-device-note]').textContent()));
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
   await p.click('button[data-fav="christmas-magic"]');
+  await settle(p, 120);
+  const heartToken = await p.locator('.flying-token--heart').count();
   const toast = await p.locator('.toast p').textContent();
-  ok('saving a favourite says it is kept on this device only', /on this device only/.test(toast) && /Accounts are not available/.test(toast), toast);
+  ok('saving a design says it is kept on this device', /on this device/.test(toast) && !/account/i.test(toast), toast);
+  ok('a small heart flies to the Saved designs link', heartToken === 1, { heartToken });
   ok('heart reflects the saved state and header counts it', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true' && (await p.locator('[data-fav-count]').first().textContent()) === '1');
   await p.reload({ waitUntil: 'networkidle' });
   ok('favourite survives a reload (local storage)', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true');
   await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
-  ok('saved template appears in Favourites', (await p.locator('.card-grid .card').count()) === 1);
+  ok('saved template appears in Saved designs', (await p.locator('.card-grid .card').count()) === 1);
   await p.screenshot({ path: `${OUT}/shots/384x832-favourites-saved.png` });
   await p.click('button[data-fav="christmas-magic"]'); await settle(p, 700);
-  ok('removing the favourite returns to the empty state', /No favourites yet/.test(await p.locator('.empty h2').textContent()));
+  ok('removing the saved design returns to the empty state', /Nothing saved yet/.test(await p.locator('.empty h2').textContent()));
   await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
-  ok('account page says sign-in is not available (no fake sign-in)', /not available yet/.test(await p.locator('.panel h2').first().textContent()) && await p.locator('.panel button[disabled]').count() === 1 && await p.locator('input[type="password"], input[type="email"]').count() === 0);
+  const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, signIn: [...document.querySelectorAll('a,button')].filter((e) => /sign.?in|log.?in/i.test(e.textContent)).length, inputs: document.querySelectorAll('input[type="password"], input[type="email"]').length, clear: !!document.querySelector('[data-clear-device]') }));
+  ok('/account opens Saved designs with data controls, and no sign-in button or fake form', acct.h1 === 'Saved designs' && acct.signIn === 0 && acct.inputs === 0 && acct.clear, acct);
+  const header = await p.evaluate(() => ({ account: document.querySelectorAll('.site-header a[href="/account"]').length, saved: document.querySelector('.site-header [data-saved-target]')?.getAttribute('href') }));
+  ok('header offers Saved designs and no account icon', header.account === 0 && header.saved === '/favourites', header);
   await c.close();
 }
 
@@ -174,7 +205,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   await p.click('.detail__cta [data-enquire]');
   await settle(p, 150);
-  const flying = await p.locator('.flying-envelope').count();
+  const flying = await p.locator('.flying-token--envelope').count();
   await settle(p, 700);
   await p.screenshot({ path: `${OUT}/shots/384x832-enquiry-panel.png` });
   const panel = await p.evaluate(() => ({
@@ -186,7 +217,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
     unavailable: [...document.querySelectorAll('dialog.enquiry [data-unavailable]')].map((e) => e.dataset.unavailable),
     text: document.querySelector('dialog.enquiry')?.textContent ?? '',
   }));
-  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /follow up with you personally/.test(panel.text), panel.about);
+  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /reply personally/.test(panel.text), panel.about);
   ok('envelope flight runs when the panel opens', flying === 1, { flying });
   if (MODE === 'configured') {
     const s = panel.survey && new URL(panel.survey);
@@ -196,16 +227,16 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
     await p.click('[data-handoff="survey"]');
     (await popup).close();
     const status = await p.locator('[data-handoff-status]').textContent();
-    ok('after opening the survey nothing is claimed as received', /nothing has been sent from this page/.test(status), status);
+    ok('after opening the survey nothing is claimed as received', /confirms when you submit/.test(status) && !/received|sent/i.test(status), status);
     const popup2 = c.waitForEvent('page');
     await p.click('[data-handoff="whatsapp"]');
     (await popup2).close();
     const status2 = await p.locator('[data-handoff-status]').textContent();
-    ok('after opening WhatsApp it does not claim a message was sent', /only sent when you press Send/.test(status2), status2);
+    ok('after opening WhatsApp it does not claim a message was sent', /sent only when you press Send/.test(status2), status2);
   } else {
     ok('unconfigured: survey and WhatsApp show an honest unavailable state (no broken links)', !panel.survey && !panel.wa && panel.unavailable.includes('survey') && panel.unavailable.includes('whatsapp'), panel.unavailable);
   }
-  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape'); await settle(p, 400);
   ok('Escape closes the enquiry panel', !(await p.evaluate(() => document.querySelector('dialog.enquiry').open)));
   await p.goto(`${BASE}/custom`, { waitUntil: 'networkidle' });
   await p.click('.page-head [data-enquire]'); await settle(p, 500);
@@ -225,13 +256,15 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await settle(p, 350);
   const inside = await p.evaluate(() => document.querySelector('#site-menu').open && document.querySelector('#site-menu').contains(document.activeElement));
   await p.screenshot({ path: `${OUT}/shots/384x832-menu.png` });
-  await p.keyboard.press('Escape');
+  await p.keyboard.press('Escape'); await settle(p, 400);
   const returned = await p.evaluate(() => document.activeElement?.matches('[data-open-menu]'));
   ok('menu opens from the keyboard, keeps focus inside, Escape returns focus', inside && returned, { inside, returned });
   await p.click('[data-open-menu]');
-  await p.click('#site-menu a[href="/templates?occasion=divali"]');
-  await p.waitForURL('**/templates?occasion=divali'); await settle(p, 600);
-  ok('menu occasion link opens the filtered collection and closes the menu', !(await p.evaluate(() => document.querySelector('#site-menu').open)) && (await p.locator('h1').textContent()) === 'Divali templates');
+  const menuText = await p.locator('#site-menu').textContent();
+  ok('menu leads with useful destinations and shows no "Soon" labels', !/\bSoon\b/.test(menuText) && /Saved designs/.test(menuText) && /Custom request/.test(menuText) && /More celebrations/.test(menuText));
+  await p.click('#site-menu a[href="/templates?occasion=christmas"]');
+  await p.waitForURL('**/templates?occasion=christmas'); await settle(p, 600);
+  ok('menu occasion link opens the filtered collection and closes the menu', !(await p.evaluate(() => document.querySelector('#site-menu').open)) && (await p.locator('h1').textContent()) === 'Christmas templates');
   let focusStyle = 'none';
   for (let i = 0; i < 40; i++) {
     await p.keyboard.press('Tab');
@@ -255,7 +288,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.locator('.card__link').first().click(); await settle(p, 200);
   ok('reduced motion: all content visible immediately, navigation still works', r.attr === 'reduce' && r.hidden === 0 && r.total > 10 && /\/templates\//.test(p.url()), r);
   await p.click('.detail__cta [data-enquire]'); await settle(p, 100);
-  ok('reduced motion: no envelope flight', (await p.locator('.flying-envelope').count()) === 0);
+  ok('reduced motion: no envelope flight', (await p.locator('.flying-token').count()) === 0);
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  const hero = await p.evaluate(() => ({ open: document.querySelector('[data-hero-stage]')?.classList.contains('is-settled'), card: getComputedStyle(document.querySelector('.env__card')).transform }));
+  ok('reduced motion: the hero shows its final opened state at once', hero.open && hero.card !== 'none', hero);
   await c.close();
 }
 
@@ -284,7 +320,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('button[data-fav="red-envelope"]'); await settle(p, 900);
   await p.click('.card__link[href="/templates/christmas-magic"]'); await settle(p, 1200);
   await p.mouse.wheel(0, 500); await settle(p, 800);
-  await p.click('.action-bar [data-enquire]'); await settle(p, 1600);
+  await p.click('.detail__cta [data-enquire]'); await settle(p, 1600);
   await p.keyboard.press('Escape'); await settle(p, 500);
   await p.click('[data-back]'); await settle(p, 1200);
   await p.click('[data-open-menu]'); await settle(p, 900);

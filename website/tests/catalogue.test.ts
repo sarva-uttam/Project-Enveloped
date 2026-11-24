@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { OCCASIONS, TEMPLATES, filterTemplates, countByOccasion } from '../src/content/catalogue';
+import { OCCASIONS, TEMPLATES, AVAILABILITY_HINT, filterTemplates, countByOccasion } from '../src/content/catalogue';
 
 describe('catalogue data', () => {
   it('has unique template slugs that are safe in URLs', () => {
@@ -20,7 +20,9 @@ describe('catalogue data', () => {
   it('labels every non-available design as a concept in its image and note', () => {
     TEMPLATES.filter((t) => t.availability !== 'available').forEach((t) => {
       expect(t.card.caption).toMatch(/concept/i);
-      expect(t.previewNote).toMatch(/does not exist yet/);
+      expect(t.previewNote).toMatch(/concept illustration/i);
+      expect(t.previewNote).toMatch(/in the making/);
+      expect(AVAILABILITY_HINT[t.availability]).toMatch(/not orderable/);
       expect(t.gallery).toHaveLength(0);
     });
   });

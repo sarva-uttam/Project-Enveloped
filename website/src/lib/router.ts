@@ -145,7 +145,7 @@ export class Router {
     const key = this.morphKey ?? this.currentMorphKey();
     this.morphKey = null;
 
-    const swap = () => {
+    const swap = async () => {
       this.cleanup?.();
       this.cleanup = null;
       root.innerHTML = view.html;
@@ -161,10 +161,12 @@ export class Router {
       else window.scrollTo({ top: scroll, left: 0, behavior: 'instant' });
       if (!this.firstRender) focusHeading(root);
       this.firstRender = false;
+      // Returning to a list: make sure the morph target has pixels before the new snapshot is taken.
+      if (animate && key) await decodeSoon(root.querySelector<HTMLImageElement>(`img[data-morph-key="${CSS.escape(key)}"]`));
     };
 
     if (!animate) {
-      swap();
+      void swap();
       if (direction !== 'none' && !prefersReducedMotion()) {
         root.classList.remove('page-enter');
         void root.offsetWidth;
@@ -203,7 +205,15 @@ export class Router {
 function nameMorph(root: HTMLElement, key: string): void {
   clearMorph();
   const el = root.querySelector<HTMLElement>(`[data-morph-key="${CSS.escape(key)}"]`);
-  if (el) el.style.viewTransitionName = 'template-art';
+  if (!el) return;
+  el.style.viewTransitionName = 'template-art';
+  if (el instanceof HTMLImageElement && el.loading === 'lazy') el.loading = 'eager';
+}
+
+/** Wait for an image to decode, but never hold navigation for more than ~150 ms. */
+function decodeSoon(img: HTMLImageElement | null): Promise<void> {
+  if (!img || img.complete || typeof img.decode !== 'function') return Promise.resolve();
+  return Promise.race([img.decode().catch(() => undefined), new Promise<void>((r) => window.setTimeout(r, 150))]);
 }
 
 function clearMorph(): void {
