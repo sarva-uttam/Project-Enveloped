@@ -1,0 +1,40 @@
+/* Design tokens: a subtle red / vermilion / orange identity on warm light paper with readable dark ink. */
+:root {
+  --paper: #fff8f3;
+  --paper-2: #fdeee4;
+  --paper-3: #f7e2d5;
+  --card: #ffffff;
+  --ink: #2b1d1a;
+  --ink-2: #5c4842;
+  --ink-3: #7a645d;
+  --line: #ecd9cd;
+  --red: #a8231b;          /* links, focus, small text on paper (7:1) */
+  --vermilion: #c8381a;    /* primary buttons with white text (4.9:1) */
+  --vermilion-2: #b02f14;  /* pressed / hover */
+  --orange: #f08a24;       /* accents and glows, never body text */
+  --gold: #f6c27a;
+  --whatsapp: #1f7a4d;     /* WhatsApp button (white text 5.4:1) */
+  --night: #2b1d1a;
+  --night-2: #3b2924;
+
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 22px;
+  --shadow-sm: 0 1px 2px rgb(43 29 26 / 6%), 0 2px 8px rgb(43 29 26 / 6%);
+  --shadow: 0 2px 6px rgb(43 29 26 / 7%), 0 12px 28px rgb(120 40 20 / 10%);
+  --shadow-lg: 0 18px 50px rgb(120 40 20 / 18%);
+
+  --header-h: 60px;
+  --gutter: 18px;
+  --section: 52px;
+  --ease-out: cubic-bezier(.2, .7, .2, 1);
+  --ease-pop: cubic-bezier(.3, 1.5, .5, 1);
+  --t-fast: 120ms;
+  --t-med: 260ms;
+}
+
+@media (min-width: 700px) { :root { --gutter: 28px; --section: 72px; } }
+@media (min-width: 1024px) { :root { --header-h: 68px; --gutter: 40px; --section: 88px; } }

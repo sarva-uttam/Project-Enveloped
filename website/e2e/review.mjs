@@ -1,0 +1,296 @@
+// Review checks for the public website (desktop Chromium; phone sizes are emulated viewports, not physical phones).
+//   CONFIGURED build:  VITE_WHATSAPP_NUMBER=10000000000 VITE_SURVEY_URL=https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform \
+//                      VITE_SURVEY_TEMPLATE_FIELD=entry.1000000 npx vite build && npm run preview
+//                      BASE=http://127.0.0.1:4190 MODE=configured node e2e/review.mjs
+//   UNCONFIGURED:      npm run dev, then BASE=http://127.0.0.1:5190 MODE=unconfigured node e2e/review.mjs
+// The test values above are placeholders, not business contacts; external links are blocked and never opened.
+import { chromium } from 'playwright-core';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:4190';
+const MODE = process.env.MODE ?? 'configured';
+const OUT = process.env.OUT ?? `e2e/out/${MODE}`;
+mkdirSync(`${OUT}/shots`, { recursive: true });
+const VIEWPORTS = [[360, 740], [384, 832], [412, 915], [1280, 720], [1920, 1080]];
+const results = [];
+const ok = (name, pass, detail) => { results.push({ name, pass: !!pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${detail !== undefined ? ' ' + JSON.stringify(detail).slice(0, 220) : ''}`); };
+
+const browser = await chromium.launch();
+const errors = [];
+async function ctx(opts = {}) {
+  const c = await browser.newContext({ viewport: { width: 384, height: 832 }, ...opts });
+  await c.route(/^https:\/\/(wa\.me|docs\.google\.com|forms\.gle)\//, (r) => r.abort());
+  c.on('page', (pg) => { pg.on('pageerror', (e) => errors.push(String(e))); });
+  return c;
+}
+const revealAll = (p) => p.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-revealed')));
+const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+const settle = (p, ms = 450) => p.waitForTimeout(ms);
+
+// 1. Layout at each viewport: screenshots + horizontal overflow on the main routes.
+{
+  const c = await ctx();
+  const p = await c.newPage();
+  for (const [w, h] of VIEWPORTS) {
+    await p.setViewportSize({ width: w, height: h });
+    const over = {};
+    for (const [route, name] of [['/', 'home'], ['/templates', 'templates'], ['/templates/christmas-magic', 'detail'], ['/templates/red-envelope', 'concept'], ['/custom', 'custom'], ['/favourites', 'favourites'], ['/account', 'account'], ['/how-it-works', 'how'], ['/privacy', 'privacy'], ['/nope', '404']]) {
+      await p.goto(BASE + route, { waitUntil: 'networkidle' });
+      await settle(p, 1300);
+      await revealAll(p);
+      over[name] = await overflow(p);
+      if (['home', 'templates', 'detail', 'concept'].includes(name) || (w === 384 && ['custom', 'favourites', 'account', '404'].includes(name))) {
+        await p.screenshot({ path: `${OUT}/shots/${w}x${h}-${name}.png` });
+      }
+      if (name === 'home' && (w === 384 || w === 1280)) await p.screenshot({ path: `${OUT}/shots/${w}x${h}-home-full.png`, fullPage: true });
+    }
+    const bad = Object.entries(over).filter(([, v]) => v > 0);
+    ok(`no horizontal overflow at ${w}x${h}`, bad.length === 0, bad.length ? bad : undefined);
+    const nav = await p.evaluate(() => ({ menuBtn: getComputedStyle(document.querySelector('.site-header__menu')).display !== 'none', nav: getComputedStyle(document.querySelector('.site-nav')).display !== 'none' }));
+    ok(`header layout at ${w}x${h} (${w >= 1024 ? 'desktop nav' : 'menu button'})`, w >= 1024 ? nav.nav && !nav.menuBtn : nav.menuBtn && !nav.nav, nav);
+  }
+  const notFound = await p.goto(BASE + '/nope').then(() => p.locator('h1').textContent());
+  ok('unknown address shows the helpful not-found page', /empty/i.test(notFound ?? ''), notFound);
+  await c.close();
+}
+
+// 2. Categories, filters and the empty state (mobile).
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
+  const all = await p.locator('[data-results] .card:not(.card--custom)').count();
+  await p.click('[data-occasion="christmas"]');
+  const xmas = await p.locator('[data-results] .card').allTextContents();
+  ok('Christmas category shows Christmas Magic only', xmas.length === 1 && /Christmas Magic/.test(xmas[0]), { all, xmas: xmas.length });
+  ok('category is kept in the address', new URL(p.url()).searchParams.get('occasion') === 'christmas', p.url());
+  await p.click('[data-occasion="ganesh-chaturthi"]');
+  const empty = await p.locator('.empty h2').textContent();
+  ok('category without designs shows an honest empty state with a custom-request route', /No Ganesh Chaturthi designs yet/.test(empty ?? '') && await p.locator('.empty a[href="/custom"]').count() === 1, empty);
+  await settle(p, 700);
+  await p.screenshot({ path: `${OUT}/shots/384x832-empty-category.png` });
+  await p.click('[data-occasion=""]');
+  await p.click('[data-open-filter]');
+  const sheetOpen = await p.evaluate(() => document.querySelector('#filter-sheet').open);
+  await p.check('input[name="status"][value="concept"]', { force: true });
+  const applyLabel = await p.locator('[data-filter-apply]').textContent();
+  await settle(p, 400);
+  await p.screenshot({ path: `${OUT}/shots/384x832-filter-sheet.png` });
+  await p.click('[data-filter-apply]');
+  const concepts = await p.locator('[data-results] .badge').allTextContents();
+  ok('filter panel narrows to concepts and reports the count', sheetOpen && /Show 5 results/.test(applyLabel ?? '') && concepts.every((t) => /concept/i.test(t)) && concepts.length === 5, { applyLabel, n: concepts.length });
+  await p.click('[data-open-filter]'); await p.keyboard.press('Escape');
+  const focusBack = await p.evaluate(() => document.activeElement?.matches('[data-open-filter]'));
+  ok('Escape closes the filter panel and returns focus to its button', focusBack && !(await p.evaluate(() => document.querySelector('#filter-sheet').open)));
+  await c.close();
+}
+
+// 3. Open a template and return to the same browsing position (in-page link and browser Back), plus a deep link.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
+  const card = p.locator('.card__link[href="/templates/birthday-surprise"]');
+  await card.scrollIntoViewIfNeeded(); await p.evaluate(() => window.scrollBy(0, 120)); await settle(p);
+  // Hover first: Playwright may scroll a target into view before clicking; measure the position the visitor taps from.
+  await card.hover(); await settle(p, 300);
+  const y0 = await p.evaluate(() => Math.round(scrollY));
+  await card.click(); await p.waitForURL('**/templates/birthday-surprise'); await settle(p);
+  const backText = (await p.locator('[data-back]').textContent())?.trim();
+  await p.click('[data-back]'); await p.waitForURL(/\/templates$/); await settle(p, 600);
+  const y1 = await p.evaluate(() => Math.round(scrollY));
+  ok('"Back to templates" returns to the same scroll position', Math.abs(y1 - y0) <= 4 && backText === 'Back to templates', { y0, y1, backText });
+  await card.hover(); await settle(p, 300);
+  const y0b = await p.evaluate(() => Math.round(scrollY));
+  await card.click(); await p.waitForURL('**/birthday-surprise'); await settle(p);
+  await p.goBack(); await p.waitForURL(/\/templates$/); await settle(p, 600);
+  const y2 = await p.evaluate(() => Math.round(scrollY));
+  ok('browser Back returns to the same scroll position', Math.abs(y2 - y0b) <= 4 && y2 > 300, { y0b, y2 });
+  await p.goForward(); await p.waitForURL('**/birthday-surprise'); await settle(p);
+  ok('browser Forward reopens the template at the top', (await p.evaluate(() => scrollY)) < 5 && /Birthday Surprise/.test(await p.locator('h1').textContent()));
+  // Repeated taps: rapid double activation must not break routing.
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
+  await p.locator('.card__link[href="/templates/christmas-magic"]').dblclick();
+  await p.waitForURL('**/christmas-magic'); await settle(p, 700);
+  ok('double tap on a card opens the template once', (await p.locator('h1').count()) === 1 && /Christmas Magic/.test(await p.locator('h1').textContent()));
+  // Deep link (fresh visit): the return link opens the collection rather than leaving the site.
+  const d = await c.newPage();
+  await d.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
+  await d.click('[data-back]'); await d.waitForURL(/\/templates$/);
+  ok('return link on a deep-linked template opens the collection', new URL(d.url()).pathname === '/templates');
+  await c.close();
+}
+
+// 4. Concepts are not mistaken for playable templates.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/templates/red-envelope`, { waitUntil: 'networkidle' });
+  const info = await p.evaluate(() => ({
+    badge: document.querySelector('.detail__badges .badge')?.textContent,
+    hint: document.querySelector('.detail__hint')?.textContent,
+    note: document.querySelector('.preview-note')?.textContent,
+    cta: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
+  }));
+  ok('concept detail is labelled Concept / not orderable', info.badge === 'Concept' && /not orderable/.test(info.hint) && /does not exist yet/.test(info.note) && info.cta === 'Ask about this idea', info);
+  await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
+  const xm = await p.evaluate(() => ({ note: document.querySelector('.preview-note')?.textContent, gallery: document.querySelectorAll('.gallery img').length }));
+  ok('Christmas Magic is Available and says its preview is static', /still images/.test(xm.note) && /not on this website/.test(xm.note) && xm.gallery === 4, xm);
+  let plays = [];
+  for (const r of ['/', '/templates', '/templates/christmas-magic', '/templates/red-envelope']) {
+    await p.goto(BASE + r, { waitUntil: 'networkidle' });
+    plays = plays.concat(await p.evaluate(() => [...document.querySelectorAll('a,button')].map((e) => e.textContent.trim()).filter((t) => /\bplay\b/i.test(t))));
+  }
+  ok('no Play buttons or links anywhere', plays.length === 0, plays);
+  await c.close();
+}
+
+// 5. Favourites (device only; no account provider configured).
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
+  ok('empty favourites state', /No favourites yet/.test(await p.locator('.empty h2').textContent()) && /on this device only/.test(await p.locator('.device-note').textContent()));
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
+  await p.click('button[data-fav="christmas-magic"]');
+  const toast = await p.locator('.toast p').textContent();
+  ok('saving a favourite says it is kept on this device only', /on this device only/.test(toast) && /Accounts are not available/.test(toast), toast);
+  ok('heart reflects the saved state and header counts it', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true' && (await p.locator('[data-fav-count]').first().textContent()) === '1');
+  await p.reload({ waitUntil: 'networkidle' });
+  ok('favourite survives a reload (local storage)', (await p.getAttribute('button[data-fav="christmas-magic"]', 'aria-pressed')) === 'true');
+  await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
+  ok('saved template appears in Favourites', (await p.locator('.card-grid .card').count()) === 1);
+  await p.screenshot({ path: `${OUT}/shots/384x832-favourites-saved.png` });
+  await p.click('button[data-fav="christmas-magic"]'); await settle(p, 700);
+  ok('removing the favourite returns to the empty state', /No favourites yet/.test(await p.locator('.empty h2').textContent()));
+  await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
+  ok('account page says sign-in is not available (no fake sign-in)', /not available yet/.test(await p.locator('.panel h2').first().textContent()) && await p.locator('.panel button[disabled]').count() === 1 && await p.locator('input[type="password"], input[type="email"]').count() === 0);
+  await c.close();
+}
+
+// 6. Enquiry handoffs.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
+  await p.click('.detail__cta [data-enquire]');
+  await settle(p, 150);
+  const flying = await p.locator('.flying-envelope').count();
+  await settle(p, 700);
+  await p.screenshot({ path: `${OUT}/shots/384x832-enquiry-panel.png` });
+  const panel = await p.evaluate(() => ({
+    open: document.querySelector('dialog.enquiry')?.open,
+    about: document.querySelector('.enquiry__about')?.textContent,
+    survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null,
+    surveyTarget: document.querySelector('[data-handoff="survey"]')?.getAttribute('target') ?? null,
+    wa: document.querySelector('[data-handoff="whatsapp"]')?.getAttribute('href') ?? null,
+    unavailable: [...document.querySelectorAll('dialog.enquiry [data-unavailable]')].map((e) => e.dataset.unavailable),
+    text: document.querySelector('dialog.enquiry')?.textContent ?? '',
+  }));
+  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /follow up with you personally/.test(panel.text), panel.about);
+  ok('envelope flight runs when the panel opens', flying === 1, { flying });
+  if (MODE === 'configured') {
+    const s = panel.survey && new URL(panel.survey);
+    ok('survey opens externally in a new tab with the template pre-filled', s && s.hostname === 'docs.google.com' && s.searchParams.get('entry.1000000') === 'Christmas Magic' && panel.surveyTarget === '_blank', panel.survey);
+    ok('WhatsApp message names the selected template', panel.wa && panel.wa.startsWith('https://wa.me/10000000000?text=') && decodeURIComponent(panel.wa).includes('"Christmas Magic" template (Christmas)'), panel.wa);
+    const popup = c.waitForEvent('page');
+    await p.click('[data-handoff="survey"]');
+    (await popup).close();
+    const status = await p.locator('[data-handoff-status]').textContent();
+    ok('after opening the survey nothing is claimed as received', /nothing has been sent from this page/.test(status), status);
+    const popup2 = c.waitForEvent('page');
+    await p.click('[data-handoff="whatsapp"]');
+    (await popup2).close();
+    const status2 = await p.locator('[data-handoff-status]').textContent();
+    ok('after opening WhatsApp it does not claim a message was sent', /only sent when you press Send/.test(status2), status2);
+  } else {
+    ok('unconfigured: survey and WhatsApp show an honest unavailable state (no broken links)', !panel.survey && !panel.wa && panel.unavailable.includes('survey') && panel.unavailable.includes('whatsapp'), panel.unavailable);
+  }
+  await p.keyboard.press('Escape');
+  ok('Escape closes the enquiry panel', !(await p.evaluate(() => document.querySelector('dialog.enquiry').open)));
+  await p.goto(`${BASE}/custom`, { waitUntil: 'networkidle' });
+  await p.click('.page-head [data-enquire]'); await settle(p, 500);
+  const custom = await p.evaluate(() => ({ about: document.querySelector('.enquiry__about')?.textContent, survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null }));
+  ok('custom request opens its own enquiry', /Custom request/.test(custom.about) && (MODE !== 'configured' || new URL(custom.survey).searchParams.get('entry.1000000') === 'Custom request'), custom);
+  await c.close();
+}
+
+// 7. Mobile menu and keyboard.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  await p.keyboard.press('Tab');
+  ok('first Tab reaches the skip link', await p.evaluate(() => document.activeElement?.classList.contains('skip-link')));
+  await p.keyboard.press('Tab');
+  await p.keyboard.press('Enter');
+  await settle(p, 350);
+  const inside = await p.evaluate(() => document.querySelector('#site-menu').open && document.querySelector('#site-menu').contains(document.activeElement));
+  await p.screenshot({ path: `${OUT}/shots/384x832-menu.png` });
+  await p.keyboard.press('Escape');
+  const returned = await p.evaluate(() => document.activeElement?.matches('[data-open-menu]'));
+  ok('menu opens from the keyboard, keeps focus inside, Escape returns focus', inside && returned, { inside, returned });
+  await p.click('[data-open-menu]');
+  await p.click('#site-menu a[href="/templates?occasion=divali"]');
+  await p.waitForURL('**/templates?occasion=divali'); await settle(p, 600);
+  ok('menu occasion link opens the filtered collection and closes the menu', !(await p.evaluate(() => document.querySelector('#site-menu').open)) && (await p.locator('h1').textContent()) === 'Divali templates');
+  let focusStyle = 'none';
+  for (let i = 0; i < 40; i++) {
+    await p.keyboard.press('Tab');
+    const st = await p.evaluate(() => document.activeElement?.matches('.card__link') ? getComputedStyle(document.activeElement).outlineStyle : null);
+    if (st) { focusStyle = st; break; }
+  }
+  await p.screenshot({ path: `${OUT}/shots/384x832-keyboard-focus.png` });
+  ok('keyboard focus is visible on cards', focusStyle !== 'none', focusStyle);
+  await c.close();
+}
+
+// 8. Reduced motion.
+{
+  const c = await ctx({ reducedMotion: 'reduce' }); const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
+  const r = await p.evaluate(() => {
+    const els = [...document.querySelectorAll('[data-reveal]')];
+    return { attr: document.documentElement.dataset.motion, hidden: els.filter((e) => getComputedStyle(e).opacity !== '1').length, total: els.length };
+  });
+  await p.locator('#faq').scrollIntoViewIfNeeded();
+  await p.locator('.card__link').first().click(); await settle(p, 200);
+  ok('reduced motion: all content visible immediately, navigation still works', r.attr === 'reduce' && r.hidden === 0 && r.total > 10 && /\/templates\//.test(p.url()), r);
+  await p.click('.detail__cta [data-enquire]'); await settle(p, 100);
+  ok('reduced motion: no envelope flight', (await p.locator('.flying-envelope').count()) === 0);
+  await c.close();
+}
+
+// 9. Resizing between phone and desktop on one page.
+{
+  const c = await ctx(); const p = await c.newPage();
+  await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
+  const seq = [];
+  for (const [w, h] of [[384, 832], [1280, 720], [1920, 1080], [360, 740]]) {
+    await p.setViewportSize({ width: w, height: h }); await settle(p, 250);
+    seq.push({ w, overflow: await overflow(p), actionBar: await p.evaluate(() => getComputedStyle(document.querySelector('.action-bar')).display !== 'none') });
+  }
+  ok('resizing keeps the layout intact (action bar only on phones)', seq.every((s) => s.overflow <= 0 && s.actionBar === (s.w < 900)), seq);
+  await c.close();
+}
+
+// 10. Motion recording (phone viewport) — browse, open a template, return, favourite, enquiry envelope.
+{
+  const c = await ctx({ recordVideo: { dir: `${OUT}/video`, size: { width: 384, height: 832 } } });
+  const p = await c.newPage();
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 2200);
+  for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 380); await settle(p, 380); }
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' }); await settle(p, 900);
+  await p.click('[data-occasion="christmas"]'); await settle(p, 700);
+  await p.click('[data-occasion=""]'); await settle(p, 700);
+  await p.click('button[data-fav="red-envelope"]'); await settle(p, 900);
+  await p.click('.card__link[href="/templates/christmas-magic"]'); await settle(p, 1200);
+  await p.mouse.wheel(0, 500); await settle(p, 800);
+  await p.click('.action-bar [data-enquire]'); await settle(p, 1600);
+  await p.keyboard.press('Escape'); await settle(p, 500);
+  await p.click('[data-back]'); await settle(p, 1200);
+  await p.click('[data-open-menu]'); await settle(p, 900);
+  await p.keyboard.press('Escape'); await settle(p, 600);
+  await c.close();
+}
+
+await browser.close();
+ok('no page errors', errors.length === 0, errors);
+writeFileSync(`${OUT}/results.json`, JSON.stringify({ base: BASE, mode: MODE, browser: 'Chromium (playwright-core 1.64.1), headless, desktop emulation', results, errors }, null, 2));
+const failed = results.filter((r) => !r.pass).length;
+console.log(`${results.length - failed}/${results.length} passed`);
+process.exit(failed ? 1 : 0);

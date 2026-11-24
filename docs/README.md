@@ -5,6 +5,7 @@ Choose what you need below. The current template workflow has six phases. Recove
 | I need to… | Open |
 |---|---|
 | Understand the project and review the Christmas demo | [Repository overview](../README.md) |
+| Run the public website (first review version) | [website](../website/README.md) |
 | Run or reuse the saved Christmas Magic template | [templates/christmas-magic](../templates/christmas-magic/README.md) |
 | See what works, what is pending and known defects | [Current state](project/CURRENT-STATE.md) |
 | Follow all six template phases | [Production workflow](workflow/README.md) |

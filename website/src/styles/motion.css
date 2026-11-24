@@ -1,0 +1,65 @@
+/* Motion language — short, quiet, consistent. Content is visible by default; only after JS confirms it can reveal
+   (html.motion-ready) are reveal targets hidden until they enter the viewport. Reduced motion disables all of it. */
+
+.motion-ready [data-reveal]:not(.is-revealed) { opacity: 0; transform: translateY(16px); }
+.motion-ready [data-reveal] { transition: opacity .5s var(--ease-out), transform .55s var(--ease-out); transition-delay: calc(var(--i, 0) * 55ms); }
+
+/* Button gleam: a brief light sweep on press */
+.btn.is-gleaming::after, .chip.is-gleaming::after { animation: gleam .55s ease-out; }
+@keyframes gleam { from { transform: translateX(-130%); } to { transform: translateX(130%); } }
+
+/* Favourite pop + ring */
+.heart::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 2px solid var(--orange); opacity: 0; transform: scale(.6); pointer-events: none; }
+.heart.is-popping .icon { animation: heart-pop .45s var(--ease-pop); }
+.heart.is-popping::after { animation: heart-ring .5s ease-out; }
+@keyframes heart-pop { 0% { transform: scale(1); } 35% { transform: scale(1.32); } 100% { transform: scale(1); } }
+@keyframes heart-ring { 0% { opacity: .9; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.5); } }
+
+/* Envelope destination acknowledges the arrival */
+.is-received { animation: received .45s var(--ease-pop); }
+@keyframes received { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+
+/* Dialogs */
+dialog.drawer[open] { animation: drawer-in .26s var(--ease-out); }
+dialog.sheet[open] { animation: sheet-up .28s var(--ease-out); }
+dialog[open]::backdrop { animation: fade-in .2s ease-out; }
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes sheet-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (min-width: 700px) { @keyframes sheet-up { from { transform: translateY(18px) scale(.98); opacity: 0; } to { transform: none; opacity: 1; } } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Hero: envelope opens once, the invitation rises, then a slow idle float */
+.hero-art.is-open .hero-env__flap { transform: rotateX(180deg); z-index: 1; transition: transform .55s var(--ease-out), z-index 0s .28s; }
+.hero-art.is-open .hero-env__seal { opacity: 0; transform: scale(.4); transition: opacity .2s, transform .25s; }
+.hero-art.is-open .hero-card { transform: translateY(-50%); transition: transform .8s var(--ease-out) .35s; }
+.hero-art.is-open .hero-card img { animation: float 6s ease-in-out 1.4s infinite alternate; }
+.hero-art.is-paused .hero-card img, .hero-art.is-paused .hero-art__glow { animation-play-state: paused; }
+@keyframes float { from { transform: translateY(0) rotate(0deg); } to { transform: translateY(-6px) rotate(-.6deg); } }
+@keyframes glow { from { transform: scale(.94); opacity: .8; } to { transform: scale(1.05); opacity: 1; } }
+
+/* Page changes: a fast, shallow paper slide (View Transitions), with the card image flowing into the detail view. */
+::view-transition-old(root) { animation: paper-out .22s ease-in both; }
+::view-transition-new(root) { animation: paper-in .26s var(--ease-out) both; }
+html[data-nav="back"]::view-transition-old(root) { animation-name: paper-out-back; }
+html[data-nav="back"]::view-transition-new(root) { animation-name: paper-in-back; }
+::view-transition-group(template-art) { animation-duration: .34s; animation-timing-function: var(--ease-out); }
+::view-transition-old(template-art), ::view-transition-new(template-art) { height: 100%; object-fit: cover; }
+::view-transition-group(site-header) { animation: none; }
+@keyframes paper-out { to { opacity: 0; transform: translateX(-24px); } }
+@keyframes paper-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes paper-out-back { to { opacity: 0; transform: translateX(24px); } }
+@keyframes paper-in-back { from { opacity: 0; transform: translateX(-28px); } }
+
+/* Fallback when View Transitions are unavailable */
+main.page-enter { animation: page-enter .24s var(--ease-out); }
+@keyframes page-enter { from { opacity: .001; transform: translateY(8px); } }
+
+/* Reduced motion: quiet, instant alternatives */
+html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-motion="reduce"] *::after,
+html[data-motion="reduce"] ::view-transition-group(*), html[data-motion="reduce"] ::view-transition-old(*), html[data-motion="reduce"] ::view-transition-new(*) {
+  animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; transition-delay: 0s !important; scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] .hero-card { transform: translateY(-50%); }
+html[data-motion="reduce"] .hero-env__flap { transform: rotateX(180deg); z-index: 1; }
+html[data-motion="reduce"] .hero-env__seal { opacity: 0; }

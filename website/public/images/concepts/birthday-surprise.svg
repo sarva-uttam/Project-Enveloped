@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" role="img" aria-label="Concept illustration: balloons above a birthday cake with one candle">
+<defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1e6"/><stop offset="1" stop-color="#ffd2bb"/></linearGradient>
+<radialGradient id="fl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffd36a" stop-opacity=".9"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient></defs>
+<rect width="500" height="700" fill="url(#b)"/>
+<g><rect x="60" y="90" width="10" height="5" rx="2" fill="#f08a24" transform="rotate(30 60 90)"/>
+<rect x="430" y="130" width="10" height="5" rx="2" fill="#2e9c8f" transform="rotate(30 430 130)"/>
+<rect x="380" y="60" width="10" height="5" rx="2" fill="#e9507a" transform="rotate(30 380 60)"/>
+<rect x="110" y="260" width="10" height="5" rx="2" fill="#f6b73c" transform="rotate(30 110 260)"/>
+<rect x="460" y="330" width="10" height="5" rx="2" fill="#c8381a" transform="rotate(30 460 330)"/>
+<rect x="40" y="420" width="10" height="5" rx="2" fill="#2e9c8f" transform="rotate(30 40 420)"/>
+<rect x="300" y="120" width="10" height="5" rx="2" fill="#f6b73c" transform="rotate(30 300 120)"/>
+<rect x="200" y="70" width="10" height="5" rx="2" fill="#e9507a" transform="rotate(30 200 70)"/></g>
+<path d="M150 252 Q164 330 250 330" fill="none" stroke="#b08a7a" stroke-width="1.5"/><ellipse cx="150" cy="190" rx="48" ry="58" fill="#e94e3c"/><ellipse cx="134" cy="170" rx="10" ry="16" fill="#fff" opacity=".35"/><path d="M144 248 h12 l-6 8 z" fill="#e94e3c"/>
+<path d="M250 212 Q264 290 250 330" fill="none" stroke="#b08a7a" stroke-width="1.5"/><ellipse cx="250" cy="150" rx="48" ry="58" fill="#f08a24"/><ellipse cx="234" cy="130" rx="10" ry="16" fill="#fff" opacity=".35"/><path d="M244 208 h12 l-6 8 z" fill="#f08a24"/>
+<path d="M350 262 Q364 340 250 330" fill="none" stroke="#b08a7a" stroke-width="1.5"/><ellipse cx="350" cy="200" rx="48" ry="58" fill="#2e9c8f"/><ellipse cx="334" cy="180" rx="10" ry="16" fill="#fff" opacity=".35"/><path d="M344 258 h12 l-6 8 z" fill="#2e9c8f"/>
+<rect x="120" y="590" width="260" height="14" rx="6" fill="#b98a6e"/>
+<rect x="150" y="480" width="200" height="110" rx="12" fill="#fff8f2" stroke="#e7b9a3" stroke-width="3"/>
+<path d="M150 510 Q175 535 200 510 T250 510 T300 510 T350 510" fill="none" stroke="#e94e3c" stroke-width="10" stroke-linecap="round"/>
+<rect x="175" y="415" width="150" height="70" rx="10" fill="#ffd9c6" stroke="#e7b9a3" stroke-width="3"/>
+<path d="M175 438 Q194 456 213 438 T250 438 T288 438 T325 438" fill="none" stroke="#f6b73c" stroke-width="8" stroke-linecap="round"/>
+<rect x="244" y="365" width="12" height="52" rx="4" fill="#2e9c8f"/>
+<circle cx="250" cy="348" r="34" fill="url(#fl)"/><path d="M250 330 Q262 348 250 362 Q238 348 250 330 Z" fill="#ffb02e"/><path d="M250 340 Q255 349 250 356 Q245 349 250 340 Z" fill="#fff3c4"/>
+<g font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="15" font-weight="600" letter-spacing="1.5"><rect x="150" y="652" width="200" height="28" rx="14" fill="#2b1d1a" fill-opacity=".72"/><text x="250" y="671" text-anchor="middle" fill="#fff">CONCEPT ILLUSTRATION</text></g>
+</svg>

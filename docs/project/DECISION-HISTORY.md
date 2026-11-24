@@ -121,3 +121,13 @@ The owner authorised consolidating the complete Christmas template into one reus
 - Guest allowance 20 remains an unconfirmed demo setting. Music and frame rights remain unconfirmed. Physical-phone and audio checks remain pending.
 - Merging saves the implementation; it does not approve visual quality, any phase, or public release. Source branches, worktrees and recordings are preserved.
 
+
+## 24 November 2026 — first review version of the public website
+
+The owner requested a mobile-first showroom website, using Evite's mobile browsing as the functional and layout reference. Built in `website/` on `feat/public-website-showroom` (checkpoint tag `checkpoint/pre-public-website-d2161a3`). Same toolchain as the Christmas template, no framework and no runtime dependencies.
+
+- Static portrait previews for every design. Christmas Magic is "Available" and uses stills freshly rendered from the saved template, with no controls shown. Five other designs are "Concept", with original labelled illustrations. Custom requests have their own route. Christmas Magic stays unconnected.
+- Enquiries hand off to Google Forms and WhatsApp Business. The site never claims anything was sent or received. The WhatsApp number and form address are not configured, so the site shows an honest unavailable state.
+- No account provider was selected, so there is no sign-in. Favourites are stored on this device only and say so. Supabase and other services were not added; that needs owner approval.
+- No prices, turnaround, revision or hosting promises appear. Policy pages are drafts listing the missing business details.
+- Checks: typecheck, 22 unit tests, and 47 configured plus 44 unconfigured browser checks in emulated phone and 16:9 desktop viewports. Physical-phone testing is pending. Design approval, merge and deployment remain owner decisions.

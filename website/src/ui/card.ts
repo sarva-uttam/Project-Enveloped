@@ -1,0 +1,46 @@
+import { AVAILABILITY_LABEL, findOccasion, srcset, defaultSrc, type Template } from '../content/catalogue';
+import { esc, html, raw } from '../lib/dom';
+import { ICON } from './icons';
+
+export function availabilityBadge(t: Template, extra = ''): string {
+  return `<span class="badge badge--${t.availability}${extra ? ` ${extra}` : ''}">${esc(AVAILABILITY_LABEL[t.availability])}</span>`;
+}
+
+export function heartButton(t: Template, saved: boolean, extra = ''): string {
+  const label = saved ? `Remove ${t.name} from favourites` : `Save ${t.name} to favourites`;
+  return `<button type="button" class="icon-btn heart${saved ? ' is-saved' : ''}${extra ? ` ${extra}` : ''}" data-fav="${esc(t.slug)}" aria-pressed="${saved}" aria-label="${esc(label)}">${ICON.heart}</button>`;
+}
+
+export function templateImage(t: Template, opts: { sizes: string; eager?: boolean; primary?: boolean; cls?: string }): string {
+  const img = t.card;
+  const set = srcset(img);
+  return `<img class="${opts.cls ?? 'card__img'}" src="${esc(defaultSrc(img))}"${set ? ` srcset="${esc(set)}" sizes="${esc(opts.sizes)}"` : ''} alt="${esc(img.alt)}" width="500" height="700" ${opts.eager ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" data-morph-key="tpl-${esc(t.slug)}"${opts.primary ? ' data-morph-primary' : ''}>`;
+}
+
+/** Portrait template card. The whole card is a link; the heart is a separate button layered above it. */
+export function templateCard(t: Template, saved: boolean, sizes = '(min-width: 1100px) 260px, (min-width: 700px) 30vw, 46vw'): string {
+  const occ = findOccasion(t.occasion);
+  return html`<article class="card card--${t.availability}">
+    <a class="card__link" href="/templates/${t.slug}" data-morph="tpl-${t.slug}" aria-label="${t.name}, ${occ?.name ?? ''}, ${AVAILABILITY_LABEL[t.availability]}">
+      <span class="card__frame">${raw(templateImage(t, { sizes }))}</span>
+      <span class="card__body">
+        <span class="card__meta">${raw(availabilityBadge(t))}<span class="card__occasion">${occ?.name ?? ''}</span></span>
+        <span class="card__title">${t.name}</span>
+      </span>
+    </a>
+    ${raw(heartButton(t, saved, 'card__heart'))}
+  </article>`;
+}
+
+/** A card that leads to the custom-request page (not a template, clearly worded as a request). */
+export function customRequestCard(): string {
+  return `<article class="card card--custom">
+    <a class="card__link" href="/custom">
+      <span class="card__frame"><span class="custom-art">${ICON.envelope}<span>Your own idea</span></span></span>
+      <span class="card__body">
+        <span class="card__meta"><span class="card__occasion">Custom request</span></span>
+        <span class="card__title">Not in the collection?</span>
+      </span>
+    </a>
+  </article>`;
+}

@@ -1,0 +1,84 @@
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/layout.css';
+import './styles/components.css';
+import './styles/pages.css';
+import './styles/motion.css';
+
+import { CONTACT, missingSettings } from './config/contact';
+import { initMotion, revealIn } from './lib/motion';
+import { Router } from './lib/router';
+import { setRouter } from './state';
+import { footerHtml, syncFooter } from './ui/footer';
+import { headerHtml, updateFavCount, updateHeader } from './ui/header';
+import { initFavouriteButtons, syncFavouriteButtons } from './ui/favourite-buttons';
+import { favourites } from './state';
+import { accountView } from './views/account';
+import { catalogueView } from './views/catalogue';
+import { contactView } from './views/contact';
+import { customView } from './views/custom';
+import { detailView } from './views/detail';
+import { favouritesView } from './views/favourites';
+import { homeView } from './views/home';
+import { howView } from './views/how';
+import { notFoundView } from './views/not-found';
+import { occasionsView } from './views/occasions';
+import { cookiesView, privacyView, refundsView, termsView } from './views/policies';
+
+const app = document.getElementById('app')!;
+app.innerHTML = `${headerHtml()}<main id="main" tabindex="-1"></main>${footerHtml()}`;
+const main = document.getElementById('main')!;
+
+initMotion();
+initFavouriteButtons();
+favourites.subscribe(updateFavCount);
+syncFooter();
+
+// Header menu drawer (native <dialog>: focus stays inside, Escape closes, focus returns to the menu button).
+const menu = document.getElementById('site-menu') as HTMLDialogElement;
+document.querySelector('[data-open-menu]')?.addEventListener('click', () => menu.showModal());
+menu.addEventListener('click', (e) => {
+  const t = e.target as Element;
+  if (t === menu || t.closest('[data-close-dialog]') || t.closest('a[href]')) menu.close();
+});
+document.querySelector('[data-to-top]')?.addEventListener('click', (e) => {
+  e.preventDefault();
+  window.scrollTo({ top: 0, behavior: document.documentElement.dataset.motion === 'reduce' ? 'instant' : 'smooth' });
+  main.focus({ preventScroll: true });
+});
+
+const router = new Router({
+  root: main,
+  routes: [
+    { pattern: /^\/$/, view: homeView },
+    { pattern: /^\/templates$/, view: catalogueView },
+    { pattern: /^\/templates\/([a-z0-9-]+)$/, keys: ['slug'], view: detailView },
+    { pattern: /^\/occasions$/, view: occasionsView },
+    { pattern: /^\/custom$/, view: customView },
+    { pattern: /^\/how-it-works$/, view: howView },
+    { pattern: /^\/favourites$/, view: favouritesView },
+    { pattern: /^\/account$/, view: accountView },
+    { pattern: /^\/contact$/, view: contactView },
+    { pattern: /^\/privacy$/, view: privacyView },
+    { pattern: /^\/terms$/, view: termsView },
+    { pattern: /^\/refunds$/, view: refundsView },
+    { pattern: /^\/cookies$/, view: cookiesView },
+  ],
+  notFound: notFoundView,
+  beforeRender() {
+    document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
+  },
+  afterRender(ctx) {
+    updateHeader(ctx.path);
+    syncFavouriteButtons();
+    revealIn(main);
+  },
+});
+setRouter(router);
+router.start();
+document.documentElement.classList.add('app-ready');
+
+if (import.meta.env.DEV) {
+  const missing = missingSettings(CONTACT);
+  if (missing.length) console.info(`[Enveloped] Contact settings not configured: ${missing.join(', ')} (see website/.env.example)`);
+}
