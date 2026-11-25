@@ -71,7 +71,7 @@ values show an honest "not set up yet" state instead of a broken link.
 | Favourites store (device now; account store later) | `src/lib/favourites.ts`, `src/state.ts` |
 | Account status (no provider yet) | `src/lib/account.ts` |
 | Routing, Back/scroll restore, page transitions | `src/lib/router.ts` |
-| Hero prototype v7 (dev only, `/prototype/hero-opening.html`): envelope, opening controller, impact cascade, letter-video playlist, occasion marquee; checks in `e2e/hero-opening.mjs` | `src/hero-v7/`, `src/prototype/hero-opening.ts` |
+| Hero prototype v7 — **owner-approved 25 Nov 2026 at f7ebc16**, not yet integrated (dev only, `/prototype/hero-opening.html`): envelope, opening controller, impact cascade, letter-video playlist, occasion marquee; checks in `e2e/hero-opening.mjs` | `src/hero-v7/`, `src/prototype/hero-opening.ts` |
 | Hero animation (video, still fallback, pause/resume) and occasions strip styles | `src/views/hero.ts`, `src/styles/hero.css` |
 | Hero video assets and how they are rebuilt from the supplied clip | `public/media/hero/`, `tools/hero-video/` (see its README), original in `media-source/hero-envelope/` |
 | Home sections (occasions strip, collection carousel, story, personalisation example, steps, guest notes, enquiry band, questions) | `src/views/sections.ts`, `src/styles/pages.css` |
