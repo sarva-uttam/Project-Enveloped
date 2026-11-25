@@ -21,8 +21,9 @@ function face(i: number): string {
   </div>`;
 }
 
-export function sceneHtml(opts: { film?: boolean; cls?: string } = {}): string {
-  const strips = Array.from({ length: STRIPS }, (_, i) => `<div class="hs-strip" style="--i:${i}">${face(i)}</div>`).join('');
+export function sceneHtml(opts: { film?: boolean; cls?: string; plain?: boolean } = {}): string {
+  // `plain`: a neutral sheet with no invitation artwork, frame or sample text (used by the hero entrance).
+  const strips = Array.from({ length: STRIPS }, (_, i) => `<div class="hs-strip" style="--i:${i}">${opts.plain ? '<div class="hs-face"><div class="hs-paper hs-paper--plain"></div></div>' : face(i)}</div>`).join('');
   return `<div class="hs-stage${opts.cls ? ` ${opts.cls}` : ''}" data-hero-scene aria-hidden="true">
     <div class="hs-shadow"></div>
     <div class="hs-tilt">

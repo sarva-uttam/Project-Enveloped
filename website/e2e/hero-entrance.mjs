@@ -35,7 +35,12 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   await p.waitForTimeout(450);
   const hit = await p.evaluate(() => { const r = document.querySelector('[data-hx-layer] .hs-env').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.closest('[data-hx-layer]') ? 'layer' : e.tagName) : 'none'; });
   ok('the flying envelope never captures taps', hit !== 'layer', { hit });
-  await p.waitForTimeout(15000);
+  await p.waitForTimeout(800); // just after the impact
+  const sp = await p.evaluate(() => [...document.querySelectorAll('[data-hx-sparks] i')].reduce((n, e) => n + e.getAnimations().length, 0));
+  await p.waitForTimeout(700);
+  const sp2 = await p.evaluate(() => [...document.querySelectorAll('[data-hx-sparks] i')].reduce((n, e) => n + e.getAnimations().length, 0));
+  ok('sparks burst at the impact and are gone within a second', sp > 0 && sp2 === 0, { atHit: sp, later: sp2 });
+  await p.waitForTimeout(3500);
   ok('the sequence finishes by itself and settles', (await p.evaluate(() => window.hx.state())) === 'settled');
   ok('the film plays in the settled display', await p.evaluate(() => window.hx.filmPlaying()));
   await p.evaluate(() => scrollTo(0, 2400)); await p.waitForTimeout(400);
@@ -45,6 +50,8 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   ok('the film pauses in a hidden tab', !(await p.evaluate(() => window.hx.filmPlaying())));
   const film = await p.evaluate(() => ({ audio: document.querySelectorAll('.hx audio, .hx video').length, inLetter: !!document.querySelector('[data-hx-slot] .hs-letter .hs-film canvas') }));
   ok('the film is silent and lives on the letter (hidden by the envelope front where covered)', film.audio === 0 && film.inLetter, film);
+  const neutral = await p.evaluate(() => ({ artwork: document.querySelectorAll('.hx .hs-paper__title, .hx .hs-paper__frame, .hx .hs-world, .hx .hs-glitch').length, flapOpen: getComputedStyle(document.querySelector('[data-hx-slot] .hs-flap--front')).visibility === 'hidden', letterUp: document.querySelector('[data-hx-slot] .hs-letter').style.transform.includes('-') }));
+  ok('final display: neutral letter (no invitation artwork), flap open, letter raised', neutral.artwork === 0 && neutral.flapOpen && neutral.letterUp, neutral);
   // Second visit in the same session: no repeat.
   await p.goto(URL0); await p.waitForTimeout(800);
   ok('second visit: settled at once, the entrance does not repeat', (await p.evaluate(() => window.hx.state())) === 'settled' && (await rects(p)).layer === false);
@@ -64,7 +71,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
 {
   const { c, p } = await page();
   await p.goto(`${URL0}?reset`); await p.waitForTimeout(600);
-  await p.mouse.wheel(0, 20); await p.waitForTimeout(1100); // button is mid-drop
+  await p.mouse.wheel(0, 20); await p.waitForTimeout(1350); // button is mid-drop
   await p.click('.hx .btn--primary'); await p.waitForTimeout(600);
   ok('pressing Browse templates mid-movement navigates at once', new URL(p.url()).pathname === '/templates', p.url());
   await c.close();
@@ -98,7 +105,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
 if (process.env.RECORD) {
   const c = await b.newContext({ viewport: { width: 384, height: 832 }, recordVideo: { dir: process.env.RECORD, size: { width: 384, height: 832 } } });
   const p = await c.newPage(); await p.goto(`${URL0}?reset`); await p.waitForTimeout(1800);
-  await p.mouse.wheel(0, 24); await p.waitForTimeout(16500);
+  await p.mouse.wheel(0, 24); await p.waitForTimeout(6500);
   await p.goto(URL0); await p.waitForTimeout(2500); await c.close(); // second visit: settled, no repeat
 }
 ok('no page errors', errors.length === 0, errors);

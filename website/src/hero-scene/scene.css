@@ -75,3 +75,8 @@
 
 /* The settled display's own fallback (no script): the film slot shows a static night picture, not a template. */
 .hs-stage--slot:not(.is-live) .hs-letter { --world: 0; --film: 1; }
+
+/* Neutral letter (hero entrance): plain warm paper, the film fills most of it. */
+.hs-paper--plain { background: linear-gradient(180deg, #fffdf8, #f6eee1); }
+.hs-paper--plain::after { opacity: .5; }
+.hs-stage--slot .hs-film { left: 5%; right: 5%; top: 7%; bottom: 7%; }
