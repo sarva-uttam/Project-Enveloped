@@ -12,6 +12,18 @@ const diff = Object.keys(a).filter((k) => k !== 'glitchStep' && Math.abs(a[k] - 
 ok('loop start and end poses match', diff.length === 0, diff);
 ok('letter is fully inside and the flap closed at the join', a.flap === 0 && a.letterY === 0 && a.letterOpacity === 1 && a.world === 0);
 
+// No aggressive flashing: large brightness changes (picture on/off, letter on/off) at most 3 per second.
+{
+  let worst = 0;
+  for (const key of ['world', 'letterOpacity']) {
+    const cross = [];
+    let prev = stateAt(0)[key] > 0.5;
+    for (let i = 1; i <= LOOP * 60; i++) { const v = stateAt(i / 60)[key] > 0.5; if (v !== prev) cross.push(i / 60); prev = v; }
+    for (const c0 of cross) worst = Math.max(worst, cross.filter((c) => c >= c0 && c < c0 + 1).length / 2);
+  }
+  ok('no more than 3 flashes in any second (picture and letter changes)', worst <= 3, { worstFlashesPerSecond: worst });
+}
+
 const b = await chromium.launch();
 {
   const c = await b.newContext({ viewport: { width: 384, height: 832 } }); const p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
@@ -42,6 +54,11 @@ const b = await chromium.launch();
       return [...document.querySelectorAll('.rv__scene .hs-strip')].filter((s) => { const r = s.getBoundingClientRect(); return r.left < L.left - 30 || r.right > L.right + 30; }).length; }, t);
   }
   ok('glitch slices stay within the letter (strips clip them)', outside === 0, { outside });
+  // The letter never leaves through the top of the stage (only the left edge, during the escape).
+  const top = await p.evaluate(() => { let worst = Infinity; const st = document.querySelector('.rv__scene .hs-stage').getBoundingClientRect();
+    for (let t = 8.2; t <= 11.75; t += 0.05) { window.heroScene.seek(t); document.querySelectorAll('.rv__scene .hs-strip').forEach((s) => { worst = Math.min(worst, s.getBoundingClientRect().top - st.top); }); }
+    return Math.round(worst); });
+  ok('letter stays below the top edge of the stage throughout the rise, look-around and escape', top >= 0, { minGapPx: top });
   await c.close();
 }
 {
