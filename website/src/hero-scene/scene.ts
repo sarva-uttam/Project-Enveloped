@@ -66,6 +66,8 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
   const flapFront = stage.querySelector<HTMLElement>('.hs-flap--front')!;
   const flapBehind = stage.querySelector<HTMLElement>('.hs-flap--behind')!;
   const shadow = stage.querySelector<HTMLElement>('.hs-shadow')!;
+  const tilt = stage.querySelector<HTMLElement>('.hs-tilt')!;
+  const seal = stage.querySelector<SVGElement>('.hs-seal')!;
   let w = 300, t = opts.startAt ?? 0, speed = 1, running = false, raf = 0, last = 0;
 
   const measure = () => {
@@ -75,8 +77,12 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
   };
 
   const render = (s: SceneState) => {
+    stage.classList.add('is-live');
+    tilt.style.visibility = s.visible ? 'visible' : 'hidden';
+    tilt.style.transform = `translate3d(${(s.envX * w).toFixed(2)}px, ${(s.envY * w).toFixed(2)}px, 0) rotateZ(${s.envRotZ.toFixed(3)}deg) rotateX(${(9 + s.envRotX).toFixed(3)}deg) rotateY(${(-13 + s.envRotY).toFixed(3)}deg) scale(${s.envScale.toFixed(4)}) scaleY(${s.envSquash.toFixed(4)})`;
     env.style.transform = `translate3d(0, ${(s.floatY * w).toFixed(2)}px, 0) rotate(${s.floatRot.toFixed(3)}deg)`;
-    shadow.style.transform = `translateX(-50%) scale(${s.shadow.toFixed(3)}, ${(s.shadow * 0.9 + 0.1).toFixed(3)})`;
+    shadow.style.opacity = s.shadow.toFixed(3);
+    seal.style.transform = `translateX(-50%) scale(${s.sealScale.toFixed(3)})`;
     // Flap: the front copy is used until it passes upright; then the open flap lies behind the letter.
     const open = s.flap > 90;
     flapFront.style.visibility = open ? 'hidden' : 'visible';
@@ -122,8 +128,8 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
     render(stateAt(t));
     raf = requestAnimationFrame(frame);
   };
-  const ro = new ResizeObserver(() => { measure(); render(stateAt(opts.still ? STILL_TIME : t)); });
-  ro.observe(stage);
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { measure(); render(stateAt(opts.still ? STILL_TIME : t)); }) : null;
+  ro?.observe(stage);
   measure();
   render(stateAt(opts.still ? STILL_TIME : t));
 
@@ -134,6 +140,6 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
     time: () => t,
     playing: () => running,
     setSpeed(v) { speed = v; },
-    destroy() { running = false; cancelAnimationFrame(raf); ro.disconnect(); },
+    destroy() { running = false; cancelAnimationFrame(raf); ro?.disconnect(); },
   };
 }

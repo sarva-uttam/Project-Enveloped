@@ -1,15 +1,17 @@
 PASS loop start and end poses match []
-PASS letter is fully inside and the flap closed at the join
-PASS no more than 3 flashes in any second (picture and letter changes) {"worstFlashesPerSecond":0.5}
-PASS scene plays on load {"t1":1.5179999999985092,"t2":2.2179999999985074}
-PASS Browse templates is visible without scrolling at 384x832 {"cta":701.859375,"h":832}
+PASS the stage is empty at the join (envelope not yet arrived / already gone)
+PASS no more than 3 flashes in any second (picture and letter changes) {"worstFlashesPerSecond":1}
+PASS scene plays on load {"t1":1.5124999999999988,"t2":2.2124999999999972}
+PASS Browse templates is visible without scrolling at 384x832 {"cta":651.953125,"h":832}
 PASS scene pauses off screen
 PASS scene resumes on screen
 PASS scene pauses in a hidden tab
 PASS the world on the paper uses only the real Christmas Magic image ["url(\"http://127.0.0.1:5190/images/templates/christmas-magic-card-800.webp\")"]
 PASS no sound: the scene has no audio or video elements
 PASS glitch slices stay within the letter (strips clip them) {"outside":0}
-PASS letter stays below the top edge of the stage throughout the rise, look-around and escape {"minGapPx":11}
-PASS reduced motion shows a still with Christmas Magic on the letter and does not animate {"playing":false,"world":"1.000"}
+PASS letter stays below the top edge of the stage throughout the rise, look-around and escape {"minGapPx":16}
+PASS reduced motion shows a still with the envelope open and Christmas Magic on the letter, and does not animate {"playing":false,"world":"1.000","envelope":"visible","flapFront":"hidden"}
+PASS if the scene script cannot run, the hero still shows the open-envelope still {"stage":false}
+PASS the Browse button never moves during playback [598]
 PASS no page errors []
-14/14 passed
+16/16 passed

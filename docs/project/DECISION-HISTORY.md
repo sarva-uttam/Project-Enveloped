@@ -162,3 +162,7 @@ The owner clarified that the glitches in the supplied clip were intentional and 
 
 - Built as an isolated development prototype (`website/prototype/hero.html` review page, `prototype/hero-mobile.html` placement; code in `website/src/hero-scene/`): layered page elements and SVG, no video, WebGL or new dependency. A 20 s timeline drives the parts; the start and end poses match exactly. The letter is cut into strips so it bends with the Christmas Magic image on it; the front pocket hides whatever is inside; both glitches are drawn inside the letter.
 - The live site still shows the current video hero as the fallback. Not merged, deployed or approved. Final decorative polish and integration wait for owner review.
+
+## 25 November 2026 — hero scene prototype revision (fly in / fly out, awaiting owner review)
+
+Owner revision: the envelope flies in from the lower right on a curved, banking path and settles; the letter story stays; after the restore the flap closes, the seal settles, the envelope dips and sweeps out to the upper right. Empty stage at both ends with a quiet interval; 19 s loop. Shorter, square scene with a lower letter rise (letter 0.5 envelope widths tall); nothing around the scene moves during playback. Reduced motion and script failure both show the open envelope with Christmas Magic on the letter (the markup's own default state). Still a development-only prototype; previous version tagged `checkpoint/hero-prototype-v1-f431203`. Not integrated, merged or deployed.

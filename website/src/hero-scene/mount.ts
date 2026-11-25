@@ -9,16 +9,23 @@ export function mountHeroScene(root: ParentNode): { controller: SceneController 
   const stage = root.querySelector<HTMLElement>('[data-hero-scene]');
   if (!stage) return { controller: null, destroy: () => {} };
   const still = prefersReducedMotion();
-  const c = mountScene(stage, { still, startAt: resumeAt });
+  let c: SceneController;
+  try {
+    c = mountScene(stage, { still, startAt: resumeAt });
+  } catch {
+    // The markup's default state is already the meaningful still (open envelope, Christmas Magic visible).
+    stage.classList.remove('is-live');
+    return { controller: null, destroy: () => {} };
+  }
   if (still) return { controller: c, destroy: () => c.destroy() };
   let inView = true;
   const sync = () => (inView && document.visibilityState === 'visible' ? c.play() : c.pause());
-  const io = new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { threshold: 0.05 });
-  io.observe(stage);
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => { inView = e.isIntersecting; sync(); }, { threshold: 0.05 }) : null;
+  io?.observe(stage);
   document.addEventListener('visibilitychange', sync);
   sync();
   return {
     controller: c,
-    destroy: () => { resumeAt = c.time(); io.disconnect(); document.removeEventListener('visibilitychange', sync); c.destroy(); },
+    destroy: () => { resumeAt = c.time(); io?.disconnect(); document.removeEventListener('visibilitychange', sync); c.destroy(); },
   };
 }

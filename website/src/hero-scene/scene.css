@@ -1,10 +1,15 @@
 /* The Runaway Invitation hero scene. Sizes derive from --w (envelope width, set by the renderer from the stage). */
-.hs-stage { --w: 280px; position: relative; width: 100%; aspect-ratio: 10 / 11.3; overflow: hidden; perspective: calc(var(--w) * 4);
-  /* the escaping letter fades out at the stage edge instead of being cut */
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
-.hs-tilt { position: absolute; left: 50%; bottom: calc(var(--w) * .19); width: var(--w); height: calc(var(--w) * .64); margin-left: calc(var(--w) * -.5);
-  transform: rotateX(9deg) rotateY(-13deg); }
+.hs-stage { container-type: inline-size; position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; }
+/* --w (envelope width) works without the script too, so the default still is laid out correctly. */
+.hs-stage > * { --w: 74cqw; }
+.hs-stage { perspective: 1100px;
+  /* anything travelling off stage (the escaping letter, the arriving and leaving envelope) fades at the edges */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent), linear-gradient(180deg, transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect; }
+.hs-tilt { position: absolute; left: 50%; bottom: calc(var(--w) * .17); width: var(--w); height: calc(var(--w) * .64); margin-left: calc(var(--w) * -.5);
+  transform: rotateX(9deg) rotateY(-13deg); transform-origin: 50% 60%; }
 .hs-env { position: absolute; inset: 0; will-change: transform; }
 .hs-env > * { position: absolute; }
 .hs-shadow { position: absolute; left: 50%; bottom: calc(var(--w) * .07); width: calc(var(--w) * 1.02); height: calc(var(--w) * .11); border-radius: 50%;
@@ -25,7 +30,7 @@
 .hs-seal { left: 50% !important; top: auto !important; bottom: calc(var(--w) * -.055); width: calc(var(--w) * .17) !important; height: calc(var(--w) * .17) !important; inset: auto; transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgb(60 10 15 / 35%)); }
 
 /* the letter: centred, resting inside with its top just below the envelope's top edge */
-.hs-letter { left: 6%; top: calc(var(--w) * .025); width: 88%; height: calc(var(--w) * .6); perspective: calc(var(--w) * 3); transform-origin: 50% 100%; }
+.hs-letter { left: 6%; top: calc(var(--w) * .085); width: 88%; height: calc(var(--w) * .5); perspective: calc(var(--w) * 3); transform-origin: 50% 100%; }
 .hs-strip { position: absolute; top: 0; height: 100%; left: calc(var(--i) * 100% / 14); width: calc(100% / 14 + 2px); overflow: hidden; transform-origin: 0 50%; backface-visibility: visible; }
 .hs-strip:nth-child(-n + 7) { transform-origin: 100% 50%; }
 .hs-face { position: absolute; top: 0; height: 100%; width: calc((100% - 2px) * 14); left: calc(var(--i) * (2px - 100%)); }
@@ -53,3 +58,10 @@
 .hs-glitch i:nth-child(4) { top: var(--g3y); height: calc(var(--g3h) * .3); transform: translateX(var(--g3x)); opacity: var(--g3o); background: #8f1d2c; }
 .hs-glitch i:nth-child(5) { top: var(--g4y); height: calc(var(--g4h) * .25); transform: translateX(var(--g4x)); opacity: var(--g4o); background: #d9b45f; }
 .hs-glitch i:nth-child(6) { top: var(--g5y); height: var(--g5h); transform: translateX(var(--g5x)); opacity: var(--g5o); filter: grayscale(1) contrast(1.4); }
+
+/* Default (no script yet, or the script failed): the meaningful still — envelope open, letter two-thirds out with
+   Christmas Magic on it. The renderer replaces these with inline styles once it runs. */
+.hs-stage:not(.is-live) .hs-flap--front { visibility: hidden; }
+.hs-stage:not(.is-live) .hs-flap--behind { transform: perspective(calc(var(--w) * 2.6)) rotateX(180deg); }
+.hs-stage:not(.is-live) .hs-letter { transform: translateY(calc(var(--w) * -.33)); --world: 1; --zoom: 1.08; }
+.hs-stage:not(.is-live) .hs-flap--behind { visibility: visible; }
