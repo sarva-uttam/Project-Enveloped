@@ -20,7 +20,7 @@ import { marqueeHtml, mountMarquee } from '../hero-v7/marquee';
 if (new URLSearchParams(location.search).has('reset')) { try { sessionStorage.removeItem('enveloped.heroOpening'); } catch { /* ignore */ } }
 
 function build(): void {
-  document.getElementById('app')!.innerHTML = `${headerHtml()}<main id="main">
+  document.getElementById('app')!.innerHTML = `${headerHtml()}<main id="main" class="hx7-main">
   <section class="hero hx7" aria-labelledby="hero-title" data-hx7>
     <div class="container hx7__inner">
       <div class="hero__text">
@@ -44,9 +44,12 @@ function build(): void {
   ${storySection()}
 </main>`;
   const w = window as unknown as { hx: unknown; mq: unknown };
-  // ?static: skip the controller to review the still shown when the animation cannot run (the markup's default).
+  // ?static: skip the controller to review the page shown when the script cannot run (compact, no envelope).
   if (new URLSearchParams(location.search).has('static')) return;
-  w.hx = mountOpening(document.querySelector<HTMLElement>('[data-hx7]')!);
+  const hero = document.querySelector<HTMLElement>('[data-hx7]')!;
+  // Each section after the hero falls as one block in the impact cascade.
+  const below = Array.from(document.querySelectorAll<HTMLElement>('#main > *')).filter((el) => el !== hero);
+  w.hx = mountOpening(hero, { below });
   w.mq = mountMarquee(document.querySelector<HTMLElement>('[data-mq]')!);
 }
 

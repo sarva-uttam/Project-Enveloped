@@ -1,23 +1,26 @@
-// Hero opening (prototype v7): a scroll-triggered entrance, then a quiet repeating envelope cycle.
+// Hero opening (prototype v7, revision 2): a compact page, an automatic entrance, an impact cascade, then a quiet
+// repeating envelope cycle with a playlist of illustrative clips.
 //
-//   before:   large headline, Browse templates sits high (just under it), no envelope, no caption.
-//   entrance: the envelope arrives from beyond the left edge, small and far, growing on a curved path with a
-//             controlled turn, a partial flip and a small shimmy, its roll following the direction of travel. Its
-//             lowest corner strikes the top edge of Browse templates: a short burst of warm sparks, a small recoil, and
-//             the button reacts from the struck side (off-centre tip, release, accelerating fall with the tilt carried
-//             through, one restrained landing, level). The custom link glides into place separately. The envelope
-//             recoils and descends along a turning curve to its resting place on the right; its ground shadow forms as
-//             it nears the surface. The caption appears; the envelope levitates gently.
-//   cycle:    open → letter rises → video plays through (silent) → letter lowers inside → flap closes → short closed
-//             pause (video reset while hidden) → repeat. The envelope stays in place; the flight, sparks and fall never
-//             repeat.
+//   before:   compact page — large headline, Browse templates right below, then the custom link, the occasions and the
+//             rest with normal spacing. No space is reserved for the envelope.
+//   entrance: starts by itself one second after the page is shown (it does not wait for scrolling or for video). The
+//             envelope arrives from beyond the left edge through depth (curve, turn, partial flip, small shimmy, roll
+//             following the travel) and strikes the top edge of Browse templates: sparks at the contact point.
+//   impact:   the final layout (envelope space + caption) is applied in that frame; Browse templates, the custom link
+//             and each section below are drawn back at their old places and fall into their real places in a short,
+//             staggered, brick-like cascade (cascade.ts). The header and headline never move. The envelope rebounds and
+//             descends into the space the impact opened; its shadow forms; the caption appears.
+//   cycle:    open → letter rises → clip plays (silent) → letter lowers → flap closes → closed pause, during which the
+//             next playlist clip is switched in if it is ready (letter-playlist.ts) → repeat.
 //
-// Rules: only transforms move (layout never changes, so nothing below shifts), the decorative stage never takes
-// input, the page is never scrolled or locked, the entrance plays once per visit. Pressing a button during the
-// entrance navigates at once and settles everything; focus settles it; leaving the opening settles it. Off screen or
-// in a hidden tab the cycle, float and video pause.
+// Interaction wins: scrolling, a key press, focus moving into the page or a pointer press settles everything at once
+// (the block under the finger stays put so its click lands; Browse templates navigates immediately). Decorative layers
+// never take input. A visit that already saw the entrance, reduced motion, or Back shows the settled page directly.
+// Without the script the page stays compact and usable (no envelope). Off screen or hidden, cycle, float and video pause.
 import { prefersReducedMotion } from '../lib/dom';
-import { createEnvelope, LETTER_VIDEO } from './envelope';
+import { createEnvelope } from './envelope';
+import { createCascade, type CascadeBlock } from './cascade';
+import { createLetterPlayer, LETTER_PLAYLIST } from './letter-playlist';
 
 const PLAYED_KEY = 'enveloped.heroOpening';
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -39,12 +42,10 @@ const cubicD = (p: number, a: P, b: P, c: P, d: P): P => {
 const HOME = { rz: 11, rx: 10, ry: -22 };
 /** Pose at the moment of contact (its lowest corner meets the button's top edge). */
 const CONTACT = { rz: 17, rx: 4, ry: -10, s: 0.66 };
-/** Entrance timeline, seconds after the trigger. */
-export const T = { hit: 1.6, home: 2.95, capA: 2.55, capB: 3.15, done: 3.2 };
-/** Button fall, seconds after contact. */
-const FALL = { tip: 0.13, release: 0.07, land: 0.7, settle: 0.98, tilt: 3.6, bounce: 0.03 };
-/** The custom link's own timing (seconds after contact). */
-const LINK = { out: 0.08, inA: 0.8, inB: 1.15 };
+/** Entrance timeline, seconds after the automatic start. */
+export const T = { hit: 1.6, home: 2.95, capA: 2.55, capB: 3.15 };
+/** Delay before the entrance, after the page is shown. */
+export const START_DELAY = 1000;
 /** Settled levitation. */
 const FLOAT = { period: 4.8, amp: 0.03 };
 /** Repeating cycle phase lengths (the play phase lasts until the clip ends). */
@@ -53,10 +54,12 @@ type Phase = 'open' | 'rise' | 'play' | 'lower' | 'close' | 'hold';
 
 export interface OpeningController {
   state(): 'waiting' | 'playing' | 'settled'; time(): number; phase(): Phase | 'still' | 'idle'; cycles(): number;
-  videoPlaying(): boolean; floating(): boolean; seek(t: number): void; start(): void; finish(): void; destroy(): void;
+  videoPlaying(): boolean; floating(): boolean; clip(): string; requestedClips(): string[]; opened(): boolean;
+  blocks(): HTMLElement[]; deltas(): number[]; seek(t: number): void; start(): void; finish(): void; destroy(): void;
 }
 
-export function mountOpening(hero: HTMLElement): OpeningController {
+/** `below`: the page sections after the hero, each falling as one block. */
+export function mountOpening(hero: HTMLElement, opts: { below?: HTMLElement[] } = {}): OpeningController {
   const stage = hero.querySelector<HTMLElement>('[data-hx7-stage]')!;
   const env = createEnvelope(stage.querySelector<HTMLElement>('[data-e7]')!);
   const shadow = stage.querySelector<HTMLElement>('[data-hx7-shadow]')!;
@@ -67,14 +70,24 @@ export function mountOpening(hero: HTMLElement): OpeningController {
   const link = actions.querySelector<HTMLElement>('.hero__alt')!;
   const landing = actions.querySelector<HTMLElement>('[data-hx7-landing]')!;
   const title = hero.querySelector<HTMLElement>('.hero__title')!;
-  const video = env.video;
+  const player = createLetterPlayer(env.videos, LETTER_PLAYLIST);
   const reduced = prefersReducedMotion();
+  const below = opts.below ?? [];
+  // Blocks, in order: struck button (tips about its left end), link, then each section, alternating tilt.
+  const blocks: CascadeBlock[] = [
+    { el: button, delay: 0, tilt: 3.6, origin: '4% 50%' },
+    { el: link, delay: 0.05, tilt: 1.6, origin: '0 50%' },
+    ...below.map((el, i) => ({ el, delay: 0.09 + i * 0.05, tilt: (i % 2 ? 0.7 : -0.9) * (i < 2 ? 1 : 0.6), origin: i % 2 ? '0 0' : '100% 0' })),
+  ];
+  const cascade = createCascade(blocks);
+  button.addEventListener('hx7:landed', () => pulseLanding());
 
   let mode: 'waiting' | 'playing' | 'settled' = 'waiting';
-  let t = 0, raf = 0, last = 0, frozen = false, sparked = false, landed = false;
-  let inView = true;
+  let t = 0, raf = 0, last = 0, sparked = false, opened = false, frozenEl: HTMLElement | null = null;
+  let inView = true, startTimer = 0, ignoreScroll = false;
 
-  // ---- geometry (all offsets are relative to the envelope's resting place; transforms never change layout) ----
+  // ---- geometry (offsets are relative to the envelope's resting place, which is the same in both layouts: the stage
+  // starts right under the headline) ----
   const persp = () => env.el.offsetWidth * 4;
   const css = (x: number, y: number, s: number, rz: number, rx: number, ry: number) =>
     `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${s.toFixed(4)}) perspective(${persp().toFixed(0)}px) rotateZ(${rz.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
@@ -86,53 +99,23 @@ export function mountOpening(hero: HTMLElement): OpeningController {
     env.el.style.transform = css(0, 0, 1, HOME.rz, HOME.rx, HOME.ry);
     const homeR = env.el.getBoundingClientRect();
     const home = { x: (homeR.left + homeR.right) / 2, y: (homeR.top + homeR.bottom) / 2 };
-    // Where the lowest corner sits in the contact pose, with no offset.
     env.el.style.transform = css(0, 0, CONTACT.s, CONTACT.rz, CONTACT.rx, CONTACT.ry);
     const low = env.corners().reduce((a, b) => (b.y > a.y ? b : a));
     env.el.style.transform = prev;
     const heroR = hero.getBoundingClientRect(), tR = title.getBoundingClientRect();
-    // The button's final place comes from the layout (offsets ignore its transform; the actions box never moves).
+    // Contact on the button's top edge in the compact layout (offsets ignore any transform on it).
     const A = actions.getBoundingClientRect();
-    const B = { left: A.left + button.offsetLeft, width: button.offsetWidth };
-    const finalTop = A.top + button.offsetTop;
-    const raisedTop = tR.bottom + Math.max(18, w * 0.2);
-    const drop = Math.max(0, finalTop - raisedTop);
-    const target = { x: B.left + B.width * 0.63, y: raisedTop };
+    const target = { x: A.left + button.offsetLeft + button.offsetWidth * 0.63, y: A.top + button.offsetTop };
     const contact = { x: target.x - low.x, y: target.y - low.y };
     const sStart = 0.24;
     const start = { x: heroR.left - home.x - w * 0.62 * sStart - 12, y: tR.top + tR.height * 0.42 - home.y };
     return {
-      w, drop, contact, start, spark: target,
+      w, contact, start, spark: target, sStart,
       p1: { x: start.x + (contact.x - start.x) * 0.42, y: start.y - w * 0.12 },
       p2: { x: contact.x - w * 0.5, y: contact.y - w * 0.42 },
-            sStart,
     };
   }
 
-  // ---- button fall (seconds after contact) ----
-  function fallAt(dt: number): { k: number; rot: number } {
-    if (dt <= 0) return { k: 0, rot: 0 };
-    const tip = out(seg(dt, 0, FALL.tip));
-    const u = seg(dt, FALL.release, FALL.land);
-    let k = u * u;                                            // released, then a readable build in speed
-    let rot = FALL.tilt * tip * (1 - 0.3 * u);                // off-centre tip, carried through the fall
-    if (dt > FALL.land) {
-      const b = seg(dt, FALL.land, FALL.settle);
-      k = 1 - FALL.bounce * Math.sin(Math.PI * Math.min(1, b * 1.6)) * (1 - b);   // one restrained landing response
-      rot = FALL.tilt * 0.7 * (1 - out(seg(dt, FALL.land, FALL.land + 0.16))) - 0.7 * Math.sin(Math.PI * seg(dt, FALL.land + 0.08, FALL.settle)); // lands struck side first, settles level
-    }
-    return { k, rot };
-  }
-  function setActions(dt: number) {
-    const { k, rot } = fallAt(dt);
-    button.style.transform = `translateY(${(-geo.drop * (1 - k)).toFixed(1)}px)${rot ? ` rotate(${rot.toFixed(2)}deg)` : ''}`;
-    // The link does not take the hit: it fades out of the button's way at contact and settles into its own place just
-    // after the button lands, with a short glide of its own.
-    if (dt <= 0) { link.style.opacity = ''; link.style.transform = `translateY(${(-geo.drop).toFixed(1)}px)`; }
-    else if (dt < LINK.inA) { const f = seg(dt, 0, LINK.out); link.style.opacity = (1 - f).toFixed(3); link.style.transform = `translateY(${(-geo.drop + geo.w * 0.1 * out(f)).toFixed(1)}px)`; }
-    else { const f = seg(dt, LINK.inA, LINK.inB); link.style.opacity = f.toFixed(3); link.style.transform = f >= 1 ? '' : `translateY(${(-6 * (1 - out(f))).toFixed(1)}px)`; }
-    if (dt >= FALL.land && !landed) { landed = true; pulseLanding(); }
-  }
   function pulseLanding() {
     if (reduced) return;
     landing.animate([{ opacity: 0, transform: 'scaleX(.7)' }, { opacity: 1, transform: 'scaleX(1.06)', offset: 0.25 }, { opacity: 0, transform: 'scaleX(1)' }], { duration: 420, easing: 'ease-out' });
@@ -206,13 +189,31 @@ export function mountOpening(hero: HTMLElement): OpeningController {
     env.set(0, 0);
   }
 
+  // ---- the impact opens the final layout once; the cascade only animates from the old places to zero ----
+  function openLayout(keepContext: boolean) {
+    if (opened) return;
+    opened = true;
+    // Keep what the visitor is looking at in place when they had already scrolled (settling after an interruption).
+    const anchor = keepContext && window.scrollY > 0 ? blocks.map((b) => b.el).find((el) => el.getBoundingClientRect().bottom > 0) : undefined;
+    const anchorTop = anchor?.getBoundingClientRect().top ?? 0;
+    const before = cascade.before();
+    hero.classList.add('is-open');
+    cascade.after(before);
+    if (anchor) { const d = anchor.getBoundingClientRect().top - anchorTop; if (Math.abs(d) > 0.5) { ignoreScroll = true; window.scrollBy(0, d); requestAnimationFrame(() => { ignoreScroll = false; }); } }
+  }
+
   function render(tt: number) {
     renderEntrance(Math.min(tt, T.home));
-    if (tt >= T.hit) burst();                         // contact frame: sparks and the button's reaction start together
-    if (!frozen) setActions(tt - T.hit);
-    const c = seg(tt, T.capA, T.capB);
-    caption.style.opacity = c.toFixed(3);
-    caption.style.transform = `translateY(${(6 * (1 - c)).toFixed(1)}px)`;
+    if (tt >= T.hit) {                                   // contact frame: sparks, layout opens, the cascade starts
+      if (!opened) { openLayout(false); caption.style.opacity = '0'; }
+      burst();
+      cascade.render(tt - T.hit, frozenEl);
+    }
+    if (opened) {
+      const c = seg(tt, T.capA, T.capB);
+      caption.style.opacity = c.toFixed(3);
+      caption.style.transform = `translateY(${(6 * (1 - c)).toFixed(1)}px)`;
+    }
     if (tt >= T.home) floatAt(tt - T.home);
   }
 
@@ -226,26 +227,14 @@ export function mountOpening(hero: HTMLElement): OpeningController {
     shadow.style.filter = `blur(${(5 + 2.5 * lift).toFixed(1)}px)`;
   }
 
-  let phase: Phase | 'still' | 'idle' = 'idle', pt = 0, cycleCount = 0, videoFailed = false, prepared = false;
-  function prepareVideo() {
-    if (prepared || reduced) return;
-    prepared = true;
-    video.poster = LETTER_VIDEO.first;
-    video.style.backgroundImage = `url('${LETTER_VIDEO.first}')`;
-    video.preload = 'auto';
-    video.addEventListener('error', () => { videoFailed = true; }, true);
-    try { video.load(); } catch { videoFailed = true; }
-  }
+  let phase: Phase | 'still' | 'idle' = 'idle', pt = 0, cycleCount = 0;
   const active = () => inView && document.visibilityState === 'visible';
-  function playVideo() {
-    if (videoFailed || !active()) return;
-    const p = video.play();
-    if (p && typeof p.catch === 'function') p.catch(() => { videoFailed = true; });
-  }
+  const playVideo = () => { if (active()) player.play(); };
   function enter(next: Phase) {
     phase = next; pt = 0;
-    if (next === 'rise') { if (!videoFailed) { try { video.currentTime = 0; } catch { /* not loaded */ } } playVideo(); }
-    if (next === 'hold') { video.pause(); try { video.currentTime = 0; } catch { /* not loaded */ } cycleCount++; } // reset while concealed
+    if (next === 'rise') { if (!player.failed()) { try { player.active().currentTime = 0; } catch { /* not loaded */ } } playVideo(); }
+    if (next === 'play') player.prepareNext();                     // prepare (only) the next clip while this one plays
+    if (next === 'hold') { player.concealed(); cycleCount++; }      // envelope closed, letter inside: switch or rewind
   }
   function stepCycle(dt: number) {
     pt += dt;
@@ -254,13 +243,13 @@ export function mountOpening(hero: HTMLElement): OpeningController {
       case 'rise': env.set(180, out(seg(pt, 0, CYCLE.rise))); if (pt >= CYCLE.rise) enter('play'); break;
       case 'play': {
         env.set(180, 1);
-        const done = videoFailed ? pt >= CYCLE.failedPlay : video.ended || pt >= CYCLE.maxPlay;
+        const done = player.failed() ? pt >= CYCLE.failedPlay : player.ended() || pt >= CYCLE.maxPlay;
         if (done) enter('lower');
         break;
       }
       case 'lower': env.set(180, 1 - inOut(seg(pt, 0, CYCLE.lower))); if (pt >= CYCLE.lower) enter('close'); break;
       case 'close': env.set(180 * (1 - inOut(seg(pt, 0, CYCLE.close))), 0); if (pt >= CYCLE.close) enter('hold'); break;
-      case 'hold': env.set(0, 0); if (pt >= CYCLE.hold && (videoFailed || !video.seeking)) enter('open'); break;
+      case 'hold': env.set(0, 0); if (pt >= CYCLE.hold && (player.failed() || player.ready())) enter('open'); break;
       default: break;
     }
   }
@@ -275,22 +264,27 @@ export function mountOpening(hero: HTMLElement): OpeningController {
   function runSettled() {
     if (sraf || mode !== 'settled' || reduced || !active()) return;
     floatOn = true; slast = performance.now();
-    if (phase === 'rise' || (phase === 'play' && !video.ended)) playVideo();
+    if (phase === 'rise' || (phase === 'play' && !player.ended())) playVideo();
     sraf = requestAnimationFrame(settledFrame);
   }
-  function stopSettled() { cancelAnimationFrame(sraf); sraf = 0; floatOn = false; if (!video.paused) video.pause(); }
+  function stopSettled() { cancelAnimationFrame(sraf); sraf = 0; floatOn = false; player.pause(); }
   const sync = () => (mode === 'settled' && active() ? runSettled() : stopSettled());
 
   function showSettled(opts: { fromEntrance?: boolean } = {}) {
+    clearTimeout(startTimer);
+    const wasPlaying = mode === 'playing';
     mode = 'settled'; cancelAnimationFrame(raf);
-    hero.classList.remove('is-raised', 'is-playing'); hero.classList.add('is-settled');
-    if (!frozen) { button.style.transform = ''; link.style.transform = ''; link.style.opacity = ''; }
+    openLayout(!opts.fromEntrance);
+    cascade.clear(frozenEl);
+    hero.classList.remove('is-playing'); hero.classList.add('is-settled');
     caption.style.opacity = ''; caption.style.transform = '';
     env.el.style.opacity = ''; env.el.style.filter = '';
+    for (const i of sparks.querySelectorAll('i')) i.getAnimations().forEach((a) => { if (!wasPlaying || !opts.fromEntrance) a.cancel(); });
     floatT = opts.fromEntrance ? t - T.home : 0;
     floatAt(floatT);
+    removeInterrupts();
     if (reduced) { phase = 'still'; env.set(180, 1); return; }
-    prepareVideo();
+    player.load();
     if (opts.fromEntrance) { phase = 'hold'; pt = CYCLE.hold - 0.25; env.set(0, 0); }  // first opening shortly after landing
     else { phase = 'open'; pt = 0; env.set(0, 0); }
     sync();
@@ -299,70 +293,73 @@ export function mountOpening(hero: HTMLElement): OpeningController {
   const frame = (now: number) => {
     if (mode !== 'playing') return;
     t += Math.min(0.1, (now - last) / 1000); last = now;
-    if (t >= T.done) { render(T.done); showSettled({ fromEntrance: true }); return; }
+    const end = Math.max(T.capB, T.home);
+    if (t >= end && cascade.done(t - T.hit)) { render(end); showSettled({ fromEntrance: true }); return; }
     render(t);
     raf = requestAnimationFrame(frame);
   };
 
   function start() {
     if (mode !== 'waiting') return;
+    if (!active()) { startTimer = window.setTimeout(start, 300); return; }   // wait until the page is actually seen
     try { sessionStorage.setItem(PLAYED_KEY, '1'); } catch { /* storage off: may play again next visit */ }
     mode = 'playing'; hero.classList.add('is-playing');
     geo = measure(); t = 0; last = performance.now(); render(0);
-    prepareVideo();
+    player.load();                                                    // starts loading; the entrance never waits for it
     raf = requestAnimationFrame(frame);
   }
-  function finish() { if (mode !== 'settled') { frozen = false; showSettled(); } }
+  function finish() { if (mode !== 'settled') showSettled(); }
+
+  // ---- interruption: the visitor always wins ----
+  const offs: Array<() => void> = [];
+  const removeInterrupts = () => { offs.splice(0).forEach((f) => f()); };
+  function listen(target: EventTarget, type: string, fn: (e: Event) => void, o: AddEventListenerOptions = { passive: true }) { target.addEventListener(type, fn, o); offs.push(() => target.removeEventListener(type, fn, o)); }
+  function interrupts() {
+    const settleNow = () => finish();
+    listen(window, 'scroll', () => { if (!ignoreScroll) settleNow(); });
+    listen(window, 'wheel', settleNow);
+    listen(window, 'keydown', settleNow);
+    listen(document, 'focusin', (e) => { if (!(e.target as HTMLElement).closest?.('header')) settleNow(); });
+    // A press: the block under the finger stays where it is so the tap lands (Browse templates navigates at once);
+    // everything else settles; the held block glides to its place a moment later if the page is still here.
+    listen(document, 'pointerdown', (e) => {
+      if (mode === 'settled') return;
+      const held = blocks.find((b) => b.el.contains(e.target as Node))?.el ?? null;
+      frozenEl = held; finish();
+      if (held) setTimeout(() => { held.style.transition = 'transform .35s ease'; held.style.transform = ''; setTimeout(() => { held.style.transition = ''; held.style.transformOrigin = ''; frozenEl = null; }, 400); }, 450);
+    });
+  }
 
   let played = false;
   try { played = sessionStorage.getItem(PLAYED_KEY) === '1'; } catch { /* ignore */ }
-  const offs: Array<() => void> = [];
+  hero.classList.add('is-live');
   if (played || reduced) {
     showSettled();
   } else {
-    hero.classList.add('is-raised');
-    geo = measure();
-    setActions(0);
     caption.style.opacity = '0';
     env.el.style.opacity = '0';
     setShadow(Infinity, 0);
-    const onScroll = () => { if (window.scrollY > 2) start(); };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    offs.push(() => window.removeEventListener('scroll', onScroll));
-    // Pressing a button mid-entrance: it stays put under the finger (the click lands and navigates); everything else
-    // settles, and the buttons glide to their places a moment later if the page is still here.
-    const press = () => {
-      if (mode === 'settled') return;
-      frozen = true; showSettled();
-      setTimeout(() => {
-        for (const el of [button, link]) { el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = ''; }
-        link.style.opacity = '';
-        setTimeout(() => { button.style.transition = ''; link.style.transition = ''; frozen = false; }, 400);
-      }, 450);
-    };
-    actions.addEventListener('pointerdown', press);
-    const focus = () => { if (mode !== 'settled') finish(); };
-    actions.addEventListener('focusin', focus);
-    offs.push(() => { actions.removeEventListener('pointerdown', press); actions.removeEventListener('focusin', focus); });
+    interrupts();
+    // One second after the page is shown (after the first frame has been painted).
+    requestAnimationFrame(() => { startTimer = window.setTimeout(start, START_DELAY); });
   }
 
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(([e]) => { inView = e.isIntersecting; if (!inView && mode === 'playing') finish(); sync(); }, { threshold: 0 }) : null;
   io?.observe(hero);
   document.addEventListener('visibilitychange', sync);
-  // Returning with Back from another page (restored from the back/forward cache): show the settled layout.
   const onShow = (e: PageTransitionEvent) => { if (e.persisted) { if (mode !== 'settled') finish(); else sync(); } };
   window.addEventListener('pageshow', onShow);
-  const onResize = () => { geo = measure(); if (mode === 'waiting') setActions(0); else if (mode === 'settled') floatAt(floatT); };
+  const onResize = () => { geo = measure(); if (mode === 'settled') floatAt(floatT); };
   window.addEventListener('resize', onResize);
-  // Re-measure once the display font has arrived (the headline's height changes the button's raised place).
   document.fonts?.ready.then(onResize).catch(() => { /* keep the first measurement */ });
-  hero.classList.add('is-live');
 
   return {
     state: () => mode, time: () => t, phase: () => phase, cycles: () => cycleCount,
-    videoPlaying: () => !video.paused && !video.ended, floating: () => floatOn,
-    seek(v) { if (mode === 'settled') return; cancelAnimationFrame(raf); hero.classList.add('is-playing'); geo = measure(); t = v; sparked = v > T.hit + 0.6 ? true : sparked; mode = 'waiting'; render(Math.min(t, T.done)); },
+    videoPlaying: () => player.playing(), floating: () => floatOn, clip: () => player.activeClip().id, requestedClips: () => player.requested(),
+    opened: () => opened, blocks: () => blocks.map((b) => b.el), deltas: () => cascade.deltas(),
+    // For checks: pose the entrance at a time without running it.
+    seek(v) { if (mode === 'settled') return; clearTimeout(startTimer); cancelAnimationFrame(raf); mode = 'playing'; hero.classList.add('is-playing'); if (!opened) geo = measure(); t = v; sparked = v > T.hit + 0.6 ? true : sparked; render(t); },
     start, finish,
-    destroy() { cancelAnimationFrame(raf); stopSettled(); io?.disconnect(); document.removeEventListener('visibilitychange', sync); window.removeEventListener('pageshow', onShow); window.removeEventListener('resize', onResize); offs.forEach((f) => f()); },
+    destroy() { clearTimeout(startTimer); cancelAnimationFrame(raf); stopSettled(); removeInterrupts(); io?.disconnect(); document.removeEventListener('visibilitychange', sync); window.removeEventListener('pageshow', onShow); window.removeEventListener('resize', onResize); },
   };
 }

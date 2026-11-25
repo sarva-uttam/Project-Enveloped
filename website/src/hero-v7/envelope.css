@@ -23,6 +23,7 @@
 .e7__clip { left: 0; right: 0; bottom: 0; top: calc(var(--w) * -1); overflow: hidden; }
 .e7__letter { position: absolute; left: 9.5%; width: 81%; top: calc(var(--w) * 1.05); height: calc(var(--w) * .92); will-change: transform; }
 .e7__sheet { position: absolute; inset: 0; border-radius: calc(var(--w) * .012); background: linear-gradient(170deg, #fffdf8, #f5ecdd); box-shadow: 0 0 0 .5px rgb(150 110 60 / 25%), 0 calc(var(--w) * -.004) calc(var(--w) * .02) rgb(80 50 25 / 12%); overflow: hidden; }
+.e7__video--standby { opacity: 0; visibility: hidden; } /* the next clip, prepared out of sight */
 /* The video is printed on the paper: a narrow paper margin, the picture cropped to fill (never stretched), edges
    softened into the sheet, and the paper's light and fibre over it. */
 .e7__video { position: absolute; left: 3.4%; right: 3.4%; top: calc(var(--w) * .028); bottom: 0; width: 93.2%; height: calc(100% - var(--w) * .028); object-fit: cover; object-position: 50% 30%; border-radius: calc(var(--w) * .008); background: #1d1830 url('/media/hero-letter/letter-poster.webp') 50% 30% / cover no-repeat; }

@@ -31,6 +31,7 @@ export function envelopeHtml(): string {
         <video class="e7__video" muted playsinline disablepictureinpicture disableremoteplayback preload="none" poster="${LETTER_VIDEO.poster}" tabindex="-1">
           <source src="${LETTER_VIDEO.webm}" type="video/webm"><source src="${LETTER_VIDEO.mp4}" type="video/mp4">
         </video>
+        <video class="e7__video e7__video--standby" muted playsinline disablepictureinpicture disableremoteplayback preload="none" tabindex="-1"></video>
       </div>
     </div></div>
     <svg class="e7__front" viewBox="0 0 100 64" preserveAspectRatio="none">
@@ -56,17 +57,17 @@ export function envelopeHtml(): string {
 </div>`;
 }
 
-export interface Envelope { el: HTMLElement; video: HTMLVideoElement; set(flap: number, rise: number): void; corners(): DOMPoint[] }
+export interface Envelope { el: HTMLElement; videos: [HTMLVideoElement, HTMLVideoElement]; set(flap: number, rise: number): void; corners(): DOMPoint[] }
 
 /** Flap angle in degrees (0 closed … 180 fully open behind the letter); rise 0 (inside) … 1 (raised). */
 export function createEnvelope(el: HTMLElement): Envelope {
   const closed = el.querySelector<HTMLElement>('.e7__flap--closed')!;
   const open = el.querySelector<HTMLElement>('.e7__flap--open')!;
   const letter = el.querySelector<HTMLElement>('.e7__letter')!;
-  const video = el.querySelector<HTMLVideoElement>('video')!;
+  const [v1, v2] = Array.from(el.querySelectorAll<HTMLVideoElement>('video'));
   const pts = Array.from(el.querySelectorAll<HTMLElement>('.e7__pt'));
   return {
-    el, video,
+    el, videos: [v1, v2],
     set(flap, rise) {
       el.classList.add('is-live');
       const isOpen = flap > 90;

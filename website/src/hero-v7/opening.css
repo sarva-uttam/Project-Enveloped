@@ -35,4 +35,13 @@
 }
 
 /* While the entrance runs, the button's transform is driven frame by frame: no eased transform transition on top. */
-.hx7.is-raised .hx7__actions .btn, .hx7.is-playing .hx7__actions .btn { transition: background var(--t-fast), box-shadow var(--t-med); }
+.hx7.is-playing .hx7__actions .btn { transition: background var(--t-fast), box-shadow var(--t-med); }
+
+/* Compact page (before the impact, and without the script): no space is reserved for the envelope; Browse templates
+   sits under the headline and everything else follows with normal spacing. The impact adds .is-open once. */
+.hx7:not(.is-live) .hx7__stage { display: none; }
+.hx7:not(.is-open) .hx7__stage { height: 0; }
+.hx7:not(.is-open) .hx7__caption { display: none; }
+.hx7:not(.is-open) .hx7__actions { margin-top: var(--s-5); }
+/* Rotated falling sections must never cause sideways scrolling. */
+.hx7-main { overflow-x: clip; }
