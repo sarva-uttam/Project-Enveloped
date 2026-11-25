@@ -21,16 +21,16 @@ function face(i: number): string {
   </div>`;
 }
 
-export function sceneHtml(): string {
+export function sceneHtml(opts: { film?: boolean; cls?: string } = {}): string {
   const strips = Array.from({ length: STRIPS }, (_, i) => `<div class="hs-strip" style="--i:${i}">${face(i)}</div>`).join('');
-  return `<div class="hs-stage" data-hero-scene aria-hidden="true">
+  return `<div class="hs-stage${opts.cls ? ` ${opts.cls}` : ''}" data-hero-scene aria-hidden="true">
     <div class="hs-shadow"></div>
     <div class="hs-tilt">
       <div class="hs-env">
         <div class="hs-thick"></div>
         <svg class="hs-back" viewBox="0 0 100 64" preserveAspectRatio="none"><defs><linearGradient id="hsBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9dcc6"/><stop offset="1" stop-color="#f3eadb"/></linearGradient></defs><rect width="100" height="64" rx="1.6" fill="url(#hsBack)"/></svg>
         <div class="hs-flap hs-flap--behind"><svg class="hs-flap__in" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M0 0 H100 L53 37.6 Q50 40 47 37.6 Z" fill="#eadcc4"/><path class="hs-gold hs-gold--fine" d="M6 3 L49 35 M94 3 L51 35"/></svg></div>
-        <div class="hs-letter">${strips}</div>
+        <div class="hs-letter">${strips}${opts.film ? '<div class="hs-film"><canvas></canvas></div>' : ''}</div>
         <svg class="hs-pocket" viewBox="0 0 100 64" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="hsSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fbf6ec"/><stop offset="1" stop-color="#f1e7d6"/></linearGradient>
@@ -58,8 +58,11 @@ const rand = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; retu
 
 export interface SceneController { play(): void; pause(): void; seek(t: number): void; time(): number; playing(): boolean; setSpeed(s: number): void; destroy(): void }
 
-/** Mounts the renderer. `still` renders one composed frame and never animates (reduced motion). */
-export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?: number } = {}): SceneController {
+/**
+ * Applies a scene state to the markup. `w` is the envelope width in px. `tiltTransform`, when given, replaces the
+ * default envelope placement (used by layouts that move the envelope around a page region).
+ */
+export function createRenderer(stage: HTMLElement) {
   const env = stage.querySelector<HTMLElement>('.hs-env')!;
   const letter = stage.querySelector<HTMLElement>('.hs-letter')!;
   const strips = Array.from(stage.querySelectorAll<HTMLElement>('.hs-strip'));
@@ -68,18 +71,10 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
   const shadow = stage.querySelector<HTMLElement>('.hs-shadow')!;
   const tilt = stage.querySelector<HTMLElement>('.hs-tilt')!;
   const seal = stage.querySelector<SVGElement>('.hs-seal')!;
-  let w = 300, t = opts.startAt ?? 0, speed = 1, running = false, raf = 0, last = 0;
-
-  const measure = () => {
-    const W = stage.clientWidth;
-    w = W * 0.74;
-    stage.style.setProperty('--w', `${w}px`);
-  };
-
-  const render = (s: SceneState) => {
+  const render = (s: SceneState, w: number, tiltTransform?: string) => {
     stage.classList.add('is-live');
     tilt.style.visibility = s.visible ? 'visible' : 'hidden';
-    tilt.style.transform = `translate3d(${(s.envX * w).toFixed(2)}px, ${(s.envY * w).toFixed(2)}px, 0) rotateZ(${s.envRotZ.toFixed(3)}deg) rotateX(${(9 + s.envRotX).toFixed(3)}deg) rotateY(${(-13 + s.envRotY).toFixed(3)}deg) scale(${s.envScale.toFixed(4)}) scaleY(${s.envSquash.toFixed(4)})`;
+    tilt.style.transform = tiltTransform ?? `translate3d(${(s.envX * w).toFixed(2)}px, ${(s.envY * w).toFixed(2)}px, 0) rotateZ(${s.envRotZ.toFixed(3)}deg) rotateX(${(9 + s.envRotX).toFixed(3)}deg) rotateY(${(-13 + s.envRotY).toFixed(3)}deg) scale(${s.envScale.toFixed(4)}) scaleY(${s.envSquash.toFixed(4)})`;
     env.style.transform = `translate3d(0, ${(s.floatY * w).toFixed(2)}px, 0) rotate(${s.floatRot.toFixed(3)}deg)`;
     shadow.style.opacity = s.shadow.toFixed(3);
     seal.style.transform = `translateX(-50%) scale(${s.sealScale.toFixed(3)})`;
@@ -120,6 +115,21 @@ export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?
     };
     place(1, s.bendR); place(-1, s.bendL);
   };
+
+  return { render, tilt, letter, env };
+}
+
+/** Mounts the renderer. `still` renders one composed frame and never animates (reduced motion). */
+export function mountScene(stage: HTMLElement, opts: { still?: boolean; startAt?: number } = {}): SceneController {
+  const r = createRenderer(stage);
+  let w = 300, t = opts.startAt ?? 0, speed = 1, running = false, raf = 0, last = 0;
+
+  const measure = () => {
+    const W = stage.clientWidth;
+    w = W * 0.74;
+    stage.style.setProperty('--w', `${w}px`);
+  };
+  const render = (st: SceneState) => r.render(st, w);
 
   const frame = (now: number) => {
     if (!running) return;

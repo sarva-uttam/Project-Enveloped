@@ -166,3 +166,12 @@ The owner clarified that the glitches in the supplied clip were intentional and 
 ## 25 November 2026 — hero scene prototype revision (fly in / fly out, awaiting owner review)
 
 Owner revision: the envelope flies in from the lower right on a curved, banking path and settles; the letter story stays; after the restore the flap closes, the seal settles, the envelope dips and sweeps out to the upper right. Empty stage at both ends with a quiet interval; 19 s loop. Shorter, square scene with a lower letter rise (letter 0.5 envelope widths tall); nothing around the scene moves during playback. Reduced motion and script failure both show the open envelope with Christmas Magic on the letter (the markup's own default state). Still a development-only prototype; previous version tagged `checkpoint/hero-prototype-v1-f431203`. Not integrated, merged or deployed.
+
+## 25 November 2026 — hero prototype v3: scroll-triggered entrance (awaiting owner review)
+
+Owner direction: replace the fly-in/fly-out cycle with a once-per-visit entrance triggered by the first scroll. The button starts just under the introduction; a small envelope flies in from beyond the right edge in front of the text, knocks Browse templates down to its final place (one bounce, the custom link follows), plays the letter story in the display row, then settles permanently as a small envelope on the left with the letter peeking out and a silent pixel film on its paper, short wording on the right ("A little world inside." / "Invitations and wishes that open into an experience."), Browse templates beneath. Previous prototype tagged `checkpoint/hero-prototype-v2-fd991c4`.
+
+- Implemented in `website/src/hero-scene/entrance.ts` and `prototype/hero-entrance.html` (development only). The button moves only by transform; nothing below moves; the envelope never takes taps; pressing the button navigates at once; keyboard focus settles the opening; leaving the opening mid-way settles it; reduced motion shows the final arrangement; script failure leaves the text and button.
+- The annotated screenshot with the green line was not received (only two plain prototype screenshots were found); placement follows the written description.
+- No suitable pixel-art clip was available (the owner's clips contain hands, names, another site or green-screen hands; the pixel Divali image shows a person and is excluded under the privacy rules). A clearly labelled, code-drawn temporary pixel scene is used; the final clip is still needed.
+- Not integrated, merged or deployed.

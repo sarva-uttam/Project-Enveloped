@@ -1,0 +1,106 @@
+// Checks and recording for the scroll-triggered hero entrance prototype (dev server). Functional checks only:
+// they do not show whether the collision or the motion feel convincing. RECORD=dir also records the phone placement.
+import { chromium } from 'playwright-core';
+const BASE = process.env.BASE ?? 'http://127.0.0.1:5190';
+const URL0 = `${BASE}/prototype/hero-entrance.html`;
+const results = []; const ok = (n, p, d) => { results.push(!!p); console.log(`${p ? 'PASS' : 'FAIL'} ${n}${d !== undefined ? ' ' + JSON.stringify(d).slice(0, 220) : ''}`); };
+const errors = [];
+const b = await chromium.launch();
+const page = async (w = 384, h = 832, opts = {}) => { const c = await b.newContext({ viewport: { width: w, height: h }, ...opts }); const p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e))); return { c, p }; };
+const rects = (p) => p.evaluate(() => { const r = (s) => { const e = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(e.top), bottom: Math.round(e.bottom) }; };
+  return { h1: r('.hx h1'), lead: r('.hx .hero__lead'), row: r('[data-hx-row]'), button: r('.hx .btn--primary'), link: r('.hx .hero__alt'), strip: r('.occasion-strip'), layer: !document.querySelector('[data-hx-layer]').hidden, state: window.hx.state(), y: Math.round(scrollY) }; });
+
+for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
+  const { c, p } = await page(w, h);
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(800);
+  const a = await rects(p);
+  ok(`${w}: initially the button sits just under the sentence, no envelope on screen`, a.state === 'waiting' && !a.layer && a.button.top - a.lead.bottom < 40 && a.button.bottom < h, a);
+  await p.mouse.wheel(0, 40); await p.waitForTimeout(500);
+  const mid = await rects(p);
+  ok(`${w}: the first scroll starts the entrance once; the text does not move`, mid.state === 'playing' && mid.layer && mid.h1.top === a.h1.top - mid.y && mid.lead.top === a.lead.top - mid.y, { state: mid.state, y: mid.y });
+  await p.evaluate(() => window.hx.seek(14.7)); await p.waitForTimeout(300);
+  const z = await rects(p);
+  ok(`${w}: settled — button below the display row, link with it, nothing below moved`, z.state === 'settled' && !z.layer && z.button.top >= z.row.bottom - 2 && z.link.top > z.button.bottom && z.strip.top + z.y === a.strip.top + a.y, { a: a.strip, z: z.strip, zy: z.y });
+  const settledWords = await p.evaluate(() => { const t = document.querySelector('.hx__words-title'); const st = getComputedStyle(t); const env = document.querySelector('[data-hx-slot] .hs-env').getBoundingClientRect(); return { title: t.textContent, size: parseFloat(st.fontSize), opacity: getComputedStyle(document.querySelector('[data-hx-words]')).opacity, envLeft: Math.round(env.left), envRight: Math.round(env.right), wordsLeft: Math.round(t.getBoundingClientRect().left), vw: innerWidth }; });
+  ok(`${w}: final row — small envelope fully visible on the left, readable wording on the right`, settledWords.opacity === '1' && settledWords.size >= 18 && settledWords.envLeft >= 0 && settledWords.envRight <= settledWords.wordsLeft, settledWords);
+  ok(`${w}: no horizontal overflow`, (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+  await c.close();
+}
+
+// Natural run to the end (no further scrolling needed), film plays, then pauses off screen and in a hidden tab.
+{
+  const { c, p } = await page();
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(600); await p.mouse.wheel(0, 30);
+  // During the flight the envelope must not capture taps: the element under it is page content.
+  await p.waitForTimeout(450);
+  const hit = await p.evaluate(() => { const r = document.querySelector('[data-hx-layer] .hs-env').getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.closest('[data-hx-layer]') ? 'layer' : e.tagName) : 'none'; });
+  ok('the flying envelope never captures taps', hit !== 'layer', { hit });
+  await p.waitForTimeout(15000);
+  ok('the sequence finishes by itself and settles', (await p.evaluate(() => window.hx.state())) === 'settled');
+  ok('the film plays in the settled display', await p.evaluate(() => window.hx.filmPlaying()));
+  await p.evaluate(() => scrollTo(0, 2400)); await p.waitForTimeout(400);
+  ok('the film pauses off screen', !(await p.evaluate(() => window.hx.filmPlaying())));
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(400);
+  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+  ok('the film pauses in a hidden tab', !(await p.evaluate(() => window.hx.filmPlaying())));
+  const film = await p.evaluate(() => ({ audio: document.querySelectorAll('.hx audio, .hx video').length, inLetter: !!document.querySelector('[data-hx-slot] .hs-letter .hs-film canvas') }));
+  ok('the film is silent and lives on the letter (hidden by the envelope front where covered)', film.audio === 0 && film.inLetter, film);
+  // Second visit in the same session: no repeat.
+  await p.goto(URL0); await p.waitForTimeout(800);
+  ok('second visit: settled at once, the entrance does not repeat', (await p.evaluate(() => window.hx.state())) === 'settled' && (await rects(p)).layer === false);
+  await c.close();
+}
+// Fast scrolling past the opening settles it rather than leaving it half-finished.
+{
+  const { c, p } = await page();
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(600);
+  await p.mouse.wheel(0, 30); await p.waitForTimeout(150); await p.evaluate(() => scrollTo(0, 2600)); await p.waitForTimeout(400);
+  await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
+  const r = await rects(p);
+  ok('fast scroll away mid-flight: back at the top the opening is settled, button in its final place', r.state === 'settled' && !r.layer && r.button.top >= r.row.bottom - 2, r);
+  await c.close();
+}
+// Pressing Browse templates during the movement navigates immediately.
+{
+  const { c, p } = await page();
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(600);
+  await p.mouse.wheel(0, 20); await p.waitForTimeout(1100); // button is mid-drop
+  await p.click('.hx .btn--primary'); await p.waitForTimeout(600);
+  ok('pressing Browse templates mid-movement navigates at once', new URL(p.url()).pathname === '/templates', p.url());
+  await c.close();
+}
+// Keyboard: focusing the button before the entrance settles the layout (nothing to chase).
+{
+  const { c, p } = await page();
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(600);
+  await p.focus('.hx .btn--primary'); await p.waitForTimeout(200);
+  const r = await rects(p);
+  ok('keyboard focus on the button settles the opening first', r.state === 'settled' && r.button.top >= r.row.bottom - 2, r.state);
+  await c.close();
+}
+// Reduced motion: the final arrangement at once, no flight, no film motion.
+{
+  const { c, p } = await page(384, 832, { reducedMotion: 'reduce' });
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(800);
+  const r = await rects(p); await p.mouse.wheel(0, 60); await p.waitForTimeout(400);
+  ok('reduced motion: final arrangement immediately, no flight, film still', r.state === 'settled' && !r.layer && !(await p.evaluate(() => window.hx.filmPlaying())) && (await rects(p)).layer === false, r.state);
+  await c.close();
+}
+// Script failure: text and the Browse action stay available.
+{
+  const { c, p } = await page(); await c.route(/\/src\/hero-scene\/entrance\.ts/, (r) => r.abort());
+  p.removeAllListeners('pageerror');
+  await p.goto(`${URL0}?reset`); await p.waitForTimeout(1000);
+  const r = await p.evaluate(() => { const bt = document.querySelector('.hx .btn--primary'); if (!bt) return { app: false }; const br = bt.getBoundingClientRect(); return { app: true, visible: br.height > 0 && br.bottom < innerHeight, h1: !!document.querySelector('.hx h1') }; });
+  ok('script failure: the text and Browse templates stay available', r.app === false || (r.visible && r.h1), r);
+  await c.close();
+}
+if (process.env.RECORD) {
+  const c = await b.newContext({ viewport: { width: 384, height: 832 }, recordVideo: { dir: process.env.RECORD, size: { width: 384, height: 832 } } });
+  const p = await c.newPage(); await p.goto(`${URL0}?reset`); await p.waitForTimeout(1800);
+  await p.mouse.wheel(0, 24); await p.waitForTimeout(16500);
+  await p.goto(URL0); await p.waitForTimeout(2500); await c.close(); // second visit: settled, no repeat
+}
+ok('no page errors', errors.length === 0, errors);
+console.log(`${results.filter(Boolean).length}/${results.length} passed`);
+await b.close();

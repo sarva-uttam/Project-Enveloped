@@ -65,3 +65,13 @@
 .hs-stage:not(.is-live) .hs-flap--behind { transform: perspective(calc(var(--w) * 2.6)) rotateX(180deg); }
 .hs-stage:not(.is-live) .hs-letter { transform: translateY(calc(var(--w) * -.33)); --world: 1; --zoom: 1.08; }
 .hs-stage:not(.is-live) .hs-flap--behind { visibility: visible; }
+
+/* Film slot: a picture playing on the letter's exposed paper (inside the gold frame). It sits inside the letter, so
+   it follows the letter's perspective and the front pocket hides its lower part. */
+.hs-film { position: absolute; left: 6.5%; right: 6.5%; top: 9%; bottom: 9%; opacity: var(--film, 0); overflow: hidden; border-radius: 2px;
+  background: linear-gradient(180deg, #1b1430 0 18%, #2f2049 18% 40%, #4a2f57 40% 62%, #2b2343 62% 78%, #e9e4f2 78%); }
+.hs-film canvas { width: 100%; height: 100%; display: block; object-fit: cover; image-rendering: pixelated; }
+.hs-film::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 calc(var(--w) * .025) rgb(20 8 30 / 45%); }
+
+/* The settled display's own fallback (no script): the film slot shows a static night picture, not a template. */
+.hs-stage--slot:not(.is-live) .hs-letter { --world: 0; --film: 1; }

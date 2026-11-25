@@ -1,0 +1,33 @@
+/* Hero v3 layout: one stable opening. The display row always exists in the layout (so nothing below ever moves);
+   before the entrance the actions are lifted over it with a transform and the row's contents are hidden. */
+.hx { position: relative; padding: var(--s-4) 0 var(--s-2); }
+.hx__inner { position: relative; display: grid; gap: var(--s-3); }
+.hx .hero__title { font-size: clamp(1.95rem, 8.4vw, 3.4rem); margin-bottom: var(--s-2); }
+.hx .hero__lead { margin-bottom: 0; }
+.hx__row { display: grid; grid-template-columns: minmax(0, 46%) 1fr; align-items: center; gap: var(--s-3); min-height: min(50vw, 200px); }
+.hx__slot { align-self: end; }
+.hx__slot .hs-stage { aspect-ratio: 10 / 8.6; -webkit-mask-image: none; mask-image: none; }
+.hx__words { min-width: 0; }
+.hx__words-title { margin: 0 0 4px; font: 600 clamp(1.2rem, 5.2vw, 1.5rem) / 1.2 var(--serif); color: var(--ink); }
+.hx__words-text { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--ink-2); }
+.hx__caption { margin: var(--s-2) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
+.hx__actions { position: relative; z-index: 2; will-change: transform; }
+.hx .hero__alt { display: inline-flex; }
+
+/* Before and during the entrance: the row's own contents wait, the flying layer performs. */
+.hx.is-raised .hx__slot, .hx.is-playing .hx__slot { opacity: 0; } /* opacity, not visibility: inner parts set their own visibility */
+.hx.is-raised .hx__words { opacity: 0; }
+/* The flying layer covers the opening, sits in front of the text, never takes taps, and is clipped at the sides
+   (the phone edge; on wide screens a band just outside the column, so nothing crosses a large monitor). */
+.hx__layer { position: absolute; z-index: 3; top: 0; bottom: 0; left: 50%; width: min(100vw, calc(100% + 320px)); transform: translateX(-50%); overflow: clip; pointer-events: none; }
+.hx__layer[hidden] { display: none; }
+.hx__layer .hs-stage { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+.hx__layer .hs-stage > * { --w: inherit; }
+.hx__layer .hs-tilt { left: 0; top: 0; bottom: auto; margin: 0; transform-origin: 50% 50%; }
+.hx__layer .hs-shadow { display: none; }
+.hx__cast { position: absolute; left: 0; top: 0; width: var(--cw, 160px); height: calc(var(--cw, 160px) * .16); border-radius: 50%; background: radial-gradient(closest-side, rgb(60 35 20 / 34%), transparent); filter: blur(6px); transform-origin: 0 0; }
+@media (min-width: 900px) {
+  .hx__inner { max-width: 760px; }
+  .hx__layer { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+  .hx__row { grid-template-columns: 230px 1fr; min-height: 220px; gap: var(--s-6); }
+}

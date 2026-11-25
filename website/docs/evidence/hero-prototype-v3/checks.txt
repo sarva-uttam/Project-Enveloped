@@ -1,0 +1,29 @@
+PASS 360: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":145},"lead":{"top":153,"bottom":232},"row":{"top":244,"bottom":424},"button":{"top":244,"bottom":298},"link":{"top":304,"bottom":348},"strip":{"top":540,"bottom":637},"layer":false,"state":"waiti
+PASS 360: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 360: settled — button below the display row, link with it, nothing below moved {"a":{"top":540,"bottom":637},"z":{"top":500,"bottom":597},"zy":40}
+PASS 360: final row — small envelope fully visible on the left, readable wording on the right {"title":"A little world inside.","size":19.2,"opacity":"1","envLeft":41,"envRight":147,"wordsLeft":179,"vw":360}
+PASS 360: no horizontal overflow
+PASS 384: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":147},"lead":{"top":155,"bottom":234},"row":{"top":246,"bottom":438},"button":{"top":246,"bottom":300},"link":{"top":306,"bottom":350},"strip":{"top":554,"bottom":652},"layer":false,"state":"waiti
+PASS 384: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 384: settled — button below the display row, link with it, nothing below moved {"a":{"top":554,"bottom":652},"z":{"top":514,"bottom":612},"zy":40}
+PASS 384: final row — small envelope fully visible on the left, readable wording on the right {"title":"A little world inside.","size":19.968,"opacity":"1","envLeft":43,"envRight":157,"wordsLeft":190,"vw":384}
+PASS 384: no horizontal overflow
+PASS 412: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":152},"lead":{"top":160,"bottom":239},"row":{"top":251,"bottom":451},"button":{"top":251,"bottom":305},"link":{"top":311,"bottom":355},"strip":{"top":567,"bottom":664},"layer":false,"state":"waiti
+PASS 412: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 412: settled — button below the display row, link with it, nothing below moved {"a":{"top":567,"bottom":664},"z":{"top":527,"bottom":624},"zy":40}
+PASS 412: final row — small envelope fully visible on the left, readable wording on the right {"title":"A little world inside.","size":21.424,"opacity":"1","envLeft":44,"envRight":168,"wordsLeft":203,"vw":412}
+PASS 412: no horizontal overflow
+PASS the flying envelope never captures taps {"hit":"H1"}
+PASS the sequence finishes by itself and settles
+PASS the film plays in the settled display
+PASS the film pauses off screen
+PASS the film pauses in a hidden tab
+PASS the film is silent and lives on the letter (hidden by the envelope front where covered) {"audio":0,"inLetter":true}
+PASS second visit: settled at once, the entrance does not repeat
+PASS fast scroll away mid-flight: back at the top the opening is settled, button in its final place {"h1":{"top":81,"bottom":147},"lead":{"top":155,"bottom":234},"row":{"top":246,"bottom":438},"button":{"top":450,"bottom":504},"link":{"top":510,"bottom":554},"strip":{"top":554,"bottom":652},"layer":false,"state":"settl
+PASS pressing Browse templates mid-movement navigates at once "http://127.0.0.1:5190/templates"
+PASS keyboard focus on the button settles the opening first "settled"
+PASS reduced motion: final arrangement immediately, no flight, film still "settled"
+PASS script failure: the text and Browse templates stay available {"app":false}
+PASS no page errors []
+28/28 passed
