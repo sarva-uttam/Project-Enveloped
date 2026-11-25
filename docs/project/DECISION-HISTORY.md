@@ -175,3 +175,7 @@ Owner direction: replace the fly-in/fly-out cycle with a once-per-visit entrance
 - The annotated screenshot with the green line was not received (only two plain prototype screenshots were found); placement follows the written description.
 - No suitable pixel-art clip was available (the owner's clips contain hands, names, another site or green-screen hands; the pixel Divali image shows a person and is excluded under the privacy rules). A clearly labelled, code-drawn temporary pixel scene is used; the final clip is still needed.
 - Not integrated, merged or deployed.
+
+## 25 November 2026 — hero prototype v4: stronger contact (awaiting owner review)
+
+Same scroll-triggered direction (v3 tagged `checkpoint/hero-prototype-v3-b8f675b`). The envelope now accelerates into Browse templates with its nose dipping to aim, holds squashed for 70 ms at impact while the button compresses and tilts, recoils upward with a spin and hops into the display row; the button falls with acceleration and one bounce, the custom link a beat behind. The prototype page now opens in the 384 × 832 phone frame on a PC with the Mobile/Desktop toggle. The annotated screenshot and a permitted pixel-art clip are still missing; the temporary code-drawn scene remains labelled. Not integrated, merged or deployed.

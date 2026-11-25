@@ -16,6 +16,7 @@ import { mountEntrance } from '../hero-scene/entrance';
 
 if (new URLSearchParams(location.search).has('reset')) { try { sessionStorage.removeItem('enveloped.heroEntrance'); } catch { /* ignore */ } }
 
+function build(): void {
 document.getElementById('app')!.innerHTML = `${headerHtml()}<main id="main">
   <section class="hero hx" aria-labelledby="hero-title" data-hx>
     <div class="container hx__inner">
@@ -44,3 +45,10 @@ document.getElementById('app')!.innerHTML = `${headerHtml()}<main id="main">
 </main>`;
 const hero = document.querySelector<HTMLElement>('[data-hx]')!;
 (window as unknown as { hx: unknown }).hx = mountEntrance(hero);
+}
+
+// Same localhost review as the site: on a PC the page opens in the 384 × 832 phone frame, with the dev toggle.
+const shell = await import('../dev/preview-shell');
+await import('../dev/preview-shell.css');
+if (shell.shouldShowFrame()) shell.mountFrame();
+else { build(); if (shell.isFramed()) shell.mirrorToParent(); else shell.mountDesktopToggle(); }

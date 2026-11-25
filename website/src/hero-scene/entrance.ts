@@ -25,7 +25,7 @@ const bez = (p: number, a: number, b: number, c: number) => (1 - p) * (1 - p) * 
 const bump = (t: number, a: number, b: number) => Math.sin(Math.PI * seg(t, a, b));
 
 // Timeline (seconds after the trigger).
-const T = { hit: 0.95, toRow: 1.85, storyAt: 2.15, storyFrom: 2.7, storyTo: 13.7, toSlotA: 13.25, toSlotB: 14.15, done: 14.6 };
+const T = { hit: 0.9, stop: 0.07, toRow: 1.95, storyAt: 2.15, storyFrom: 2.7, storyTo: 13.7, toSlotA: 13.25, toSlotB: 14.15, done: 14.6 };
 
 /** The settled state: flap open, letter peeking two-thirds out, film on the paper, everything still. */
 function settledState(): SceneState {
@@ -78,31 +78,36 @@ export function mountEntrance(hero: HTMLElement): EntranceController {
   function setActions(k: number, press: number) {
     // k: 0 raised … 1 final. Link follows a little later via its own k.
     const y = -geo.drop * (1 - k);
-    button.style.transform = press ? `scale(${(1 - 0.05 * press).toFixed(3)}, ${(1 - 0.12 * press).toFixed(3)}) rotate(${(-2.5 * press).toFixed(2)}deg)` : '';
+    button.style.transform = press ? `translateY(${(4 * press).toFixed(1)}px) scale(${(1 + 0.03 * press).toFixed(3)}, ${(1 - 0.16 * press).toFixed(3)}) rotate(${(-3 * press).toFixed(2)}deg)` : '';
     actions.style.transform = `translateY(${y.toFixed(1)}px)`;
   }
   // Button drop: starts on contact, accelerates down, one restrained bounce.
   const dropK = (tt: number) => {
-    const u = seg(tt, T.hit + 0.04, T.hit + 0.62);
-    const fall = u < 0.72 ? Math.pow(u / 0.72, 2) : 1 - Math.sin(((u - 0.72) / 0.28) * Math.PI) * 0.06;
-    return fall;
+    // Pressed down by the hit, the button falls with gravity-like acceleration and one restrained bounce.
+    const u = seg(tt, T.hit + T.stop, T.hit + T.stop + 0.58);
+    return u < 0.7 ? Math.pow(u / 0.7, 2) : 1 - Math.sin(((u - 0.7) / 0.3) * Math.PI) * 0.07;
   };
+  const pressK = (tt: number) => (tt < T.hit ? 0 : tt < T.hit + T.stop ? 1 : 1 - seg(tt, T.hit + T.stop, T.hit + T.stop + 0.22));
 
   function render(tt: number) {
     const g = geo, ws = g.ws;
     let s: SceneState, x: number, y: number, sc: number, rz = 0, rx = 0, ry = 0, sq = 1;
     if (tt < T.hit) {
       // Flight: curve in from the right, banking towards the viewer, accelerating into the button.
-      const u = seg(tt, 0, T.hit), p = Math.pow(u, 1.35);
+      // Accelerates into the button; in the last third the nose dips down towards it (aiming).
+      const u = seg(tt, 0, T.hit), p = Math.pow(u, 1.7);
       x = bez(p, g.start.x, g.ctrl.x, g.hit.x); y = bez(p, g.start.y, g.ctrl.y, g.hit.y);
-      sc = 0.72; rz = lerp(-24, -6, u) + 6 * Math.sin(u * Math.PI * 2); rx = 14 * Math.sin(Math.PI * u); ry = lerp(-30, -4, u);
+      sc = 0.72; rz = lerp(-22, 9, out(u)) + 5 * Math.sin(u * Math.PI * 2) * (1 - u); rx = 14 * Math.sin(Math.PI * u); ry = lerp(-30, -4, u);
       s = { ...stateAt(0.0), visible: true, flap: 0, letterY: 0 };
     } else if (tt < T.toRow) {
       // Contact squash, then a lively hop up into the display row while growing to story size.
-      const u = seg(tt, T.hit + 0.08, T.toRow), e = out(u);
-      sq = 1 - 0.14 * bump(tt, T.hit, T.hit + 0.16);
-      x = lerp(g.hit.x, g.story.x, e); y = lerp(g.hit.y, g.story.y, e) - ws * 0.55 * Math.sin(Math.PI * u);
-      sc = lerp(0.72, 1, e); rz = lerp(-6, 0, e) + 10 * Math.sin(Math.PI * u) * (1 - u); rx = 0; ry = lerp(-4, 0, e);
+      // Impact: a brief hold with both objects squashed, then the envelope recoils up and back with a spin and
+      // hops into the display row (follow-through), while the button falls.
+      const after = T.hit + T.stop, u = seg(tt, after, T.toRow), e = out(u);
+      sq = tt < after ? 0.8 : 1 - 0.2 * (1 - seg(tt, after, after + 0.14)) + 0.05 * bump(tt, after + 0.1, after + 0.3);
+      x = lerp(g.hit.x, g.story.x, e) + ws * 0.12 * Math.sin(Math.PI * seg(tt, after, after + 0.4));
+      y = lerp(g.hit.y + (tt < after ? ws * 0.04 : 0), g.story.y, e) - ws * 0.62 * Math.sin(Math.PI * u);
+      sc = lerp(0.72, 1, e); rz = lerp(9, 0, e) - 16 * Math.sin(Math.PI * seg(tt, after, after + 0.7)); rx = 0; ry = lerp(-4, 0, e);
       s = { ...stateAt(0.0), visible: true, flap: 0, letterY: 0 };
     } else if (tt < T.toSlotA) {
       x = g.story.x; y = g.story.y; sc = 1;
@@ -122,8 +127,8 @@ export function mountEntrance(hero: HTMLElement): EntranceController {
     const onFloor = seg(tt, T.hit, T.toRow);
     cast.style.transform = `translate3d(${(x - ws * 0.45 * sc + ws * 0.12 * (1 - onFloor)).toFixed(1)}px, ${(y + ws * 0.28 * sc + ws * 0.18 * (1 - onFloor)).toFixed(1)}px, 0) scale(${sc.toFixed(3)}, ${(sc * lerp(1.6, 0.6, onFloor)).toFixed(3)})`;
     cast.style.opacity = String(tt < T.toSlotA ? lerp(0.5, 0.8, onFloor) : 0.8 * (1 - seg(tt, T.toSlotA, T.toSlotB)));
-    if (!frozen) setActions(tt < T.hit ? 0 : dropK(tt), bump(tt, T.hit, T.hit + 0.18));
-    link.style.transform = tt < T.hit + 0.07 ? '' : `translateY(${(-geo.drop * (dropK(tt - 0.07) - dropK(tt))).toFixed(1)}px)`;
+    if (!frozen) setActions(tt < T.hit ? 0 : dropK(tt), pressK(tt));
+    link.style.transform = tt < T.hit + 0.08 ? '' : `translateY(${(-geo.drop * (dropK(tt - 0.08) - dropK(tt))).toFixed(1)}px)`;
     const w = seg(tt, T.toSlotB - 0.25, T.done);
     words.style.opacity = w.toFixed(3); words.style.transform = `translateX(${(12 * (1 - w)).toFixed(1)}px)`;
   }
