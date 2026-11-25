@@ -35,7 +35,7 @@ PASS 1366: the old paragraph, the temporary-artwork note and the old village/fra
 PASS 1366: content below does not move when the opening settles {"before":733,"after":733}
 PASS 1366: no horizontal overflow
 PASS the flying envelope never captures taps {"hitTest":"DIV"}
-PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":100,"firstTip":100,"t":1.6149999999955302}
+PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":100,"firstTip":100,"t":1.6152999999999997}
 PASS sparks are brief (gone within 0.7 s) {"ms":534}
 PASS button fall: tips first, then a readable build in speed (not an instant drop), tilt carried through the fall {"drop":319,"framesToLand":41,"firstHalf":62,"secondHalf":255,"rotDuring":28}
 PASS button fall: one restrained landing response, then level and in place {"turns":1,"rebound":7,"endTransform":""}
@@ -55,8 +55,9 @@ PASS position stays fixed through the cycle (no second flight, no sparks)
 PASS if the video fails, the letter keeps a still picture and the cycle carries on {"phase":"play","playing":false,"bg":true,"poster":true}
 PASS a second visit does not replay the entrance
 PASS scrolling away fast never leaves the opening mid-animation
-PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-311.3px) rotate(3.44deg)"}
+PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-311.2px) rotate(3.44deg)"}
 PASS returning with Back shows the settled layout (no replay) and the cycle runs {"state":"settled","phase":"rise","btn":"","env":"1"}
+PASS a press cancelled mid-fall settles everything: the link is visible and both actions are in place {"state":"settled","linkOp":"1","btn":"","link":"","path":"/prototype/hero-opening.html"}
 PASS keyboard focus on the actions settles the opening
 PASS reduced motion: open envelope with the still on the raised letter, caption, actions in place; nothing moves {"state":"settled","phase":"still","floating":false,"video":false,"flapOpen":true,"letterUp":true,"poster":true,"sparks":false,"caption":"1","mq":{"still":true,"copies":0,"scroll":"auto","toggle":true}}
 PASS reduced motion: the occasions are a still row scrolled by hand, without duplicates or the pause control {"still":true,"copies":0,"scroll":"auto","toggle":true}
@@ -68,10 +69,11 @@ PASS availability is accurate and the links work (Christmas ready → filtered t
 PASS the pause control stops the row and says how to resume {"still":true,"label":"Play","aria":"Play the moving occasions"}
 PASS the play control resumes it
 PASS hovering the row pauses it
-PASS touching or dragging the row pauses it (and a drag does not open a chip) {"running":false,"url":"/prototype/hero-opening.html"}
+PASS touching or dragging the row pauses it, and a drag that starts on a chip does not open it {"running":false,"url":"/prototype/hero-opening.html","startedOnChip":true}
 PASS it resumes on its own a moment after the interaction
 PASS keyboard focus pauses the row and brings the focused chip into view {"running":false,"inView":true}
+PASS a visible repeated chip is a working link under the finger {"x":239.6031494140625,"y":810,"href":"/templates?occasion=divali","hitIsLink":true}
+PASS tapping it opens its category {"url":"http://127.0.0.1:5190/templates?occasion=divali","href":"/templates?occasion=divali"}
 PASS no page errors []
-recorded into /tmp/claude-1000/-home-sarvauttam-projects-Project-Enveloped/a0f3dab3-66c4-470d-b7cf-f9f2d4e23106/scratchpad/rec2
 
-74/74 checks passed
+77/77 checks passed

@@ -149,6 +149,12 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   await p.goBack(); await p.waitForTimeout(900);
   const back = await p.evaluate(() => ({ state: window.hx?.state(), phase: window.hx?.phase(), btn: document.querySelector('.hx7 .btn').style.transform, env: getComputedStyle(document.querySelector('.e7')).opacity }));
   ok('returning with Back shows the settled layout (no replay) and the cycle runs', back.state === 'settled' && back.btn === '' && back.env === '1' && back.phase !== 'idle', back);
+  await p.evaluate(() => sessionStorage.removeItem('enveloped.heroOpening')); await p.goto(URL0); await p.waitForTimeout(500);
+  await p.mouse.wheel(0, 30); await p.waitForTimeout(1900); // mid-fall, a touch that becomes a scroll: pointerdown then pointercancel
+  await p.evaluate(() => { const b2 = document.querySelector('.hx7 .btn'); b2.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); b2.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' })); });
+  await p.waitForTimeout(1100);
+  const cancel = await p.evaluate(() => ({ state: window.hx.state(), linkOp: getComputedStyle(document.querySelector('.hx7 .hero__alt')).opacity, btn: document.querySelector('.hx7 .btn').style.transform, link: document.querySelector('.hx7 .hero__alt').style.transform, path: location.pathname }));
+  ok('a press cancelled mid-fall settles everything: the link is visible and both actions are in place', cancel.state === 'settled' && cancel.linkOp === '1' && cancel.btn === '' && cancel.link === '' && cancel.path.endsWith('hero-opening.html'), cancel);
   await p.evaluate(() => sessionStorage.removeItem('enveloped.heroOpening')); await p.goto(URL0); await p.waitForTimeout(400);
   await p.keyboard.press('Tab'); for (let i = 0; i < 12; i++) { const inHero = await p.evaluate(() => !!document.activeElement.closest('.hx7__actions')); if (inHero) break; await p.keyboard.press('Tab'); }
   await p.waitForTimeout(100);
@@ -183,10 +189,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   const m = await p.evaluate(async () => {
     const root = document.querySelector('[data-mq]'), set = root.querySelector('[data-mq-set]'), copies = root.querySelectorAll('[data-mq-copy]');
     const firstX0 = set.querySelector('a').getBoundingClientRect().left; await new Promise((r) => setTimeout(r, 1000)); const firstX1 = set.querySelector('a').getBoundingClientRect().left;
-    const tabbable = [...root.querySelectorAll('a')].filter((a) => !a.closest('[inert]') && a.tabIndex >= 0).length;
+    const tabbable = [...root.querySelectorAll('a')].filter((a) => a.tabIndex >= 0).length;
     const chips = [...set.querySelectorAll('a')].map((a) => ({ name: a.querySelector('.mq__name').textContent, state: a.querySelector('.mq__state').textContent, href: a.getAttribute('href') }));
     const gapA = copies[0].getBoundingClientRect().left - set.getBoundingClientRect().left, setW = set.getBoundingClientRect().width;
-    return { moved: +(firstX1 - firstX0).toFixed(1), running: window.mq.running(), tabbable, real: set.querySelectorAll('a').length, copiesHidden: [...copies].every((n) => n.getAttribute('aria-hidden') === 'true' && n.hasAttribute('inert')), seam: +(gapA - setW).toFixed(2), cover: root.querySelector('[data-mq-track]').getBoundingClientRect().width >= setW + root.querySelector('[data-mq-viewport]').clientWidth * 2 - 1, chips };
+    return { moved: +(firstX1 - firstX0).toFixed(1), running: window.mq.running(), tabbable, real: set.querySelectorAll('a').length, copiesHidden: [...copies].every((n) => n.getAttribute('aria-hidden') === 'true' && !n.hasAttribute('inert') && [...n.querySelectorAll('a')].every((a) => a.tabIndex === -1)), seam: +(gapA - setW).toFixed(2), cover: root.querySelector('[data-mq-track]').getBoundingClientRect().width >= setW + root.querySelector('[data-mq-viewport]').clientWidth * 2 - 1, chips };
   });
   // A wrap during the second moves the first chip back by one set width; either way it moved right at a slow speed.
   ok('marquee drifts slowly to the right', m.running && ((m.moved > 10 && m.moved < 45) || m.moved < -500), { moved: m.moved });
@@ -199,17 +205,32 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   ok('the pause control stops the row and says how to resume', paused.still && paused.label === 'Play' && /Play/.test(paused.aria), paused);
   await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await p.waitForTimeout(200);
   ok('the play control resumes it', await p.evaluate(() => window.mq.running()));
+  // A visible chip that belongs to a hidden copy (pause first so it stays put).
+  const copyChip = async () => p.evaluate(() => { const v = document.querySelector('[data-mq-viewport]').getBoundingClientRect();
+    const a = [...document.querySelectorAll('[data-mq-copy] a')].find((e) => { const r = e.getBoundingClientRect(); return r.left > v.left + 20 && r.right < v.right - 20; });
+    if (!a) return null; const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y); return { x, y, href: a.getAttribute('href'), hitIsLink: !!hit && hit.closest('a') === a }; });
+  const showCopies = () => p.evaluate(() => { const w = document.querySelector('[data-mq-set]').getBoundingClientRect().width; document.querySelector('[data-mq-track]').style.transform = `translate3d(${(-w - 40).toFixed(1)}px, 0, 0)`; });
   const vp = await p.evaluate(() => { const r = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
   await p.mouse.move(vp.x, vp.y); await p.waitForTimeout(150);
   ok('hovering the row pauses it', !(await p.evaluate(() => window.mq.running())));
   await p.mouse.move(5, 5); await p.waitForTimeout(150);
-  await p.mouse.move(vp.x, vp.y); await p.mouse.down(); await p.mouse.move(vp.x + 60, vp.y, { steps: 5 }); await p.mouse.up(); await p.mouse.move(5, 5);
+  await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await showCopies();
+  const cc = await copyChip();
+  await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
+  if (cc) { await p.mouse.move(cc.x, cc.y); await p.mouse.down(); await p.mouse.move(cc.x + 60, cc.y, { steps: 5 }); await p.mouse.up(); await p.mouse.move(5, 5); }
   const afterDrag = await p.evaluate(() => ({ running: window.mq.running(), url: location.pathname }));
-  ok('touching or dragging the row pauses it (and a drag does not open a chip)', !afterDrag.running && afterDrag.url.endsWith('hero-opening.html'), afterDrag);
+  ok('touching or dragging the row pauses it, and a drag that starts on a chip does not open it', !!cc && !afterDrag.running && afterDrag.url.endsWith('hero-opening.html'), { ...afterDrag, startedOnChip: !!cc });
   await p.waitForTimeout(2600);
   ok('it resumes on its own a moment after the interaction', await p.evaluate(() => window.mq.running()));
-  const foc = await p.evaluate(() => { const items = [...document.querySelectorAll('[data-mq-set] a')]; const a = items[items.length - 1]; a.focus(); const r = a.getBoundingClientRect(), v = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { running: window.mq.running(), inView: r.left >= v.left - 1 && r.right <= v.right + 1 }; });
+  await p.focus('[data-mq-toggle]'); for (let i = 0; i < 8; i++) await p.keyboard.press('Tab'); // real keyboard focus onto the last chip
+  const foc = await p.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(), v = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { running: window.mq.running(), inView: r.left >= v.left - 1 && r.right <= v.right + 1 }; });
   ok('keyboard focus pauses the row and brings the focused chip into view', !foc.running && foc.inView, foc);
+  await p.evaluate(() => document.activeElement.blur()); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await showCopies();
+  const tap = await copyChip();
+  ok('a visible repeated chip is a working link under the finger', !!tap && tap.hitIsLink, tap);
+  if (tap) { await p.mouse.click(tap.x, tap.y); await p.waitForTimeout(600); }
+  const u = new URL(p.url());
+  ok('tapping it opens its category', !!tap && u.pathname + u.search === tap.href, { url: p.url(), href: tap?.href });
   await c.close();
 }
 

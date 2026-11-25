@@ -335,7 +335,8 @@ export function mountOpening(hero: HTMLElement): OpeningController {
       if (mode === 'settled') return;
       frozen = true; showSettled();
       setTimeout(() => {
-        for (const el of [button, link]) { el.style.transition = 'transform .35s ease'; el.style.transform = ''; }
+        for (const el of [button, link]) { el.style.transition = 'transform .35s ease, opacity .35s ease'; el.style.transform = ''; }
+        link.style.opacity = '';
         setTimeout(() => { button.style.transition = ''; link.style.transition = ''; frozen = false; }, 400);
       }, 450);
     };

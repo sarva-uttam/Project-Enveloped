@@ -1,5 +1,5 @@
 // Right-moving occasion marquee (hero prototype v7). One real list of links (the only keyboard stops and the only
-// content screen readers hear) followed by inert, hidden copies that make the loop seamless. The row drifts slowly
+// content screen readers hear) followed by hidden copies (tappable, not Tab stops) that make the loop seamless. The row drifts slowly
 // to the right with transforms; touching or dragging it, hovering or focusing inside it pauses it, and a visible
 // button pauses or resumes it. Under reduced motion the copies are removed and the row is a still, scrollable list.
 import { OCCASIONS, TEMPLATES, countByOccasion } from '../content/catalogue';
@@ -53,7 +53,7 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
   let userPaused = false, hovering = false, focused = false, touching = false, inView = true;
   let resumeTimer = 0;
 
-  // Enough inert copies that the row always covers the viewport twice (no blank gap while wrapping).
+  // Enough hidden copies that the row always covers the viewport twice (no blank gap while wrapping).
   function layout() {
     track.querySelectorAll('[data-mq-copy]').forEach((n) => n.remove());
     setW = set.getBoundingClientRect().width;
@@ -61,7 +61,8 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
     for (let i = 0; i < copies; i++) {
       const c = set.cloneNode(true) as HTMLElement;
       c.removeAttribute('data-mq-set'); c.setAttribute('data-mq-copy', '');
-      c.setAttribute('aria-hidden', 'true'); c.setAttribute('inert', '');
+      // Hidden from screen readers and out of the tab order, but still tappable (inert would block taps).
+      c.setAttribute('aria-hidden', 'true');
       c.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
       track.appendChild(c);
     }
@@ -94,7 +95,9 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
   viewport.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovering = false; sync(); } });
 
   // Keyboard: pause while focus is inside, and bring a focused chip fully into view.
+  // (Only keyboard focus: a tap also focuses a link, and must neither pause the row for good nor move it.)
   viewport.addEventListener('focusin', (e) => {
+    if (!(e.target as HTMLElement).matches(':focus-visible')) return;
     focused = true; sync();
     const r = (e.target as HTMLElement).getBoundingClientRect(), v = viewport.getBoundingClientRect();
     const pad = 16;
