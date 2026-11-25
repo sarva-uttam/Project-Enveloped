@@ -1,0 +1,38 @@
+/* Hero opening, prototype v7. Phone: large headline, envelope on the right, caption, Browse templates, custom link.
+   Desktop: headline, caption and actions on the left; the envelope on the right. Only transforms move. */
+.hx7 { position: relative; overflow-x: clip; padding: var(--s-4) 0 var(--s-5); }
+.hx7__inner { --w: clamp(184px, 64vw, 292px); position: relative; display: grid; }
+.hx7 .hero__text { position: relative; z-index: 2; } /* the flying envelope passes behind the headline, which stays readable */
+.hx7 .hero__title { font-size: clamp(2.4rem, 12.3vw, 4.9rem); line-height: 1.04; letter-spacing: -.025em; margin: 0; font-weight: 600; }
+.hx7 .hero__title em { display: inline; color: var(--red); font-weight: 500; }
+
+/* The envelope's stage: room for the raised letter above and the shadow below. Never takes input. */
+.hx7__stage { position: relative; z-index: 1; height: calc(var(--w) * 1.3); pointer-events: none; }
+.hx7__stage .e7 { left: calc(53% - var(--w) / 2); top: calc(var(--w) * .46);
+  transform: perspective(calc(var(--w) * 4)) rotateZ(11deg) rotateX(10deg) rotateY(-22deg); } /* = HOME in opening.ts */
+.hx7__shadow { position: absolute; left: calc(53% + var(--w) * .06); top: calc(var(--w) * 1.1); width: calc(var(--w) * 1.08); height: calc(var(--w) * .17); border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(70 42 22 / 40%), rgb(70 42 22 / 16%) 55%, transparent); filter: blur(5px); transform: translateX(-50%); }
+.hx7__sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.hx7__sparks i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; opacity: 0; box-shadow: 0 0 9px 2px rgb(255 176 72 / 80%); }
+
+.hx7__caption { margin: 0 0 var(--s-5); text-align: center; font-size: 1.08rem; line-height: 1.4; color: var(--ink-2); }
+.hx7__actions { position: relative; z-index: 3; display: grid; justify-items: start; gap: 10px; }
+.hx7__actions .btn { width: 100%; transform-origin: 4% 50%; will-change: transform; }  /* the struck right side tips about the left end */
+.hx7__actions .hero__alt { display: inline-flex; align-items: center; gap: 6px; padding: 0 2px; will-change: transform; }
+/* Brief landing response under the button: a soft contact shadow, no drawn floor. */
+.hx7__landing { position: absolute; left: 6%; right: 6%; top: 46px; height: 18px; border-radius: 50%; background: radial-gradient(closest-side, rgb(110 30 10 / 30%), transparent); opacity: 0; pointer-events: none; filter: blur(3px); }
+
+@media (min-width: 900px) {
+  .hx7 { padding: var(--s-7) 0 var(--s-6); }
+  .hx7__inner { --w: clamp(300px, 30vw, 400px); grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto auto; column-gap: var(--s-7); max-width: 1180px; }
+  .hx7 .hero__text { grid-column: 1; grid-row: 1; }
+  .hx7__stage { grid-column: 2; grid-row: 1 / span 4; height: calc(var(--w) * 1.45); }
+  .hx7__stage .e7 { left: calc(50% - var(--w) / 2); top: calc(var(--w) * .56); }
+  .hx7__shadow { left: calc(50% + var(--w) * .06); top: calc(var(--w) * 1.24); }
+  .hx7__caption { grid-column: 1; grid-row: 3; text-align: left; font-size: 1.2rem; }
+  .hx7__actions { grid-column: 1; grid-row: 4; max-width: 420px; }
+  .hx7__landing { top: 50px; }
+}
+
+/* While the entrance runs, the button's transform is driven frame by frame: no eased transform transition on top. */
+.hx7.is-raised .hx7__actions .btn, .hx7.is-playing .hx7__actions .btn { transition: background var(--t-fast), box-shadow var(--t-med); }

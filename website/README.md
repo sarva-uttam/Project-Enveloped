@@ -71,6 +71,7 @@ values show an honest "not set up yet" state instead of a broken link.
 | Favourites store (device now; account store later) | `src/lib/favourites.ts`, `src/state.ts` |
 | Account status (no provider yet) | `src/lib/account.ts` |
 | Routing, Back/scroll restore, page transitions | `src/lib/router.ts` |
+| Hero prototype v7 (dev only, `/prototype/hero-opening.html`): envelope, opening controller, occasion marquee; checks in `e2e/hero-opening.mjs` | `src/hero-v7/`, `src/prototype/hero-opening.ts` |
 | Hero animation (video, still fallback, pause/resume) and occasions strip styles | `src/views/hero.ts`, `src/styles/hero.css` |
 | Hero video assets and how they are rebuilt from the supplied clip | `public/media/hero/`, `tools/hero-video/` (see its README), original in `media-source/hero-envelope/` |
 | Home sections (occasions strip, collection carousel, story, personalisation example, steps, guest notes, enquiry band, questions) | `src/views/sections.ts`, `src/styles/pages.css` |
@@ -88,6 +89,7 @@ Catalogue data is plain data, so later owner-admin work can manage it without re
 | Christmas Magic stills (`public/images/templates/`) | Rendered on 24 Nov 2026 from `templates/christmas-magic` (commit d2161a3, template 28854e2) with the frame and controls hidden; WebP | Project code renders. No Play controls shown |
 | Concept illustrations (`public/images/concepts/`) | Original SVGs drawn for this site, labelled "Concept illustration" | Temporary; replace with real design art |
 | Hero envelope animation (`public/media/hero/`) | Supplied clip `gemini_generated_video_fd68397e.mp4` (owner-supplied; the file name suggests it was AI-generated), cleaned and keyed by `tools/hero-video/` | Frames 0–57 only; letter text removed; the source's game-screenshot scene is not used. A decorative “N” monogram on the flap and “M” on the seal remain (owner to judge) |
+| Hero prototype v7 letter video (`public/media/hero-letter/`) | Owner-supplied clip `gemini_generated_video_5f6b6db0.mp4` (original in `media-source/hero-letter-video/`; the file name suggests it was AI-generated), re-encoded by the steps in `tools/hero-letter-video/README.md` | Prototype only. Audio removed; full portrait frame scaled to 432 × 768, cropped on the letter by CSS (`object-fit: cover`); stills from 0 s and 4.5 s. No watermark or interface seen. Not a template preview |
 | Stacked logo, favicon | Derived from the approved references used in the Christmas template (concept 09 double-E gateway emblem, concept 20 wordmark): two upright three-armed E's facing across a four-point star, one cut for header, drawer and footer | **Provisional** — final brand artwork not supplied |
 | Fraunces display font (`public/fonts/`) | Fraunces variable, Latin subset, from the `@fontsource-variable/fraunces` 5.3.0 package; self-hosted, no font service | SIL Open Font License 1.1 (`public/fonts/Fraunces-OFL.txt`) |
 | Share image (`public/images/share/`) | Generated from the above by `e2e/make-share-image.mjs` | Provisional |
