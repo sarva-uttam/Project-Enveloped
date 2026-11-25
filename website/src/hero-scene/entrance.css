@@ -7,11 +7,12 @@
 .hx__row { display: grid; grid-template-columns: minmax(0, 46%) 1fr; align-items: center; gap: var(--s-3); min-height: min(50vw, 200px); }
 .hx__slot { align-self: end; }
 .hx__slot .hs-stage { aspect-ratio: 10 / 8.6; -webkit-mask-image: none; mask-image: none; }
-.hx__words { min-width: 0; }
+.hx__words { min-width: 0; text-align: right; padding-left: var(--s-2); }
 .hx__words-title { margin: 0 0 4px; font: 600 clamp(1.2rem, 5.2vw, 1.5rem) / 1.2 var(--serif); color: var(--ink); }
-.hx__words-text { margin: 0; font-size: 1rem; line-height: 1.45; color: var(--ink-2); }
+.hx__words-text { margin: 0; font-size: 1.06rem; line-height: 1.45; color: var(--ink-2); text-wrap: pretty; }
 .hx__caption { margin: var(--s-2) 0 0; font-size: var(--fs-meta); color: var(--ink-3); }
 .hx__actions { position: relative; z-index: 2; will-change: transform; }
+.hx__actions .btn { transform-origin: 6% 50%; } /* the struck right side tips about the left end */
 .hx .hero__alt { display: inline-flex; }
 
 /* Before and during the entrance: the row's own contents wait, the flying layer performs. */
@@ -34,4 +35,4 @@
 
 /* Impact sparks: a dozen warm specks, animated only at the hit, never interactive (inside the pointer-less layer). */
 .hx__sparks { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.hx__sparks i { position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 1px; opacity: 0; box-shadow: 0 0 6px rgb(255 190 90 / 80%); }
+.hx__sparks i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; opacity: 0; box-shadow: 0 0 8px 1px rgb(255 180 80 / 85%); }

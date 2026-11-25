@@ -1,0 +1,38 @@
+PASS 360: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":145},"lead":{"top":81,"bottom":145},"row":{"top":165,"bottom":362},"button":{"top":165,"bottom":219},"link":{"top":225,"bottom":269},"strip":{"top":478,"bottom":575},"layer":false,"state":"waitin
+PASS 360: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 360: the envelope does not overlap the button before contact and touches its top edge at contact {"before":[{"bottom":87,"top":125},{"bottom":101,"top":125},{"bottom":111,"top":125},{"bottom":119,"top":125}],"hit":{"bottom":125,"top":125}}
+PASS 360: settled — button below the display row, link with it, nothing below moved {"a":{"top":478,"bottom":575},"z":{"top":438,"bottom":535},"zy":40}
+PASS 360: final row — envelope fully visible on the left, the moved sentence right-aligned on the right (once) {"title":"Interactive 3D invitations for celebrations in Mauritius, opened through a simple link.","align":"right","once":1,"size":16.96,"opacity":"1","envLeft":41,"envRight":147,"wordsLeft":187,"vw":360}
+PASS 360: no horizontal overflow
+PASS 384: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":147},"lead":{"top":81,"bottom":147},"row":{"top":167,"bottom":364},"button":{"top":167,"bottom":221},"link":{"top":227,"bottom":271},"strip":{"top":480,"bottom":577},"layer":false,"state":"waitin
+PASS 384: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 384: the envelope does not overlap the button before contact and touches its top edge at contact {"before":[{"bottom":87,"top":127},{"bottom":101,"top":127},{"bottom":112,"top":127},{"bottom":121,"top":127}],"hit":{"bottom":127,"top":127}}
+PASS 384: settled — button below the display row, link with it, nothing below moved {"a":{"top":480,"bottom":577},"z":{"top":440,"bottom":537},"zy":40}
+PASS 384: final row — envelope fully visible on the left, the moved sentence right-aligned on the right (once) {"title":"Interactive 3D invitations for celebrations in Mauritius, opened through a simple link.","align":"right","once":1,"size":16.96,"opacity":"1","envLeft":43,"envRight":157,"wordsLeft":198,"vw":384}
+PASS 384: no horizontal overflow
+PASS 412: initially the button sits just under the sentence, no envelope on screen {"h1":{"top":81,"bottom":152},"lead":{"top":81,"bottom":152},"row":{"top":172,"bottom":372},"button":{"top":172,"bottom":226},"link":{"top":232,"bottom":276},"strip":{"top":488,"bottom":585},"layer":false,"state":"waitin
+PASS 412: the first scroll starts the entrance once; the text does not move {"state":"playing","y":40}
+PASS 412: the envelope does not overlap the button before contact and touches its top edge at contact {"before":[{"bottom":88,"top":132},{"bottom":104,"top":132},{"bottom":115,"top":132},{"bottom":125,"top":132}],"hit":{"bottom":132,"top":132}}
+PASS 412: settled — button below the display row, link with it, nothing below moved {"a":{"top":488,"bottom":585},"z":{"top":448,"bottom":545},"zy":40}
+PASS 412: final row — envelope fully visible on the left, the moved sentence right-aligned on the right (once) {"title":"Interactive 3D invitations for celebrations in Mauritius, opened through a simple link.","align":"right","once":1,"size":16.96,"opacity":"1","envLeft":44,"envRight":168,"wordsLeft":211,"vw":412}
+PASS 412: no horizontal overflow
+PASS the flying envelope never captures taps {"hit":"A"}
+PASS sparks burst at the impact and are gone within a second {"atHit":16,"later":0}
+PASS the sequence finishes by itself and settles
+PASS the film plays in the settled display
+PASS settled envelope floats slowly (small vertical range) and its shadow lightens as it rises {"floating":true,"range":3,"opRange":0.35,"x":43}
+PASS the film pauses off screen
+PASS the film pauses in a hidden tab
+PASS the film is silent and lives on the letter (hidden by the envelope front where covered) {"audio":0,"inLetter":true}
+PASS final display: neutral letter (no invitation artwork), flap open, letter raised {"artwork":0,"flapOpen":true,"letterUp":true}
+PASS second visit: settled at once, the entrance does not repeat
+PASS contact: sparks and the button tipping start in the same frame {"firstSpark":75,"firstReact":75,"at":{"t":1.165,"sp":true,"rot":"rotate(2.12deg)","y":"translateY(-209.1px)"}}
+PASS contact: the struck side tips first, before the downward travel builds {"early":["translateY(-209.1px)","translateY(-209.1px)","translateY(-209.1px)"]}
+PASS fast scroll away mid-flight: back at the top the opening is settled, button in its final place {"h1":{"top":81,"bottom":147},"lead":{"top":81,"bottom":147},"row":{"top":167,"bottom":364},"button":{"top":376,"bottom":430},"link":{"top":436,"bottom":480},"strip":{"top":480,"bottom":577},"layer":false,"state":"settle
+PASS pressing Browse templates mid-movement navigates at once "http://127.0.0.1:5190/templates"
+PASS keyboard focus on the button settles the opening first "settled"
+PASS reduced motion: no floating
+PASS reduced motion: final arrangement immediately, no flight, film still "settled"
+PASS script failure: the text and Browse templates stay available {"app":false}
+PASS no page errors []
+37/37 passed
