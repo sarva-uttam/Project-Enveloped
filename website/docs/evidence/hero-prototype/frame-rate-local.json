@@ -1,0 +1,1 @@
+{"method":"Dev server, headless desktop Chromium, 384x832 at DPR 2, rAF frames counted over a full 20 s cycle; CPU throttling via CDP. Not a phone.","cpu1":{"fps":60,"worstFrameMs":33,"longTasks":0},"cpu4":{"fps":59.2,"worstFrameMs":33,"longTasks":0}}

@@ -1,0 +1,55 @@
+/* The Runaway Invitation hero scene. Sizes derive from --w (envelope width, set by the renderer from the stage). */
+.hs-stage { --w: 280px; position: relative; width: 100%; aspect-ratio: 10 / 11; overflow: hidden; perspective: calc(var(--w) * 4);
+  /* the escaping letter fades out at the stage edge instead of being cut */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.hs-tilt { position: absolute; left: 50%; bottom: calc(var(--w) * .19); width: var(--w); height: calc(var(--w) * .64); margin-left: calc(var(--w) * -.5);
+  transform: rotateX(9deg) rotateY(-13deg); }
+.hs-env { position: absolute; inset: 0; will-change: transform; }
+.hs-env > * { position: absolute; }
+.hs-shadow { position: absolute; left: 50%; bottom: calc(var(--w) * .07); width: calc(var(--w) * 1.02); height: calc(var(--w) * .11); border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(84 52 30 / 28%), rgb(84 52 30 / 10%) 60%, transparent); filter: blur(3px); transform: translateX(-50%); }
+
+/* paper thickness: a slightly darker sheet just behind the lower and right edges */
+.hs-thick { inset: 0; border-radius: 3px; background: #dccbb0; transform: translate(calc(var(--w) * .006), calc(var(--w) * .008)); }
+.hs-back { inset: 0; width: 100%; height: 100%; }
+.hs-pocket { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hs-gold { fill: none; stroke: #b98d4a; stroke-width: .42; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.hs-gold { stroke-width: 1.1px; }
+.hs-gold--fine { stroke-width: .8px; opacity: .85; }
+
+/* flap: hinged at the top edge */
+.hs-flap { left: 0; top: 0; width: 100%; height: 62.5%; transform-origin: 50% 0; }
+.hs-flap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.hs-flap--front { filter: drop-shadow(0 calc(var(--w) * .006) calc(var(--w) * .008) rgb(84 52 30 / 25%)); }
+.hs-seal { left: 50% !important; top: auto !important; bottom: calc(var(--w) * -.055); width: calc(var(--w) * .17) !important; height: calc(var(--w) * .17) !important; inset: auto; transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgb(60 10 15 / 35%)); }
+
+/* the letter: centred, resting inside with its top just below the envelope's top edge */
+.hs-letter { left: 6%; top: calc(var(--w) * .025); width: 88%; height: calc(var(--w) * .6); perspective: calc(var(--w) * 3); transform-origin: 50% 100%; }
+.hs-strip { position: absolute; top: 0; height: 100%; left: calc(var(--i) * 100% / 14); width: calc(100% / 14 + 2px); overflow: hidden; transform-origin: 0 50%; backface-visibility: visible; }
+.hs-strip:nth-child(-n + 7) { transform-origin: 100% 50%; }
+.hs-face { position: absolute; top: 0; height: 100%; width: calc((100% - 2px) * 14); left: calc(var(--i) * (2px - 100%)); }
+.hs-strip:nth-child(-n + 7) .hs-face { left: calc(var(--i) * (2px - 100%) - 2px); }
+.hs-strip:nth-child(-n + 7) { margin-left: -2px; }
+.hs-paper, .hs-world, .hs-glitch { position: absolute; inset: 0; }
+.hs-paper { background: linear-gradient(180deg, #fffdf8, #f8f0e3); box-shadow: inset 0 0 0 1px rgb(150 110 60 / 18%); }
+.hs-paper::after { content: ""; position: absolute; inset: 0; background: var(--grain); opacity: .7; }
+.hs-paper__frame { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #c29a58; stroke-width: .9px; vector-effect: non-scaling-stroke; }
+.hs-paper__frame rect + rect { stroke-width: .5px; opacity: .7; }
+.hs-paper__flourish { position: absolute; left: 50%; top: 13%; width: 30%; transform: translateX(-50%); fill: #c29a58; stroke: #c29a58; stroke-width: .6; }
+.hs-paper__title { position: absolute; left: 0; right: 0; top: 24%; margin: 0; text-align: center; font: italic 500 calc(var(--w) * .062) / 1 var(--serif); color: #8a5a2b; letter-spacing: .01em; }
+.hs-paper__line { position: absolute; left: 50%; height: calc(var(--w) * .008); border-radius: 2px; background: rgb(138 90 43 / 28%); transform: translateX(-50%); }
+.hs-paper__line--a { top: 44%; width: 52%; } .hs-paper__line--b { top: 51%; width: 40%; } .hs-paper__line--c { top: 58%; width: 46%; }
+.hs-world { opacity: var(--world, 0); background-size: cover; background-position: 50% 42%; transform: scale(var(--zoom, 1.04)); }
+.hs-world::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 calc(var(--w) * .03) rgb(30 12 6 / 35%), inset 0 0 0 calc(var(--w) * .012) #fbf5ea; }
+/* Object-local glitch: displaced slices of the picture and thin colour bars, only inside the paper. */
+.hs-glitch { pointer-events: none; opacity: 0; }
+.is-glitching .hs-glitch { opacity: 1; }
+.is-glitching { filter: drop-shadow(calc(var(--glitch) * 2px) 0 rgb(200 40 60 / 55%)) drop-shadow(calc(var(--glitch) * -2px) 0 rgb(40 170 190 / 45%)); }
+.hs-glitch i { position: absolute; left: 0; right: 0; background-image: url('/images/templates/christmas-magic-card-800.webp'); background-size: 100% auto; background-position: 50% var(--gy, 40%); mix-blend-mode: normal; }
+.hs-glitch i:nth-child(1) { top: var(--g0y); height: var(--g0h); transform: translateX(var(--g0x)); opacity: var(--g0o); }
+.hs-glitch i:nth-child(2) { top: var(--g1y); height: var(--g1h); transform: translateX(var(--g1x)); opacity: var(--g1o); filter: hue-rotate(160deg) saturate(1.6); }
+.hs-glitch i:nth-child(3) { top: var(--g2y); height: var(--g2h); transform: translateX(var(--g2x)); opacity: var(--g2o); }
+.hs-glitch i:nth-child(4) { top: var(--g3y); height: calc(var(--g3h) * .3); transform: translateX(var(--g3x)); opacity: var(--g3o); background: #8f1d2c; }
+.hs-glitch i:nth-child(5) { top: var(--g4y); height: calc(var(--g4h) * .25); transform: translateX(var(--g4x)); opacity: var(--g4o); background: #d9b45f; }
+.hs-glitch i:nth-child(6) { top: var(--g5y); height: var(--g5h); transform: translateX(var(--g5x)); opacity: var(--g5o); filter: grayscale(1) contrast(1.4); }

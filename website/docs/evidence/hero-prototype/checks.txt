@@ -1,0 +1,13 @@
+PASS loop start and end poses match []
+PASS letter is fully inside and the flap closed at the join
+PASS scene plays on load {"t1":1.5032999999999985,"t2":2.2031999999999963}
+PASS Browse templates is visible without scrolling at 384x832 {"cta":690.34375,"h":832}
+PASS scene pauses off screen
+PASS scene resumes on screen
+PASS scene pauses in a hidden tab
+PASS the world on the paper uses only the real Christmas Magic image ["url(\"http://127.0.0.1:5190/images/templates/christmas-magic-card-800.webp\")"]
+PASS no sound: the scene has no audio or video elements
+PASS glitch slices stay within the letter (strips clip them) {"outside":0}
+PASS reduced motion shows a still with Christmas Magic on the letter and does not animate {"playing":false,"world":"1.000"}
+PASS no page errors []
+12/12 passed
