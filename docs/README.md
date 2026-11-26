@@ -36,3 +36,7 @@ Each collection has a README with descriptive links. Keep source snapshots inact
 Place new artwork in the relevant asset category rather than recreating source-repository nesting. Add a category README entry and update the source manifest when importing or moving assets.
 
 Keep one authoritative copy of each specification. Link to it from indexes rather than copying its requirements into several places. If a path changes, update links and record the move in PATH-CHANGES.json.
+
+## Claude production workflow
+
+Use [Claude workflow setup](engineering/CLAUDE-WORKFLOW-SETUP.md) to run `/start-3DWII`, one owner-reviewed phase at a time.
