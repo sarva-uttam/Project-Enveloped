@@ -143,3 +143,7 @@ Owner approved the expanded annual, cultural, national, personal, family, home a
 ## 26 November 2026 — Package 5 service rules
 
 Owner agreed current Package 5 proposals with explicit overrides: 40% verified deposit before work, 60% after completion/preview approval before guest-link release, one week hosting, and one included revision round with second/later rounds charged after agreement. Enveloped errors are fixed free and do not consume the round. docs/product/SERVICE-TERMS-PACKAGE-5.md preserves the approved principles and separates remaining operating/policy decisions. Exact extra charges, final policy wording and refund procedures remain pending. No deployment or legal-compliance claim.
+
+## 26 November 2026 — Package 6 preparation and deferred publication inputs
+
+Owner requested preparing brand/media work and identifying needed inputs. docs/design/brand-media/PACKAGE-6.md inventories inspected logo code, selected thumbnail direction, Christmas music/frame and the four hero playlist clips, and proposes export deliverables without claiming rights clearance. Exact final logo reference and business brand-colour confirmation are the immediate creative inputs. Permission evidence and other launch-only details are deferred as requested. Surface the cumulative checklist when publication/completion is discussed rather than repeatedly blocking preparation. No new visual, rights clearance, website integration or deployment approved by this inventory.
