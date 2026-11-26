@@ -161,3 +161,14 @@ Owner agreed the proposed seven-day activation/expiry approach and requested con
 ## 26 November 2026 — Package 6 preparation and deferred publication inputs
 
 Owner requested preparing brand/media work and identifying needed inputs. docs/design/brand-media/PACKAGE-6.md inventories inspected logo code, selected thumbnail direction, Christmas music/frame and the four hero playlist clips, and proposes export deliverables without claiming rights clearance. Exact final logo reference and business brand-colour confirmation are the immediate creative inputs. Permission evidence and other launch-only details are deferred as requested. Surface the cumulative checklist when publication/completion is discussed rather than repeatedly blocking preparation. No new visual, rights clearance, website integration or deployment approved by this inventory.
+
+
+## 23 November 2026 — owner-reviewed 3DWII assistant
+
+The owner defined the launch loop precisely: /start-3DWII asks for Phase 1's image and description, waits, builds when sufficient inputs arrive, presents a result, then asks for approval and permission to progress. Repeat with each phase's own requirements. Do not require a redundant start-confirmation after the owner supplies the requested brief, and do not automatically execute all six phases.
+
+Prepare a concise root CLAUDE.md, a manually invoked project command, phase-specific intake/working instructions, saved-run format and setup instructions. Preserve prior engineering/business guardrails in a supporting file. Keep one lead assistant and load only relevant phase/context to reduce repeated token use.
+
+Phase 6 prepares a concrete candidate before a separate explicit deployment decision. Phase acceptance does not automatically approve merge/deployment. Existing templates and references remain unchanged. No active production run, app build or deployment is started by installing these instructions.
+
+The command registration and conversation behaviour require a Claude Code smoke test; static documentation checks do not prove runtime compliance.

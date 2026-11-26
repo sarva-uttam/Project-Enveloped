@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "run_id": null,
+  "template_id": null,
+  "work_type": "new-template",
+  "phase": 1,
+  "status": "awaiting-inputs",
+  "branch": null,
+  "worktree_path": null,
+  "last_checkpoint": null,
+  "brief_path": null,
+  "next_action": "Ask for the Phase 1 main reference image and description, then wait.",
+  "phases": [
+    {
+      "phase": 1,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    },
+    {
+      "phase": 2,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    },
+    {
+      "phase": 3,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    },
+    {
+      "phase": 4,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    },
+    {
+      "phase": 5,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    },
+    {
+      "phase": 6,
+      "status": "not-started",
+      "input_paths": [],
+      "brief_path": null,
+      "review_revision": null,
+      "evidence_paths": [],
+      "checks": [],
+      "open_items": [],
+      "owner_decision": null
+    }
+  ],
+  "release": {
+    "status": "not-prepared",
+    "candidate_revision": null,
+    "destination": null,
+    "approval": null,
+    "public_url": null,
+    "deployed_revision": null,
+    "rollback": null
+  },
+  "updated_at": null
+}
