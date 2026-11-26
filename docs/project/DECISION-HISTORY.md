@@ -143,3 +143,7 @@ Owner approved the expanded annual, cultural, national, personal, family, home a
 ## 26 November 2026 — Package 5 service rules
 
 Owner agreed current Package 5 proposals with explicit overrides: 40% verified deposit before work, 60% after completion/preview approval before guest-link release, one week hosting, and one included revision round with second/later rounds charged after agreement. Enveloped errors are fixed free and do not consume the round. docs/product/SERVICE-TERMS-PACKAGE-5.md preserves the approved principles and separates remaining operating/policy decisions. Exact extra charges, final policy wording and refund procedures remain pending. No deployment or legal-compliance claim.
+
+## 26 November 2026 — customer policies drafted
+
+Owner agreed the proposed seven-day activation/expiry approach and requested conversion of Package 5 rules into service terms and suitable policies. Drafts are under docs/product/policies/, with cancellation/refunds and privacy/publication readiness. New customer prose remains a preparation draft pending review; business identity, refund-processing commitment, valuation basis, provider inventory and final legal checks are unresolved. General official Mauritius consumer/data-protection guidance was consulted without treating proposed legislation as law. No application integration or deployment. Approved commercial requirements remain 40%/60%, one included revision, seven days from agreed activation, expiry notice/extension offer and ended page.
