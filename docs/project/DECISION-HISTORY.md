@@ -139,3 +139,7 @@ Christmas Magic is approved for catalogue enquiries and personalisation; release
 ## 26 November 2026 — Package 4 catalogue planning approved
 
 Owner approved the expanded annual, cultural, national, personal, family, home and general-message occasion list, annual celebrations first. Record it in docs/product/LAUNCH-CATALOGUE-AND-NEXT-UPDATE.md for the next website update, including a concise Coming up selection and full occasion filter. Christmas Magic description omits “through a magical gift reveal.” Occasion categories do not imply completed templates; concept titles and individual future artwork remain subject to review. This completes current catalogue preparation and allows progression to Package 5 service terms. No website implementation or deployment performed.
+
+## 26 November 2026 — Package 5 service rules
+
+Owner agreed current Package 5 proposals with explicit overrides: 40% verified deposit before work, 60% after completion/preview approval before guest-link release, one week hosting, and one included revision round with second/later rounds charged after agreement. Enveloped errors are fixed free and do not consume the round. docs/product/SERVICE-TERMS-PACKAGE-5.md preserves the approved principles and separates remaining operating/policy decisions. Exact extra charges, final policy wording and refund procedures remain pending. No deployment or legal-compliance claim.
