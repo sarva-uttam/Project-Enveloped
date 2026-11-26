@@ -87,7 +87,7 @@ These apply when the relevant stage is authorised.
 
 Work in sarva-uttam/Project-Enveloped (formerly Big-Project-2026). Create a focused task branch after checking local and remote state. Keep the repo private. Preserve the completed Diva reference.
 
-Create reviewable commits. Pushing task work to the private repository is authorised by the owner. Merging a stage and publishing a new application deployment require the owner's stage decision.
+Create reviewable commits. Pushing task work to the private repository is authorised by the owner. When the owner explicitly approves a piece of work, commit, push and merge that approved scope into the appropriate repository after relevant checks, without asking for merge permission again. This standing authority does not approve unrelated drafts, unresolved requirements or deployment. Publishing a new application deployment still requires the owner's release decision.
 
 At each review boundary report what changed, how to run it, exact review views, evidence, checks, limitations, branch and commit, and whether work was pushed or deployed. Update docs/project/DECISION-HISTORY.md with the factual stage status.
 

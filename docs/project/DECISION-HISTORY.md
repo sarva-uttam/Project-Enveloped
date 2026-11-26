@@ -121,3 +121,11 @@ The owner authorised consolidating the complete Christmas template into one reus
 - Guest allowance 20 remains an unconfirmed demo setting. Music and frame rights remain unconfirmed. Physical-phone and audio checks remain pending.
 - Merging saves the implementation; it does not approve visual quality, any phase, or public release. Source branches, worktrees and recordings are preserved.
 
+
+## 26 November 2026 — enquiry surveys and customer communication
+
+Owner approved the English detailed enquiry survey and reviewed the short survey, then requested safekeeping of both. Their extracted wording and unresolved pre-publication checks are under docs/briefs/enquiry-survey/. Browser translation replaces the plan for separate translated forms for now. Email handles official communications; client discussion uses their selected platform. Privacy notice, real form settings, routing/submission tests and public connection remain pending.
+
+Owner approved all 19 English Package 3 customer-message templates, preserved in docs/product/customer-communication/ENGLISH-MESSAGES.md. These are manual reusable messages, not sending automation. Commercial placeholders await Package 5 decisions. No customer messages were sent.
+
+Owner explicitly instructed that future approval authorises committing, pushing and merging the approved scope to the appropriate repository. Deployment remains a separate release decision. This documentation change incorporates the previously saved survey records and approved communication package; it does not approve or integrate the showroom application, hero or unrelated drafts.
