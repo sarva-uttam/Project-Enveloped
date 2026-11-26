@@ -147,3 +147,7 @@ Owner agreed current Package 5 proposals with explicit overrides: 40% verified d
 ## 27 November 2026 — approved brand assets packaged
 
 Owner requested finishing the remaining logo export and artwork safekeeping tasks before proceeding. assets/brand/enveloped/ now includes colour/light/dark stacked vector logos derived from the supplied lettering (not a substituted font), transparent PNGs, source logo, favicon/touch icons and an integrity manifest. Vector wordmark follows raster contours; not a hand-refined type master. Original approved Christmas cover and final sculptural envelope sharing artwork are preserved under assets/catalogue/christmas-magic/ and assets/social/, with optimised derivatives. Export dimensions/alpha/ICO frames and uploaded Git blob hashes were checked. No new concept designs approved, website integration or deployment performed. Media permission and device/platform checks remain on the deferred publication checklist.
+
+## 27 November 2026 — Package 7 release preparation
+
+Owner requested starting release preparation. docs/project/RELEASE-PREPARATION-PACKAGE-7.md records inspected showroom head, ordered local integration work, cumulative deferred publication inputs, meaningful test views and a separate deployment gate. No host/domain selected, application integrated, real-device test run or deployment performed. Local integration is the next reviewable implementation; missing launch-only inputs remain tracked rather than invented.
