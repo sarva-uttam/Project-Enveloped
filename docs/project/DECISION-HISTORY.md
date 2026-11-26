@@ -129,3 +129,9 @@ Owner approved the English detailed enquiry survey and reviewed the short survey
 Owner approved all 19 English Package 3 customer-message templates, preserved in docs/product/customer-communication/ENGLISH-MESSAGES.md. These are manual reusable messages, not sending automation. Commercial placeholders await Package 5 decisions. No customer messages were sent.
 
 Owner explicitly instructed that future approval authorises committing, pushing and merging the approved scope to the appropriate repository. Deployment remains a separate release decision. This documentation change incorporates the previously saved survey records and approved communication package; it does not approve or integrate the showroom application, hero or unrelated drafts.
+
+## 26 November 2026 — approved catalogue thumbnail art reference
+
+Owner explicitly approved attached image(20261126-115733).png as the thumbnail art/palette reference and requested reusable documentation without composition instructions. docs/design/thumbnails/ART-DIRECTION.md records dimensional illustrated pixel art, warm atmospheric light, earthy darks, pine greens, rich festive reds and amber/ivory accents. The attached approval selects this rich pixel-art reference over the later flat organic/pastel explorations. Working hex swatches are descriptive approximations, not sampled measurements. The original image is linked in the owner's ChatGPT Library; its PNG bytes are not included in this documentation commit.
+
+Christmas Magic is approved for catalogue enquiries and personalisation; release/device/rights checks remain separate. No scene changes, website integration or deployment were performed.
