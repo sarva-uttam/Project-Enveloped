@@ -1,0 +1,30 @@
+/* Right-moving occasion marquee (prototype v7). Quieter than the hero: small chips, slow drift. */
+.mq { padding: var(--s-3) 0 var(--s-2); }
+.mq__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-2); }
+.mq__label { margin: 0; white-space: nowrap; font: 650 var(--fs-meta)/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mq__toggle { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 6px; margin-right: -6px; border: 0; background: none; color: var(--ink-2); font: 600 var(--fs-meta)/1 var(--sans); cursor: pointer; border-radius: 999px; }
+.mq__toggle:hover { color: var(--ink); }
+.mq__toggle:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.mq__toggle-icon { width: 10px; height: 10px; border-left: 3px solid currentColor; border-right: 3px solid currentColor; box-sizing: border-box; }
+.mq.is-paused .mq__toggle-icon { border: 0; width: 0; height: 0; border-left: 9px solid currentColor; border-top: 5.5px solid transparent; border-bottom: 5.5px solid transparent; }
+.mq__viewport { overflow: hidden; touch-action: pan-y; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.mq__track { display: flex; width: max-content; will-change: transform; }
+.mq__set { display: flex; gap: 8px; margin: 0; padding: 4px 8px 6px 0; list-style: none; } /* trailing 8px = the gap, so the seam is even */
+.mq__set li { flex: none; }
+.mq__chip { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px 0 5px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .92rem; white-space: nowrap; -webkit-user-drag: none; user-select: none; transition: border-color var(--t-fast); }
+.mq__chip:hover { border-color: var(--line-2); }
+.mq__chip:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.mq__icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: var(--ink-2); }
+.mq__icon svg { width: 18px; height: 18px; }
+.mq__chip--s0 { border-color: rgb(200 56 26 / 35%); }
+.mq__chip--s0 .mq__icon { background: rgb(200 56 26 / 10%); color: var(--vermilion); }
+.mq__state { font-weight: 500; font-size: var(--fs-meta); color: var(--ink-3); }
+.mq__chip--s0 .mq__state { color: var(--red); }
+/* Reduced motion (or no script): a still row the visitor scrolls by hand. */
+.mq:not(.is-moving) .mq__viewport { overflow-x: auto; scrollbar-width: none; -webkit-mask-image: none; mask-image: none; }
+.mq:not(.is-moving) .mq__viewport::-webkit-scrollbar { display: none; }
+.mq:not(.is-moving) .mq__set { padding-left: var(--gutter); padding-right: var(--gutter); }
+.mq:not(.is-moving) .mq__toggle { display: none; }
+@media (min-width: 900px) { .mq__head, .mq__viewport { max-width: 1180px; margin-left: auto; margin-right: auto; } }
+@media (max-width: 380px) { .mq__label { letter-spacing: .05em; } }
+

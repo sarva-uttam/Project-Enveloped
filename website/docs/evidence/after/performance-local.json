@@ -1,0 +1,33 @@
+{
+  "cpu_x1": {
+    "fcp": 84,
+    "lcp": 84,
+    "lcpEl": "hero-media__still",
+    "cls": 0,
+    "longTasks": [],
+    "video": {
+      "fps": 24,
+      "dropped": 0,
+      "src": "hero-envelope.webm"
+    }
+  },
+  "cpu_x4": {
+    "fcp": 212,
+    "lcp": 292,
+    "lcpEl": "hero-media__video",
+    "cls": 0,
+    "longTasks": [
+      137
+    ],
+    "video": {
+      "fps": 24,
+      "dropped": 0,
+      "src": "hero-envelope.webm"
+    }
+  },
+  "mp4Fallback": {
+    "src": "hero-envelope.mp4",
+    "playing": true
+  },
+  "method": "Production build served by vite preview on localhost; headless Chromium (desktop, software rendering) with a 384x832 viewport at DPR 2; CPU throttling via CDP. Not a physical phone, not a real network."
+}

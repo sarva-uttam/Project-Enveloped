@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 700" role="img" aria-label="Concept illustration: red lanterns above a doorway and a red envelope">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c1414"/><stop offset="1" stop-color="#b62a1a"/></linearGradient>
+<radialGradient id="lg" cx=".5" cy=".45" r=".6"><stop offset="0" stop-color="#ff6a3c"/><stop offset="1" stop-color="#c41d16"/></radialGradient>
+<pattern id="pt" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M20 4 L36 20 L20 36 L4 20 Z" fill="none" stroke="#e8b04a" stroke-opacity=".12" stroke-width="2"/></pattern>
+</defs>
+<rect width="500" height="700" fill="url(#bg)"/><rect width="500" height="700" fill="url(#pt)"/>
+<path d="M95 700 L95 300 Q95 230 165 230 L335 230 Q405 230 405 300 L405 700 Z" fill="#4a0d0d" opacity=".55"/>
+<rect x="70" y="220" width="360" height="26" rx="6" fill="#e8b04a"/>
+<rect x="60" y="246" width="24" height="454" fill="#e8b04a" opacity=".85"/><rect x="416" y="246" width="24" height="454" fill="#e8b04a" opacity=".85"/>
+<line x1="0" y1="40" x2="500" y2="40" stroke="#e8b04a" stroke-width="3"/>
+<g transform="translate(110 150) scale(1)"><line y1="-110" y2="-48" stroke="#e8b04a" stroke-width="3"/><rect x="-22" y="-52" width="44" height="10" rx="3" fill="#e8b04a"/><ellipse rx="46" ry="44" fill="url(#lg)"/><path d="M-30 -34 Q-46 0 -30 34 M0 -44 V44 M30 -34 Q46 0 30 34" fill="none" stroke="#8e1010" stroke-width="2.5" stroke-opacity=".6"/><rect x="-22" y="40" width="44" height="10" rx="3" fill="#e8b04a"/><path d="M-8 52 V82 M0 52 V88 M8 52 V82" stroke="#e8b04a" stroke-width="2.5"/></g>
+<g transform="translate(250 175) scale(1.2)"><line y1="-110" y2="-48" stroke="#e8b04a" stroke-width="3"/><rect x="-22" y="-52" width="44" height="10" rx="3" fill="#e8b04a"/><ellipse rx="46" ry="44" fill="url(#lg)"/><path d="M-30 -34 Q-46 0 -30 34 M0 -44 V44 M30 -34 Q46 0 30 34" fill="none" stroke="#8e1010" stroke-width="2.5" stroke-opacity=".6"/><rect x="-22" y="40" width="44" height="10" rx="3" fill="#e8b04a"/><path d="M-8 52 V82 M0 52 V88 M8 52 V82" stroke="#e8b04a" stroke-width="2.5"/></g>
+<g transform="translate(390 150) scale(1)"><line y1="-110" y2="-48" stroke="#e8b04a" stroke-width="3"/><rect x="-22" y="-52" width="44" height="10" rx="3" fill="#e8b04a"/><ellipse rx="46" ry="44" fill="url(#lg)"/><path d="M-30 -34 Q-46 0 -30 34 M0 -44 V44 M30 -34 Q46 0 30 34" fill="none" stroke="#8e1010" stroke-width="2.5" stroke-opacity=".6"/><rect x="-22" y="40" width="44" height="10" rx="3" fill="#e8b04a"/><path d="M-8 52 V82 M0 52 V88 M8 52 V82" stroke="#e8b04a" stroke-width="2.5"/></g>
+<g transform="translate(250 500) rotate(-6)">
+<rect x="-95" y="-120" width="190" height="250" rx="12" fill="#d8231b" stroke="#f0c25a" stroke-width="4"/>
+<path d="M-95 -108 Q0 -20 95 -108" fill="#b81a14" stroke="#f0c25a" stroke-width="3"/>
+<circle cy="-40" r="34" fill="#f0c25a"/><circle cy="-40" r="26" fill="none" stroke="#b81a14" stroke-width="3"/>
+<path d="M-12 -40 H12 M0 -52 V-28" stroke="#b81a14" stroke-width="4" stroke-linecap="round"/>
+<path d="M-60 60 H60 M-45 85 H45" stroke="#f0c25a" stroke-width="3" stroke-opacity=".6" stroke-linecap="round"/>
+</g>
+<g font-family="system-ui,Segoe UI,Roboto,sans-serif" font-size="15" font-weight="600" letter-spacing="1.5"><rect x="150" y="652" width="200" height="28" rx="14" fill="#2b1d1a" fill-opacity=".72"/><text x="250" y="671" text-anchor="middle" fill="#fff">CONCEPT ILLUSTRATION</text></g>
+</svg>
+

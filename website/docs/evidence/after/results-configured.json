@@ -1,0 +1,485 @@
+{
+  "base": "http://127.0.0.1:4190",
+  "mode": "configured",
+  "browser": "Chromium (playwright-core 1.64.1), headless, desktop emulation",
+  "results": [
+    {
+      "name": "no horizontal overflow at 360x740",
+      "pass": true
+    },
+    {
+      "name": "header layout at 360x740 (menu button)",
+      "pass": true,
+      "detail": {
+        "menuBtn": true,
+        "nav": false
+      }
+    },
+    {
+      "name": "no horizontal overflow at 384x832",
+      "pass": true
+    },
+    {
+      "name": "header layout at 384x832 (menu button)",
+      "pass": true,
+      "detail": {
+        "menuBtn": true,
+        "nav": false
+      }
+    },
+    {
+      "name": "no horizontal overflow at 412x915",
+      "pass": true
+    },
+    {
+      "name": "header layout at 412x915 (menu button)",
+      "pass": true,
+      "detail": {
+        "menuBtn": true,
+        "nav": false
+      }
+    },
+    {
+      "name": "no horizontal overflow at 1280x720",
+      "pass": true
+    },
+    {
+      "name": "header layout at 1280x720 (desktop nav)",
+      "pass": true,
+      "detail": {
+        "menuBtn": false,
+        "nav": true
+      }
+    },
+    {
+      "name": "no horizontal overflow at 1920x1080",
+      "pass": true
+    },
+    {
+      "name": "header layout at 1920x1080 (desktop nav)",
+      "pass": true,
+      "detail": {
+        "menuBtn": false,
+        "nav": true
+      }
+    },
+    {
+      "name": "unknown address shows the helpful not-found page",
+      "pass": true,
+      "detail": "This envelope is empty"
+    },
+    {
+      "name": "hero 360x740: headline and main browsing action sit above the fold",
+      "pass": true,
+      "detail": {
+        "h1": 200.71875,
+        "cta": 361.890625,
+        "h": 740
+      }
+    },
+    {
+      "name": "hero 384x832: headline and main browsing action sit above the fold",
+      "pass": true,
+      "detail": {
+        "h1": 205.09375,
+        "cta": 366.265625,
+        "h": 832
+      }
+    },
+    {
+      "name": "hero: still image in place, muted looping video without controls plays, no Play control, old CSS envelope gone",
+      "pass": true,
+      "detail": {
+        "still": true,
+        "video": true,
+        "muted": true,
+        "controls": false,
+        "loop": true,
+        "playing": true,
+        "plays": 0,
+        "oldEnvelope": 0
+      }
+    },
+    {
+      "name": "hero video pauses off screen and in a hidden tab, and resumes",
+      "pass": true,
+      "detail": {
+        "offscreen": true,
+        "back": true,
+        "hidden": true,
+        "visible": true
+      }
+    },
+    {
+      "name": "returning home resumes the animation instead of restarting the entrance",
+      "pass": true,
+      "detail": {
+        "t0": 5.3963,
+        "t1": 6.3339
+      }
+    },
+    {
+      "name": "story: a tapped step shows its loaded picture and the explanation right beside it",
+      "pass": true,
+      "detail": {
+        "loaded": true,
+        "sel": "true",
+        "shot": "3",
+        "title": "Your message appears",
+        "gap": 53,
+        "shotInView": true
+      }
+    },
+    {
+      "name": "personalisation example highlights the part and is labelled as an example, not an editor",
+      "pass": true,
+      "detail": {
+        "line": "music",
+        "note": "A track from our collection, or one you supply that we check is suitable.",
+        "tag": "Example · not an editor"
+      }
+    },
+    {
+      "name": "hero fallback: blocked video leaves the still image showing, no controls appear",
+      "pass": true,
+      "detail": {
+        "still": 692,
+        "playing": false,
+        "stillOpacity": "1"
+      }
+    },
+    {
+      "name": "carousel shows its position and the Next button moves one design",
+      "pass": true,
+      "detail": {
+        "before": "1",
+        "after": {
+          "pos": "2",
+          "left": 239
+        }
+      }
+    },
+    {
+      "name": "carousel card morphs from the tapped copy; Back restores the page and carousel position",
+      "pass": true,
+      "detail": {
+        "fwd": [
+          "rail",
+          "rail"
+        ],
+        "y0": 1040,
+        "back": {
+          "y": 1040,
+          "pos": "2",
+          "left": 239
+        }
+      }
+    },
+    {
+      "name": "Christmas category shows Christmas Magic only",
+      "pass": true,
+      "detail": {
+        "all": 6,
+        "xmas": 1
+      }
+    },
+    {
+      "name": "category is kept in the address",
+      "pass": true,
+      "detail": "http://127.0.0.1:4190/templates?occasion=christmas"
+    },
+    {
+      "name": "category without designs shows an honest empty state with a custom-request route",
+      "pass": true,
+      "detail": "No Ganesh Chaturthi designs yet"
+    },
+    {
+      "name": "chips list only occasions with designs (plus the one being viewed)",
+      "pass": true,
+      "detail": [
+        "All",
+        "Christmas",
+        "Divali",
+        "Eid-ul-Fitr",
+        "Chinese Spring Festival",
+        "Ganesh Chaturthi",
+        "Weddings",
+        "Birthdays"
+      ]
+    },
+    {
+      "name": "filter panel narrows to concepts and reports the count",
+      "pass": true,
+      "detail": {
+        "applyLabel": "Show 5 results",
+        "n": 5
+      }
+    },
+    {
+      "name": "Escape closes the filter panel and returns focus to its button",
+      "pass": true
+    },
+    {
+      "name": "\"Back to templates\" returns to the same scroll position",
+      "pass": true,
+      "detail": {
+        "y0": 913,
+        "y1": 913,
+        "backText": "Back to templates"
+      }
+    },
+    {
+      "name": "browser Back returns to the same scroll position",
+      "pass": true,
+      "detail": {
+        "y0b": 1007,
+        "y2": 1007
+      }
+    },
+    {
+      "name": "browser Forward reopens the template at the top",
+      "pass": true
+    },
+    {
+      "name": "double tap on a card opens the template once",
+      "pass": true
+    },
+    {
+      "name": "tapping the logo on the home page scrolls back to the top without a duplicate history entry",
+      "pass": true
+    },
+    {
+      "name": "return link on a deep-linked template opens the collection",
+      "pass": true
+    },
+    {
+      "name": "concept detail is labelled Design concept / not orderable",
+      "pass": true,
+      "detail": {
+        "badge": "Design concept",
+        "hint": "An idea we are developing · not orderable yet, and the finished design may differ",
+        "note": "Concept illustration of a design in the making. The finished setting may look different.",
+        "cta": "Ask about Red Envelope"
+      }
+    },
+    {
+      "name": "Christmas Magic preview is labelled as a still image",
+      "pass": true,
+      "detail": {
+        "note": "Still image from Christmas Magic. The invitation itself moves and opens on your guests’ phones.",
+        "gallery": 4
+      }
+    },
+    {
+      "name": "no Play buttons or links anywhere",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "empty saved-designs state says saving is on this device",
+      "pass": true
+    },
+    {
+      "name": "saving a design says it is kept on this device",
+      "pass": true,
+      "detail": "Saved Christmas Magic on this device."
+    },
+    {
+      "name": "a small heart flies to the Saved designs link",
+      "pass": true,
+      "detail": {
+        "heartToken": 1
+      }
+    },
+    {
+      "name": "rapid save/remove replaces the notice instead of piling up",
+      "pass": true,
+      "detail": {
+        "regions": 1,
+        "lines": 1,
+        "text": "Removed Red Envelope."
+      }
+    },
+    {
+      "name": "heart reflects the saved state and header counts it",
+      "pass": true
+    },
+    {
+      "name": "favourite survives a reload (local storage)",
+      "pass": true
+    },
+    {
+      "name": "saved template appears in Saved designs",
+      "pass": true
+    },
+    {
+      "name": "removing the saved design returns to the empty state",
+      "pass": true
+    },
+    {
+      "name": "/account is its own page: honest status, no sign-in control or fake form, links to saved designs and data controls",
+      "pass": true,
+      "detail": {
+        "h1": "Your account",
+        "status": "Signing in is not available yet",
+        "signIn": 0,
+        "inputs": 0,
+        "clear": true,
+        "saved": true
+      }
+    },
+    {
+      "name": "header has separate Account and Saved designs entries",
+      "pass": true,
+      "detail": {
+        "account": "page",
+        "saved": "/favourites"
+      }
+    },
+    {
+      "name": "envelope token stays on screen and lands in the panel envelope, which opens",
+      "pass": true,
+      "detail": {
+        "n": 29,
+        "last": {
+          "x": 52,
+          "y": 285.1872100830078
+        },
+        "tgt": {
+          "x": 52,
+          "y": 282.1875,
+          "open": true
+        }
+      }
+    },
+    {
+      "name": "enquiry panel opens for the selected template and explains the survey",
+      "pass": true,
+      "detail": {
+        "about": "Christmas Magic · Christmas",
+        "title": "Enquire about Christmas Magic",
+        "button": "Enquire about Christmas Magic"
+      }
+    },
+    {
+      "name": "envelope flight runs when the panel opens",
+      "pass": true,
+      "detail": {
+        "flying": 1
+      }
+    },
+    {
+      "name": "survey opens externally in a new tab with the template pre-filled",
+      "pass": true,
+      "detail": "https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform?usp=pp_url&entry.1000000=Christmas+Magic"
+    },
+    {
+      "name": "WhatsApp message names the selected template",
+      "pass": true,
+      "detail": "https://wa.me/10000000000?text=Hello%20Enveloped%2C%20I%20am%20interested%20in%20the%20%22Christmas%20Magic%22%20template%20(Christmas).%20Could%20we%20discuss%20my%20event%3F"
+    },
+    {
+      "name": "after opening the survey nothing is claimed as received",
+      "pass": true,
+      "detail": "The form opened in a new tab. Google Forms confirms when you submit it."
+    },
+    {
+      "name": "after opening WhatsApp it does not claim a message was sent",
+      "pass": true,
+      "detail": "WhatsApp opened with a prepared message. It is sent only when you press Send there."
+    },
+    {
+      "name": "Escape closes the enquiry panel",
+      "pass": true
+    },
+    {
+      "name": "custom request opens its own enquiry with an example brief and says references are optional",
+      "pass": true,
+      "detail": {
+        "about": "Custom request",
+        "example": "“A Divali invitation for a family dinner on a Saturday evening. Guests arrive in a courtyard with diyas and a rangoli, then find our message. About 60 guests, replying on WhatsApp.”",
+        "optional": true,
+        "survey": "https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform?usp=pp_url&entry.1000000=Custom+request"
+      }
+    },
+    {
+      "name": "first Tab reaches the skip link",
+      "pass": true
+    },
+    {
+      "name": "menu opens from the keyboard, keeps focus inside, Escape returns focus",
+      "pass": true,
+      "detail": {
+        "inside": true,
+        "returned": true
+      }
+    },
+    {
+      "name": "menu leads with useful destinations and shows no \"Soon\" labels",
+      "pass": true
+    },
+    {
+      "name": "menu occasion link opens the filtered collection and closes the menu",
+      "pass": true
+    },
+    {
+      "name": "keyboard focus is visible on cards",
+      "pass": true,
+      "detail": "solid"
+    },
+    {
+      "name": "reduced motion: all content visible immediately, navigation still works",
+      "pass": true,
+      "detail": {
+        "attr": "reduce",
+        "hidden": 0,
+        "total": 27
+      }
+    },
+    {
+      "name": "reduced motion: no envelope flight",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: no video is requested; the settled (open) still is shown",
+      "pass": true,
+      "detail": {
+        "video": 0,
+        "still": "/media/hero/hero-envelope-open.webp",
+        "media": []
+      }
+    },
+    {
+      "name": "resizing keeps the layout intact (action bar only on phones)",
+      "pass": true,
+      "detail": [
+        {
+          "w": 384,
+          "overflow": 0,
+          "actionBar": true
+        },
+        {
+          "w": 1280,
+          "overflow": 0,
+          "actionBar": false
+        },
+        {
+          "w": 1920,
+          "overflow": 0,
+          "actionBar": false
+        },
+        {
+          "w": 360,
+          "overflow": 0,
+          "actionBar": true
+        }
+      ]
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}
