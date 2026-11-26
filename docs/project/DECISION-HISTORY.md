@@ -156,3 +156,8 @@ Owner requested starting release preparation. docs/project/RELEASE-PREPARATION-P
 ## 26 November 2026 — customer policies drafted
 
 Owner agreed the proposed seven-day activation/expiry approach and requested conversion of Package 5 rules into service terms and suitable policies. Drafts are under docs/product/policies/, with cancellation/refunds and privacy/publication readiness. New customer prose remains a preparation draft pending review; business identity, refund-processing commitment, valuation basis, provider inventory and final legal checks are unresolved. General official Mauritius consumer/data-protection guidance was consulted without treating proposed legislation as law. No application integration or deployment. Approved commercial requirements remain 40%/60%, one included revision, seven days from agreed activation, expiry notice/extension offer and ended page.
+
+
+## 26 November 2026 — Package 6 preparation and deferred publication inputs
+
+Owner requested preparing brand/media work and identifying needed inputs. docs/design/brand-media/PACKAGE-6.md inventories inspected logo code, selected thumbnail direction, Christmas music/frame and the four hero playlist clips, and proposes export deliverables without claiming rights clearance. Exact final logo reference and business brand-colour confirmation are the immediate creative inputs. Permission evidence and other launch-only details are deferred as requested. Surface the cumulative checklist when publication/completion is discussed rather than repeatedly blocking preparation. No new visual, rights clearance, website integration or deployment approved by this inventory.
