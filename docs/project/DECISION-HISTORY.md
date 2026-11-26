@@ -151,3 +151,8 @@ Owner requested finishing the remaining logo export and artwork safekeeping task
 ## 27 November 2026 — Package 7 release preparation
 
 Owner requested starting release preparation. docs/project/RELEASE-PREPARATION-PACKAGE-7.md records inspected showroom head, ordered local integration work, cumulative deferred publication inputs, meaningful test views and a separate deployment gate. No host/domain selected, application integrated, real-device test run or deployment performed. Local integration is the next reviewable implementation; missing launch-only inputs remain tracked rather than invented.
+
+
+## 26 November 2026 — customer policies drafted
+
+Owner agreed the proposed seven-day activation/expiry approach and requested conversion of Package 5 rules into service terms and suitable policies. Drafts are under docs/product/policies/, with cancellation/refunds and privacy/publication readiness. New customer prose remains a preparation draft pending review; business identity, refund-processing commitment, valuation basis, provider inventory and final legal checks are unresolved. General official Mauritius consumer/data-protection guidance was consulted without treating proposed legislation as law. No application integration or deployment. Approved commercial requirements remain 40%/60%, one included revision, seven days from agreed activation, expiry notice/extension offer and ended page.
