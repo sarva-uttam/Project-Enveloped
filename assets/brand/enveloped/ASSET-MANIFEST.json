@@ -1,0 +1,172 @@
+{
+  "prepared": "2026-11-27",
+  "files": [
+    {
+      "path": "assets/brand/enveloped/README.md",
+      "bytes": 2465,
+      "sha256": "ac458202ea4f8cd3e1910accb817b7b39b3f0425b5a44585c7a72bc7b5cc922d"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/favicon.ico",
+      "bytes": 15086,
+      "sha256": "3956d8c9c3d79bea5985a51eae20a8190243b9c89a739e658c2fe86cd8fdc701",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA",
+      "ico_sizes": [
+        [
+          16,
+          16
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    {
+      "path": "assets/brand/enveloped/exports/favicon.svg",
+      "bytes": 397,
+      "sha256": "92d569340d106aae8e693e13bbe63ec36fc5cd448dd5b6b1a39f3fcd589c2230"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-16.png",
+      "bytes": 605,
+      "sha256": "7aa65b86cca1fcc4f05db7f3a439469d569ae058494cc6dfc4a690300cbb4827",
+      "width": 16,
+      "height": 16,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-180.png",
+      "bytes": 6295,
+      "sha256": "d8df19d9262d155d7627f7741a0df8752535d78972eb47e5264de8580e3ee12d",
+      "width": 180,
+      "height": 180,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-192.png",
+      "bytes": 6369,
+      "sha256": "a614de8ac8416af9a416ecb473d45487a7c9861fc3fa2c6bda95a433ac8e1642",
+      "width": 192,
+      "height": 192,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-32.png",
+      "bytes": 1221,
+      "sha256": "cb7449fa1ee7d873ce8b955d2d4e5aa5e346feb52683f281753748fe6b1f5493",
+      "width": 32,
+      "height": 32,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-48.png",
+      "bytes": 1850,
+      "sha256": "9251e8eb429196968029c92ab36a69d791e3c00a2dafc343bc6a31483910746a",
+      "width": 48,
+      "height": 48,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/icon-512.png",
+      "bytes": 16989,
+      "sha256": "cdf0553eb51df5d3522aa7bce1407422a57193c4415e5feb8d9f9c5556038514",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/logo-stacked-colour.png",
+      "bytes": 33895,
+      "sha256": "378f15b5ebf00f95de1182a379da2311708d7087cb2bcfecd91142d5146c9db2",
+      "width": 1834,
+      "height": 852,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/logo-stacked-dark.png",
+      "bytes": 33359,
+      "sha256": "59b9352842e93d9cc93f3aee4256ed103b04f67ae1d6e75e856c621403c9c807",
+      "width": 1834,
+      "height": 852,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/exports/logo-stacked-light.png",
+      "bytes": 30812,
+      "sha256": "9ba5f0701f8c83b722fc0859882d351693823bb46868319b4aa8e83dbe633dda",
+      "width": 1834,
+      "height": 852,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/brand/enveloped/logo-stacked-colour.svg",
+      "bytes": 22339,
+      "sha256": "4cf670e928926bc83d8122ccd5f41b401b811a2901a36ad64b9aadf9790c2686"
+    },
+    {
+      "path": "assets/brand/enveloped/logo-stacked-dark.svg",
+      "bytes": 22339,
+      "sha256": "3993df302210ea430f688eee50a665b7d48a1984b35b60446f7d255a6f30d0d9"
+    },
+    {
+      "path": "assets/brand/enveloped/logo-stacked-light.svg",
+      "bytes": 22339,
+      "sha256": "4ac203daf40df222e09ef71434e7e87784a8335e0f83825b228d90de07495250"
+    },
+    {
+      "path": "assets/brand/enveloped/source/approved-logo.png",
+      "bytes": 504988,
+      "sha256": "8f6cb48784f519b5923c0de1aacb69ed1b0b5ca2681f9335dd73892c447b10b7",
+      "width": 917,
+      "height": 426,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/catalogue/christmas-magic/approved-cover.png",
+      "bytes": 2991394,
+      "sha256": "f9ff0ecf09aa5a4b289e29f97c90931d28dc444a807d9fc320aec21ab7727808",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA"
+    },
+    {
+      "path": "assets/catalogue/christmas-magic/cover-480.webp",
+      "bytes": 80954,
+      "sha256": "1493b427f2e482e05f592738f2fc563e05503b4d00914edaae32bef7a9dbb024",
+      "width": 480,
+      "height": 720,
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/catalogue/christmas-magic/cover-960.webp",
+      "bytes": 225568,
+      "sha256": "023803bbab89dc007a2bf355c0816fd8589c51dad87d1a985234b7b9bf230cc8",
+      "width": 960,
+      "height": 1440,
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/social/approved-enveloped-sharing.png",
+      "bytes": 2069612,
+      "sha256": "0694909a40695728f905d62942b60540d38fb7884e1bc412f0e87523591fa9e9",
+      "width": 1734,
+      "height": 907,
+      "mode": "RGB"
+    },
+    {
+      "path": "assets/social/enveloped-og.jpg",
+      "bytes": 163801,
+      "sha256": "55fab48c6e9a48dbe03f064964129515e87a9bd219b8626b10ac7f56fd4d7234",
+      "width": 1200,
+      "height": 630,
+      "mode": "RGB"
+    }
+  ]
+}

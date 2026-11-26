@@ -1,30 +1,32 @@
-# Enveloped brand exports
+# Enveloped — packaged brand assets
 
-Owner approved the first generated stacked logo and envelope-only emblem on 26 November 2026 and authorised cleanup/continuation.
+Prepared 27 November 2026 from approved direction and owner-authorised export work.
 
-## Clean vector assets
+## Logo files
 
-- [Colour emblem](emblem-colour.svg): transparent, solid ochre/vermilion.
-- [Light emblem](emblem-light.svg): single-colour ivory for dark surfaces.
-- [Dark emblem](emblem-dark.svg): single-colour espresso for light surfaces.
-- [SVG favicon](favicon.svg): same simplified emblem in a square viewBox.
+- `logo-stacked-colour.svg`, `logo-stacked-dark.svg`, `logo-stacked-light.svg`: transparent stacked logos.
+- `exports/logo-stacked-*.png`: matching 1834 x 852 transparent PNG exports.
+- Existing `emblem-colour.svg`, `emblem-light.svg`, `emblem-dark.svg` and `favicon.svg`: clean standalone symbols.
+- `source/approved-logo.png`: actual owner-selected raster source, preserved unchanged.
 
-These are manually reconstructed vector derivatives of the approved envelope identity, not pixel-identical traces or a new wordmark. Palette values are export working values, not a new global website colour specification. The SVGs contain only paths and a title: no scripts, external assets, fonts, filters or raster noise. Small-size browser/device verification remains pending. Favicon file is prepared, not wired into the website.
+The envelope is a simplified reconstructed vector, not a pixel-identical trace. The lettering is an outlined contour conversion of the supplied wordmark: no substitute font, live text or external font dependency. The contour follows the raster silhouette; minute pixel-derived irregularities may show at large zoom. It is a usable traced master, not a hand-refined original type drawing. Original reference remains the authority.
 
-## Approved logo reference
+Light/dark variants use the same shapes with single-colour ivory/espresso ink. Working export colours do not override future contrast-reviewed website tokens.
 
-[Selected source logo](../../../docs/design/brand-media/APPROVED-LOGO-AND-COLOUR.md).
+## Icon exports
 
-The generated dark-wordmark primary logo and first envelope raster were approved in conversation. Generated light-wordmark/cleanup attempts have visible residual speckles and are not production exports. Do not use them as replacements for the clean vector emblem.
+`exports/` includes 16/32/48/180/192/512px transparent PNGs, a 16/32/48px ICO and SVG favicon. `export-icons.py` rebuilds the icons with Inkscape and ImageMagick. Exports do not imply installable-app or PWA functionality.
 
-The serif wordmark must remain faithful to the selected reference; no substitute font or outlined master has been declared final. Clean full-wordmark light/dark exports and PNG/ICO/touch-icon packaging remain to be completed. Do not describe these SVG emblems as a finished complete logo kit.
+## Other approved artwork
 
-## Remaining work
+- [Christmas cover](../../catalogue/christmas-magic/): actual approved original plus 480/960px WebP versions.
+- [General website sharing image](../../social/): approved original and 1200x630 JPEG export.
+- [Asset integrity manifest](ASSET-MANIFEST.json): exact bytes, dimensions and SHA-256.
 
-- Faithful clean wordmark master and full stacked colour/light/dark lockups.
-- Small-size review at 16/32px and on light/dark tabs.
-- PNG touch/manifest icons and ICO export.
-- Social-sharing artwork with approved tagline.
-- Actual approved source-logo and thumbnail raster bytes in repo (earlier guides link owner's Library rather than storing originals).
+Use the general brand image for the homepage/business link. Use the Christmas cover on Christmas-specific catalogue links. Keep concept art visibly distinct from developed template availability.
 
-No website integration or deployment.
+## Verification and boundary
+
+SVGs parsed; exported files reopened; dimensions, PNG alpha channels and ICO frames checked. Colour logo rendered and visually inspected. Outputs are packaged, not integrated into website metadata/header/favicon routes. Real platform link-card caching/crops, mobile tab readability and final website contrast remain release checks.
+
+No new concept thumbnails were generated or approved in this packaging task. They remain separate creative work. Rights evidence, final business configuration and other launch inputs remain deferred as requested. No deployment.
