@@ -1,8 +1,12 @@
-# Occasion cover proposals — 28 November 2026
+# Approved occasion covers — 28 November 2026
 
-48 generated portrait covers, one for every remaining approved occasion or message category. All are proposals awaiting owner review. Existing Christmas and five approved concept covers are preserved separately. No website integration, finished invitation templates, or deployment is implied.
+The owner approved this 48-cover set for repository safekeeping, with the requested revisions as final. The `proposals-2026-11-28` folder name is retained to preserve existing paths; these files are now approved artwork.
 
-Created with the built-in image-generation tool using docs/design/thumbnails/ART-DIRECTION.md. Each is 1024 × 1536. The high-quality WebP exports here preserve full dimensions; original PNG images remain in the ChatGPT generation history. manifest.json records the exact prompts, filenames and export hashes.
+Final replacements: Raksha Bandhan (two separate rakhis), Mauritius Independence and Republic Day (one family table and garden flagpole), Proposal (corrected ring-box scale/perspective). Pregnancy announcement retains the original knitted-booties-and-envelope image explicitly selected by the owner; the later shoes alternative is not included.
+
+The five earlier approved covers are saved separately under their template slugs and were merged in PR #22. Together these are 53 approved concept covers; the existing Christmas Magic cover is separate. Artwork approval does not make the concept invitation templates developed, playable or available to order. No website integration or deployment is included.
+
+All exports are 1024 × 1536 WebP. manifest.json records status, hashes, generation prompts and revision provenance. Original generated PNGs remain in the owner's image history. Earlier versions remain recoverable through Git history.
 
 ## 01 — New Year
 
