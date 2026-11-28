@@ -77,6 +77,7 @@ export function missingSettings(s: ContactSettings): string[] {
   const out: string[] = [];
   if (!s.whatsappNumber) out.push('VITE_WHATSAPP_NUMBER');
   if (!s.surveyUrl) out.push('VITE_SURVEY_URL');
+  if (!s.shortSurveyUrl) out.push('VITE_SHORT_SURVEY_URL');
   return out;
 }
 

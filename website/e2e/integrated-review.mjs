@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';
 const base=process.env.BASE??'http://127.0.0.1:5190';
-const out='docs/evidence/integrated-local-review';mkdirSync(out,{recursive:true});
+const out=process.env.OUT??'docs/evidence/integrated-local-review';mkdirSync(out,{recursive:true});
 const b=await chromium.launch({args:['--no-sandbox']});
 const results=[],errors=[],failed=[];const ok=(name,v,detail)=>{results.push({name,pass:!!v,detail});console.log((v?'PASS ':'FAIL ')+name+(v?'':' '+JSON.stringify(detail)));};
 const c=await b.newContext({viewport:{width:384,height:832}});
@@ -37,11 +37,45 @@ ok('no invented contact links',await p.locator('dialog[open] a[href*="forms.gle"
 await p.screenshot({path:`${out}/384x832-enquiry.png`});await p.keyboard.press('Escape');
 await p.goto(base+'/terms');ok('approved deposit and revision visible',await p.locator('main').innerText().then(t=>t.includes('40%')&&t.includes('60%')&&t.includes('one revision round')));
 await p.goto(base+'/refunds');ok('policy remains visibly draft',await p.locator('.draft-note').innerText().then(t=>t.includes('Draft for review')));
-await p.goto(base+'/templates?occasion=graduation');ok('unbuilt occasion has honest empty state',await p.locator('main').innerText().then(t=>/no .*graduation.*designs/i.test(t)&&/custom/i.test(t)));
+await p.goto(base+'/templates?occasion=graduation');ok('occasion concept is labelled Design concept, never ready',await p.locator('[data-card="graduation"]').innerText().then(t=>t.includes('Design concept')&&!t.includes('Ready to personalise')));
+// Complete collection: grouped order, every approved cover connected and loading, concept honesty.
+await p.goto(base+'/templates');await p.waitForTimeout(500);
+ok('catalogue lists all 54 designs',await p.locator('[data-results] [data-card]').count()===54,await p.locator('[data-results] [data-card]').count());
+ok('groups in approved order',await p.locator('.cat-group__title').allInnerTexts().then(t=>JSON.stringify(t)===JSON.stringify(['Annual celebrations','Personal and family occasions','General messages'])));
+ok('exactly one ready template, 53 concepts',await p.evaluate(()=>[document.querySelectorAll('[data-results] .card--available').length,document.querySelectorAll('[data-results] .card--concept').length].join())==='1,53');
+ok('every concept card carries the Design concept tag',await p.locator('[data-results] .card--concept .card__tag').count()===53);
+const imgs=await p.evaluate(async()=>{const list=[...document.querySelectorAll('[data-results] [data-card] img.card__img')];for(const i of list){i.loading='eager';}await Promise.all(list.map(i=>i.decode().catch(()=>null)));return list.map(i=>({src:i.currentSrc,w:i.naturalWidth,h:i.naturalHeight}));});
+ok('all 54 card images load at 2:3',imgs.length===54&&imgs.every(i=>i.w>0&&Math.abs(i.w/i.h-2/3)<0.01),imgs.filter(i=>!(i.w>0&&Math.abs(i.w/i.h-2/3)<0.01)));
+ok('frames do not crop portrait art',await p.evaluate(()=>[...document.querySelectorAll('[data-results] .card__frame')].every(f=>{const r=f.getBoundingClientRect();return Math.abs(r.width/r.height-2/3)<0.01;})));
+ok('corrected covers connected',await p.evaluate(()=>['raksha-bandhan','mauritius-independence','proposal','pregnancy-announcement'].every(s=>document.querySelector(`[data-card="${s}"] img`)?.getAttribute('src')?.includes(`/images/covers/${s}-`))));
+await p.locator('[data-group="message"]').click();await p.waitForTimeout(400);
+ok('Messages chip shows five wishes and updates the address',(await p.locator('[data-results] [data-card]').count())===5&&p.url().includes('group=message'));
+await p.locator('[data-open-filter]').click();await p.waitForTimeout(250);await p.locator('select[name="occasion"]').selectOption('holi');await p.locator('[data-filter-apply]').click();await p.waitForTimeout(500);
+ok('filter sheet narrows to an occasion and shows its category',p.url().includes('occasion=holi')&&await p.locator('[data-card="holi"]').count()===1&&await p.locator('.cat-block--more [data-card]').count()===8);
+// Back from deep in the list returns to the same place.
+await p.goto(base+'/templates');await p.waitForTimeout(400);
+await p.locator('[data-card="welcome-home"]').scrollIntoViewIfNeeded();await p.waitForTimeout(300);
+// Record the position at the moment of the click (Playwright may nudge the page to clear the sticky bar first).
+await p.evaluate(()=>document.addEventListener('click',()=>{window.__clickY=scrollY;},{capture:true,once:true}));
+await p.locator('[data-card="welcome-home"] .card__link').click();const y0=await p.evaluate(()=>window.__clickY);await p.waitForTimeout(700);
+ok('deep card opens its detail page',new URL(p.url()).pathname==='/templates/welcome-home');
+ok('concept detail is honest',await p.locator('main').innerText().then(t=>t.includes('Design concept')&&t.includes('not built yet')&&!t.includes('Ready to personalise')));
+ok('concept detail has no duplicated occasion title',(await p.title()).startsWith('Welcome-home celebration design concept'));
+await p.locator('[data-back]').click();await p.waitForTimeout(900);const y1=await p.evaluate(()=>scrollY);
+ok('Back restores the browsing position',new URL(p.url()).pathname==='/templates'&&Math.abs(y1-y0)<40,{y0,y1});
+// Saved designs.
+await p.goto(base+'/templates/proposal');await p.waitForTimeout(400);await p.locator('.detail__heart').click();await p.waitForTimeout(300);
+await p.goto(base+'/favourites');await p.waitForTimeout(400);ok('saved concept appears in Saved designs',await p.locator('[data-card="proposal"]').count()===1);
+// Enquiry routing: concepts use "design" wording; custom requests skip the quick form.
+await p.goto(base+'/templates/proposal');await p.waitForTimeout(300);await p.locator('.detail__cta [data-enquire]').click();await p.waitForTimeout(300);
+ok('concept enquiry is titled honestly',await p.locator('#enquiry-title').innerText().then(t=>t==='Ask about Proposal concept'));await p.keyboard.press('Escape');
+await p.goto(base+'/custom');await p.waitForTimeout(300);await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
+ok('custom request offers only the detailed form',await p.locator('dialog[open]').innerText().then(t=>t.includes('Detailed enquiry')&&!t.includes('Quick enquiry')));await p.keyboard.press('Escape');
 await c.close();
-const reduced=await b.newContext({viewport:{width:384,height:832},reducedMotion:'reduce'});const rp=await reduced.newPage();await rp.goto(base+'/?preview=desktop');await rp.waitForTimeout(500);
+const reduced=await b.newContext({viewport:{width:384,height:832},reducedMotion:'reduce'});const rp=await reduced.newPage();const rmMedia=[];rp.on('request',r=>{if(/\.(mp4|webm)(\?|$)/.test(r.url()))rmMedia.push(r.url());});await rp.goto(base+'/?preview=desktop');await rp.waitForTimeout(1500);
 ok('reduced motion shows settled hero',await rp.locator('[data-hx7]').evaluate(el=>el.classList.contains('is-open')));
-ok('reduced motion does not load hero videos',await rp.locator('[data-e7] video source').count()===0);
+// The <source> tags stay in the markup with preload="none"; what matters is that no video is downloaded.
+ok('reduced motion does not download hero videos',rmMedia.length===0,rmMedia);
 await reduced.close();
 const pc=await b.newContext({viewport:{width:1280,height:720}});const pp=await pc.newPage();await pp.goto(base);await pp.waitForTimeout(5500);
 ok('desktop defaults to portrait preview',await pp.locator('iframe').count()>0);await pp.screenshot({path:`${out}/1280x720-mobile-preview.png`});await pc.close();

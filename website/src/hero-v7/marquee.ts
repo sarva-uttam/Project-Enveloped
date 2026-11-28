@@ -10,7 +10,8 @@ const SPEED = 26; // px per second
 const RESUME_AFTER = 2200; // ms after the last touch or drag
 
 type State = 0 | 1 | 2;
-const LABEL = ['Ready', 'Concept', 'Custom'] as const;
+// Full status names, matching the catalogue labels ("Design concept" for every undeveloped design).
+const LABEL = ['Ready to personalise', 'Design concept', 'Custom request'] as const;
 
 function items(): string {
   const state = (slug: string): State => TEMPLATES.some((t) => t.occasion === slug && t.availability === 'available') ? 0 : countByOccasion(TEMPLATES, slug) ? 1 : 2;

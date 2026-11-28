@@ -1,27 +1,30 @@
 // Composed sections shared between pages. Each has one job: the occasions strip (range), the collection carousel
 // (what exists), the story (how an invitation unfolds), the personalisation example (what is yours), the steps (the
 // human service), guest notes (reassurance), the enquiry band and questions.
-import { OCCASIONS, TEMPLATES, countByOccasion, findTemplate, srcset, defaultSrc } from '../content/catalogue';
+import { AVAILABILITY_LABEL, OCCASIONS, OCCASION_GROUPS, TEMPLATES, countByOccasion, findTemplate, srcset, defaultSrc, type Template } from '../content/catalogue';
 import { FAQS, GUEST_NOTES, GUEST_STATUS_LABEL, ORDER_STEPS } from '../content/site';
 import { esc } from '../lib/dom';
 import { customRequestCard, templateCard } from '../ui/card';
+import { upcomingOccasions } from './upcoming';
 import { ICON, OCCASION_ICON } from '../ui/icons';
 import { whatsappLink } from '../ui/enquiry';
 import { favourites } from '../state';
 
-/** Occasion tiles: ready occasions first, then those with concepts, then those open for custom requests. */
+/** Every occasion in the approved order, grouped by category, each with its design's cover and honest status. */
 export function occasionTiles(): string {
-  const rank = (slug: string) => TEMPLATES.some((t) => t.occasion === slug && t.availability === 'available') ? 0 : countByOccasion(TEMPLATES, slug) ? 1 : 2;
-  const list = OCCASIONS;
-  return [...new Set(list.map((o) => o.category))].map((category) => `<section class="occasion-group"><h2>${esc(category)}</h2><ul class="occasion-grid" data-stagger>${list.filter((o) => o.category === category).map((o) => {
-    const r = rank(o.slug);
-    const note = r === 0 ? 'Ready to personalise' : r === 1 ? 'Concept in the making' : 'Ask for a custom design';
-    const href = r === 2 ? '/custom' : `/templates?occasion=${o.slug}`;
-    return `<li><a class="occasion occasion--r${r}" href="${href}">
-      <span class="occasion__icon">${OCCASION_ICON[o.slug] ?? ''}</span>
-      <span class="occasion__text"><span class="occasion__name">${esc(o.name)}</span><span class="occasion__count">${note}</span></span>
-    </a></li>`;
-  }).join('')}</ul></section>`).join('');
+  return OCCASION_GROUPS.map((g) => {
+    const cats = [...new Set(OCCASIONS.filter((o) => o.group === g.id).map((o) => o.category))];
+    return `<section class="cat-group" aria-labelledby="occ-${g.id}"><h2 class="cat-group__title" id="occ-${g.id}">${esc(g.label)}</h2>${cats.map((cat) => `<section class="cat-block" aria-label="${esc(cat)}"><h3 class="cat-block__title">${esc(cat)}</h3><ul class="occasion-list">${OCCASIONS.filter((o) => o.category === cat).map((o) => {
+      const t = TEMPLATES.find((x) => x.occasion === o.slug);
+      if (!t) return `<li><a class="occasion-row" href="/custom"><span></span><span><span class="occasion-row__name">${esc(o.name)}</span><span class="occasion-row__state">Ask for a custom design</span></span></a></li>`;
+      const ready = t.availability === 'available';
+      const title = t.titledByOccasion ? '' : ` · ${esc(t.name)}`;
+      return `<li><a class="occasion-row${ready ? ' occasion-row--ready' : ''}" href="/templates/${t.slug}">
+        <img src="${esc(defaultSrc(t.card))}" alt="" width="44" height="66" loading="lazy" decoding="async">
+        <span><span class="occasion-row__name">${esc(o.name)}</span><span class="occasion-row__state">${esc(AVAILABILITY_LABEL[t.availability])}${title}</span></span>
+      </a></li>`;
+    }).join('')}</ul></section>`).join('')}</section>`;
+  }).join('');
 }
 
 /** The range of celebrations near the opening: ready ones first, concepts next, the rest lead to a custom request. */
@@ -42,14 +45,27 @@ export function occasionStrip(): string {
 /** Carousel position survives a visit to a template page and Back. */
 let railScroll = 0;
 
+/** Homepage rail stays selective: the ready template, designs for the next fixed-date occasions, then a few featured
+ *  concepts. The complete collection lives on /templates. */
+const RAIL_MAX = 8;
+export function railDesigns(now = new Date()): Template[] {
+  const upcoming = upcomingOccasions(now).flatMap((o) => TEMPLATES.filter((t) => t.occasion === o.slug));
+  const picks = [
+    ...TEMPLATES.filter((t) => t.availability === 'available'),
+    ...upcoming,
+    ...TEMPLATES.filter((t) => t.featured),
+  ];
+  return picks.filter((t, i) => picks.indexOf(t) === i).slice(0, RAIL_MAX);
+}
+
 export function collectionRail(): string {
-  const list = TEMPLATES.filter((t) => t.featured || t.availability === 'available');
+  const list = railDesigns();
   const total = list.length + 1;
   return `<section class="section collection" aria-labelledby="collection-title">
     <div class="container">
       <div class="section__head section__head--row" data-reveal>
-        <div><p class="eyebrow">The collection</p><h2 id="collection-title">Christmas Magic is ready. More celebrations are being designed.</h2></div>
-        <a class="text-link" href="/templates">All templates ${ICON.arrowRight}</a>
+        <div><p class="eyebrow">The collection</p><h2 id="collection-title">Christmas Magic is ready to personalise. ${TEMPLATES.length - 1} more celebrations are being designed.</h2></div>
+        <a class="text-link" href="/templates">All ${TEMPLATES.length} designs ${ICON.arrowRight}</a>
       </div>
     </div>
     <div class="rail" data-rail tabindex="-1" aria-label="Featured designs">

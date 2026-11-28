@@ -52,7 +52,7 @@ export function headerHtml(): string {
         const n = TEMPLATES.filter((t) => t.occasion === o.slug && t.availability === 'available').length;
         return `<li><a href="/templates?occasion=${o.slug}"><span class="drawer__icon">${OCCASION_ICON[o.slug] ?? ''}</span><span>${esc(o.name)}</span><span class="drawer__count">${n} design${n > 1 ? 's' : ''}</span></a></li>`;
       }).join('')}</ul>
-      <a class="drawer__more" href="/occasions">More celebrations<span>${conceptOccasions} in the making · Divali, Eid and more</span></a>
+      <a class="drawer__more" href="/occasions">All occasions<span>${conceptOccasions} design concepts · annual, family and personal occasions</span></a>
       <div class="drawer__custom">
         <p>Celebrating something else?</p>
         <a class="btn btn--ghost btn--sm" href="/custom">Ask for a custom design</a>

@@ -42,7 +42,7 @@ respects safe areas. The preview shell lives in `src/dev/` and is not included i
 
 ## Pages
 
-`/` home · `/templates` (filters in the address: `?occasion=…&status=…&type=…`) · `/templates/<slug>` ·
+`/` home · `/templates` (address keeps the view: `?group=annual|personal|message`, `?occasion=…&status=…&type=…`) · `/templates/<slug>` ·
 `/occasions` · `/custom` · `/how-it-works` · `/favourites` · `/account` · `/contact` · `/privacy` · `/terms` ·
 `/refunds` · `/cookies` · anything else shows the not-found page.
 
@@ -66,14 +66,15 @@ values show an honest "not set up yet" state instead of a broken link.
 
 | To change | Where |
 | --- | --- |
-| Templates, occasions, availability, fixed vs personalised lists, images | `src/content/catalogue.ts` |
+| Templates, occasions, browsing groups, availability, fixed vs personalised lists, images | `src/content/catalogue.ts` (48 occasion covers' alt text: `src/content/concept-covers.ts`) |
+| Complete collection page (grouped sections, chips, filter sheet) and its styles | `src/views/catalogue.ts`, `src/styles/catalogue.css` |
 | Shared wording: steps, personalisation, FAQs, missing policy details | `src/content/site.ts` |
 | Contact destinations and validation | `src/config/contact.ts` |
 | WhatsApp message and survey pre-fill | `src/lib/handoff.ts` |
 | Favourites store (device now; account store later) | `src/lib/favourites.ts`, `src/state.ts` |
 | Account status (no provider yet) | `src/lib/account.ts` |
 | Routing, Back/scroll restore, page transitions | `src/lib/router.ts` |
-| Hero prototype v7 — **owner-approved 25 Nov 2026 at f7ebc16**, not yet integrated (dev only, `/prototype/hero-opening.html`): envelope, opening controller, impact cascade, letter-video playlist, occasion marquee; checks in `e2e/hero-opening.mjs` | `src/hero-v7/`, `src/prototype/hero-opening.ts` |
+| Hero v7 r2 — **owner-approved 25 Nov 2026 at f7ebc16**, on the homepage since PR #21: envelope, opening controller, impact cascade, letter-video playlist, occasion marquee. Homepage checks `e2e/home-hero.mjs`; prototype checks `e2e/hero-opening.mjs` (`/prototype/hero-opening.html`, dev only) | `src/hero-v7/`, `src/views/home.ts` |
 | Hero animation (video, still fallback, pause/resume) and occasions strip styles | `src/views/hero.ts`, `src/styles/hero.css` |
 | Hero video assets and how they are rebuilt from the supplied clip | `public/media/hero/`, `tools/hero-video/` (see its README), original in `media-source/hero-envelope/` |
 | Home sections (occasions strip, collection carousel, story, personalisation example, steps, guest notes, enquiry band, questions) | `src/views/sections.ts`, `src/styles/pages.css` |
@@ -89,12 +90,12 @@ Catalogue data is plain data, so later owner-admin work can manage it without re
 | Asset | Source | Status |
 | --- | --- | --- |
 | Christmas Magic stills (`public/images/templates/`) | Rendered on 24 Nov 2026 from `templates/christmas-magic` (commit d2161a3, template 28854e2) with the frame and controls hidden; WebP | Project code renders. No Play controls shown |
-| Concept illustrations (`public/images/concepts/`) | Original SVGs drawn for this site, labelled "Concept illustration" | Temporary; replace with real design art |
+| Concept covers (`public/images/covers/<slug>-{320,480,960}.webp`) | Web copies of the 53 owner-approved covers in `assets/catalogue/` (approved 28 Nov 2026), made by `node tools/catalogue-covers/build.mjs` (headless Chromium resize, WebP q 0.82); originals untouched | Approved artwork for **Design concepts**; the invitations themselves are not built. The earlier placeholder SVGs were removed |
 | Hero envelope animation (`public/media/hero/`) | Supplied clip `gemini_generated_video_fd68397e.mp4` (owner-supplied; the file name suggests it was AI-generated), cleaned and keyed by `tools/hero-video/` | Frames 0–57 only; letter text removed; the source's game-screenshot scene is not used. A decorative “N” monogram on the flap and “M” on the seal remain (owner to judge) |
 | Hero prototype v7 letter videos (`public/media/hero-letter/`: `letter`, `garden`, `ballroom`, `skyland`) | Owner-supplied clips `gemini_generated_video_5f6b6db0`, `_0b6eac6b`, `_a69f4d5e`, `_bb0eb006` (originals in `media-source/hero-letter-video/`; file names suggest AI generation), re-encoded by `tools/hero-letter-video/README.md` | Prototype only. **Illustrative footage, not template previews**: the playlist (`src/hero-v7/letter-playlist.ts`) is separate from the catalogue. Audio removed; full portrait frame 432 × 768, cropped on the letter by CSS; first-frame and wording stills per clip. No watermark or interface seen |
-| Stacked logo, favicon | Derived from the approved references used in the Christmas template (concept 09 double-E gateway emblem, concept 20 wordmark): two upright three-armed E's facing across a four-point star, one cut for header, drawer and footer | **Provisional** — final brand artwork not supplied |
+| Stacked logo, favicon, touch icon | Approved envelope-and-wordmark exports from `assets/brand/enveloped/` (PR #19) | Approved logo direction; existing-use/trademark check pending |
 | Fraunces display font (`public/fonts/`) | Fraunces variable, Latin subset, from the `@fontsource-variable/fraunces` 5.3.0 package; self-hosted, no font service | SIL Open Font License 1.1 (`public/fonts/Fraunces-OFL.txt`) |
-| Share image (`public/images/share/`) | Generated from the above by `e2e/make-share-image.mjs` | Provisional |
+| Share image (`public/images/share/enveloped-og.jpg`) | Approved sculptural-envelope sharing artwork (`assets/social/`) | Site-wide only; real platform previews untested until a public address exists |
 
 Not used, because their rights are not cleared: the Christmas frame artwork, the Suno music, and the Divali legacy
 sprites and previews. No Evite artwork or wording was copied; the Evite recording guided layout only.
@@ -138,8 +139,9 @@ sprites and previews. No Evite artwork or wording was copied; the Evite recordin
   `results-unconfigured.json`.
 - Recording and timings come from headless desktop Chromium (software rendering) on a local server: they are not
   phone frame rates or real network load times.
-- The concept illustrations are still the simple original SVGs; they share the collection's mat and labels, but
-  final concept art is pending. Concepts stay "Design concept" (not orderable) until the owner approves them.
+- All 53 concepts use approved cover artwork but remain "Design concept": their invitations are not built. The 48
+  newer concepts are titled by occasion name because no design titles are approved.
+- Latest review (29 Nov 2026): `docs/CATALOGUE-REVIEW.md` and `docs/evidence/catalogue-review-2026-11-29/`.
 - Loading: a plain "Loading Enveloped…" line shows until the script starts, and the image areas show a tinted
   placeholder while pictures load. If a page fails to render, a short error message links back to the homepage;
   that fallback was not exercised by the checks.

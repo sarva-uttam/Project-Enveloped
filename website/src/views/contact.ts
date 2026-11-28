@@ -8,10 +8,10 @@ import { ICON } from '../ui/icons';
 export function contactView(): View {
   return {
     title: 'Contact',
-    description: 'Contact Enveloped on WhatsApp Business or through our Google Forms survey.',
+    description: 'Contact Enveloped through a quick or detailed enquiry form, or on your preferred platform.',
     html: `<section class="page-head"><div class="container">
       <h1>Contact us</h1>
-      <p class="lead">We discuss every invitation personally — your requirements, the scope and the quote.</p>
+      <p class="lead">We discuss every invitation personally on the platform you prefer: WhatsApp, Instagram, Telegram, VK, X, TikTok or email. Formal quotations, payment confirmations and final guest links are always sent by email.</p>
     </div></section>
     <section class="section section--flush"><div class="container contact-grid" data-stagger>
       <div class="panel">
@@ -20,8 +20,8 @@ export function contactView(): View {
         ${whatsappLink({ templateName: null }, 'Message us on WhatsApp')}
       </div>
       <div class="panel">
-        <div class="panel__head">${ICON.form}<h2 class="h3">Survey</h2></div>
-        <p>Tell us about your celebration in a short Google Form. It starts a conversation; it is not an order.</p>
+        <div class="panel__head">${ICON.form}<h2 class="h3">Enquiry forms</h2></div>
+        <p>A quick form for a simple invitation or greeting, or a detailed brief for a custom experience. Sending an enquiry does not place an order or require payment.</p>
         <button type="button" class="btn btn--primary" data-enquire>${ICON.envelope}Start an enquiry</button>
       </div>
       <div class="panel">

@@ -1,0 +1,38 @@
+/* Complete collection: grouped sections, category headings, the ready-template spotlight and occasion lists. */
+.cat-group { margin-top: var(--s-6); scroll-margin-top: calc(var(--header-h) + 72px); }
+.cat-group:first-of-type { margin-top: var(--s-4); }
+.cat-group__title { font-size: 1.55rem; margin-bottom: var(--s-2); padding-bottom: var(--s-2); border-bottom: 1px solid var(--line); }
+.cat-block { margin-top: var(--s-5); }
+.cat-block__title { display: flex; align-items: baseline; gap: var(--s-2); margin-bottom: var(--s-4); font: 650 .78rem/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.cat-block__n { font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
+.cat-block--more { margin-top: var(--s-7); }
+.cat-block--more .cat-block__title { text-transform: none; letter-spacing: 0; font: 580 1.25rem/1.25 var(--serif); color: var(--ink); }
+
+.spotlight { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: var(--s-4); margin-top: var(--s-4); padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: #fffaf4; color: inherit; text-decoration: none; box-shadow: 0 10px 24px -18px rgb(80 30 10 / 45%); }
+.spotlight:hover { border-color: var(--line-2); }
+.spotlight__img { display: block; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; }
+.spotlight__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.spotlight__text { display: grid; gap: 2px; min-width: 0; }
+.spotlight__text strong { font: 580 1.15rem/1.2 var(--serif); }
+.spotlight__text span:last-child { font-size: .9rem; color: var(--ink-2); }
+.spotlight__badge { justify-self: start; font: 650 .72rem/1.3 var(--sans); color: var(--red); }
+.spotlight > svg { width: 20px; height: 20px; color: var(--red); }
+
+/* Occasions page: compact rows with a small cover, so all 54 occasions stay scannable on a phone. */
+.occasion-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
+@media (min-width: 700px) { .occasion-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .occasion-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.occasion-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--s-3); padding: 6px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+.occasion-row:hover { background: #fffaf4; }
+.occasion-row img { width: 44px; height: 66px; object-fit: cover; border-radius: 6px; display: block; }
+.occasion-row__name { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.occasion-row__state { display: block; font-size: .82rem; color: var(--ink-3); }
+.occasion-row--ready .occasion-row__state { color: var(--red); font-weight: 600; }
+
+/* Card status wraps like a sentence, so the marker stays beside its words in a narrow two-column grid. */
+.card__body .status { display: block; line-height: 1.45; }
+.card__body .status__mark { display: inline-block; margin-right: 6px; vertical-align: 0; }
+.card__body .status__sep { margin: 0 5px; }
+
+/* Wide screens: five columns inside the full collection keeps 54 portrait covers comfortable to scan. */
+@media (min-width: 1280px) { [data-results] .card-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }

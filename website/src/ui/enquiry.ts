@@ -10,13 +10,13 @@ import { closeDialog } from '../lib/dialog';
 import { ICON } from './icons';
 import { CUSTOM_BRIEF_EXAMPLE, CUSTOM_BRIEF_NOTE } from '../content/site';
 
+// Matches the short enquiry form's questions (docs/briefs/enquiry-survey/SHORT-SURVEY-AND-READINESS.md).
 const ASKED = [
-  'The occasion, and the design or idea you have in mind',
-  'Invitation or wish',
-  'Preferred timing and event details, if known',
-  'The message or feeling you have in mind; final wording comes later',
-  'Music preferences',
-  'How we can reach you',
+  'Your name, email and preferred contact platform',
+  'An invitation to an event, or a wish or personal message',
+  'The occasion, and the design that interests you',
+  'A rough idea of the message; final wording can come later',
+  'Language, music and when you would like to start sharing it',
 ];
 
 let dialog: HTMLDialogElement | null = null;
@@ -24,7 +24,8 @@ let dialog: HTMLDialogElement | null = null;
 /** The action names the design, so the visitor always knows what the enquiry is about. */
 export function enquiryTitle(subject: EnquirySubject): string {
   if (subject.custom) return 'Custom request';
-  return subject.templateName ? `Enquire about ${subject.templateName}` : 'Start an enquiry';
+  if (!subject.templateName) return 'Start an enquiry';
+  return subject.concept ? `Ask about ${subject.templateName}` : `Enquire about ${subject.templateName}`;
 }
 
 function ensureDialog(): HTMLDialogElement {
@@ -46,7 +47,9 @@ function unavailableSlot(kind: 'survey' | 'whatsapp', icon: string, title: strin
 export function openEnquiry(subject: EnquirySubject, from?: Element | null): void {
   const d = ensureDialog();
   const survey = surveyUrl(CONTACT, subject);
-  const quick = surveyUrl(CONTACT, { ...subject, surveyKind: 'quick' });
+  // Custom requests need a fuller brief, so they go to the detailed form only.
+  const offerQuick = !subject.custom;
+  const quick = offerQuick ? surveyUrl(CONTACT, { ...subject, surveyKind: 'quick' }) : null;
   const wa = whatsappUrl(CONTACT, subject);
   const name = subject.custom ? 'a custom request' : subject.templateName;
   const carries = surveyCarriesTemplate(CONTACT, subject);
@@ -67,7 +70,9 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       <button type="button" class="icon-btn" data-close-dialog aria-label="Close">${ICON.close}</button>
     </div>
     <div class="sheet__body">
-      <p class="enquiry__lead">Choose a quick enquiry for a simple invitation or wish, or a detailed brief for a custom experience. Both open in <strong>Google Forms</strong> in a new tab. You can use your browser’s translation feature.</p>
+      ${offerQuick ? '<p class="enquiry__lead"><strong>Quick enquiry:</strong> Have a simple invitation or greeting in mind? Start with a few details.</p>' : ''}
+      <p class="enquiry__lead"><strong>Detailed enquiry:</strong> Planning a custom experience or want to explain more? Share a fuller brief.</p>
+      <p class="small muted">Opens in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.</p>
       ${subject.custom ? `<div class="brief-example brief-example--compact"><p class="brief-example__label">Example of a useful brief</p><blockquote>${esc(CUSTOM_BRIEF_EXAMPLE)}</blockquote><p>${esc(CUSTOM_BRIEF_NOTE)}</p></div>` : ''}
       <details class="enquiry__asks">
         <summary>What it asks</summary>
@@ -77,10 +82,10 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       ${survey && name ? `<p class="small muted">${carries ? `The form will already mention ${esc(subject.custom ? '“Custom request”' : `“${name}”`)}.` : `Please mention ${esc(subject.custom ? 'that this is a custom request' : `“${name}”`)} in the form.`}</p>` : ''}
     </div>
     <div class="sheet__actions">
-      ${quick ? `<a class="btn btn--ghost btn--block" href="${esc(quick)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">Quick enquiry ${ICON.external}</a>` : unavailableSlot('survey', ICON.form, 'Quick enquiry', 'Not connected yet.')}
+      ${!offerQuick ? '' : quick ? `<a class="btn btn--ghost btn--block" href="${esc(quick)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">Quick enquiry ${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>` : unavailableSlot('survey', ICON.form, 'Quick enquiry', 'Not connected yet.')}
       ${survey
         ? `<a class="btn btn--primary btn--block btn--lg" href="${esc(survey)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">${ICON.form}Detailed enquiry${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`
-        : unavailableSlot('survey', ICON.form, 'Enquiry form', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
+        : unavailableSlot('survey', ICON.form, 'Detailed enquiry', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
       ${wa
         ? `<a class="btn btn--whatsapp btn--block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff="whatsapp">${ICON.chat}Message us on WhatsApp<span class="visually-hidden">(opens WhatsApp)</span></a>`
         : unavailableSlot('whatsapp', ICON.chat, 'WhatsApp', survey ? 'Not connected yet. Please use the form above.' : 'Not connected yet.')}

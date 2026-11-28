@@ -9,6 +9,7 @@ import './hero-v7/envelope.css';
 import './hero-v7/opening.css';
 import './hero-v7/marquee.css';
 import './styles/integration.css';
+import './styles/catalogue.css';
 
 import { CONTACT, missingSettings } from './config/contact';
 import { initMotion, revealIn } from './lib/motion';

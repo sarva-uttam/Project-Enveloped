@@ -6,6 +6,8 @@ export interface EnquirySubject {
   /** Template display name, or null for a general / custom enquiry. */
   templateName: string | null;
   occasionName?: string | null;
+  /** A design concept (not a finished template): messages say "design", never "template". */
+  concept?: boolean;
   custom?: boolean;
   surveyKind?: 'quick' | 'detailed';
 }
@@ -18,7 +20,7 @@ export function whatsappMessage(subject: EnquirySubject): string {
   }
   if (subject.templateName) {
     const occasion = subject.occasionName ? ` (${subject.occasionName})` : '';
-    return `Hello Enveloped, I am interested in the "${subject.templateName}" template${occasion}. Could we discuss my event?`;
+    return `Hello Enveloped, I am interested in the "${subject.templateName}" ${subject.concept ? 'design' : 'template'}${occasion}. Could we discuss my event?`;
   }
   return 'Hello Enveloped, I would like to know more about your interactive invitations and wishes.';
 }

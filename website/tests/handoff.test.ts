@@ -10,7 +10,7 @@ describe('contact settings', () => {
     const s = readContactSettings({});
     expect(whatsappUrl(s, subject)).toBeNull();
     expect(surveyUrl(s, subject)).toBeNull();
-    expect(missingSettings(s)).toEqual(['VITE_WHATSAPP_NUMBER', 'VITE_SURVEY_URL']);
+    expect(missingSettings(s)).toEqual(['VITE_WHATSAPP_NUMBER', 'VITE_SURVEY_URL', 'VITE_SHORT_SURVEY_URL']);
   });
 
   it('normalises an international number and rejects malformed ones', () => {
@@ -37,6 +37,7 @@ describe('WhatsApp handoff', () => {
     expect(url.startsWith('https://wa.me/10000000000?text=')).toBe(true);
     expect(decodeURIComponent(url.split('text=')[1])).toBe(whatsappMessage(subject));
     expect(whatsappMessage(subject)).toContain('"Christmas Magic" template (Christmas)');
+    expect(whatsappMessage({ templateName: 'New Year concept', concept: true })).toContain('"New Year concept" design.');
   });
   it('uses custom-request wording', () => {
     expect(whatsappMessage({ templateName: null, custom: true })).toMatch(/custom/);

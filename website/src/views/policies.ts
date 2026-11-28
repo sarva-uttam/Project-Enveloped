@@ -35,9 +35,9 @@ function page(title: string, description: string, body: string, missing: string[
 
 export const privacyView = (): View => page('Privacy', 'How the Enveloped website handles your information.', `
   <h2>What this website collects</h2>
-  <p>This website has no accounts, contact forms, analytics or advertising trackers. It does not collect your name, email address or phone number.</p>
-  <h2>Favourites on your device</h2>
-  <p>If you save a favourite, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account">Account</a> or <a href="/cookies">Cookies and storage</a>.</p>
+  <p>This website has no accounts, built-in contact forms, analytics or advertising trackers. It does not collect your name, email address or phone number.</p>
+  <h2>Saved designs on your device</h2>
+  <p>If you save a design, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account">Account</a> or <a href="/cookies">Cookies and storage</a>.</p>
   <h2>When you contact us</h2>
   <p>Our survey runs on Google Forms and discussions can use your preferred contact platform. These open only when you choose them, and those services process what you send under their own privacy policies. We use the details you send to reply to you, discuss your celebration and prepare a quote.</p>
   <h2>Your choices</h2>
@@ -55,8 +55,8 @@ export function cookiesView(): View {
     <p>Your list of saved designs (and a saving preference) may be kept in local storage. Session storage remembers whether you have seen the homepage entrance, so it does not repeat on each visit. The localhost-only preview also remembers its display mode. It stays on this device and is not sent to us.</p>
     <h2>Your preference</h2>
     <div class="pref" data-reveal>
-      <label class="switch"><input type="checkbox" data-pref-fav><span class="switch__track" aria-hidden="true"></span><span>Save favourites on this device</span></label>
-      <button type="button" class="btn btn--ghost btn--sm" data-clear-device>Delete saved favourites</button>
+      <label class="switch"><input type="checkbox" data-pref-fav><span class="switch__track" aria-hidden="true"></span><span>Save designs on this device</span></label>
+      <button type="button" class="btn btn--ghost btn--sm" data-clear-device>Delete saved designs</button>
       <p class="small muted" role="status" aria-live="polite" data-pref-status></p>
     </div>
     <h2>External services</h2>
@@ -68,9 +68,9 @@ export function cookiesView(): View {
     box.checked = favourites.enabled();
     box.addEventListener('change', () => {
       favourites.setEnabled(box.checked);
-      status.textContent = box.checked ? 'Favourites will be saved on this device.' : 'Saving is off. Your saved list was removed from this device; favourites now last for this visit only.';
+      status.textContent = box.checked ? 'Saved designs will be kept on this device.' : 'Saving is off. Your saved list was removed from this device; saved designs now last for this visit only.';
     });
-    root.querySelector('[data-clear-device]')?.addEventListener('click', () => { favourites.clear(); notify('Favourites deleted from this device.'); });
+    root.querySelector('[data-clear-device]')?.addEventListener('click', () => { favourites.clear(); notify('Saved designs deleted from this device.'); });
   };
   return v;
 }

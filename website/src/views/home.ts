@@ -40,7 +40,7 @@ export function homeView(): View {
     ${trailSection({ id: 'how-it-works', link: true })}
     ${guestSection()}
     ${enquiryBand()}
-    ${faqSection({ only: ['cost', 'time', 'change', 'account'], id: 'faq' })}
+    ${faqSection({ only: ['labels', 'cost', 'revisions', 'hosting'], id: 'faq' })}
     `,
     mount(root) {
       revealIn(root);

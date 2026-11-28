@@ -1,4 +1,4 @@
-import { AVAILABILITY_HINT, KIND_LABEL, findOccasion, findTemplate, srcset, defaultSrc, TEMPLATES, type Template } from '../content/catalogue';
+import { AVAILABILITY_HINT, KIND_LABEL, designLabel, findOccasion, findTemplate, srcset, defaultSrc, TEMPLATES, type Template } from '../content/catalogue';
 import { FIXED_EXPLAINER } from '../content/site';
 import { esc, html, raw } from '../lib/dom';
 import { revealIn } from '../lib/motion';
@@ -21,8 +21,8 @@ function gallery(t: Template): string {
 
 function enquiryCopy(t: Template): { lead: string; button: string } {
   return t.availability === 'available'
-    ? { lead: 'Tell us about your event. We agree the scope and price with you personally before any work starts.', button: `Enquire about ${t.name}` }
-    : { lead: 'Not orderable yet. Tell us you are interested, or ask for a custom design based on this idea.', button: `Ask about ${t.name}` };
+    ? { lead: 'Tell us about your event. We send you a written quote before any work or payment.', button: `Enquire about ${t.name}` }
+    : { lead: 'Not built yet, so it cannot be ordered as a template. Tell us you are interested, or ask for a custom design based on this idea.', button: `Ask about ${designLabel(t)}` };
 }
 
 export function detailView(ctx: RouteContext): View {
@@ -31,11 +31,14 @@ export function detailView(ctx: RouteContext): View {
   const occ = findOccasion(t.occasion);
   const saved = favourites.has(t.slug);
   const copy = enquiryCopy(t);
-  const subject = { templateName: t.name, occasionName: occ?.name ?? null };
-  const related = TEMPLATES.filter((x) => x.slug !== t.slug).slice(0, 3);
+  const subject = { templateName: designLabel(t), occasionName: t.titledByOccasion ? null : occ?.name ?? null, concept: t.availability !== 'available' };
+  // Related designs: the rest of the same category first, then Christmas Magic, so a phone visitor keeps browsing nearby.
+  const sameCategory = TEMPLATES.filter((x) => x.slug !== t.slug && findOccasion(x.occasion)?.category === occ?.category);
+  const related = [...sameCategory, ...TEMPLATES.filter((x) => x.slug !== t.slug && x.availability === 'available')]
+    .filter((x, i, all) => all.indexOf(x) === i).slice(0, 4);
 
   return {
-    title: `${t.name}${occ ? ` — ${occ.name}` : ''}`,
+    title: t.titledByOccasion ? `${t.name} design concept` : `${t.name}${occ ? ` — ${occ.name}` : ''}`,
     description: `${t.name}: ${t.summary}`,
     html: html`<article class="detail detail--${t.availability}">
       <div class="container">
@@ -90,7 +93,7 @@ export function detailView(ctx: RouteContext): View {
 
             <section class="detail__section detail__price" data-reveal aria-labelledby="price-title">
               <h2 id="price-title" class="h4">Price</h2>
-              <p>Quoted individually. We agree the scope and price with you before any work or payment.</p>
+              <p>Quoted individually in writing. Work starts once a 40% deposit is confirmed; the remaining 60% is due after you approve the finished preview, before your guest link is released. One round of changes is included.</p>
             </section>
           </div>
         </div>
@@ -106,7 +109,7 @@ export function detailView(ctx: RouteContext): View {
 
       <div class="action-bar" role="region" aria-label="Quick actions">
         ${raw(heartButton(t, saved, 'action-bar__heart'))}
-        <button type="button" class="btn btn--primary action-bar__go" data-enquire>${copy.button}</button>
+        <button type="button" class="btn btn--primary action-bar__go" data-enquire>${t.availability === 'available' ? copy.button : 'Ask about this concept'}</button>
       </div>
     </article>`,
     mount(root) {
