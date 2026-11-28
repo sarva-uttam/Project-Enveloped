@@ -172,3 +172,103 @@ Prepare a concise root CLAUDE.md, a manually invoked project command, phase-spec
 Phase 6 prepares a concrete candidate before a separate explicit deployment decision. Phase acceptance does not automatically approve merge/deployment. Existing templates and references remain unchanged. No active production run, app build or deployment is started by installing these instructions.
 
 The command registration and conversation behaviour require a Claude Code smoke test; static documentation checks do not prove runtime compliance.
+
+
+## Restored public-website records (24–25 November 2026)
+
+The entries below were recorded on `feat/public-website-showroom` (commit f8ac4d2) but were dropped when PR #21 merged that branch with main on 27 November. They are restored word for word on 29 November 2026, including the owner approval of hero prototype v7 r2 at f7ebc16. Their references to “not yet on the homepage” describe that date; see the later entries for integration status.
+
+### 24 November 2026 — first review version of the public website
+
+The owner requested a mobile-first showroom website, using Evite's mobile browsing as the functional and layout reference. Built in `website/` on `feat/public-website-showroom` (checkpoint tag `checkpoint/pre-public-website-d2161a3`). Same toolchain as the Christmas template, no framework and no runtime dependencies.
+
+- Static portrait previews for every design. Christmas Magic is "Available" and uses stills freshly rendered from the saved template, with no controls shown. Five other designs are "Concept", with original labelled illustrations. Custom requests have their own route. Christmas Magic stays unconnected.
+- Enquiries hand off to Google Forms and WhatsApp Business. The site never claims anything was sent or received. The WhatsApp number and form address are not configured, so the site shows an honest unavailable state.
+- No account provider was selected, so there is no sign-in. Favourites are stored on this device only and say so. Supabase and other services were not added; that needs owner approval.
+- No prices, turnaround, revision or hosting promises appear. Policy pages are drafts listing the missing business details.
+- Checks: typecheck, 22 unit tests, and 47 configured plus 44 unconfigured browser checks in emulated phone and 16:9 desktop viewports. Physical-phone testing is pending. Design approval, merge and deployment remain owner decisions.
+
+Later the same day the owner changed the localhost default: on a PC the dev server now shows the site in a centred 384 × 832 mobile preview, with a development-only Mobile preview / Desktop preview toggle (Mobile by default). This replaces the earlier 16:9 desktop default for review. Real phones get no frame. The production build is unchanged and the responsive desktop layout is kept.
+
+### 25 November 2026 — public website visual refinement
+
+The owner reviewed the first website version and agreed with fourteen design findings: copy too long, flat hero, brochure feel, inconsistent artwork, colour carrying the identity, weak small logo, menu over-weighting unfinished categories, account dead end, disconnected enquiry routes, development wording, uneven spacing, small text, no motion signature, and tests treated as design approval. The owner asked for substantially stronger visual impact. Refined on `feat/public-website-showroom` (checkpoint tag `checkpoint/pre-showroom-refinement-a220bdb`).
+
+- New visual language: ivory paper with grain, one dark surface, vermilion for focal points; self-hosted Fraunces headings (OFL); 13px minimum metadata; one card presentation standard for finished stills and concepts.
+- Signature hero: a layered envelope whose seal releases, flap opens with its lining and card rises and settles. The template image stays static and nothing blocks browsing. Motion system: flying envelope into the enquiry panel, heart to Saved designs, card-to-detail morph and back, rearranging filters, paper page slides, animated dialogs. Reduced motion and hidden tabs handled.
+- Menu shows ready occasions and routes the rest to "More celebrations" and custom requests. The header has no account icon; `/account` opens Saved designs with data controls. No sign-in is imitated.
+- Logo: a provisional small-size cut of the same redrawn emblem for the header; final brand artwork is still not supplied.
+- Contact settings are still missing (no legitimate values in the repository). The owner was asked for the WhatsApp Business number and Google Form link; the site shows designed "not connected yet" states.
+- Checks: typecheck, 22 unit tests, 66/66 dev and 57/57 production-build browser checks (placeholder contacts), local performance measurement and a normal-speed recording. Physical-phone checks pending. Passing checks are not design approval; visual acceptance, merge and deployment remain owner decisions.
+
+
+### 25 November 2026 — public website second refinement (supplied hero animation)
+
+The owner accepted review findings 2–30 and replaced finding 1 (the CSS envelope hero) with a supplied animation, `gemini_generated_video_fd68397e.mp4` (1280×720, 24 fps, 10 s, green screen). Refined on `feat/public-website-showroom` (checkpoint tag `checkpoint/pre-hero-video-4ccdad2`).
+
+- Hero: only source frames 0–57 are used. Frames 58–69, 75–79 and 225–232 have glitch bars or block corruption. The festive scene (80–143) is a third-party game screenshot with its game interface, does not represent Christmas Magic and would imply a playable demo, so it is excluded. Made-up names and body text on the letter were removed. Green keyed out; the original shadow re-applied as a neutral shadow; baked onto the hero paper colour and delivered as VP9 WebM (443 KB) and H.264 MP4 (466 KB) with WebP stills; palindrome loop of 8.9 s; pauses off screen and in hidden tabs; resumes after navigation; still image under reduced motion or failed playback. The original is kept in `website/media-source/hero-envelope/`, rebuilt by `website/tools/hero-video/`. **Owner decision pending:** accept the blank-letter loop, supply new footage, or approve placing the real Christmas Magic still in the resting letter.
+- Journey and content: occasions strip below the opening; carousel with position indicator and buttons that keeps its position on Back; "Ready to personalise" / "Design concept" labels; "Enquire about <template>" actions carried into the panel and handoffs; a custom-brief example with optional references; story steps beside their picture with a readable letter crop; personalisation example labelled as an example, not an editor; steps describing the human service; guest notes labelled as checked in Christmas Magic, how delivery will work (hosting not built), or still being confirmed; simpler enquiry band; plain footer labels.
+- Accounts: restored as a separate `/account` page and header entry with an honest status (no provider configured; no sign-in control) and a tested rule for merging device favourites into an account later. **Owner decision pending:** sign-in provider and method.
+- Identity: provisional emblem redrawn from the approved concept references as two facing E letterforms (it read as a bow or curtains); one cut in header, drawer and footer; red italic phrases reduced to the home headline. Final brand artwork still not supplied.
+- Checks: typecheck, 26 unit tests, 74/74 dev and 65/65 production-build browser checks (placeholder contacts), hero edge sampling in Chromium (page and video paper identical), local performance (largest paint about 0.1 s, or 0.3 s at 4× CPU; no layout shift; video 24 fps with no dropped frames) and a normal-speed recording with three hero cycles. Safari and physical phones not tested. Contact settings still missing. Not merged, deployed or design-approved.
+
+### 25 November 2026 — hero scene prototype (checkpoint 1, awaiting owner review)
+
+The owner clarified that the glitches in the supplied clip were intentional and gave a new direction ("The Runaway Invitation"): an original, controllable hero where an ivory envelope's mischievous letter briefly reveals Christmas Magic, looks around, runs away left and is glitched back inside. The reference prompt text itself was not in the repository or Downloads; the brief's eleven-step sequence was used. Checkpoint tag `checkpoint/pre-hero-scene-4121f9f`.
+
+- Built as an isolated development prototype (`website/prototype/hero.html` review page, `prototype/hero-mobile.html` placement; code in `website/src/hero-scene/`): layered page elements and SVG, no video, WebGL or new dependency. A 20 s timeline drives the parts; the start and end poses match exactly. The letter is cut into strips so it bends with the Christmas Magic image on it; the front pocket hides whatever is inside; both glitches are drawn inside the letter.
+- The live site still shows the current video hero as the fallback. Not merged, deployed or approved. Final decorative polish and integration wait for owner review.
+
+### 25 November 2026 — hero scene prototype revision (fly in / fly out, awaiting owner review)
+
+Owner revision: the envelope flies in from the lower right on a curved, banking path and settles; the letter story stays; after the restore the flap closes, the seal settles, the envelope dips and sweeps out to the upper right. Empty stage at both ends with a quiet interval; 19 s loop. Shorter, square scene with a lower letter rise (letter 0.5 envelope widths tall); nothing around the scene moves during playback. Reduced motion and script failure both show the open envelope with Christmas Magic on the letter (the markup's own default state). Still a development-only prototype; previous version tagged `checkpoint/hero-prototype-v1-f431203`. Not integrated, merged or deployed.
+
+### 25 November 2026 — hero prototype v3: scroll-triggered entrance (awaiting owner review)
+
+Owner direction: replace the fly-in/fly-out cycle with a once-per-visit entrance triggered by the first scroll. The button starts just under the introduction; a small envelope flies in from beyond the right edge in front of the text, knocks Browse templates down to its final place (one bounce, the custom link follows), plays the letter story in the display row, then settles permanently as a small envelope on the left with the letter peeking out and a silent pixel film on its paper, short wording on the right ("A little world inside." / "Invitations and wishes that open into an experience."), Browse templates beneath. Previous prototype tagged `checkpoint/hero-prototype-v2-fd991c4`.
+
+- Implemented in `website/src/hero-scene/entrance.ts` and `prototype/hero-entrance.html` (development only). The button moves only by transform; nothing below moves; the envelope never takes taps; pressing the button navigates at once; keyboard focus settles the opening; leaving the opening mid-way settles it; reduced motion shows the final arrangement; script failure leaves the text and button.
+- The annotated screenshot with the green line was not received (only two plain prototype screenshots were found); placement follows the written description.
+- No suitable pixel-art clip was available (the owner's clips contain hands, names, another site or green-screen hands; the pixel Divali image shows a person and is excluded under the privacy rules). A clearly labelled, code-drawn temporary pixel scene is used; the final clip is still needed.
+- Not integrated, merged or deployed.
+
+### 25 November 2026 — hero prototype v4: stronger contact (awaiting owner review)
+
+Same scroll-triggered direction (v3 tagged `checkpoint/hero-prototype-v3-b8f675b`). The envelope now accelerates into Browse templates with its nose dipping to aim, holds squashed for 70 ms at impact while the button compresses and tilts, recoils upward with a spin and hops into the display row; the button falls with acceleration and one bounce, the custom link a beat behind. The prototype page now opens in the 384 × 832 phone frame on a PC with the Mobile/Desktop toggle. The annotated screenshot and a permitted pixel-art clip are still missing; the temporary code-drawn scene remains labelled. Not integrated, merged or deployed.
+
+### 25 November 2026 — hero prototype v5: depth approach, impact sparks, neutral letter (awaiting owner review)
+
+Owner revision superseding the letter story in the hero (v4 tagged `checkpoint/hero-prototype-v4-8f75c1b`). On the first scroll a small envelope appears far away on the right and approaches through depth on a curve (growing, turning towards the viewer, banking, fading in), strikes Browse templates with a short local burst of warm sparks, knocks it down (compression, one bounce, the custom link follows) and banks into its permanent place on the left. The flap opens and a neutral letter (no invitation artwork) rises two-thirds out with the temporary pixel film on its paper; the lower part stays hidden. No escape, glitch, closing or fly-out. Entrance about 3.7 s, once per visit. Still a development-only prototype; the pixel-art clip and the annotated screenshot are still missing. Not integrated, merged or deployed.
+
+### 25 November 2026 — hero prototype v6: causal button fall, contact sparks, moved sentence, float (awaiting owner review)
+
+Refinement of v5 (tagged `checkpoint/hero-prototype-v5-7c0594c`). The envelope now descends onto the button from above; its lowest corner meets the button's top edge exactly at contact (checked at 360/384/412). In that same frame the sparks burst at the corner and the struck right side starts tipping; the button then accelerates down with an easing tilt and lands with one small bounce, level, the custom link staying beneath it. The supporting sentence moved from under the title into a right-aligned block beside the settled envelope (exact wording, once). The settled envelope and letter float slowly together with a breathing shadow; reduced motion has no float. Fixed a v5 bug where the flight was measured while its layer was hidden (the envelope approached from the left). Not integrated, merged or deployed.
+
+### 25 November 2026 — hero prototype v7: new composition, left entrance, letter video cycle, occasion marquee (awaiting owner review)
+
+Supersedes the v6 direction (tagged `checkpoint/hero-prototype-v6-11c62a8`) following the owner's reference images: larger three-line headline ("Make your / invitation / *an experience.*", red italic final phrase), no supporting paragraph or temporary-artwork note, a larger dimensional ivory envelope resting towards the right at a slight three-quarter angle with a soft shadow, the caption "A little world. A special celebration.", then Browse templates and the left-aligned custom link. The envelope now enters from beyond the left edge through depth (curved path, controlled turn, partial flip, small shimmy, roll following the travel), strikes the top edge of the raised Browse templates button (sparks, recoil, off-centre tip, accelerating fall with the tilt carried through, one restrained landing with a brief contact shadow), and descends in one continuous turning curve to its resting place while its ground shadow forms. The custom link fades out of the button's way and settles separately. After the entrance only a quiet cycle repeats: open, letter rises, the owner-supplied clip `gemini_generated_video_5f6b6db0.mp4` plays silently on the letter (audio removed, cropped to fill, never stretched), letter lowers inside, flap closes, short closed pause (the clip resets while hidden). The occasion strip became a slow right-moving marquee with a pause/resume control, interaction pausing, a single set of keyboard stops and a still scrollable row under reduced motion. Prototype only (`/prototype/hero-opening.html`); the live homepage is unchanged. Not integrated, merged, deployed or approved.
+
+### 25 November 2026 — hero prototype v7, revision 2: compact start, automatic entrance, impact cascade, video playlist (awaiting owner review)
+
+Owner revision of v7 (tagged `checkpoint/hero-prototype-v7-b843876`). The page now starts compact (Browse templates under the headline, then the link, occasions and collection with normal spacing; no reserved envelope space). The entrance starts by itself one second after the page shows. At the moment of contact the final layout is applied once and Browse templates, the custom link and each section below fall into their real places as blocks (a small physics model: gravity, a low diminishing bounce, neighbours pushing rather than overlapping, slight tilt that levels before landing); header and headline never move. Scrolling, keys, focus or a press settle everything at once (the pressed block stays under the finger; Browse navigates). The letter now plays a configurable playlist of four owner-supplied illustrative clips (not template previews), switching only while the envelope is closed, onto a prepared, decoded first frame; only the current and next clip load; unavailable clips are skipped. Measured on the 384 × 832 run: five blocks move 344 px each, contact to rest about 0.9 s, peak speed about 1,200 px/s; Chromium reports a layout shift of 0.096 at the impact frame. Prototype only; the live homepage is unchanged. Not integrated, merged, deployed or approved.
+
+### 25 November 2026 — owner approval: hero prototype v7 r2 at f7ebc16
+
+The owner approved the current hero prototype at commit `f7ebc16` (“I approve the current hero prototype at commit f7ebc16. I love the result.”). Approved scope: the visual direction, automatic entrance, button impact and sparks, compact opening, falling cascade, settled envelope, video playlist and repeating reveal. The deliberate content movement is accepted for this design; its documented figures (5 blocks × 344 px, ~0.9 s contact-to-rest, ~1,200 px/s peak, Chromium layout shift 0.096, measured in headless desktop Chromium at 384 × 832) stay as recorded. Checkpoint tag: `approved/hero-prototype-v7-f7ebc16`. Not approved by this decision: Safari and physical-phone compatibility (untested), the rights record for the four letter-video clips, homepage integration, merge or deployment, draft policies and unconfigured contact details. A full content audit was written to `docs/project/WEBSITE-CONTENT-AUDIT.md`.
+
+## 27 November 2026 — integrated website for local review (PR #21, draft)
+
+Recorded retrospectively from the PR #21 description and docs/project/WEBSITE-INTEGRATION-REVIEW.md. Owner authorised merging the open preparation PRs and starting local website integration. The approved hero (v7 r2), approved stacked logo, favicon, sharing image, Christmas Magic cover, expanded occasion list, separate quick/detailed survey settings and draft service/refund policies were integrated on `review/integrated-public-website`. Typecheck, unit tests and build passed; browser checks could not run in that environment. Not merged or deployed.
+
+## 28 November 2026 — 53 concept covers approved
+
+Five concept covers (PR #22) and 48 occasion covers (PR #23) were approved and saved, with the corrected Raksha Bandhan, Mauritius Independence and Proposal covers final and the original booties cover kept for Pregnancy announcement. See docs/design/thumbnails/APPROVED-CONCEPT-COVERS.md. Artwork approval does not make any concept a developed invitation.
+
+## 29 November 2026 — complete website update prepared for local owner review
+
+Owner requested completing PR #21 with all 53 approved covers. Work continued on `review/integrated-public-website` after merging current main (covers). Pushed for review; not merged or deployed.
+
+- Every one of the 54 approved occasions now has exactly one design: Christmas Magic (**Ready to personalise**) plus 53 **Design concept** entries using the approved covers. The 48 newer concepts are titled by their occasion name because no design titles are approved; the five earlier concepts keep their working titles as proposals.
+- Catalogue shows the complete collection grouped as annual celebrations, then personal and family occasions, then general messages, with category headings, section chips, an occasion filter and portrait (2:3) frames. Homepage stays selective: Christmas Magic, designs for the next fixed-date occasions and featured concepts.
+- Approved hero choreography unchanged; marquee chip labels now use the full status names. Approved commercial and enquiry wording applied (written quote, 40%/60%, one revision round, one week of hosting, quick/detailed enquiry copy). Placeholder concept SVGs removed.
+- Evidence: website/docs/evidence/catalogue-review-2026-11-29/ and website/docs/CATALOGUE-REVIEW.md. Physical phones, Safari/WebKit and visual acceptance remain pending; unresolved decisions are listed in that review note.

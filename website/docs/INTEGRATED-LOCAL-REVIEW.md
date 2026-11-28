@@ -28,3 +28,7 @@ Check the automatic entrance, Browse/back navigation, playlist, marquee, catalog
 ## Publication details still held aside
 
 Business identity, contact destinations, respondent form URLs, domain/hosting, retention and outstanding policy details, media-use records, real-device checks and final launch authorization remain tracked in the release preparation documents. This review does not resolve them or publish anything.
+
+## Update — 29 November 2026
+
+The complete catalogue update (all 53 approved concept covers, grouped collection, wording, restored records) and its checks are described in [CATALOGUE-REVIEW.md](CATALOGUE-REVIEW.md). The browser checks above have now run in Chromium; results are in docs/evidence/catalogue-review-2026-11-29/.

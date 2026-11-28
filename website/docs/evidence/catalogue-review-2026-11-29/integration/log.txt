@@ -1,0 +1,79 @@
+PASS compact opening before automatic entrance
+PASS approved hero opens automatically
+PASS letter video exists in approved hero
+PASS old video hero removed from home
+PASS selected envelope logo is in header
+PASS Browse navigates after cascade
+PASS Back shows settled hero
+PASS 360 / no horizontal overflow
+PASS 360 /templates no horizontal overflow
+PASS 360 /templates/christmas-magic no horizontal overflow
+PASS 360 /occasions no horizontal overflow
+PASS 360 /custom no horizontal overflow
+PASS 360 /terms no horizontal overflow
+PASS 360 /refunds no horizontal overflow
+PASS 360 /account no horizontal overflow
+PASS 360 /no-such-page no horizontal overflow
+PASS 384 / no horizontal overflow
+PASS 384 /templates no horizontal overflow
+PASS 384 /templates/christmas-magic no horizontal overflow
+PASS 384 /occasions no horizontal overflow
+PASS 384 /custom no horizontal overflow
+PASS 384 /terms no horizontal overflow
+PASS 384 /refunds no horizontal overflow
+PASS 384 /account no horizontal overflow
+PASS 384 /no-such-page no horizontal overflow
+PASS 412 / no horizontal overflow
+PASS 412 /templates no horizontal overflow
+PASS 412 /templates/christmas-magic no horizontal overflow
+PASS 412 /occasions no horizontal overflow
+PASS 412 /custom no horizontal overflow
+PASS 412 /terms no horizontal overflow
+PASS 412 /refunds no horizontal overflow
+PASS 412 /account no horizontal overflow
+PASS 412 /no-such-page no horizontal overflow
+PASS 1280 / no horizontal overflow
+PASS 1280 /templates no horizontal overflow
+PASS 1280 /templates/christmas-magic no horizontal overflow
+PASS 1280 /occasions no horizontal overflow
+PASS 1280 /custom no horizontal overflow
+PASS 1280 /terms no horizontal overflow
+PASS 1280 /refunds no horizontal overflow
+PASS 1280 /account no horizontal overflow
+PASS 1280 /no-such-page no horizontal overflow
+PASS 1920 / no horizontal overflow
+PASS 1920 /templates no horizontal overflow
+PASS 1920 /templates/christmas-magic no horizontal overflow
+PASS 1920 /occasions no horizontal overflow
+PASS 1920 /custom no horizontal overflow
+PASS 1920 /terms no horizontal overflow
+PASS 1920 /refunds no horizontal overflow
+PASS 1920 /account no horizontal overflow
+PASS 1920 /no-such-page no horizontal overflow
+PASS Christmas uses approved cover
+PASS quick enquiry honest missing state
+PASS no invented contact links
+PASS approved deposit and revision visible
+PASS policy remains visibly draft
+PASS occasion concept is labelled Design concept, never ready
+PASS catalogue lists all 54 designs
+PASS groups in approved order
+PASS exactly one ready template, 53 concepts
+PASS every concept card carries the Design concept tag
+PASS all 54 card images load at 2:3
+PASS frames do not crop portrait art
+PASS corrected covers connected
+PASS Messages chip shows five wishes and updates the address
+PASS filter sheet narrows to an occasion and shows its category
+PASS deep card opens its detail page
+PASS concept detail is honest
+PASS concept detail has no duplicated occasion title
+PASS Back restores the browsing position
+PASS saved concept appears in Saved designs
+PASS concept enquiry is titled honestly
+PASS custom request offers only the detailed form
+PASS reduced motion shows settled hero
+PASS reduced motion does not download hero videos
+PASS desktop defaults to portrait preview
+PASS no page errors
+PASS no failing asset requests
