@@ -128,7 +128,7 @@ function headingFor(s: BrowseState): { title: string; lead: string } {
   if (occ) return { title: `${occ.name} designs`, lead: `${occ.blurb}.` };
   const g = OCCASION_GROUPS.find((x) => x.id === s.group);
   if (g) return { title: g.label, lead: 'Each design is shown with its cover artwork. Design concepts are not built yet; we can make one with you.' };
-  return { title: 'Templates', lead: 'Christmas Magic is ready to personalise. Every other design is a concept, shown with its approved cover artwork.' };
+  return { title: 'Templates', lead: 'Christmas Magic is ready to personalise. Every other design is a concept, shown with its cover artwork.' };
 }
 
 function filterSheet(s: BrowseState): string {

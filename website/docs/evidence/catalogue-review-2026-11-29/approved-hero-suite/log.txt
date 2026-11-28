@@ -1,0 +1,92 @@
+PASS 360: large three-line headline, red italic final phrase, header unchanged {"title":44.28,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
+PASS 360: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
+PASS 360: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.46840000000000004,"y":0}
+PASS 360: the envelope starts beyond the left edge, small {"right":-38,"width":25}
+PASS 360: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[48,31,16,6],"hit":{"low":243,"x":222,"btnTop":243,"btnL":20,"btnR":340}}
+PASS 360: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":319,"bottom":488,"left":73,"right":314},"cap":{"top":519,"bottom":543,"left":20,"right":340},"btn":{"top":567,"bottom":621,"left":20,"right":340},"link":{"top":631,"bottom":675,"left":20,"right":291}}
+PASS 360: the space opened equals the distance the blocks travelled (no double spacing); no transforms left {"moved":[-324,-324,-324,-324,-324],"mqBefore":375,"mqAfter":699}
+PASS 360: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0,"transforms":0}
+PASS 360: no horizontal overflow
+PASS 384: large three-line headline, red italic final phrase, header unchanged {"title":47.232,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
+PASS 384: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
+PASS 384: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.46309999999990686,"y":0}
+PASS 384: the envelope starts beyond the left edge, small {"right":-39,"width":26}
+PASS 384: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[51,33,17,6],"hit":{"low":252,"x":237,"btnTop":252,"btnL":20,"btnR":364}}
+PASS 384: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":335,"bottom":515,"left":78,"right":335},"cap":{"top":548,"bottom":572,"left":20,"right":364},"btn":{"top":596,"bottom":650,"left":20,"right":364},"link":{"top":660,"bottom":704,"left":20,"right":291}}
+PASS 384: the space opened equals the distance the blocks travelled (no double spacing); no transforms left {"moved":[-344,-344,-344,-344,-344],"mqBefore":384,"mqAfter":728}
+PASS 384: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0,"transforms":0}
+PASS 384: no horizontal overflow
+PASS 412: large three-line headline, red italic final phrase, header unchanged {"title":50.676,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
+PASS 412: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
+PASS 412: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.47529999999999994,"y":0}
+PASS 412: the envelope starts beyond the left edge, small {"right":-42,"width":28}
+PASS 412: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[55,35,19,7],"hit":{"low":263,"x":254,"btnTop":263,"btnL":20,"btnR":392}}
+PASS 412: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":353,"bottom":547,"left":84,"right":359},"cap":{"top":582,"bottom":606,"left":20,"right":392},"btn":{"top":630,"bottom":684,"left":20,"right":392},"link":{"top":694,"bottom":738,"left":20,"right":291}}
+PASS 412: the space opened equals the distance the blocks travelled (no double spacing); no transforms left {"moved":[-367,-367,-367,-367,-367],"mqBefore":395,"mqAfter":762}
+PASS 412: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0,"transforms":0}
+PASS 412: no horizontal overflow
+PASS 1366: large three-line headline, red italic final phrase, header unchanged {"title":78.4,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":72}
+PASS 1366: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":32,"gapColl":0}
+PASS 1366: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4797999999999999,"y":0}
+PASS 1366: the envelope starts beyond the left edge, small {"right":-57,"width":43}
+PASS 1366: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[84,54,29,10],"hit":{"low":390,"x":402,"btnTop":390,"btnL":137,"btnR":557}}
+PASS 1366: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":334,"bottom":628,"left":772,"right":1190},"cap":{"top":542,"bottom":569,"left":137,"right":672},"btn":{"top":593,"bottom":647,"left":137,"right":557},"link":{"top":657,"bottom":701,"left":137,"right":408}}
+PASS 1366: the space opened equals the distance the blocks travelled (no double spacing); no transforms left {"moved":[-203,-203,-203,-203,-203],"mqBefore":530,"mqAfter":733}
+PASS 1366: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0,"transforms":0}
+PASS 1366: no horizontal overflow
+PASS the flying envelope never captures taps {"hitTest":"H1"}
+PASS the entrance starts about 1 s after the page shows {"startedAtMs":1008}
+PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":158,"firstTip":158,"t":1.6039999999999994}
+PASS sparks are brief (gone within 0.7 s) {"ms":533}
+PASS button: tips at contact, then falls with a readable build in speed and the tilt carried through {"drop":344,"framesToLand":33,"firstHalf":89,"secondHalf":245,"rotDuring":32}
+PASS button: lands in its final place with a small, diminishing response, then level {"turns":4,"rebound":9.7}
+PASS cascade: the button, the link and every section below fall as blocks, in order (button first) {"releasedFrame":[160,160,163,163,163],"landedFrame":[202,191,203,202,201]}
+PASS cascade: blocks never overlap while falling (rotated outlines, 1 px rounding tolerance) {"framesOverlapping":0,"worstPx":0,"pairs":[]}
+PASS the header and the headline never move {"h1Moves":1,"hdMoves":1}
+PASS every block ends exactly in its layout place (no transform left) ["","","","",""]
+PASS the ground shadow forms only as the envelope nears its resting place {"atHit":0,"later":1}
+METRIC blocks moved by the impact 5
+METRIC distance each block travels (px) [344,344,344,344,344]
+METRIC time from contact until every block is at rest (ms) 900
+METRIC peak block speed (px/s) 1172
+METRIC Cumulative Layout Shift reported by Chromium during the run {"cls":0.0961,"shifts":[{"t":2673,"v":0.0961,"input":false}]}
+PASS the entrance finishes by itself
+PASS the repeating cycle starts after the entrance (no second flight)
+PASS the video plays on the raised letter
+PASS settled levitation: small vertical drift, no sideways drift, the shadow responds to height {"floating":true,"range":7.4,"xRange":0,"opRange":0.32}
+PASS the video is silent, without controls, decorative (hidden from assistive tech), cropped to fill on the letter {"muted":true,"controls":false,"inLetter":true,"audio":0,"fit":"cover","ar":0.563,"hidden":true}
+PASS off screen: video, cycle and levitation pause {"v":false,"f":false,"ph":"play"}
+PASS back on screen: the cycle resumes
+PASS hidden tab: video and levitation pause
+PASS after landing, every position matches the reduced-motion final layout {"auto":[596,660,728,855],"reduced":[596,660,728,826]}
+PASS cycle order: open > rise > play > lower > close > hold > open "open>rise>play>lower>close>hold>open>rise>play>lower>close>hold>open>rise>play>lower>close>hold"
+PASS the clip advances through the playlist ["garden","ballroom","skyland"]
+PASS it switches only while the envelope is closed and the letter fully inside, onto a decoded first frame [{"ph":"hold","clip":"garden","flapClosed":true,"letter":"translateY(calc(var(--w) * 0.0000))","ready":4,"vt":0,"requested":["letter","garden"]},{"ph":"hold","clip":"ballroom","flapClosed":true,"letter":"translateY(calc(var(--w) * 0.0000))","ready":4,"vt":0,"r
+PASS only the current clip and, at most, the next are loaded (not the whole collection) {"maxAhead":1,"fetched":["letter","garden","ballroom","skyland"]}
+PASS an unavailable clip is skipped: the current clip plays again, then the next working one follows {"order":["letter","ballroom","skyland"],"opens":["open:letter","open:letter","open:ballroom"]}
+PASS if the current clip fails, the letter keeps its still picture and the cycle carries on {"phase":"play","playing":false,"bg":true,"poster":true}
+PASS a second visit does not replay the entrance (settled at once)
+PASS scrolling before the entrance settles the page at once (no flight) and keeps the visitor's place {"state":"settled","t":0,"mqView":84,"y":644,"expectedMqView":84.328125}
+PASS scrolling during the fall settles every block promptly (within a few frames) {"state":"settled","left":0,"ms":17}
+PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-262.1px) rotate(3.6deg)"}
+PASS returning with Back shows the settled layout (no replay) and the cycle runs {"state":"settled","opened":true,"phase":"rise","left":0,"env":"1"}
+PASS a press cancelled mid-fall settles everything; the held block glides into place; all visible {"state":"settled","linkOp":"1","left":0,"path":"/prototype/hero-opening.html"}
+PASS pressing Tab during the entrance settles it
+PASS reduced motion: final arrangement at once — open envelope with the still on the raised letter, caption, actions; no video loaded {"state":"settled","opened":true,"t":0,"phase":"still","floating":false,"video":false,"flapOpen":true,"letterUp":true,"poster":true,"requested":0,"sparks":false,"caption":"1","mq":{"still":true,"copies":0,"scroll":"auto","toggle":true}}
+PASS reduced motion: the occasions are a still row scrolled by hand, without duplicates or the pause control {"still":true,"copies":0,"scroll":"auto","toggle":true}
+PASS without the script the page is compact and usable (no envelope, no reserved space, working links) {"stage":"none","gapTitle":24,"linkBelow":true,"gapMq":24,"href":"/templates"}
+PASS marquee drifts slowly to the right {"moved":26}
+PASS marquee wraps seamlessly: copies sit exactly one set apart and always cover the row {"seam":0,"cover":true}
+PASS repeated chips add no keyboard stops or screen-reader repeats {"tabbable":8,"real":8}
+PASS availability is accurate and the links work (Christmas ready → filtered templates; custom → custom request) {"xmas":{"name":"Christmas","state":"Ready to personalise","href":"/templates?occasion=christmas"},"ready":["Christmas"]}
+PASS the pause control stops the row and says how to resume {"still":true,"label":"Play","aria":"Play the moving occasions"}
+PASS the play control resumes it
+PASS hovering the row pauses it
+FAIL touching or dragging the row pauses it, and a drag that starts on a chip does not open it {"running":true,"url":"/prototype/hero-opening.html","startedOnChip":false}
+PASS it resumes on its own a moment after the interaction
+PASS keyboard focus pauses the row and brings the focused chip into view {"running":false,"inView":true}
+FAIL a visible repeated chip is a working link under the finger null
+FAIL tapping it opens its category {"url":"http://127.0.0.1:5190/prototype/hero-opening.html"}
+PASS no page errors []
+
+82/85 checks passed

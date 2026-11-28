@@ -56,6 +56,30 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
     const mq2 = await p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform); await p.waitForTimeout(700);
     const mq3 = await p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform);
     ok('384: marquee pause button stops it', mq2 === mq3);
+    await p.locator('[data-mq-toggle]').click(); await p.mouse.move(5, 5); await p.waitForTimeout(200); // resume
+    const playing = () => p.evaluate(() => [...document.querySelectorAll('[data-e7] video')].some((v) => !v.paused));
+    const mqPos = () => p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform);
+    // Off screen: video and marquee pause; back in view they resume.
+    await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await p.waitForTimeout(900);
+    const offA = await mqPos(); await p.waitForTimeout(600); const offB = await mqPos();
+    ok('384: off screen the letter video pauses', !(await playing()));
+    ok('384: off screen the marquee stops', offA === offB, { offA, offB });
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(4000);
+    ok('384: back in view the hero cycle resumes', (await playing()) || (await p.evaluate(() => document.querySelector('[data-hx7]').classList.contains('is-settled'))));
+    // Hidden tab (emulated: document.hidden + visibilitychange): video pauses; visible again, no errors.
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForTimeout(600);
+    const hidA = await mqPos(); await p.waitForTimeout(600); const hidB = await mqPos();
+    ok('384: hidden tab pauses the letter video', !(await playing()));
+    ok('384: hidden tab stops the marquee', hidA === hidB, { hidA, hidB });
+    await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
+    await p.waitForTimeout(800);
+    // Resize while settled: envelope stays inside the page, nothing overflows.
+    for (const [rw, rh] of [[412, 915], [360, 740], [1280, 720], [384, 832]]) {
+      await p.setViewportSize({ width: rw, height: rh }); await p.waitForTimeout(500);
+      const g = await p.evaluate(() => { const r = document.querySelector('.e7').getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), vw: innerWidth, overflow: document.documentElement.scrollWidth - innerWidth }; });
+      ok(`resize to ${rw}x${rh}: envelope inside the page, no overflow`, g.left >= 0 && g.right <= g.vw && g.overflow <= 1, g);
+    }
     // Second visit in the same session: settled straight away.
     await p.reload(); await p.waitForTimeout(400);
     ok('384: later visit shows the settled hero at once', (await heroClass(p)).includes('is-open'));

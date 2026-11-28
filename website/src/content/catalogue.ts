@@ -445,7 +445,7 @@ const CHRISTMAS_RATIO = 768 / 1664;
 /** Every catalogue cover is approved 2:3 portrait artwork; frames use the same ratio so nothing is cropped. */
 export const COVER_RATIO = 2 / 3;
 const COVER_WIDTHS = [320, 480, 960];
-const COVER_CAPTION = 'Approved cover artwork · design concept';
+const COVER_CAPTION = 'Cover artwork · design concept';
 
 const cover = (slug: string, alt: string): PreviewImage => ({
   src: `/images/covers/${slug}`,
@@ -466,7 +466,7 @@ const MESSAGE_PERSONALISED = [
   'Who it is for, if you want to name them',
 ];
 const CONCEPT_FIXED = ['The setting, objects and camera journey, once we design them'];
-const CONCEPT_NOTE = 'Approved cover artwork for a design concept. The interactive invitation is not built yet, and the finished scene may look different.';
+const CONCEPT_NOTE = 'Cover artwork for a design concept. The interactive invitation is not built yet, and the finished scene may look different.';
 
 const CHRISTMAS_MAGIC: Template = {
   slug: 'christmas-magic',
@@ -612,7 +612,7 @@ function occasionConcept(slug: string, alt: string): Template {
       ? `Cover artwork for a planned ${occ.name.toLowerCase()} message. The interactive design is still to be made.`
       : `Cover artwork for a planned ${occ.name} design. The interactive invitation is still to be made.`,
     experience: [
-      `This is approved cover artwork for a future ${occ.name} design. The scene, the journey through it and how your message is revealed have not been designed yet.`,
+      `This is cover artwork for a future ${occ.name} design. The scene, the journey through it and how your message is revealed have not been designed yet.`,
       'If you would like one for your celebration, tell us. We can discuss designing it with you as a custom request.',
     ],
     fixed: CONCEPT_FIXED,

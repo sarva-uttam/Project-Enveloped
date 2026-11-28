@@ -331,8 +331,8 @@
       "name": "Back restores the browsing position",
       "pass": true,
       "detail": {
-        "y0": 9516,
-        "y1": 9516
+        "y0": 9489,
+        "y1": 9489
       }
     },
     {

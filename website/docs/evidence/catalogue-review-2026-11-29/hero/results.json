@@ -61,7 +61,7 @@
           0
         ],
         "t1": [
-          2.3263,
+          2.3431,
           0
         ]
       }
@@ -79,13 +79,81 @@
       "name": "384: occasion marquee drifts",
       "pass": true,
       "detail": {
-        "mq0": "matrix(1, 0, 0, 1, -1464.93, 0)",
-        "mq1": "matrix(1, 0, 0, 1, -1443.7, 0)"
+        "mq0": "matrix(1, 0, 0, 1, -1464.74, 0)",
+        "mq1": "matrix(1, 0, 0, 1, -1443.51, 0)"
       }
     },
     {
       "name": "384: marquee pause button stops it",
       "pass": true
+    },
+    {
+      "name": "384: off screen the letter video pauses",
+      "pass": true
+    },
+    {
+      "name": "384: off screen the marquee stops",
+      "pass": true,
+      "detail": {
+        "offA": "matrix(1, 0, 0, 1, -1436.73, 0)",
+        "offB": "matrix(1, 0, 0, 1, -1436.73, 0)"
+      }
+    },
+    {
+      "name": "384: back in view the hero cycle resumes",
+      "pass": true
+    },
+    {
+      "name": "384: hidden tab pauses the letter video",
+      "pass": true
+    },
+    {
+      "name": "384: hidden tab stops the marquee",
+      "pass": true,
+      "detail": {
+        "hidA": "matrix(1, 0, 0, 1, -1333.03, 0)",
+        "hidB": "matrix(1, 0, 0, 1, -1333.03, 0)"
+      }
+    },
+    {
+      "name": "resize to 412x915: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 84,
+        "right": 359,
+        "vw": 412,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 360x740: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 73,
+        "right": 314,
+        "vw": 360,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 1280x720: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 737,
+        "right": 1138,
+        "vw": 1280,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 384x832: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 78,
+        "right": 335,
+        "vw": 384,
+        "overflow": 0
+      }
     },
     {
       "name": "384: later visit shows the settled hero at once",
@@ -177,15 +245,15 @@
   "metrics": [
     {
       "name": "360x740 layout shift during entrance (Chromium CLS, deliberate cascade)",
-      "value": 0.169
+      "value": 0.129
     },
     {
       "name": "384x832 layout shift during entrance (Chromium CLS, deliberate cascade)",
-      "value": 0.11
+      "value": 0.115
     },
     {
       "name": "412x915 layout shift during entrance (Chromium CLS, deliberate cascade)",
-      "value": 0.098
+      "value": 0.103
     },
     {
       "name": "press on Browse templates before the impact follows the link",

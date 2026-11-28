@@ -65,28 +65,32 @@ Emulated viewports 360 × 740, 384 × 832, 412 × 915, 1280 × 720, 1920 × 1080
 | `npm test` | 36 / 36 pass (30 existing, 6 new catalogue invariants; three outdated placeholder-era assertions replaced deliberately) |
 | `npm run build` | Pass; output is one `index.html`, no preview shell or prototype pages, `noindex` kept |
 | `e2e/integrated-review.mjs` (PR #21 checks, extended) | 79 / 79 pass: routes and overflow at five sizes, 54 cards in approved groups, all 54 images load at 2:3 uncropped, corrected covers, chips/filters, Back position from deep in the list, saved designs, enquiry routing, reduced motion, desktop portrait preview, no page errors or failed requests |
-| `e2e/home-hero.mjs` (new, homepage hero) | 27 / 27 pass: compact start, automatic entrance, headline fixed, impact moves content, video plays, playlist rotates, marquee drifts and pauses, later visit settled, scroll/key/press interruptions settle at once, Browse during the fall navigates, Back settled, rapid taps, reduced motion (no video download, still marquee) |
+| `e2e/home-hero.mjs` (new, homepage hero) | 36 / 36 pass: compact start, automatic entrance, headline fixed, impact moves content, video plays, playlist rotates, marquee drifts and pauses, off-screen pause, hidden-tab pause (emulated), resize at four sizes, later visit settled, scroll/key/press interruptions settle at once, Browse during the fall navigates, Back settled, rapid taps, reduced motion (no video download, still marquee) |
+| `e2e/hero-opening.mjs` (approved f7ebc16 suite, prototype page) | 82 / 85. The 3 failures (marquee drag/repeated-chip helper finds no fully visible repeated chip) also occur with the original chip labels, so they predate this work: PR #21 shortened the marquee to 8 chips. Tapping a visible repeated chip on the homepage was checked separately and opens its category. One expectation was updated to the new chip labels |
+| Production build in a browser (`npm run preview`) | 120 pages, no not-found pages or failed requests; all 54 catalogue images load; favicon, touch icon, logo and sharing image served; no preview shell |
 | Internal link sweep | 120 pages reached from `/`; no not-found pages, failed requests or script errors |
 | Brand files | favicon, touch icon, emblem, logo and sharing image are byte-identical to the approved exports |
 
 Baseline before this work (PR #21 as pushed): 60 pass, 3 fail. The `/occasions` overflow at 360/384 px was real and
 is fixed. The reduced-motion check counted `<source>` tags instead of downloads; it now checks downloads (none occur).
 
-Evidence: `docs/evidence/catalogue-review-2026-11-29/` — `screens/` (26 views), `integration/` and `hero/` (results
-and logs). Reproduce with `OUT=dir node e2e/catalogue-evidence.mjs` (and the two check scripts) while `npm run dev` runs.
+Evidence: `docs/evidence/catalogue-review-2026-11-29/` — `screens/` (26 views), `integration/`, `hero/` and
+`approved-hero-suite/` (results and logs). Reproduce with `OUT=dir node e2e/catalogue-evidence.mjs` (and the two check scripts) while `npm run dev` runs.
 
 ## Limitations
 
 - **No physical phones, Safari or WebKit.** Playwright WebKit cannot start here (about 40 system libraries missing;
   installing them needs administrator rights). All results are desktop Chromium with emulated viewports.
 - Layout shift during the deliberate hero cascade: the prototype measures 0.096 at 384 × 832 (reproduced today); the
-  homepage measures 0.11–0.115 at 384, 0.13–0.17 at 360 and about 0.10 at 412, because more content sits below the
+  homepage measures 0.11–0.115 at 384, 0.13–0.17 at 360 and 0.10–0.103 at 412, because more content sits below the
   hero and moves with the cascade. The cascade itself is unchanged.
 - A press on Browse templates **before** the impact (while the envelope is still flying) settles the hero but does
   not follow the link; a second tap does. The approved prototype at f7ebc16 behaves the same.
 - Cover weight: about 70 KB per card at 480 px (44 KB at 320 px), lazy-loaded; scrolling the whole catalogue on a
   phone loads roughly 3–4 MB. Not measured on a real network.
 - Sharing previews are site-wide only; per-design previews would need pre-rendering. Untested until a public address exists.
+- The old supplied-video hero (`public/media/hero/`, 944 KB) is no longer used on the homepage but is still copied
+  into the build; removing it is a cleanup choice for you.
 - Visual acceptance is your decision; passing checks do not establish it.
 
 ## Decisions needed
@@ -105,8 +109,9 @@ and logs). Reproduce with `OUT=dir node e2e/catalogue-evidence.mjs` (and the two
    Year, Holi, Eid, Thaipoosam Cavadee and others) need confirmed 2027 Mauritius dates before they can appear.
 7. **Homepage featured concepts:** currently Festival of Lights, Red Envelope, Garden Vows and Birthday Surprise, plus
    the upcoming New Year and Valentine’s Day designs. Change the selection if you prefer.
-8. **Marquee chip labels** now read “Ready to personalise” / “Design concept” instead of “Ready” / “Concept”. Confirm
-   they look right in the moving row.
+8. **Marquee chip labels** now read “Ready to personalise” / “Design concept” instead of “Ready” / “Concept”. The
+   widest chip (“Chinese New Year / Spring Festival · Design concept”) is 454 px, wider than a 360 px screen. Keep
+   the full names, or return to the shorter approved labels?
 9. **General messages** (thank-you, congratulations, encouragement, thinking of you, get-well) are typed as wishes
    only, not invitations. Confirm.
 10. Still open from the content audit: keep or hide the Account page; the footer descriptor line; the wording of the
