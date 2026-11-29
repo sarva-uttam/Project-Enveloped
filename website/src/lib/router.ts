@@ -27,7 +27,7 @@ export interface Route {
 
 interface EntryState { idx: number; scroll: number; from?: string }
 
-type ViewTransitionLike = { finished: Promise<void>; updateCallbackDone: Promise<void> };
+type ViewTransitionLike = { finished: Promise<void>; updateCallbackDone: Promise<void>; ready?: Promise<void> };
 type DocWithVT = Document & { startViewTransition?: (cb: () => void) => ViewTransitionLike };
 
 export interface RouterOptions {
@@ -191,6 +191,8 @@ export class Router {
     document.documentElement.dataset.nav = direction;
     if (key) nameMorph(root, key, source && source.isConnected ? source : null, true);
     const vt = doc.startViewTransition!(swap);
+    // A newer navigation can skip this transition; that is expected, not an error (the page itself still swaps).
+    vt.ready?.catch(() => {});
     await vt.updateCallbackDone;
     vt.finished.finally(() => {
       clearMorph();

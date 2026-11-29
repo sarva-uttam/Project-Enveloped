@@ -1,19 +1,9 @@
 /* Personal invitation studio (/account/*). Mobile first. The profile strip is deliberately short so invitations and
    their next steps lead the screen; decoration stays in the cover band. */
 
-/* Icon-only controls: tooltip on pointer hover and keyboard focus. The accessible name comes from aria-label, so the
-   tooltip text is not announced twice (generated content does not override aria-label). */
-[data-tip] { position: relative; }
-/* display:none until shown, so a hidden tooltip never widens the page. */
-[data-tip]::after {
-  content: attr(data-tip); display: none; position: absolute; z-index: 30; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
-  padding: 5px 9px; border-radius: 8px; background: var(--night); color: var(--night-ink); font: 600 .78rem/1.2 var(--sans);
-  white-space: nowrap; pointer-events: none;
-}
-@media (hover: hover) { [data-tip]:hover::after { display: block; } }
-[data-tip]:focus-visible::after, [data-tip]:has(:focus-visible)::after { display: block; }
-[data-tip-align="end"]::after, .studio-cover__edit[data-tip]::after, .studio-id__actions [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
-[data-tip-align="start"]::after, .studio-back[data-tip]::after { left: 0; transform: none; }
+/* Tooltip base style lives in components.css (shared with public pages). Studio-specific alignment: */
+.studio-cover__edit[data-tip]::after, .studio-id__actions [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
+.studio-back[data-tip]::after { left: 0; transform: none; }
 
 /* Labelled review demonstration (development server only) */
 .demo-banner { position: sticky; top: var(--header-h); z-index: 20; display: flex; align-items: center; gap: var(--s-3); justify-content: space-between;

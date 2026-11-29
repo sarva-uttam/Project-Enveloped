@@ -1,8 +1,8 @@
 // Composed sections shared between pages. Each has one job: the occasions strip (range), the collection carousel
 // (what exists), the story (how an invitation unfolds), the personalisation example (what is yours), the steps (the
 // human service), guest notes (reassurance), the enquiry band and questions.
-import { AVAILABILITY_LABEL, OCCASIONS, OCCASION_GROUPS, TEMPLATES, countByOccasion, findTemplate, srcset, defaultSrc, type Template } from '../content/catalogue';
-import { FAQS, GUEST_NOTES, GUEST_STATUS_LABEL, ORDER_STEPS } from '../content/site';
+import { AVAILABILITY_LABEL, OCCASIONS, OCCASION_GROUPS, TEMPLATES, countByOccasion, defaultSrc, type Template } from '../content/catalogue';
+import { FAQS, ORDER_STEPS } from '../content/site';
 import { esc } from '../lib/dom';
 import { customRequestCard, templateCard } from '../ui/card';
 import { upcomingOccasions } from './upcoming';
@@ -119,118 +119,11 @@ export function mountCollection(root: HTMLElement): () => void {
   return () => { railScroll = rail.scrollLeft; cancelAnimationFrame(raf); window.removeEventListener('resize', onScroll); };
 }
 
-const CHAPTERS = [
-  { img: 'room', title: 'A link arrives', text: 'Your guests tap it on their phone and arrive in the scene. Nothing to install.' },
-  { img: 'fireplace', title: 'They are guided in', text: 'The camera leads them through a setting made for the occasion.' },
-  { img: 'gift', title: 'Something to open', text: 'Hands reach in and open the moment: here, a gift by the fire.' },
-  { img: 'letter', title: 'Your message appears', text: 'Your words and event details, revealed inside the scene, with a WhatsApp reply where the design offers it.' },
-];
+// The story section moved to ./story.ts (silent recording, 30 Nov 2026); re-exported for existing callers.
+export { mountStory, storySection } from './story';
 
-/**
- * How an invitation unfolds, told with real still images from Christmas Magic (no playable experience is implied).
- * The steps sit directly above the picture and its explanation, so a tap always shows its result in place.
- */
-export function storySection(): string {
-  const t = findTemplate('christmas-magic')!;
-  const shots = CHAPTERS.map((c) => t.gallery.find((g) => g.src.endsWith(c.img))!);
-  return `<section class="section story" aria-labelledby="story-title">
-    <div class="container story__inner">
-      <div class="story__head">
-        <p class="eyebrow eyebrow--night">Inside an invitation</p>
-        <h2 id="story-title">Not a card. A small world to open.</h2>
-        <p class="story__lead">The scene creates the journey; your personalised message is revealed inside it.</p>
-      </div>
-      <div class="story__steps" role="tablist" aria-label="How an invitation unfolds">${CHAPTERS.map((c, i) => `
-        <button type="button" role="tab" class="chapter${i === 0 ? ' is-on' : ''}" id="ch-${i}" aria-selected="${i === 0}" aria-controls="story-panel" data-chapter="${i}" tabindex="${i === 0 ? 0 : -1}">
-          <span class="chapter__n">${i + 1}</span><span class="chapter__title">${esc(c.title)}</span>
-        </button>`).join('')}</div>
-      <div class="story__panel" id="story-panel" role="tabpanel" aria-labelledby="ch-0" data-story-panel>
-        <div class="device"><div class="device__screen">${shots.map((g, i) => `<img class="device__shot device__shot--${CHAPTERS[i].img}${i === 0 ? ' is-on' : ''}" src="${esc(defaultSrc(g))}" srcset="${esc(srcset(g) ?? '')}" sizes="(min-width: 900px) 300px, 46vw" alt="${esc(g.alt)}" width="420" height="${Math.round(420 / g.ratio)}" loading="lazy" decoding="async" data-shot="${i}">`).join('')}</div></div>
-        <div class="story__text">
-          <p class="story__step">Step <span data-story-n>1</span> of ${CHAPTERS.length}</p>
-          <h3 data-story-title>${esc(CHAPTERS[0].title)}</h3>
-          <p data-story-text>${esc(CHAPTERS[0].text)}</p>
-          <p class="story__credit">Still images from <a href="/templates/christmas-magic">Christmas Magic</a></p>
-        </div>
-      </div>
-    </div>
-  </section>`;
-}
-
-/** Wire the story tabs: tap, arrow keys. No autoplay; the visitor moves through it. */
-export function mountStory(root: HTMLElement): void {
-  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-chapter]'));
-  const panel = root.querySelector<HTMLElement>('[data-story-panel]');
-  if (!tabs.length || !panel) return;
-  const n = panel.querySelector<HTMLElement>('[data-story-n]')!;
-  const title = panel.querySelector<HTMLElement>('[data-story-title]')!;
-  const text = panel.querySelector<HTMLElement>('[data-story-text]')!;
-  const select = (i: number, focus = false) => {
-    tabs.forEach((b, j) => { const on = i === j; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-    panel.querySelectorAll<HTMLElement>('[data-shot]').forEach((img) => img.classList.toggle('is-on', img.dataset.shot === String(i)));
-    panel.setAttribute('aria-labelledby', `ch-${i}`);
-    n.textContent = String(i + 1);
-    title.textContent = CHAPTERS[i].title;
-    text.textContent = CHAPTERS[i].text;
-    if (focus) tabs[i].focus();
-  };
-  tabs.forEach((b, i) => {
-    b.addEventListener('click', () => select(i));
-    b.addEventListener('keydown', (e) => {
-      const k = e.key;
-      if (!['ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft', 'Home', 'End'].includes(k)) return;
-      e.preventDefault();
-      const c = tabs.length;
-      const next = k === 'Home' ? 0 : k === 'End' ? c - 1 : (i + (k === 'ArrowDown' || k === 'ArrowRight' ? 1 : -1) + c) % c;
-      select(next, true);
-    });
-  });
-}
-
-const PARTS = [
-  { key: 'words', label: 'Your words', text: 'Wording, names and who it is from.' },
-  { key: 'details', label: 'Event details', text: 'Date, time, venue, dress code: only the lines you need.' },
-  { key: 'music', label: 'Music', text: 'A track from our collection, or one you supply that we check is suitable.' },
-  { key: 'reply', label: 'Replies', text: 'Ask guests to reply on WhatsApp, or simply send good wishes.' },
-];
-
-/** An annotated invitation: tap a part to see what is personalised. Replaces the old four-box feature grid. */
-export function anatomySection(): string {
-  return `<section class="section anatomy" aria-labelledby="anatomy-title">
-    <div class="container anatomy__inner">
-      <div class="anatomy__text" data-reveal>
-        <p class="eyebrow">Made personal</p>
-        <h2 id="anatomy-title">The scene is ours. The words are yours.</h2>
-        <p class="lead">Each design keeps its setting and camera journey. Tap a part of this example to see what we personalise for you.</p>
-      </div>
-      <div class="anatomy__controls" data-reveal>
-        <div class="anatomy__keys" role="group" aria-label="Personalised parts">${PARTS.map((p, i) => `<button type="button" class="key${i === 0 ? ' is-on' : ''}" aria-pressed="${i === 0}" data-part="${p.key}"><span class="key__n">${i + 1}</span>${esc(p.label)}</button>`).join('')}</div>
-        <p class="anatomy__note" aria-live="polite" data-part-note>${esc(PARTS[0].text)}</p>
-      </div>
-      <div class="letter" data-reveal aria-hidden="true">
-        <span class="letter__tag">Example · not an editor</span>
-        <span class="letter__star">✦</span>
-        <p class="letter__kicker">You are invited</p>
-        <p class="letter__line letter__line--words is-on" data-line="words"><span class="letter__pin">1</span><span class="letter__names">Your names</span><span class="letter__small">and the words you choose</span></p>
-        <p class="letter__line" data-line="details"><span class="letter__pin">2</span>Saturday · 7 pm<br>Your venue</p>
-        <p class="letter__line" data-line="music"><span class="letter__pin">3</span>♪ Music you choose</p>
-        <p class="letter__line letter__line--reply" data-line="reply"><span class="letter__pin">4</span><span class="letter__btn">Reply on WhatsApp</span></p>
-      </div>
-    </div>
-    <p class="container anatomy__custom" data-reveal>This shows the options a template supports. We prepare your invitation for you; there is nothing to fill in here. Want a different setting or story? <a href="/custom">Ask for a custom design</a>.</p>
-  </section>`;
-}
-
-export function mountAnatomy(root: HTMLElement): void {
-  const keys = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-part]'));
-  const note = root.querySelector<HTMLElement>('[data-part-note]');
-  keys.forEach((k) => k.addEventListener('click', () => {
-    keys.forEach((o) => { const on = o === k; o.classList.toggle('is-on', on); o.setAttribute('aria-pressed', String(on)); });
-    root.querySelectorAll<HTMLElement>('[data-line]').forEach((l) => l.classList.toggle('is-on', l.dataset.line === k.dataset.part));
-    const part = PARTS.find((p) => p.key === k.dataset.part);
-    if (note && part) note.textContent = part.text;
-  }));
-}
+// "Made personal" and "For your guests" moved to ./personal.ts (redesigned 30 Nov 2026); re-exported for existing callers.
+export { anatomySection, guestSection, mountAnatomy } from './personal';
 
 /** Ordering as a paper trail: a thread that draws through four slips. */
 export function trailSection(opts: { id?: string; heading?: string; link?: boolean } = {}): string {
@@ -243,22 +136,6 @@ export function trailSection(opts: { id?: string; heading?: string; link?: boole
       </div>
       <ol class="trail__steps" data-stagger>${ORDER_STEPS.map((s, i) => `<li class="slip"><span class="slip__n">${String(i + 1).padStart(2, '0')}</span><div><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></li>`).join('')}</ol>
       ${opts.link ? `<p class="section__more" data-reveal><a class="text-link" href="/how-it-works">More about how it works ${ICON.arrowRight}</a></p>` : ''}
-    </div>
-  </section>`;
-}
-
-/** What guests can rely on, with checked behaviour separated from limits still being confirmed. */
-export function guestSection(): string {
-  return `<section class="section guests" aria-labelledby="guests-title">
-    <div class="container guests__inner">
-      <div class="section__head" data-reveal>
-        <p class="eyebrow">For your guests</p>
-        <h2 id="guests-title">Simple to open</h2>
-      </div>
-      <ul class="guests__list" data-stagger>${GUEST_NOTES.map((g) => `<li class="guest guest--${g.status}">
-        <span class="guest__mark" aria-hidden="true">${g.status === 'checked' ? ICON.check : g.status === 'planned' ? '…' : '!'}</span>
-        <div><span class="guest__tag">${esc(GUEST_STATUS_LABEL[g.status])}</span><h3>${esc(g.title)}</h3><p>${esc(g.text)}</p></div>
-      </li>`).join('')}</ul>
     </div>
   </section>`;
 }

@@ -55,7 +55,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
     await p.locator('[data-mq-toggle]').click(); await p.waitForTimeout(300);
     const mq2 = await p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform); await p.waitForTimeout(700);
     const mq3 = await p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform);
-    ok('384: marquee pause button stops it', mq2 === mq3);
+    ok('384: marquee stop control stops it', mq2 === mq3);
     await p.locator('[data-mq-toggle]').click(); await p.mouse.move(5, 5); await p.waitForTimeout(200); // resume
     const playing = () => p.evaluate(() => [...document.querySelectorAll('[data-e7] video')].some((v) => !v.paused));
     const mqPos = () => p.locator('[data-mq-track]').evaluate((el) => getComputedStyle(el).transform);

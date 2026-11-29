@@ -6,7 +6,6 @@ import { ICON } from '../ui/icons';
 import { envelopeHtml } from '../hero-v7/envelope';
 import { mountOpening } from '../hero-v7/opening';
 import { marqueeHtml, mountMarquee } from '../hero-v7/marquee';
-import { comingUpSection } from './upcoming';
 import { anatomySection, collectionRail, enquiryBand, faqSection, guestSection, mountAnatomy, mountCollection, mountStory, storySection, trailSection } from './sections';
 
 export function homeView(): View {
@@ -33,7 +32,6 @@ export function homeView(): View {
     </div>
   </section>
   ${marqueeHtml()}
-    ${comingUpSection()}
     ${collectionRail()}
     ${storySection()}
     ${anatomySection()}
@@ -44,15 +42,15 @@ export function homeView(): View {
     `,
     mount(root) {
       revealIn(root);
-      mountStory(root);
-      mountAnatomy(root);
+      const offStory = mountStory(root);
+      const offAnatomy = mountAnatomy(root);
       bindEnquiryButtons(root, () => ({ templateName: null }));
       const offRail = mountCollection(root);
       root.classList.add('hx7-main');
       const hero = root.querySelector<HTMLElement>('[data-hx7]')!;
       const opening = mountOpening(hero, { below: Array.from(root.children).filter((el) => el !== hero) as HTMLElement[] });
       const marquee = mountMarquee(root.querySelector<HTMLElement>('[data-mq]')!);
-      return () => { offRail(); opening.destroy(); marquee.destroy(); root.classList.remove('hx7-main'); };
+      return () => { offRail(); offStory(); offAnatomy(); opening.destroy(); marquee.destroy(); root.classList.remove('hx7-main'); };
     },
   };
 }

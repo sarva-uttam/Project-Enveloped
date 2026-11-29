@@ -31,6 +31,8 @@ npm run dev                  # http://127.0.0.1:5190/
 | Production build | `npm run build` → `dist/` |
 | Preview the build | `npm run preview` → <http://127.0.0.1:4190/> |
 | Review checks + screenshots + recording | see the header of `e2e/review.mjs` (configured and unconfigured runs) |
+| Homepage refinements (marquee, story recording, Made personal, guests, WhatsApp) | `npm run dev`, then `node e2e/home-refinements.mjs` |
+| Re-capture the story footage | see the header of `e2e/story-capture.mjs` |
 | Regenerate the share image | `npm run dev`, then `node e2e/make-share-image.mjs` |
 
 **Localhost review defaults to the mobile presentation.** On a PC, the dev server shows the website centred in a

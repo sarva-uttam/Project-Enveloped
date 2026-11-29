@@ -33,7 +33,10 @@ await p.goto(base+'/templates/christmas-magic');await p.waitForTimeout(400);
 ok('Christmas uses approved cover',await p.locator('img[src*="christmas-magic-cover"]').count()>0);
 await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
 ok('quick enquiry honest missing state',await p.locator('dialog[open]').innerText().then(t=>t.includes('Quick enquiry')&&t.includes('Not connected yet')));
-ok('no invented contact links',await p.locator('dialog[open] a[href*="forms.gle"],dialog[open] a[href*="wa.me"]').count()===0);
+// 30 Nov 2026: the owner supplied the WhatsApp Business number, so a WhatsApp link is now expected, and it must be
+// exactly that number. Form links are still not supplied, so none may appear.
+{const wa=await p.locator('dialog[open] a[href*="wa.me"]').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
+ok('no invented contact links (no form links; WhatsApp only to the approved number)',await p.locator('dialog[open] a[href*="forms.gle"],dialog[open] a[href*="docs.google.com"]').count()===0&&wa.length===1&&wa.every(h=>h.startsWith('https://wa.me/23058037538?text=')),wa);}
 await p.screenshot({path:`${out}/384x832-enquiry.png`});await p.keyboard.press('Escape');
 // Owner decision 29 Nov 2026: the 40%/60% split stays internal. Public pages describe an upfront payment and a remaining
 // balance (exact amounts in each quote); this check was inverted on that instruction, not relaxed.

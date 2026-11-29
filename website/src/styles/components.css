@@ -291,3 +291,18 @@ body:has(.action-bar) .toast { bottom: calc(88px + env(safe-area-inset-bottom));
 .flying-token { position: fixed; inset: auto; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; overflow: visible; z-index: 1000; pointer-events: none; filter: drop-shadow(0 8px 10px rgb(110 30 10 / 30%)); }
 .flying-token svg { width: 100%; height: 100%; }
 
+
+/* Shared icon-control tooltip (moved here from studio.css on 30 Nov 2026 so public pages use it too). */
+/* Icon-only controls: tooltip on pointer hover and keyboard focus. The accessible name comes from aria-label, so the
+   tooltip text is not announced twice (generated content does not override aria-label). */
+[data-tip] { position: relative; }
+/* display:none until shown, so a hidden tooltip never widens the page. */
+[data-tip]::after {
+  content: attr(data-tip); display: none; position: absolute; z-index: 30; top: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  padding: 5px 9px; border-radius: 8px; background: var(--night); color: var(--night-ink); font: 600 .78rem/1.2 var(--sans);
+  white-space: nowrap; pointer-events: none;
+}
+@media (hover: hover) { [data-tip]:hover::after { display: block; } }
+[data-tip]:focus-visible::after, [data-tip]:has(:focus-visible)::after { display: block; }
+[data-tip-align="end"]::after { left: auto; right: 0; transform: none; }
+[data-tip-align="start"]::after { left: 0; transform: none; }

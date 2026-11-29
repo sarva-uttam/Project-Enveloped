@@ -46,9 +46,14 @@ messages in WhatsApp Business.
   `surveyCarriesTemplate`); unit tests cover them.
 - `website/src/ui/enquiry.ts` shows "Not connected yet" for every missing setting, so nothing fake is ever shown.
 - Approved quick/detailed entry copy is already on the page.
+- **WhatsApp Business connected (30 Nov 2026):** +230 5803 7538 → `https://wa.me/23058037538`, kept in the committed
+  `website/.env` because it is a public contact value (every visitor can see it in the page and in WhatsApp links;
+  storing it outside Git would not make it private). `.env.local` can override it. Every WhatsApp route keeps the
+  template, concept or custom-request context in the prepared message; the visitor sends it themselves. This is the
+  website's number, separate from the host RSVP number configured inside Christmas Magic.
 
 **Dependencies and missing decisions** (owner inputs, already listed under "Enquiries" in Package 7):
-- WhatsApp Business number; Quick and Detailed form respondent links; optional prefill entry ID for the design name;
+- ~~WhatsApp Business number~~ (supplied and connected 30 Nov 2026); Quick and Detailed form respondent links; optional prefill entry ID for the design name;
   public contact email.
 - Whether custom requests use the Detailed form or a separate form.
 - Form settings: whether email addresses are collected, sign-in required, confirmation wording.
@@ -104,6 +109,18 @@ Ready to personalise), featured flag and the hero video playlist, then preview a
 - Platform foundation (owner-only sign-in with two-factor, storage for images and video).
 - "Source/configuration workflow in owner admin versus Claude production" (OPEN-DECISIONS).
 - Whether published changes go live immediately or through a review step.
+
+**Owner website settings (recorded 30 Nov 2026, not built).** Part of the same owner-only area, never a public or
+unprotected developer page:
+- Public business email: the owner enters it once the domain email exists (until then the Contact page says the
+  business email is not published yet).
+- WhatsApp Business contact (today: `website/.env`).
+- Quick and Detailed survey respondent links (today: `website/.env.local`, not yet supplied).
+- Other website configuration, to be discussed later.
+- Rule: public business configuration (shown to visitors; may live in Git or the settings store) is kept separate
+  from private credentials (API keys, provider secrets, sign-in settings), which never enter the public bundle,
+  `VITE_*` variables or Git, and are managed only in the hosting provider's secret store.
+- Until this area exists, values change through the `.env` files and a rebuild.
 
 **Small first implementation.** A read-only owner page listing every design with its status, cover and featured flag,
 plus one editable field (featured on/off) saved through the foundation, with the same honesty checks the unit tests

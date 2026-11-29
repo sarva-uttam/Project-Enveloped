@@ -279,7 +279,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
     const root = document.querySelector('[data-mq]'), set = root.querySelector('[data-mq-set]'), copies = root.querySelectorAll('[data-mq-copy]');
     const firstX0 = set.querySelector('a').getBoundingClientRect().left; await new Promise((r) => setTimeout(r, 1000)); const firstX1 = set.querySelector('a').getBoundingClientRect().left;
     const tabbable = [...root.querySelectorAll('a')].filter((a) => a.tabIndex >= 0).length;
-    const chips = [...set.querySelectorAll('a')].map((a) => ({ name: a.querySelector('.mq__name').textContent, state: a.querySelector('.mq__state').textContent, href: a.getAttribute('href') }));
+    const chips = [...set.querySelectorAll('a')].map((a) => ({ name: a.querySelector('.mq__name').textContent, labelled: a.hasAttribute('aria-label'), state: a.querySelector('.mq__state')?.textContent ?? null, cls: a.className, href: a.getAttribute('href') }));
     const gapA = copies[0].getBoundingClientRect().left - set.getBoundingClientRect().left, setW = set.getBoundingClientRect().width;
     return { moved: +(firstX1 - firstX0).toFixed(1), running: window.mq.running(), tabbable, real: set.querySelectorAll('a').length, copiesHidden: [...copies].every((n) => n.getAttribute('aria-hidden') === 'true' && !n.hasAttribute('inert') && [...n.querySelectorAll('a')].every((a) => a.tabIndex === -1)), seam: +(gapA - setW).toFixed(2), cover: root.querySelector('[data-mq-track]').getBoundingClientRect().width >= setW + root.querySelector('[data-mq-viewport]').clientWidth * 2 - 1, chips };
   });
@@ -288,10 +288,14 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   ok('marquee wraps seamlessly: copies sit exactly one set apart and always cover the row', Math.abs(m.seam) < 0.5 && m.cover, { seam: m.seam, cover: m.cover });
   ok('repeated chips add no keyboard stops or screen-reader repeats', m.copiesHidden && m.tabbable === m.real, { tabbable: m.tabbable, real: m.real });
   const xmas = m.chips.find((x) => x.name === 'Christmas');
-  ok('availability is accurate and the links work (Christmas ready → filtered templates; custom → custom request)', xmas && xmas.state === 'Ready' && xmas.href === '/templates?occasion=christmas' && m.chips.filter((x) => x.state === 'Ready').length === 1 && m.chips.every((x) => (x.state === 'Custom') === (x.href === '/custom')), { xmas, ready: m.chips.filter((x) => x.state === 'Ready').map((x) => x.name) });
+  // Owner, 30 Nov 2026: the chips are navigation only. No "Ready/Concept/Custom" labels and one visual treatment
+  // (supersedes the v7 availability labels); the visible name is the accessible name. Links must still be right.
+  ok('chips are plain navigation: no status labels, one treatment, links still right (Christmas → filtered templates)', xmas && xmas.href === '/templates?occasion=christmas' && m.chips.every((x) => x.state === null && !x.labelled && x.cls === 'mq__chip') && m.chips.every((x) => x.href === '/custom' || x.href.startsWith('/templates?occasion=')), { xmas, chips: m.chips.map((x) => [x.name, x.href]) });
   await p.locator('[data-mq-toggle]').scrollIntoViewIfNeeded(); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
-  const paused = await p.evaluate(async () => { const a = window.mq.offset(); await new Promise((r) => setTimeout(r, 600)); return { still: window.mq.offset() === a, label: document.querySelector('[data-mq-toggle]').textContent.trim(), aria: document.querySelector('[data-mq-toggle]').getAttribute('aria-label') }; });
-  ok('the pause control stops the row and says how to resume', paused.still && paused.label === 'Play' && /Play/.test(paused.aria), paused);
+  const paused = await p.evaluate(async () => { const a = window.mq.offset(); await new Promise((r) => setTimeout(r, 600)); const t = document.querySelector('[data-mq-toggle]'); return { still: window.mq.offset() === a, text: t.textContent.trim(), aria: t.getAttribute('aria-label'), w: t.getBoundingClientRect().width, h: t.getBoundingClientRect().height }; });
+  // Owner, 30 Nov 2026: no prominent "Pause" button; a discreet icon-only control (no visible word) with an accessible
+  // name and a full 44px target replaces it (supersedes the v7 "Pause/Play" wording check).
+  ok('the discreet stop control stops the row, shows no word, and its name says how to restart', paused.still && paused.text === '' && /^Start the moving occasions$/.test(paused.aria) && paused.w >= 44 && paused.h >= 44, paused);
   await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await p.waitForTimeout(200);
   ok('the play control resumes it', await p.evaluate(() => window.mq.running()));
   // A visible chip that belongs to a hidden copy (pause first so it stays put).

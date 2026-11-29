@@ -61,6 +61,8 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       ? `${subject.templateName}${subject.occasionName ? ` · ${subject.occasionName}` : ''}`
       : 'General enquiry';
 
+  // While the forms are not connected, the working WhatsApp action comes first.
+  const waAction = wa ? `<a class="btn btn--whatsapp btn--block${survey ? '' : ' btn--lg'}" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff="whatsapp">${ICON.whatsapp}Chat on WhatsApp<span class="visually-hidden">(opens WhatsApp)</span></a>` : '';
   d.innerHTML = `<div class="sheet__inner">
     <div class="sheet__grip" aria-hidden="true"></div>
     <div class="sheet__head enquiry__head">
@@ -84,13 +86,12 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       ${survey && name ? `<p class="small muted">${carries ? `The form will already mention ${esc(subject.custom ? '“Custom request”' : `“${name}”`)}.` : `Please mention ${esc(subject.custom ? 'that this is a custom request' : `“${name}”`)} in the form.`}</p>` : ''}
     </div>
     <div class="sheet__actions">
+      ${!survey && wa ? waAction : ''}
       ${!offerQuick ? '' : quick ? `<a class="btn btn--ghost btn--block" href="${esc(quick)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">Quick enquiry ${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>` : unavailableSlot('survey', ICON.form, 'Quick enquiry', 'Not connected yet.')}
       ${survey
         ? `<a class="btn btn--primary btn--block btn--lg" href="${esc(survey)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">${ICON.form}Detailed enquiry${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`
         : unavailableSlot('survey', ICON.form, 'Detailed enquiry', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
-      ${wa
-        ? `<a class="btn btn--whatsapp btn--block" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff="whatsapp">${ICON.chat}Message us on WhatsApp<span class="visually-hidden">(opens WhatsApp)</span></a>`
-        : unavailableSlot('whatsapp', ICON.chat, 'WhatsApp', survey ? 'Not connected yet. Please use the form above.' : 'Not connected yet.')}
+      ${wa ? (survey ? waAction : '') : unavailableSlot('whatsapp', ICON.whatsapp, 'WhatsApp', survey ? 'Not connected yet. Please use the form above.' : 'Not connected yet.')}
       <p class="handoff-status small" role="status" aria-live="polite" data-handoff-status></p>
     </div>
   </div>`;
@@ -120,7 +121,7 @@ export function bindEnquiryButtons(root: ParentNode, resolve: (el: HTMLElement) 
 /** A WhatsApp link, or an honest, quiet "not connected yet" slot in the same place. */
 export function whatsappLink(subject: EnquirySubject, label = 'WhatsApp us', cls = 'btn btn--whatsapp'): string {
   const wa = whatsappUrl(CONTACT, subject);
-  if (!wa) return `<span class="${cls} is-unavailable" aria-disabled="true" data-unavailable="whatsapp">${ICON.chat}WhatsApp not connected yet</span>`;
-  return `<a class="${cls}" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff-inline="whatsapp">${ICON.chat}${esc(label)}<span class="visually-hidden">(opens WhatsApp)</span></a>`;
+  if (!wa) return `<span class="${cls} is-unavailable" aria-disabled="true" data-unavailable="whatsapp">${ICON.whatsapp}WhatsApp not connected yet</span>`;
+  return `<a class="${cls}" href="${esc(wa)}" target="_blank" rel="noopener noreferrer" data-handoff-inline="whatsapp">${ICON.whatsapp}${esc(label)}<span class="visually-hidden">(opens WhatsApp)</span></a>`;
 }
 

@@ -21,9 +21,10 @@ export function howView(): View {
     ${enquiryBand()}`,
     mount(root) {
       revealIn(root);
-      mountStory(root);
-      mountAnatomy(root);
+      const offStory = mountStory(root);
+      const offAnatomy = mountAnatomy(root);
       bindEnquiryButtons(root, () => ({ templateName: null }));
+      return () => { offStory(); offAnatomy(); };
     },
   };
 }

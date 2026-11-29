@@ -1,0 +1,36 @@
+{
+  "source": "templates/christmas-magic dist-review (unchanged), driven with window.__ca step()",
+  "fps": 24,
+  "size": [
+    384,
+    832
+  ],
+  "skip": 1,
+  "templateSeconds": [
+    1,
+    8.5,
+    27,
+    33,
+    44
+  ],
+  "chapters": [
+    0,
+    4.542,
+    14.583,
+    18.375,
+    24.667
+  ],
+  "duration": 25.208,
+  "compression": {
+    "fast": 2,
+    "slowBefore": 1.2,
+    "slowAfter": 0.4
+  },
+  "captured": "2026-11-30",
+  "encoded": {
+    "width": 320,
+    "fps": 15,
+    "codec": "VP9",
+    "crf": 52
+  }
+}
