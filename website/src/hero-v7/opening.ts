@@ -86,6 +86,8 @@ export function mountOpening(hero: HTMLElement, opts: { below?: HTMLElement[] } 
   let mode: 'waiting' | 'playing' | 'settled' = 'waiting';
   let t = 0, raf = 0, last = 0, sparked = false, opened = false, frozenEl: HTMLElement | null = null;
   let inView = true, startTimer = 0, ignoreScroll = false;
+  let releaseHeld = () => {};
+  let heldTimer = 0;
 
   // ---- geometry (offsets are relative to the envelope's resting place, which is the same in both layouts: the stage
   // starts right under the headline) ----
@@ -326,8 +328,28 @@ export function mountOpening(hero: HTMLElement, opts: { below?: HTMLElement[] } 
     listen(document, 'pointerdown', (e) => {
       if (mode === 'settled') return;
       const held = blocks.find((b) => b.el.contains(e.target as Node))?.el ?? null;
+      const before = held?.getBoundingClientRect();
+      const transform = held?.style.transform ?? '';
       frozenEl = held; finish();
-      if (held) setTimeout(() => { if (disposed || !held.isConnected) return; held.style.transition = 'transform .35s ease'; held.style.transform = ''; setTimeout(() => { held.style.transition = ''; held.style.transformOrigin = ''; frozenEl = null; }, 400); }, 450);
+      if (held && before) {
+        // Layout may open before impact, when the held block has no transform yet.
+        // Preserve its actual screen position through pointer-up and native click dispatch.
+        const after = held.getBoundingClientRect();
+        held.style.transform = `translate3d(${before.left - after.left}px, ${before.top - after.top}px, 0) ${transform}`;
+        const pointerId = (e as PointerEvent).pointerId;
+        const release = (event: Event) => {
+          if ((event as PointerEvent).pointerId !== pointerId) return;
+          releaseHeld();
+          heldTimer = window.setTimeout(() => {
+            if (disposed || !held.isConnected) return;
+            held.style.transition = 'transform .35s ease'; held.style.transform = '';
+            heldTimer = window.setTimeout(() => { held.style.transition = ''; held.style.transformOrigin = ''; frozenEl = null; }, 400);
+          }, 0);
+        };
+        releaseHeld = () => { document.removeEventListener('pointerup', release); document.removeEventListener('pointercancel', release); };
+        document.addEventListener('pointerup', release);
+        document.addEventListener('pointercancel', release);
+      }
     });
   }
 
@@ -361,7 +383,7 @@ export function mountOpening(hero: HTMLElement, opts: { below?: HTMLElement[] } 
     // For checks: pose the entrance at a time without running it.
     seek(v) { if (mode === 'settled') return; clearTimeout(startTimer); cancelAnimationFrame(raf); mode = 'playing'; hero.classList.add('is-playing'); if (!opened) geo = measure(); t = v; sparked = v > T.hit + 0.6 ? true : sparked; render(t); },
     start, finish,
-    destroy() { disposed = true; clearTimeout(startTimer); cancelAnimationFrame(raf); stopSettled(); removeInterrupts(); io?.disconnect(); document.removeEventListener('visibilitychange', sync); window.removeEventListener('pageshow', onShow); window.removeEventListener('resize', onResize); },
+    destroy() { disposed = true; releaseHeld(); clearTimeout(heldTimer); clearTimeout(startTimer); cancelAnimationFrame(raf); stopSettled(); removeInterrupts(); io?.disconnect(); document.removeEventListener('visibilitychange', sync); window.removeEventListener('pageshow', onShow); window.removeEventListener('resize', onResize); },
   };
 }
 

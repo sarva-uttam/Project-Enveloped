@@ -28,3 +28,8 @@
 @media (min-width: 900px) { .mq__head, .mq__viewport { max-width: 1180px; margin-left: auto; margin-right: auto; } }
 @media (max-width: 380px) { .mq__label { letter-spacing: .05em; } }
 
+
+/* Every chip fits within the narrowest supported phone, including larger text. */
+.mq__chip { max-width: calc(100vw - 32px); }
+.mq__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mq__icon, .mq__state { flex-shrink: 0; }

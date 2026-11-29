@@ -1,3 +1,4 @@
+import { CONCEPT_STORIES } from './concept-stories';
 // The showroom catalogue: occasions and templates. Kept as plain data so later owner-admin work can manage it
 // without redesigning pages. Availability must stay accurate: only a template that exists may be "available", and
 // every preview in this version is a static image (no playable experience is connected). Approved cover artwork
@@ -37,6 +38,7 @@ export interface PreviewImage {
 }
 
 export interface Template {
+  sellingPoint?: string;
   slug: string;
   name: string;
   occasion: string;
@@ -604,24 +606,20 @@ function occasionConcept(slug: string, alt: string): Template {
   const message = occ.group === 'message';
   return {
     slug,
-    name: occ.name,
+    name: CONCEPT_STORIES[slug].title,
     occasion: slug,
     availability: 'concept',
     kinds: message ? ['wish'] : ['invitation', 'wish'],
-    summary: message
-      ? `Cover artwork for a planned ${occ.name.toLowerCase()} message. The interactive design is still to be made.`
-      : `Cover artwork for a planned ${occ.name} design. The interactive invitation is still to be made.`,
-    experience: [
-      `This is cover artwork for a future ${occ.name} design. The scene, the journey through it and how your message is revealed have not been designed yet.`,
-      'If you would like one for your celebration, tell us. We can discuss designing it with you as a custom request.',
-    ],
+    summary: CONCEPT_STORIES[slug].sellingPoint,
+    sellingPoint: CONCEPT_STORIES[slug].sellingPoint,
+    experience: CONCEPT_STORIES[slug].journey,
     fixed: CONCEPT_FIXED,
     personalised: message ? MESSAGE_PERSONALISED : CONCEPT_PERSONALISED,
     previewNote: CONCEPT_NOTE,
     card: cover(slug, alt),
     gallery: [],
     featured: false,
-    titledByOccasion: true,
+    titledByOccasion: false,
   };
 }
 
@@ -630,7 +628,7 @@ const OCCASION_ORDER = new Map(OCCASIONS.map((o, i) => [o.slug, i]));
 /** Every design in approved occasion order: one per occasion, Christmas Magic the only ready template. */
 export const TEMPLATES: Template[] = [
   CHRISTMAS_MAGIC,
-  ...NAMED_CONCEPTS,
+  ...NAMED_CONCEPTS.map((t) => ({ ...t, sellingPoint: CONCEPT_STORIES[t.occasion].sellingPoint, summary: CONCEPT_STORIES[t.occasion].sellingPoint, experience: CONCEPT_STORIES[t.occasion].journey })),
   ...OCCASION_COVERS.map((c) => occasionConcept(c.slug, c.alt)),
 ].sort((a, b) => (OCCASION_ORDER.get(a.occasion) ?? 0) - (OCCASION_ORDER.get(b.occasion) ?? 0));
 

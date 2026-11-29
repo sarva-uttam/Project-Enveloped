@@ -265,22 +265,32 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   ok('marquee wraps seamlessly: copies sit exactly one set apart and always cover the row', Math.abs(m.seam) < 0.5 && m.cover, { seam: m.seam, cover: m.cover });
   ok('repeated chips add no keyboard stops or screen-reader repeats', m.copiesHidden && m.tabbable === m.real, { tabbable: m.tabbable, real: m.real });
   const xmas = m.chips.find((x) => x.name === 'Christmas');
-  ok('availability is accurate and the links work (Christmas ready → filtered templates; custom → custom request)', xmas && xmas.state === 'Ready to personalise' && xmas.href === '/templates?occasion=christmas' && m.chips.filter((x) => x.state === 'Ready to personalise').length === 1 && m.chips.every((x) => (x.state === 'Custom request') === (x.href === '/custom')), { xmas, ready: m.chips.filter((x) => x.state === 'Ready to personalise').map((x) => x.name) });
+  ok('availability is accurate and the links work (Christmas ready → filtered templates; custom → custom request)', xmas && xmas.state === 'Ready' && xmas.href === '/templates?occasion=christmas' && m.chips.filter((x) => x.state === 'Ready').length === 1 && m.chips.every((x) => (x.state === 'Custom') === (x.href === '/custom')), { xmas, ready: m.chips.filter((x) => x.state === 'Ready').map((x) => x.name) });
   await p.locator('[data-mq-toggle]').scrollIntoViewIfNeeded(); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
   const paused = await p.evaluate(async () => { const a = window.mq.offset(); await new Promise((r) => setTimeout(r, 600)); return { still: window.mq.offset() === a, label: document.querySelector('[data-mq-toggle]').textContent.trim(), aria: document.querySelector('[data-mq-toggle]').getAttribute('aria-label') }; });
   ok('the pause control stops the row and says how to resume', paused.still && paused.label === 'Play' && /Play/.test(paused.aria), paused);
   await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await p.waitForTimeout(200);
   ok('the play control resumes it', await p.evaluate(() => window.mq.running()));
   // A visible chip that belongs to a hidden copy (pause first so it stays put).
-  const copyChip = async () => p.evaluate(() => { const v = document.querySelector('[data-mq-viewport]').getBoundingClientRect();
-    const a = [...document.querySelectorAll('[data-mq-copy] a')].find((e) => { const r = e.getBoundingClientRect(); return r.left > v.left + 20 && r.right < v.right - 20; });
-    if (!a) return null; const r = a.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; const hit = document.elementFromPoint(x, y); return { x, y, href: a.getAttribute('href'), hitIsLink: !!hit && hit.closest('a') === a }; });
-  const showCopies = () => p.evaluate(() => { const w = document.querySelector('[data-mq-set]').getBoundingClientRect().width; document.querySelector('[data-mq-track]').style.transform = `translate3d(${(-w - 40).toFixed(1)}px, 0, 0)`; });
+  // A clone only needs a genuine 44px visible hit region; it need not fit wholly between both edge fades.
+  // Do not reposition the track in the test: that detached its pixels from the controller's actual offset.
+  const copyChip = async () => p.evaluate(() => {
+    const v = document.querySelector('[data-mq-viewport]').getBoundingClientRect();
+    for (const a of document.querySelectorAll('[data-mq-copy] a')) {
+      const r = a.getBoundingClientRect();
+      const left = Math.max(r.left, v.left + 16), right = Math.min(r.right, v.right - 16);
+      if (right - left < 44) continue;
+      const x = (left + right) / 2, y = r.top + r.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      if (hit?.closest('a') === a) return { x, y, href: a.getAttribute('href'), hitIsLink: true };
+    }
+    return null;
+  });
   const vp = await p.evaluate(() => { const r = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
   await p.mouse.move(vp.x, vp.y); await p.waitForTimeout(150);
   ok('hovering the row pauses it', !(await p.evaluate(() => window.mq.running())));
   await p.mouse.move(5, 5); await p.waitForTimeout(150);
-  await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await showCopies();
+  await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
   const cc = await copyChip();
   await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
   if (cc) { await p.mouse.move(cc.x, cc.y); await p.mouse.down(); await p.mouse.move(cc.x + 60, cc.y, { steps: 5 }); await p.mouse.up(); await p.mouse.move(5, 5); }
@@ -291,7 +301,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   await p.focus('[data-mq-toggle]'); for (let i = 0; i < 8; i++) await p.keyboard.press('Tab'); // real keyboard focus onto the last chip
   const foc = await p.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(), v = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { running: window.mq.running(), inView: r.left >= v.left - 1 && r.right <= v.right + 1 }; });
   ok('keyboard focus pauses the row and brings the focused chip into view', !foc.running && foc.inView, foc);
-  await p.evaluate(() => document.activeElement.blur()); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5); await showCopies();
+  await p.evaluate(() => document.activeElement.blur()); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
   const tap = await copyChip();
   ok('a visible repeated chip is a working link under the finger', !!tap && tap.hitIsLink, tap);
   if (tap) { await p.mouse.click(tap.x, tap.y); await p.waitForTimeout(600); }

@@ -59,7 +59,7 @@ export const GUEST_NOTES: GuestNote[] = [
   { title: 'Nothing to install', text: 'The invitation runs in the phone’s web browser. There is no app to download.', status: 'checked' },
   { title: 'No sign-up for guests', text: 'Opening the invitation does not ask guests to create an account or log in.', status: 'checked' },
   { title: 'Fine without sound', text: 'Music is a soft background. Every word of your message is on screen, so it reads the same with the sound off.', status: 'checked' },
-  { title: 'Shared as one link', text: 'You receive your guest link by email to send however you usually share things: WhatsApp, Messenger, SMS or email. It stays available for one week, on dates set in your quote. Hosting for finished invitations is still being set up.', status: 'planned' },
+  { title: 'Shared as one link', text: 'You receive your guest link by email to send however you usually share things: WhatsApp, Messenger, SMS or email. It stays available for one week, on dates set in your quote.', status: 'planned' },
   { title: 'Known device limits', text: 'It uses 3D graphics in the browser and is made for recent phones. Very old phones or battery-saving modes may run it more slowly. So far it has been checked in desktop Chrome with phone-sized screens; checks on a range of real phones are still to come.', status: 'limit' },
 ];
 

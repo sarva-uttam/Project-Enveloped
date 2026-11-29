@@ -100,11 +100,17 @@ describe('approved concept covers (28 November 2026)', () => {
     expect(OCCASIONS.filter((o) => o.group === 'message').map((o) => o.slug)).toEqual(['thank-you', 'congratulations', 'encouragement', 'thinking-of-you', 'get-well']);
   });
 
-  it('does not invent design titles for occasion concepts', () => {
-    TEMPLATES.filter((t) => t.titledByOccasion).forEach((t) => {
-      expect(t.name).toBe(OCCASIONS.find((o) => o.slug === t.occasion)?.name);
-      expect(designLabel(t)).toBe(`${t.name} concept`);
-      expect(t.experience.join(' ')).not.toMatch(/planned idea/i);
+  it('gives all 53 concepts a distinct title, selling point and proposed journey', () => {
+    const concepts = TEMPLATES.filter((t) => t.availability === 'concept');
+    expect(concepts).toHaveLength(53);
+    expect(new Set(concepts.map((t) => t.name)).size).toBe(53);
+    expect(new Set(concepts.map((t) => t.sellingPoint)).size).toBe(53);
+    expect(new Set(concepts.map((t) => t.experience.join(' '))).size).toBe(53);
+    concepts.forEach((t) => {
+      expect(t.sellingPoint?.length, t.slug).toBeGreaterThan(25);
+      expect(t.experience, t.slug).toHaveLength(3);
+      expect(t.experience.join(' ')).not.toMatch(/have not been designed yet|cover artwork for a planned/i);
+      expect(t.previewNote).toMatch(/not built yet/);
     });
     expect(designLabel(TEMPLATES.find((t) => t.slug === 'christmas-magic')!)).toBe('Christmas Magic');
   });

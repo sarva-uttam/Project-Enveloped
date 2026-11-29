@@ -10,8 +10,8 @@ const SPEED = 26; // px per second
 const RESUME_AFTER = 2200; // ms after the last touch or drag
 
 type State = 0 | 1 | 2;
-// Full status names, matching the catalogue labels ("Design concept" for every undeveloped design).
-const LABEL = ['Ready to personalise', 'Design concept', 'Custom request'] as const;
+// Compact visible labels; accessible names retain the full occasion and availability.
+const LABEL = ['Ready', 'Concept', 'Custom'] as const;
 
 function items(): string {
   const state = (slug: string): State => TEMPLATES.some((t) => t.occasion === slug && t.availability === 'available') ? 0 : countByOccasion(TEMPLATES, slug) ? 1 : 2;
@@ -19,7 +19,9 @@ function items(): string {
   return list.map((o) => {
     const st = state(o.slug);
     const href = st === 2 ? '/custom' : `/templates?occasion=${o.slug}`;
-    return `<li><a class="mq__chip mq__chip--s${st}" href="${href}"><span class="mq__icon">${OCCASION_ICON[o.slug] ?? ''}</span><span class="mq__name">${esc(o.name)}</span><span class="mq__state">${LABEL[st]}</span></a></li>`;
+    const visibleName = o.slug === 'chinese-spring-festival' ? 'Chinese New Year' : o.name;
+    const fullStatus = st === 0 ? 'Ready to personalise' : st === 1 ? 'Design concept' : 'Custom request';
+    return `<li><a aria-label="${esc(o.name)} · ${fullStatus}" class="mq__chip mq__chip--s${st}" href="${href}"><span class="mq__icon">${OCCASION_ICON[o.slug] ?? ''}</span><span class="mq__name">${esc(visibleName)}</span><span class="mq__state">${LABEL[st]}</span></a></li>`;
   }).join('');
 }
 

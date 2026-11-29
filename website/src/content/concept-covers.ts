@@ -1,6 +1,6 @@
 // The 48 occasion covers approved on 28 November 2026 (assets/catalogue/proposals-2026-11-28/). Each is concept
-// artwork for an occasion, not a developed invitation. Designs are titled by their occasion name because no design
-// titles have been approved for them. Alt text describes what each image actually shows (checked by eye), not the
+// artwork for an occasion, not a developed invitation. Display titles and proposed journeys live in concept-stories.ts.
+// Alt text describes what each image actually shows (checked by eye), not the
 // generation prompt. Web copies: public/images/covers/<slug>-<width>.webp (tools/catalogue-covers/build.mjs).
 
 export interface OccasionCover {

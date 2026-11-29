@@ -65,6 +65,7 @@ export function detailView(ctx: RouteContext): View {
               <span class="detail__hint">${AVAILABILITY_HINT[t.availability]}</span>
             </div>
             <p class="detail__summary">${t.summary}</p>
+            ${t.availability === 'concept' ? raw('<p class="small muted">Creative direction · proposed sequence, subject to design and feasibility review.</p>') : ''}
 
             <div class="detail__cta" data-reveal>
               <p>${copy.lead}</p>
@@ -75,7 +76,7 @@ export function detailView(ctx: RouteContext): View {
             </div>
 
             <section class="detail__section" data-reveal aria-labelledby="exp-title">
-              <h2 id="exp-title" class="h3">${t.availability === 'available' ? 'The experience' : 'The idea'}</h2>
+              <h2 id="exp-title" class="h3">${t.availability === 'available' ? 'The experience' : 'The proposed experience'}</h2>
               ${t.experience.map((p) => raw(`<p>${esc(p)}</p>`))}
             </section>
 
@@ -89,7 +90,7 @@ export function detailView(ctx: RouteContext): View {
                 <ul>${t.fixed.map((x) => raw(`<li>${esc(x)}</li>`))}</ul>
               </div>
             </section>
-            <p class="small muted" data-reveal>${FIXED_EXPLAINER}</p>
+            <p class="small muted" data-reveal>${t.availability === 'concept' ? 'The setting and sequence above are a proposed direction. We agree the scope before development; custom changes can be discussed in your enquiry.' : FIXED_EXPLAINER}</p>
 
             <section class="detail__section detail__price" data-reveal aria-labelledby="price-title">
               <h2 id="price-title" class="h4">Price</h2>
