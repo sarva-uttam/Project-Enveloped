@@ -33,7 +33,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Let guests discover your wedding details at the end of a garden path.",
     "journey": [
       "Follow a flower-lined path toward a quiet pavilion.",
-      "The camera circles the small table as a sealed invitation is gently unfastened.",
+      "The view circles the small table as a sealed invitation is gently unfastened.",
       "Your wedding wording opens for reading, with the garden framing the moment."
     ]
   },
@@ -48,7 +48,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "new-year": {
     "title": "Midnight by the Sea",
-    "sellingPoint": "Give the new year a quiet beginning and a bright reveal.",
+    "sellingPoint": "Start the year quietly, then end on a bright reveal.",
     "journey": [
       "Arrive on a seaside terrace just before the celebration begins.",
       "Two glasses rise for a toast as a few fireworks open over the lagoon.",
@@ -68,23 +68,23 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "Colours in the Courtyard",
     "sellingPoint": "Turn three bowls of colour into one joyful invitation.",
     "journey": [
-      "Enter a flower-filled courtyard and approach the bowls on the stone bench.",
+      "Step into a flower-filled courtyard and cross to the bowls on the stone bench.",
       "A short swirl draws a ribbon of colour from each bowl across the paving.",
       "The colours settle around your Holi message without covering the words."
     ]
   },
   "ganesh-chaturthi": {
-    "title": "Marigold Welcome",
+    "title": "Marigolds and Modak",
     "sellingPoint": "A calm, respectful setting for sharing your Ganesh Chaturthi gathering.",
     "journey": [
       "Approach a marigold-garlanded Ganesh figure with modak and a softly lit diya before it.",
-      "The camera pauses beside the modak and the lamp while the marigolds and warm light come into focus.",
+      "The view pauses beside the modak and the lamp while the marigolds and warm light come into focus.",
       "Your gathering details or greeting open on a separate card, set apart from the figure."
     ]
   },
   "maha-shivaratri": {
     "title": "By the Sacred Lake",
-    "sellingPoint": "Let a peaceful lakeside approach lead into your message.",
+    "sellingPoint": "A peaceful lakeside walk that leads gently into your message.",
     "journey": [
       "Follow a quiet stone path beside the lake at dusk.",
       "The view moves past the offering tray and rests near the small illuminated shrine.",
@@ -96,7 +96,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Share the occasion through a respectful courtyard scene.",
     "journey": [
       "Enter a temple courtyard prepared with flowers and ceremonial milk pots.",
-      "The camera follows the flowerwork of the cavadee before drawing back to the entrance.",
+      "The view follows the flowerwork of the cavadee before drawing back to the entrance.",
       "Your ceremony or gathering information appears on a separate invitation card."
     ]
   },
@@ -124,7 +124,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "journey": [
       "Arrive at a family veranda overlooking the lagoon, with the flag in the garden.",
       "The view joins the table as glasses rise in a short celebratory toast.",
-      "The camera turns toward the open view and your celebration details appear."
+      "The view turns toward the open view and your celebration details appear."
     ]
   },
   "valentines-day": {
@@ -156,7 +156,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "fathers-day": {
     "title": "His Favourite Corner",
-    "sellingPoint": "Give a familiar quiet corner a personal surprise.",
+    "sellingPoint": "Hide a personal surprise in his favourite quiet corner.",
     "journey": [
       "Approach an armchair with a book, tea and a small wrapped gift nearby.",
       "The book opens and a tucked-in bookmark slips into view.",
@@ -164,12 +164,12 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     ]
   },
   "mens-day": {
-    "title": "A Moment of Thanks",
+    "title": "Sunset by the Shore",
     "sellingPoint": "A thoughtful pause to recognise someone who matters.",
     "journey": [
       "Begin beside a picnic bench overlooking the coast.",
-      "A flask is set down and the ribbon on the appreciation gift loosens.",
-      "A card inside the gift reveals your message for International Men's Day."
+      "The flask is set down beside the gift and the sealed letter slides forward.",
+      "The letter opens with your message for International Men's Day."
     ]
   },
   "grandparents-day": {
@@ -182,16 +182,16 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     ]
   },
   "friendship-day": {
-    "title": "Another Round Together",
+    "title": "A Seat Saved for You",
     "sellingPoint": "Save a seat for a friend at the next get-together.",
     "journey": [
-      "Enter a garden corner with colourful chairs, mugs and a board game.",
+      "Wander into a garden corner with colourful chairs, mugs and a board game.",
       "A mug is filled and set at the one empty chair, saving it for your guest.",
       "A small card turns over to show your friendship message or gathering details."
     ]
   },
   "childrens-day": {
-    "title": "Little Adventures",
+    "title": "Adventures on the Page",
     "sellingPoint": "A playful paper journey for a celebration full of curiosity.",
     "journey": [
       "Explore a reading corner with blocks, a toy boat and an open picture book.",
@@ -201,9 +201,9 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "teachers-day": {
     "title": "Beyond the Classroom",
-    "sellingPoint": "Give thanks through the small things that make a classroom familiar.",
+    "sellingPoint": "Say thank you through the small things that make a classroom familiar.",
     "journey": [
-      "Enter a quiet classroom after the lesson has ended.",
+      "Sit down in a quiet classroom after the lesson has ended.",
       "A notebook opens beside the pencils and flowers, revealing a tucked-in thank-you card.",
       "Your message appears on the card while the classroom remains softly lit behind it."
     ]
@@ -231,8 +231,8 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Return to a table for two and the memories you choose to share.",
     "journey": [
       "Settle at a candlelit anniversary table overlooking the sunset.",
-      "The camera moves past the small cake as the two glasses are raised to each other.",
-      "A card tucked among the roses opens with your anniversary message or celebration details."
+      "The view moves past the small cake to two rings resting on a folded napkin.",
+      "The napkin opens around a card carrying your anniversary message or celebration details."
     ]
   },
   "vow-renewal": {
@@ -255,7 +255,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "graduation": {
     "title": "The Tassel Turns",
-    "sellingPoint": "Let the achievement lead naturally into the next celebration.",
+    "sellingPoint": "Turn a hard-won diploma into the invitation for what comes next.",
     "journey": [
       "Approach a desk where a graduation cap rests beside a rolled diploma.",
       "The tassel swings aside and the diploma ribbon unfastens.",
@@ -291,7 +291,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "retirement": {
     "title": "Time of Your Own",
-    "sellingPoint": "Open a new chapter with room to slow down.",
+    "sellingPoint": "Mark the start of slower, sunnier days.",
     "journey": [
       "Move out onto a peaceful seaside veranda.",
       "The sun hat is set aside and the open book's pages turn to an illustrated coastal route.",
@@ -308,16 +308,16 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     ]
   },
   "baby-shower": {
-    "title": "A Little Welcome",
+    "title": "A Bunny and a Bow",
     "sellingPoint": "Build a warm welcome around a small gift and a shared celebration.",
     "journey": [
-      "Enter a garden gathering with a small cake, gifts and a knitted rabbit.",
+      "Join a garden gathering with a small cake, gifts and a soft toy bunny.",
       "A ribbon opens on a gift beside the toy, revealing a folded invitation.",
       "The invitation rises with your baby-shower details and the wording you choose."
     ]
   },
   "gender-reveal": {
-    "title": "The Secret Inside",
+    "title": "Pink or Blue?",
     "sellingPoint": "Keep the surprise concealed until your chosen reveal moment.",
     "journey": [
       "Approach a large gift box tied with a pink and blue ribbon, beside a cake in the dusk garden.",
@@ -326,11 +326,11 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     ]
   },
   "newborn": {
-    "title": "Welcome, Little One",
+    "title": "The Cradle by the Window",
     "sellingPoint": "Introduce a new arrival with a quiet, tender reveal.",
     "journey": [
       "Morning light reaches an empty woven cradle and a neatly folded blanket.",
-      "The camera turns from the tiny socks toward the waiting announcement envelope.",
+      "The view turns from the tiny socks toward the waiting announcement envelope.",
       "Your baby's name and the details you choose to share appear on the card."
     ]
   },
@@ -348,7 +348,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "A peaceful chapel setting for a personal ceremony invitation.",
     "journey": [
       "Enter a sunlit chapel and approach the baptismal font respectfully.",
-      "The camera pauses beside the candle and white flowers, then turns to a folded invitation.",
+      "The view pauses beside the candle and white flowers, then turns to a folded invitation.",
       "Your christening or baptism details open on the card, separate from the font."
     ]
   },
@@ -366,7 +366,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Make the invitation feel like coming back to a place together.",
     "journey": [
       "Follow the garden toward a shared table beneath a mango tree.",
-      "The camera moves along the place settings and stops at a seat left for the guest.",
+      "The view moves along the place settings and stops at a seat left for the guest.",
       "Their place card opens into your reunion invitation or family message."
     ]
   },
@@ -383,14 +383,14 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "See You in the Garden",
     "sellingPoint": "A relaxed invitation with the atmosphere of a backyard evening.",
     "journey": [
-      "Enter a garden where a barbecue and picnic table are ready.",
-      "The grill lid lifts briefly, then the view follows a serving board toward the table.",
-      "A card beside the shared plates reveals your barbecue invitation."
+      "Smoke rises from a garden barbecue beside a ready picnic table.",
+      "Skewers turn on the open grill, then the view drifts toward the picnic table.",
+      "A card propped by the fruit bowl reveals your barbecue invitation."
     ]
   },
   "garden-party": {
     "title": "Under the Greenery",
-    "sellingPoint": "Let a small garden gathering begin with a cup and an invitation.",
+    "sellingPoint": "Pour the tea, then share the details of your garden gathering.",
     "journey": [
       "Follow the bunting through a leafy garden toward a tea table.",
       "A teapot pours into a cup as the view settles among the flowers.",
@@ -417,10 +417,10 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "farewell": {
     "title": "Until Next Time",
-    "sellingPoint": "Make a goodbye feel like the beginning of another chapter.",
+    "sellingPoint": "Make a goodbye feel like a promise to meet again.",
     "journey": [
-      "Arrive on a terrace with a suitcase waiting beside an empty chair.",
-      "The travel tag turns over and a note slips from its holder.",
+      "Arrive on a harbour terrace where a suitcase waits beside a blanket-draped chair.",
+      "The lantern brightens and the note on the small table is lifted toward you.",
       "Your farewell message or gathering invitation opens against the sunset."
     ]
   },
@@ -438,13 +438,13 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Give a simple thank-you the care of a gift.",
     "journey": [
       "Move toward a bouquet and a sealed letter in warm window light.",
-      "The twine around the letter loosens and the flower seal lifts.",
+      "The wax seal lifts from the letter, with the twine-tied bouquet resting beside it.",
       "Your personal thank-you unfolds, with the flowers kept beside the page."
     ]
   },
   "congratulations": {
     "title": "Here's to You",
-    "sellingPoint": "Give someone's good news a small celebration of its own.",
+    "sellingPoint": "Mark someone's good news with a celebration of its own.",
     "journey": [
       "Arrive at a table with a wrapped gift and two sparkling drinks.",
       "The gold bow loosens and the red envelope beside the gift slides forward.",
@@ -456,8 +456,8 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Offer a quiet reminder that there is more ahead.",
     "journey": [
       "Follow a short garden path toward a closed gate in the early light.",
-      "The gate opens to a brighter view while a note waits on the nearby bench.",
-      "The note unfolds with your words of encouragement; nothing asks the recipient to respond."
+      "The view rests on the open gateway as the sunrise brightens, then turns to the letter on the bench.",
+      "The letter unfolds with your words of encouragement; nothing asks the recipient to respond."
     ]
   },
   "thinking-of-you": {
@@ -465,12 +465,12 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Send a little warmth without needing a special occasion.",
     "journey": [
       "Settle beside a rainy window with tea and a frangipani bloom.",
-      "The camera turns from the rain toward a letter on the cushioned seat.",
+      "The view turns from the rain toward a letter on the cushioned seat.",
       "Your thinking-of-you message opens while the rain stays gently in the background."
     ]
   },
   "get-well": {
-    "title": "A Little Comfort",
+    "title": "Breakfast in Bed",
     "sellingPoint": "Bring a gentle message of care into a quiet room.",
     "journey": [
       "Morning light reaches a bedside tray with tea, fruit and flowers.",

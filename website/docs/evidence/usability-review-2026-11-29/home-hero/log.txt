@@ -7,7 +7,7 @@ PASS 384: compact start before the entrance
 PASS 384: entrance runs by itself and settles open
 PASS 384: headline never moves
 PASS 384: impact moves Browse templates down into its new place
-METRIC 384x832 layout shift during entrance (Chromium CLS, deliberate cascade) 0.11
+METRIC 384x832 layout shift during entrance (Chromium CLS, deliberate cascade) 0.115
 PASS 384: letter video plays in the cycle
 PASS 384: playlist rotates to another clip
 PASS 384: occasion marquee drifts

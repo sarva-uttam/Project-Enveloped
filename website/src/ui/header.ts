@@ -55,7 +55,7 @@ export function headerHtml(): string {
       <a class="drawer__more" href="/occasions">All occasions<span>${conceptOccasions} design concepts · annual, family and personal occasions</span></a>
       <div class="drawer__custom">
         <p>Celebrating something else?</p>
-        <a class="btn btn--ghost btn--sm" href="/custom">Ask for a custom design</a>
+        <a class="btn btn--ghost btn--sm" href="/custom">Request a design</a>
       </div>
       <ul class="drawer__small">
         <li><a href="/contact">Contact</a></li>

@@ -21,8 +21,8 @@ function gallery(t: Template): string {
 
 function enquiryCopy(t: Template): { lead: string; button: string } {
   return t.availability === 'available'
-    ? { lead: 'Tell us about your event. We send you a written quote before any work or payment.', button: `Enquire about ${t.name}` }
-    : { lead: 'Not built yet, so it cannot be ordered as a template. Tell us you are interested, or ask for a custom design based on this idea.', button: 'Ask about this concept' }; // concept names are long; the dialog heading names the design
+    ? { lead: 'Tell us about your event. We send you a written quote before any work or payment.', button: 'Start an enquiry' } /* fits a 360px panel; the dialog heading names the template */
+    : { lead: 'Like this idea? Tell us you are interested, or ask for a custom design based on it.', /* "not built" is stated under the badge */ button: 'Ask about this concept' }; // concept names are long; the dialog heading names the design
 }
 
 export function detailView(ctx: RouteContext): View {

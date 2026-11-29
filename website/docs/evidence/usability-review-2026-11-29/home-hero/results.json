@@ -61,7 +61,7 @@
           0
         ],
         "t1": [
-          2.3128,
+          2.3282,
           0
         ]
       }
@@ -79,8 +79,8 @@
       "name": "384: occasion marquee drifts",
       "pass": true,
       "detail": {
-        "mq0": "matrix(1, 0, 0, 1, -898.86, 0)",
-        "mq1": "matrix(1, 0, 0, 1, -877.63, 0)"
+        "mq0": "matrix(1, 0, 0, 1, -899.28, 0)",
+        "mq1": "matrix(1, 0, 0, 1, -878.05, 0)"
       }
     },
     {
@@ -95,8 +95,8 @@
       "name": "384: off screen the marquee stops",
       "pass": true,
       "detail": {
-        "offA": "matrix(1, 0, 0, 1, -870.86, 0)",
-        "offB": "matrix(1, 0, 0, 1, -870.86, 0)"
+        "offA": "matrix(1, 0, 0, 1, -871.29, 0)",
+        "offB": "matrix(1, 0, 0, 1, -871.29, 0)"
       }
     },
     {
@@ -111,8 +111,8 @@
       "name": "384: hidden tab stops the marquee",
       "pass": true,
       "detail": {
-        "hidA": "matrix(1, 0, 0, 1, -767.14, 0)",
-        "hidB": "matrix(1, 0, 0, 1, -767.14, 0)"
+        "hidA": "matrix(1, 0, 0, 1, -767.48, 0)",
+        "hidB": "matrix(1, 0, 0, 1, -767.48, 0)"
       }
     },
     {
@@ -254,7 +254,7 @@
     },
     {
       "name": "384x832 layout shift during entrance (Chromium CLS, deliberate cascade)",
-      "value": 0.11
+      "value": 0.115
     },
     {
       "name": "412x915 layout shift during entrance (Chromium CLS, deliberate cascade)",

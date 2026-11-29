@@ -53,6 +53,19 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   await c.close();
 }
 
+// The exact contact boundary, checked every run (a natural run only lands on it by chance).
+{
+  const pose = async (t) => { const { c, p } = await page(); await p.goto(`${URL0}?reset`); await p.waitForTimeout(300);
+    const r = await p.evaluate((t) => { window.hx.seek(t); const btn = window.hx.blocks()[0];
+      return { tf: btn.style.transform, sparks: [...document.querySelectorAll('[data-hx7-sparks] i')].reduce((n, e) => n + e.getAnimations().length, 0), open: document.querySelector('[data-hx7]').classList.contains('is-open') }; }, t);
+    await c.close(); return r; };
+  const before = await pose(1.6 - 1e-6), at = await pose(1.6), next = await pose(1.6 + 1 / 60);
+  ok('just before contact: no sparks, button untouched, layout not yet open', before.sparks === 0 && before.tf === '' && !before.open, before);
+  ok('at contact: sparks start and the button is held in the cascade at its old place', at.sparks > 0 && at.open && /translateY\(-\d/.test(at.tf), at);
+  const tilt = +(/rotate\((-?[\d.]+)deg\)/.exec(next.tf)?.[1] ?? 0);
+  ok('one frame after contact: the button visibly tilts while the sparks still run', next.sparks > 0 && tilt > 0.5, { ...next, tilt });
+}
+
 // The natural run at 384: every frame of the impact cascade, measured.
 {
   const { c, p } = await page();
@@ -73,7 +86,17 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   const firstSpark = s.findIndex((f) => f.sparks > 0), firstTip = s.findIndex((f) => (f.tf[0] || '').includes('rotate'));
   const startMs = s.findIndex((f) => f.state === 'playing');
   ok('the entrance starts about 1 s after the page shows', startMs >= 0 && s[startMs].ms > 850 && s[startMs].ms < 1400, { startedAtMs: startMs >= 0 ? Math.round(s[startMs].ms) : null });
-  ok('contact frame: the sparks and the button reaction start in the same frame', firstSpark > 0 && firstSpark === firstTip, { firstSpark, firstTip, t: s[firstSpark]?.t });
+  // The tilt grows from rest (3.6° peak, cubic onset over 0.12 s ≈ 90°/s at contact) and is only written once it
+  // reaches 0.0005°, i.e. ~5.6 µs after contact. Timers are coarsened to 0.1 ms, so the clock can land exactly on the
+  // contact time; inside that window the button must have entered the cascade on the contact frame and be visibly
+  // tilted on the next one. Outside it the check is unchanged. The boundary itself is checked deterministically below.
+  const WINDOW = 0.0005 / ((3 * 3.6) / 0.12);
+  const contactDt = firstSpark > 0 ? s[firstSpark].t - 1.6 : NaN;
+  const atBoundary = contactDt >= 0 && contactDt < WINDOW;
+  const entered = firstSpark > 0 && /translateY\(/.test(s[firstSpark].tf[0] || '');
+  ok('contact frame: the sparks and the button reaction start in the same frame',
+    firstSpark > 0 && (atBoundary ? entered && firstTip === firstSpark + 1 : firstSpark === firstTip),
+    { firstSpark, firstTip, contactDt, atBoundary, entered });
   const sparkEnd = s.findIndex((f, i) => i > firstSpark && f.sparks === 0);
   ok('sparks are brief (gone within 0.7 s)', sparkEnd > 0 && s[sparkEnd].ms - s[firstSpark].ms < 700, { ms: sparkEnd > 0 ? Math.round(s[sparkEnd].ms - s[firstSpark].ms) : null });
   const fall = s.slice(firstTip);

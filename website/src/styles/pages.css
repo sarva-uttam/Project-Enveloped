@@ -26,7 +26,9 @@
 .chapter { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 44px; padding: 10px 4px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 4%); color: var(--night-ink-2); text-align: center; transition: background var(--t-med), color var(--t-med); }
 .chapter:hover { background: rgb(255 255 255 / 8%); }
 .chapter__n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 25%); font: 600 .9rem/1 var(--serif); transition: background var(--t-med), border-color var(--t-med), color var(--t-med); }
-.chapter__title { font: 600 var(--fs-meta)/1.25 var(--sans); }
+.chapter__title { font: 600 var(--fs-meta)/1.25 var(--sans); text-wrap: balance; }
+/* Narrow phones: four tabs share ~320px; balanced two-line titles instead of one word per line. */
+@media (max-width: 420px) { .chapter { padding: 10px 2px; } .chapter__title { font-size: .74rem; letter-spacing: -.005em; } }
 .chapter.is-on { background: rgb(255 255 255 / 10%); color: #fff; box-shadow: inset 0 -2px 0 var(--vermilion); }
 .chapter.is-on .chapter__n { background: var(--vermilion); border-color: var(--vermilion); color: #fff; }
 .chapter:focus-visible { outline-color: var(--gold); }

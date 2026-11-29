@@ -1,6 +1,6 @@
 PASS 360: large three-line headline, red italic final phrase, header unchanged {"title":44.28,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
 PASS 360: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
-PASS 360: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4757,"y":0}
+PASS 360: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4734000000014901,"y":0}
 PASS 360: the envelope starts beyond the left edge, small {"right":-38,"width":25}
 PASS 360: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[48,31,16,6],"hit":{"low":243,"x":222,"btnTop":243,"btnL":20,"btnR":340}}
 PASS 360: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":319,"bottom":488,"left":73,"right":314},"cap":{"top":519,"bottom":543,"left":20,"right":340},"btn":{"top":567,"bottom":621,"left":20,"right":340},"link":{"top":631,"bottom":675,"left":20,"right":291}}
@@ -9,7 +9,7 @@ PASS 360: the old paragraph, the temporary-artwork note and the old village/fram
 PASS 360: no horizontal overflow
 PASS 384: large three-line headline, red italic final phrase, header unchanged {"title":47.232,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
 PASS 384: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
-PASS 384: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4752000000029803,"y":0}
+PASS 384: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4758000000014901,"y":0}
 PASS 384: the envelope starts beyond the left edge, small {"right":-39,"width":26}
 PASS 384: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[51,33,17,6],"hit":{"low":252,"x":237,"btnTop":252,"btnL":20,"btnR":364}}
 PASS 384: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":335,"bottom":515,"left":78,"right":335},"cap":{"top":548,"bottom":572,"left":20,"right":364},"btn":{"top":596,"bottom":650,"left":20,"right":364},"link":{"top":660,"bottom":704,"left":20,"right":291}}
@@ -18,7 +18,7 @@ PASS 384: the old paragraph, the temporary-artwork note and the old village/fram
 PASS 384: no horizontal overflow
 PASS 412: large three-line headline, red italic final phrase, header unchanged {"title":50.676,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64}
 PASS 412: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":24,"gapColl":0}
-PASS 412: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4753000000029801,"y":0}
+PASS 412: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4720999999999998,"y":0}
 PASS 412: the envelope starts beyond the left edge, small {"right":-42,"width":28}
 PASS 412: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[55,35,19,7],"hit":{"low":263,"x":254,"btnTop":263,"btnL":20,"btnR":392}}
 PASS 412: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":353,"bottom":547,"left":84,"right":359},"cap":{"top":582,"bottom":606,"left":20,"right":392},"btn":{"top":630,"bottom":684,"left":20,"right":392},"link":{"top":694,"bottom":738,"left":20,"right":291}}
@@ -27,16 +27,19 @@ PASS 412: the old paragraph, the temporary-artwork note and the old village/fram
 PASS 412: no horizontal overflow
 PASS 1366: large three-line headline, red italic final phrase, header unchanged {"title":78.4,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":72}
 PASS 1366: compact start — Browse templates under the headline, link, occasions and collection follow closely; no envelope space {"gapTitle":24,"gapLink":10,"gapMq":32,"gapColl":0}
-PASS 1366: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.4735999999970197,"y":0}
+PASS 1366: the entrance starts by itself about one second after the page shows (no scrolling) {"state":"playing","t":0.46420000000000006,"y":0}
 PASS 1366: the envelope starts beyond the left edge, small {"right":-57,"width":43}
 PASS 1366: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[84,54,29,10],"hit":{"low":390,"x":402,"btnTop":390,"btnL":137,"btnR":557}}
 PASS 1366: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":334,"bottom":628,"left":772,"right":1190},"cap":{"top":542,"bottom":569,"left":137,"right":672},"btn":{"top":593,"bottom":647,"left":137,"right":557},"link":{"top":657,"bottom":701,"left":137,"right":408}}
 PASS 1366: the space opened equals the distance the blocks travelled (no double spacing); no transforms left {"moved":[-203,-203,-203,-203,-203],"mqBefore":530,"mqAfter":733}
 PASS 1366: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0,"transforms":0}
 PASS 1366: no horizontal overflow
+PASS just before contact: no sparks, button untouched, layout not yet open {"tf":"","sparks":0,"open":false}
+PASS at contact: sparks start and the button is held in the cascade at its old place {"tf":"translateY(-343.7px)","sparks":22,"open":true}
+PASS one frame after contact: the button visibly tilts while the sparks still run {"tf":"translateY(-343.4px) rotate(1.301deg)","sparks":22,"open":true,"tilt":1.301}
 PASS the flying envelope never captures taps {"hitTest":"H1"}
-PASS the entrance starts about 1 s after the page shows {"startedAtMs":1005}
-PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":158,"firstTip":158,"t":1.6009000000059612}
+PASS the entrance starts about 1 s after the page shows {"startedAtMs":1007}
+PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":158,"firstTip":158,"contactDt":0.0021000000029804955,"atBoundary":false,"entered":true}
 PASS sparks are brief (gone within 0.7 s) {"ms":533}
 PASS button: tips at contact, then falls with a readable build in speed and the tilt carried through {"drop":344,"framesToLand":33,"firstHalf":89,"secondHalf":245,"rotDuring":32}
 PASS button: lands in its final place with a small, diminishing response, then level {"turns":4,"rebound":9.7}
@@ -48,8 +51,8 @@ PASS the ground shadow forms only as the envelope nears its resting place {"atHi
 METRIC blocks moved by the impact 5
 METRIC distance each block travels (px) [344,344,344,344,344]
 METRIC time from contact until every block is at rest (ms) 900
-METRIC peak block speed (px/s) 1200
-METRIC Cumulative Layout Shift reported by Chromium during the run {"cls":0.0961,"shifts":[{"t":2667,"v":0.0961,"input":false}]}
+METRIC peak block speed (px/s) 1177
+METRIC Cumulative Layout Shift reported by Chromium during the run {"cls":0.0961,"shifts":[{"t":2674,"v":0.0961,"input":false}]}
 PASS the entrance finishes by itself
 PASS the repeating cycle starts after the entrance (no second flight)
 PASS the video plays on the raised letter
@@ -67,8 +70,8 @@ PASS an unavailable clip is skipped: the current clip plays again, then the next
 PASS if the current clip fails, the letter keeps its still picture and the cycle carries on {"phase":"play","playing":false,"bg":true,"poster":true}
 PASS a second visit does not replay the entrance (settled at once)
 PASS scrolling before the entrance settles the page at once (no flight) and keeps the visitor's place {"state":"settled","t":0,"mqView":84,"y":644,"expectedMqView":84.328125}
-PASS scrolling during the fall settles every block promptly (within a few frames) {"state":"settled","left":0,"ms":17}
-PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-257px) rotate(3.6deg)"}
+PASS scrolling during the fall settles every block promptly (within a few frames) {"state":"settled","left":0,"ms":20}
+PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-262.1px) rotate(3.6deg)"}
 PASS returning with Back shows the settled layout (no replay) and the cycle runs {"state":"settled","opened":true,"phase":"rise","left":0,"env":"1"}
 PASS a press cancelled mid-fall settles everything; the held block glides into place; all visible {"state":"settled","linkOp":"1","left":0,"path":"/prototype/hero-opening.html"}
 PASS pressing Tab during the entrance settles it
@@ -85,8 +88,8 @@ PASS hovering the row pauses it
 PASS touching or dragging the row pauses it, and a drag that starts on a chip does not open it {"running":false,"url":"/prototype/hero-opening.html","startedOnChip":true}
 PASS it resumes on its own a moment after the interaction
 PASS keyboard focus pauses the row and brings the focused chip into view {"running":false,"inView":true}
-PASS a visible repeated chip is a working link under the finger {"x":110.1177978515625,"y":810,"href":"/templates?occasion=new-year","hitIsLink":true}
+PASS a visible repeated chip is a working link under the finger {"x":110.122802734375,"y":810,"href":"/templates?occasion=new-year","hitIsLink":true}
 PASS tapping it opens its category {"url":"http://127.0.0.1:5190/templates?occasion=new-year","href":"/templates?occasion=new-year"}
 PASS no page errors []
 
-85/85 checks passed
+88/88 checks passed

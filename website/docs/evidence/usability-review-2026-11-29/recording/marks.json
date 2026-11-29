@@ -1,0 +1,34 @@
+{
+  "wallClockSeconds": 22.6,
+  "marks": [
+    {
+      "s": 0.1,
+      "what": "home: compact start; the entrance begins by itself"
+    },
+    {
+      "s": 4.6,
+      "what": "settled: envelope floating"
+    },
+    {
+      "s": 11.6,
+      "what": "first letter cycle"
+    },
+    {
+      "s": 12.1,
+      "what": "Browse templates"
+    },
+    {
+      "s": 16.4,
+      "what": "catalogue: annual celebrations"
+    },
+    {
+      "s": 16.5,
+      "what": "concept detail: Colours in the Courtyard"
+    },
+    {
+      "s": 20.1,
+      "what": "enquiry panel"
+    }
+  ],
+  "method": "Headless desktop Chromium, software rendering, recorded at normal speed."
+}

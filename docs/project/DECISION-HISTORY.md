@@ -281,3 +281,20 @@ Follow-up commit 1fad9be (prepared without a working browser) was verified in he
 - Marquee uses short labels (Ready / Concept / Custom) with full names for screen readers; every chip fits a 360 px screen. The old repeated-chip failures were a test-position problem; the check now drags the row to a repeated chip and taps it (all 85 approved-suite checks pass).
 - All 53 concepts have their own titles, selling points and proposed journeys, labelled as proposed and not built. Nineteen sentences were corrected to match their artwork. Christmas Magic remains the only Ready to personalise design. The guest note no longer mentions hosting setup; one week with dates in the quote remains.
 - Evidence: website/docs/evidence/usability-review-2026-11-29/ and website/docs/USABILITY-AND-CONCEPT-COPY-REVIEW.md. Physical phones, Safari/WebKit and visual acceptance remain pending.
+
+## 29 November 2026 — review candidate completed (PR #21, draft)
+
+Second follow-up on `review/integrated-public-website`. Pushed for review; not merged or deployed.
+
+- **Intermittent impact check:** a sample landing exactly on the contact time, not an animation defect. The check is
+  unchanged outside a 5.6 µs window and now has deterministic boundary checks. Choreography is untouched.
+- **Concept copy:** all 53 texts checked against the pictures. Eight titles were renamed to remove repeated words (the
+  list is in the review note) and seven artwork mismatches were corrected; the five working names are kept.
+- **Layout sweep:** 120 pages at 360/384/412 px plus open states now show 0 faults, after three wrapping fixes.
+- **Cascade:**
+  - in the production build it matches the approved prototype at 384 (0.096) and is 0.086 at 412;
+  - at 360 the cascade is 0.114 plus a 0.033 font-swap shift that depends on the fallback font;
+  - recorded for the owner's judgement, not accepted.
+- **Evidence:** a normal-speed portrait recording and refreshed screenshots in
+  website/docs/evidence/usability-review-2026-11-29/.
+- **Next:** a separate roadmap for the next development stage is in docs/project/ROADMAP-NEXT-DEVELOPMENT.md.
