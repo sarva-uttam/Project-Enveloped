@@ -94,7 +94,7 @@ export function detailView(ctx: RouteContext): View {
 
             <section class="detail__section detail__price" data-reveal aria-labelledby="price-title">
               <h2 id="price-title" class="h4">Price</h2>
-              <p>Quoted individually in writing. Work starts once a 40% deposit is confirmed; the remaining 60% is due after you approve the finished preview, before your guest link is released. One round of changes is included.</p>
+              <p>Quoted individually in writing. A small upfront payment is required before we begin your order; the remaining balance is due after you approve the finished preview, before your guest link is released. Your quote shows both exact amounts. One round of changes is included.</p>
             </section>
           </div>
         </div>

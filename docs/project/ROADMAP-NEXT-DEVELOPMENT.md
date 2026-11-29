@@ -159,9 +159,8 @@ total with the 40% deposit and 60% balance, ready to copy into the written quote
 
 **Already exists.**
 - Commercial rule 40% / 60% and one included revision (CLAUDE.md, `site.ts`).
-- Provisional research values in `docs/product/PRICING-AND-PAYMENTS.md`. **Conflict:** that file still shows a 30%
-  deposit and two or three revision rounds, which later owner decisions superseded. Its prices are marked as planning
-  values, not approved.
+- Provisional research values in `docs/product/PRICING-AND-PAYMENTS.md`. Its old 30% deposit and two/three revision
+  rounds were marked superseded on 29 November 2026. Its prices are planning values, not approved.
 
 **Dependencies and missing decisions.**
 - The confirmed price table: packages, base prices, extra-link price, how custom work is entered, hosting extensions,

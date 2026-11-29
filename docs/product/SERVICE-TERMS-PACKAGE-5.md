@@ -2,6 +2,16 @@
 
 Owner approved the current package on 26 November 2026 after selecting 40%/60% payments, one week hosting and one included revision. This is a business decision record, not a published legally reviewed contract.
 
+## Where each rule appears
+
+Owner decision, 29 November 2026: the percentages stay internal.
+
+| Layer | What it says | Where |
+|---|---|---|
+| Public website copy | "A small upfront payment is required before we begin your order", remaining balance after preview approval, one included revision round, further rounds quoted separately, one week of hosting with dates agreed in the quote. No percentages. | `website/src/content/site.ts`, `website/src/views/detail.ts`, public policy pages |
+| Internal rule | 40% upfront (deposit) and 60% balance; one included revision round; seven-day hosting. | This file, `CLAUDE.md` |
+| Customer quote | The exact upfront amount, exact remaining balance, hosting start/end and revision allowance for that order, shown before the client accepts. | Quote email template in `customer-communication/ENGLISH-MESSAGES.md` §6 |
+
 ## Current commercial rules
 
 - Enquiries and initial discussion are free and do not place an order.
@@ -40,7 +50,7 @@ Detailed procedures, valuation basis, refund processing timeframe and any except
 - Set client feedback timing and handling of unanswered approvals/incomplete information.
 - Define support contact, service coverage and practical device/browser expectations without untested claims.
 - Prepare customer-readable service terms and cancellation/refund policy from approved rules.
-- Reconcile older provisional commercial rules in product documents during the final policy update; the current 40%/60%, one revision, one week decisions supersede conflicting historical proposals.
+- Reconciled 29 November 2026: PRICING-AND-PAYMENTS.md now marks its 30%/70% split and two/three revision rounds as superseded; public copy no longer shows percentages.
 - Add verified business identity/contact and obtain appropriate review before public use.
 
 ## Boundaries

@@ -1,26 +1,36 @@
 # Provisional pricing and manual payments
 
+> **Superseded in part (29 November 2026).** The 30% deposit / 70% balance split and the two- or three-round revision
+> allowances below are historical proposals. The approved rules are in
+> [SERVICE-TERMS-PACKAGE-5.md](SERVICE-TERMS-PACKAGE-5.md): 40% upfront and 60% balance (internal; public pages say
+> "a small upfront payment" and each quote states the exact amounts), one included revision round with further rounds
+> quoted separately, and one week of hosting with dates agreed in the quote. The package prices remain unapproved
+> planning values.
+
 ## Launch working values
 
 The owner asked to establish temporary pricing from the supplied market research. These are planning values pending final business publication.
 
-| Package | Base MUR | Deposit at 30% | Remaining balance |
-|---|---:|---:|---:|
-| Essential | 2,900 | 870 | 2,030 |
-| Personal | 4,900 | 1,470 | 3,430 |
-| Signature | From 9,900 | From 2,970 | From 6,930 |
+| Package | Base MUR (planning value, not approved) |
+|---|---:|
+| Essential | 2,900 |
+| Personal | 4,900 |
+| Signature | From 9,900 |
+
+(The former "Deposit at 30%" and balance columns were removed on 29 November 2026 because that split was superseded.
+Deposit figures are not recalculated here, so that unapproved prices do not look settled.)
 
 Essential provides one shared general invitation link and RSVP reporting with an owner-prepared design and supported preferences.
 
 Personal adds 50 personalised invitation links. One link can represent a person or household. Party size is distinct from the number of links. The provisional extra-link price is MUR 60.
 
-For example, Personal with 75 links is MUR 6,400, a MUR 1,920 deposit and MUR 4,480 balance.
+For example, Personal with 75 links would be MUR 6,400 at these planning values.
 
 Signature adds separately agreed creative work. Its exact package offering is open. Custom scene scope, floor-plan feasibility and final total require an owner quote before payment.
 
 ## Provisional service allowances
 
-Two revision rounds for Essential and Personal, and three for Signature, were the proposed working allowances. A consolidated customer request within agreed scope forms a round. Fixes to errors introduced by production are free.
+Superseded: two revision rounds for Essential and Personal, and three for Signature, were earlier proposed allowances. The approved rule is one included revision round for every order; further rounds are quoted separately before work starts. A consolidated customer request within agreed scope forms a round. Fixes to errors introduced by production are free.
 
 Five working days for Essential and five to seven for Personal are provisional targets after verified deposit and complete information. Signature delivery is quote-specific. Capacity and customer response time must be reflected in the actual promise.
 
@@ -42,7 +52,7 @@ The earlier 150-response RSVP cap and regular prices of MUR 3,900/6,900/from 14,
 
 A partial, duplicate, rejected or overpaid transfer needs its own recorded handling. Final rules remain open. Keep a payment ledger rather than treating any uploaded image as a paid flag.
 
-The base deposit is 30% and the base balance 70%. Later approved extras may change the outstanding amount. Calculate balances from agreed charges minus verified payments/refunds, with an explicit rounding policy before implementation.
+Superseded: the base deposit was proposed at 30% with a 70% balance. The approved split is 40% upfront and 60% balance (internal rule; the quote shows exact amounts). Later approved extras may change the outstanding amount. Calculate balances from agreed charges minus verified payments/refunds, with an explicit rounding policy before implementation.
 
 ## Business controls
 

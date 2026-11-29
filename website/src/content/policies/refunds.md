@@ -14,7 +14,7 @@ We will return payments made, less only genuinely incurred costs that were clear
 
 We will provide an itemised statement of the agreed work completed and agreed costs incurred up to cancellation. Any lawful deduction must be supported by the accepted quote, agreed milestones/rates or another reasonable basis accepted before the work; it cannot be an invented retrospective fee.
 
-We will refund any unused balance. We do not automatically retain the full 40% deposit or demand the remaining 60% just because work started. Any further amount claimed must be supported by the agreed work and applicable rights, not a blanket cancellation penalty.
+We will refund any unused balance. We do not automatically retain the full upfront payment or demand the remaining balance just because work started. Any further amount claimed must be supported by the agreed work and applicable rights, not a blanket cancellation penalty.
 
 ## If Enveloped cannot complete the work
 

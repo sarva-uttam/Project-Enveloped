@@ -298,3 +298,32 @@ Second follow-up on `review/integrated-public-website`. Pushed for review; not m
 - **Evidence:** a normal-speed portrait recording and refreshed screenshots in
   website/docs/evidence/usability-review-2026-11-29/.
 - **Next:** a separate roadmap for the next development stage is in docs/project/ROADMAP-NEXT-DEVELOPMENT.md.
+
+## 29 November 2026 — public payment wording and headline font movement (PR #21, draft)
+
+Owner instruction: public pages must not show the 40%/60% split. Pushed for review; not merged or deployed.
+
+- **Commercial agreement unchanged:** 40% upfront, 60% balance (internal), one included revision round with further
+  rounds quoted separately, one week of hosting with dates agreed in the quote.
+- **Public copy now says** "A small upfront payment is required before we begin your order" and refers to the
+  remaining balance. The service terms say each quote states the exact upfront amount and balance before acceptance.
+  This applies to the homepage steps, FAQ, template price note, service terms and refund policy, and to their drafts
+  in docs/product/policies/.
+- **Where each layer lives:** a table in docs/product/SERVICE-TERMS-PACKAGE-5.md separates public copy, the internal
+  rule and the customer quote. The quote email template now has exact upfront and balance lines.
+- **Superseded guidance:** the 30%/70% split and the two/three revision rounds in PRICING-AND-PAYMENTS.md are marked
+  superseded. Its derived deposit column was removed rather than recalculated, so unapproved prices do not look settled.
+- **Checks:** the browser check that previously *required* "40%" and "60%" on /terms was inverted on this instruction.
+  It now requires the upfront and balance wording, and the absence of any percentage on eight public pages. A unit test
+  scans all public text sources.
+- **Headline font movement:**
+  - the italic Fraunces file is now preloaded;
+  - the single shared fallback was replaced by metric-matched fallbacks for Georgia, Noto Serif and DejaVu Serif.
+- **Font measurement:** on the production build, the font's share of layout shift at 360 px went from 0.033 to 0
+  (fonts blocked compared with loaded, three runs at each width). 384 and 412 stay at 0. The hero animation is
+  unchanged.
+- **The cascade's own movement is unchanged:** 0.114 at 360, 0.096 at 384 and 0.086 at 412. It is still above 0.1 at
+  360 px and is not accepted on the owner's behalf.
+- **Limits:** Georgia (iPhone) was matched from published metrics only. Noto Serif keeps the same headline lines at
+  360/384/412 when simulated. Real phones are unmeasured.
+- **Evidence:** website/docs/evidence/font-shift-2026-11-29/.

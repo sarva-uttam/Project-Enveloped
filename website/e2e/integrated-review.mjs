@@ -35,7 +35,10 @@ await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
 ok('quick enquiry honest missing state',await p.locator('dialog[open]').innerText().then(t=>t.includes('Quick enquiry')&&t.includes('Not connected yet')));
 ok('no invented contact links',await p.locator('dialog[open] a[href*="forms.gle"],dialog[open] a[href*="wa.me"]').count()===0);
 await p.screenshot({path:`${out}/384x832-enquiry.png`});await p.keyboard.press('Escape');
-await p.goto(base+'/terms');ok('approved deposit and revision visible',await p.locator('main').innerText().then(t=>t.includes('40%')&&t.includes('60%')&&t.includes('one revision round')));
+// Owner decision 29 Nov 2026: the 40%/60% split stays internal. Public pages describe an upfront payment and a remaining
+// balance (exact amounts in each quote); this check was inverted on that instruction, not relaxed.
+await p.goto(base+'/terms');ok('terms describe upfront payment, balance and one revision round without percentages',await p.locator('main').innerText().then(t=>t.includes('small upfront payment')&&t.includes('remaining balance')&&t.includes('one revision round')&&!/\b(30|40|60|70)\s?%/.test(t)));
+for(const path of ['/','/how-it-works','/templates/christmas-magic','/templates/holi','/refunds','/custom','/contact']){await p.goto(base+path);await p.waitForTimeout(250);const t=await p.locator('main').innerText();ok(`no payment percentage on ${path}`,!/\b(30|40|60|70)\s?%/.test(t));}
 await p.goto(base+'/refunds');ok('policy remains visibly draft',await p.locator('.draft-note').innerText().then(t=>t.includes('Draft for review')));
 await p.goto(base+'/templates?occasion=graduation');ok('occasion concept is labelled Design concept, never ready',await p.locator('[data-card="graduation"]').innerText().then(t=>t.includes('Design concept')&&!t.includes('Ready to personalise')));
 // Complete collection: grouped order, every approved cover connected and loading, concept honesty.

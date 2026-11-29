@@ -1,0 +1,201 @@
+{
+  "method": "production preview, headless Chromium, Linux fallback fonts",
+  "runs": 3,
+  "report": [
+    {
+      "size": "360x740",
+      "normalMedian": 0.1469,
+      "cascadeOnlyMedian": 0.1135,
+      "fontShare": 0.0334,
+      "normalBeforeImpactMedian": 0.0334,
+      "normal": [
+        {
+          "total": 0.1469,
+          "beforeImpact": 0.0334,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.1469,
+          "beforeImpact": 0.0334,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.1469,
+          "beforeImpact": 0.0334,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        }
+      ],
+      "blocked": [
+        {
+          "total": 0.1135,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.1135,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.1135,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        }
+      ]
+    },
+    {
+      "size": "384x832",
+      "normalMedian": 0.0961,
+      "cascadeOnlyMedian": 0.0961,
+      "fontShare": 0,
+      "normalBeforeImpactMedian": 0,
+      "normal": [
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        }
+      ],
+      "blocked": [
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0961,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        }
+      ]
+    },
+    {
+      "size": "412x915",
+      "normalMedian": 0.0855,
+      "cascadeOnlyMedian": 0.0855,
+      "fontShare": 0,
+      "normalBeforeImpactMedian": 0,
+      "normal": [
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal",
+            "italic",
+            "normal"
+          ]
+        }
+      ],
+      "blocked": [
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        },
+        {
+          "total": 0.0855,
+          "beforeImpact": 0,
+          "titleSources": 0,
+          "fontsLoaded": [
+            "normal"
+          ]
+        }
+      ]
+    }
+  ]
+}

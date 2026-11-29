@@ -45,14 +45,17 @@ Thanks for discussing your idea with me. Here’s the quotation for [brief descr
 - Design and personalisation: [agreed scope]
 - Music: [agreed option]
 - Guest response option: [agreed option]
-- Link availability: [agreed duration]
-- Revisions included: [agreed allowance]
+- Link availability: one week, [start date and time] to [end date and time] ([timezone])
+- Revisions included: one revision round (one collected list of changes); further rounds are quoted separately
 - Total: [amount and currency]
-- Payment arrangement: [agreed terms]
+- Upfront payment before we begin: [exact amount and currency]
+- Remaining balance after you approve the preview, before the guest link is released: [exact amount and currency]
 - Proposed delivery: [date or timeframe, including what it depends on]
 - Quote valid until: [date, if applicable]
 
 [Attach or link the applicable service terms.]
+
+Internal note (do not send): the upfront payment is 40% of the agreed total and the balance is 60% (Package 5). Write the two exact amounts; do not write the percentages unless the client asks.
 
 If you’d like to proceed, please reply to confirm the scope and terms. If something needs changing, let me know before we finalise it.
 

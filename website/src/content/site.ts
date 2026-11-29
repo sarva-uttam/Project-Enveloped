@@ -1,7 +1,8 @@
 // Centralised customer-facing wording that appears on more than one page. Commercial wording follows the approved
-// Package 5 rules (docs/product/SERVICE-TERMS-PACKAGE-5.md): written quote, 40% deposit, 60% balance after preview
-// approval, one included revision round and one week of hosting with dates set in the quote. No prices, turnaround
-// times, testimonials or statistics.
+// Package 5 rules (docs/product/SERVICE-TERMS-PACKAGE-5.md): written quote, upfront payment, balance after preview
+// approval, one included revision round and one week of hosting with dates set in the quote. The internal 40%/60%
+// split is never shown publicly (owner decision, 29 November 2026); each quote states the exact upfront amount and
+// remaining balance before acceptance. No prices, turnaround times, testimonials or statistics.
 
 export const SITE = {
   name: 'Enveloped',
@@ -15,8 +16,8 @@ export interface Step { title: string; text: string }
 export const ORDER_STEPS: Step[] = [
   { title: 'Choose a design', text: 'Pick a template, or describe an idea of your own.' },
   { title: 'We discuss and quote', text: 'We talk on your preferred platform, then email a written quote. You accept it by email; enquiring is free and places no order.' },
-  { title: 'We prepare it', text: 'Once your 40% deposit is confirmed and we have your details, we personalise it with your words, details and music.' },
-  { title: 'You review, then share', text: 'Check the preview; one round of changes is included. After the remaining 60%, we email your guest link.' },
+  { title: 'We prepare it', text: 'Once your upfront payment is confirmed and we have your details, we personalise it with your words, details and music.' },
+  { title: 'You review, then share', text: 'Check the preview; one round of changes is included. After the remaining balance, we email your guest link.' },
 ];
 
 export const PERSONALISE_ITEMS: Step[] = [
@@ -31,7 +32,7 @@ export const FIXED_EXPLAINER = 'Each template has a setting, objects, camera jou
 export interface Faq { id: string; q: string; a: string }
 
 export const FAQS: Faq[] = [
-  { id: 'cost', q: 'How much does it cost?', a: 'It depends on the design and what you need. You receive a written quote by email before any work. Work starts once a 40% deposit is confirmed; the remaining 60% is due after you approve the finished preview, before the guest link is released. There is no payment on this website.' },
+  { id: 'cost', q: 'How much does it cost?', a: 'It depends on the design and what you need. You receive a written quote by email before any work. A small upfront payment is required before we begin your order, and the remaining balance is due after you approve the finished preview, before the guest link is released. Your quote shows both exact amounts before you accept it. There is no payment on this website.' },
   { id: 'time', q: 'How long does it take?', a: 'It depends on the scope and on having your details. The quote includes a realistic delivery estimate, and we tell you promptly if anything affects it.' },
   { id: 'revisions', q: 'What if I want changes?', a: 'One round of changes is included: send them together in one list. Further rounds are quoted before we start them. Mistakes on our side are corrected free.' },
   { id: 'hosting', q: 'How long does the guest link stay available?', a: 'One week. The start and end dates are written in your quote. Longer availability can be agreed separately.' },
