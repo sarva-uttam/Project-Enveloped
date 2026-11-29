@@ -37,7 +37,7 @@ export const privacyView = (): View => page('Privacy', 'How the Enveloped websit
   <h2>What this website collects</h2>
   <p>This website has no accounts, built-in contact forms, analytics or advertising trackers. It does not collect your name, email address or phone number.</p>
   <h2>Saved designs on your device</h2>
-  <p>If you save a design, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account">Account</a> or <a href="/cookies">Cookies and storage</a>.</p>
+  <p>If you save a design, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account/settings">Account settings</a> or <a href="/cookies">Cookies and storage</a>.</p>
   <h2>When you contact us</h2>
   <p>Our survey runs on Google Forms and discussions can use your preferred contact platform. These open only when you choose them, and those services process what you send under their own privacy policies. We use the details you send to reply to you, discuss your celebration and prepare a quote.</p>
   <h2>Your choices</h2>
