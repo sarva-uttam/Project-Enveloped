@@ -327,3 +327,41 @@ Owner instruction: public pages must not show the 40%/60% split. Pushed for revi
 - **Limits:** Georgia (iPhone) was matched from published metrics only. Noto Serif keeps the same headline lines at
   360/384/412 when simulated. Real phones are unmeasured.
 - **Evidence:** website/docs/evidence/font-shift-2026-11-29/.
+
+## 29 November 2026 — account studio review interface (branch review/account-studio, stacked on PR #21)
+
+Built for the owner's visual review, on a separate branch so the PR #21 candidate stays unchanged. **Not approved, not
+merged, not deployed.**
+
+- **Implemented and working in production code:**
+  - studio routes `/account`, `/account/saved`, `/account/settings`, `/account/profile` and
+    `/account/invitations/:id`;
+  - real device-saved designs, with the merge rule unchanged;
+  - device storage controls;
+  - honest empty and error states;
+  - icon-button rule with accessible names, 44 px targets, focus outlines and tooltips. The tooltips were also added
+    to the existing header, filter and enquiry close buttons.
+- **Review-only:** the profile, invitations, stages, preview approval, guest-link actions, settings form and profile
+  editing are shown with sample data. This happens only on the development server (/account?demo=1), under a
+  persistent "Review demonstration" banner. Nothing is saved, uploaded or sent.
+- **Kept out of production:** the production bundle contains no sample people, projects or statuses (checked).
+- **Surveys:**
+  - the questions are treated as complete;
+  - no respondent URLs are recorded in the repository, `.env.example` or a local `.env.local`, so the forms stay
+    "Not connected yet";
+  - the dependency is recorded in Package 7.
+- **Backend:** requirements and the blocking owner decisions are in docs/project/ACCOUNT-BACKEND-REQUIREMENTS.md. No
+  provider was chosen or provisioned.
+- **Checks on the final code (headless desktop Chromium, emulated phone sizes; no real phone or Safari):**
+  - typecheck: 0 errors;
+  - unit tests: 49/49;
+  - production build: passes;
+  - studio check: 106/106;
+  - layout sweep: 0 faults (130 pages × 3 sizes + 12 open states);
+  - site-wide check: 86/86;
+  - tap and press: 20/20;
+  - homepage hero: 37/37;
+  - approved hero: 88/88;
+  - font share of layout shift: 0 at 360/384/412 px;
+  - Christmas Magic diff: 0.
+- **Evidence:** website/docs/evidence/account-studio-2026-11-29/ and website/docs/ACCOUNT-STUDIO-REVIEW.md.

@@ -64,6 +64,10 @@ disappears only for settings that are configured.
 
 ## 2. User accounts and synchronised saved designs
 
+> **Update 29 November 2026:** the studio interface (My invitations, Saved, Settings, profile editing, one page per
+> invitation) is built for owner review on `review/account-studio`, with a development-only demonstration. What real
+> accounts need, and which owner decisions block them, is in [ACCOUNT-BACKEND-REQUIREMENTS.md](ACCOUNT-BACKEND-REQUIREMENTS.md).
+
 **What people can do.** A customer signs in and sees the same saved designs on every device. Designs saved before
 signing in are added to the account, never lost.
 
@@ -216,7 +220,14 @@ assets, forms, sharing previews, real Android and iPhone checks, and a deploymen
 
 ## Recommended next milestone
 
-**Item 1, real survey and contact connections**, after the owner's visual review of PR #21. It is the shortest path
-to a site that can take real enquiries, needs no platform decision, reuses code that already exists and is tested,
-and closes the most visible "Not connected yet" gaps. The quotation calculator (item 6) is the natural second
-milestone; the platform foundation decision should be made in parallel so items 2–5 and 7 can follow.
+*Updated 29 November 2026.*
+
+1. **Owner review of the account studio interface** and of PR #21; adjust the same interface if needed.
+2. **Real survey and contact connections (item 1)** as soon as the two Google Form respondent links, the WhatsApp
+   Business number and the public email are supplied. The survey questions are complete; this is a small connection
+   task, and it is the only thing between the site and real enquiries.
+3. **Next major milestone: platform foundation decision, then the first account slice**. This means sign-in and
+   sign-out, a private profile, and saved designs synced with `mergeFavourites`. It plugs real data into the studio
+   screens that already exist.
+   - Customer projects, uploads and notifications follow later, one at a time.
+   - The decisions needed are listed in ACCOUNT-BACKEND-REQUIREMENTS.md.

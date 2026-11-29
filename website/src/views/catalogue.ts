@@ -139,7 +139,7 @@ function filterSheet(s: BrowseState): string {
     `<optgroup label="${esc(category)}">${OCCASIONS.filter((o) => o.category === category).map((o) => `<option value="${o.slug}"${s.occasion === o.slug ? ' selected' : ''}>${esc(o.name)}</option>`).join('')}</optgroup>`).join('');
   return `<dialog class="sheet filter-sheet" id="filter-sheet" aria-labelledby="filter-title">
     <form class="sheet__inner" method="dialog" data-filter-form>
-      <div class="sheet__head"><h2 id="filter-title">Filter designs</h2><button type="button" class="icon-btn" data-close-dialog aria-label="Close filters">${ICON.close}</button></div>
+      <div class="sheet__head"><h2 id="filter-title">Filter designs</h2><button type="button" class="icon-btn" data-close-dialog aria-label="Close filters" data-tip="Close" data-tip-align="end">${ICON.close}</button></div>
       <div class="sheet__body">
         <fieldset><legend>Occasion</legend>
           <select name="occasion" class="select" aria-label="Occasion"><option value="">All occasions</option>${optgroups}</select>

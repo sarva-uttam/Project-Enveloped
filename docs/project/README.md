@@ -7,6 +7,7 @@
 | [Decision history](DECISION-HISTORY.md) | Dated owner decisions and factual implementation/recovery records |
 | [Package 7 release preparation](RELEASE-PREPARATION-PACKAGE-7.md) | Website integration order and the deferred publication checklist |
 | [Next development roadmap](ROADMAP-NEXT-DEVELOPMENT.md) | Prioritised plan for contact connections, accounts, admin, projects, delivery, quotations, RSVP and publication |
+| [Account backend requirements](ACCOUNT-BACKEND-REQUIREMENTS.md) | What genuine sign-in, profiles, uploads, saved-design sync and customer projects need, and which decisions block them |
 
 For production instructions use [the six-phase workflow](../workflow/README.md). For commercial requirements use [product documents](../product/README.md). Status reports do not replace source-commit verification or owner visual review.
 
