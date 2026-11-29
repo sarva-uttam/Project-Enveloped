@@ -10,12 +10,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const BASE = process.env.BASE ?? 'http://127.0.0.1:4190';
 const OUT = process.env.OUT ?? 'docs/evidence/font-shift';
 const RUNS = Number(process.env.RUNS ?? 3);
+const DELAY = Number(process.env.DELAY ?? 0);
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch();
 
 async function run(w, h, blockFonts) {
   const c = await b.newContext({ viewport: { width: w, height: h } });
   if (blockFonts) await c.route(/\.woff2(\?|$)/, (r) => r.abort());
+  // DELAY=ms: fonts still arrive, but late (a slow phone connection), so the swap really happens mid-entrance.
+  else if (DELAY) await c.route(/\.woff2(\?|$)/, async (r) => { await new Promise((res) => setTimeout(res, DELAY)); await r.continue(); });
   await c.addInitScript(() => {
     window.__shifts = [];
     new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__shifts.push({ t: Math.round(e.startTime), v: e.value, title: (e.sources || []).some((s) => s.node && s.node.closest && s.node.closest('.hero__title')) }); }).observe({ type: 'layout-shift', buffered: true });
@@ -43,4 +46,4 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   console.log(row.size, 'normal', row.normalMedian, 'cascade-only', row.cascadeOnlyMedian, 'font share', row.fontShare, 'pre-impact', row.normalBeforeImpactMedian, 'loaded', JSON.stringify(normal[0].fontsLoaded));
 }
 await b.close();
-writeFileSync(`${OUT}/results.json`, JSON.stringify({ method: 'production preview, headless Chromium, Linux fallback fonts', runs: RUNS, report }, null, 2));
+writeFileSync(`${OUT}/results.json`, JSON.stringify({ method: `production preview, headless Chromium, Linux fallback fonts${DELAY ? `, font files delayed ${DELAY} ms` : ''}`, runs: RUNS, report }, null, 2));

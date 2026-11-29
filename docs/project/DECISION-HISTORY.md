@@ -324,6 +324,8 @@ Owner instruction: public pages must not show the 40%/60% split. Pushed for revi
   unchanged.
 - **The cascade's own movement is unchanged:** 0.114 at 360, 0.096 at 384 and 0.086 at 412. It is still above 0.1 at
   360 px and is not accepted on the owner's behalf.
+- **Slow connection:** the font files were also served 700 ms late (swap before impact) and 2500 ms late (swap after
+  the cascade settles), as on a slow phone connection. The font's share stayed at 0.0003–0.0004 at all three widths.
 - **Limits:** Georgia (iPhone) was matched from published metrics only. Noto Serif keeps the same headline lines at
   360/384/412 when simulated. Real phones are unmeasured.
 - **Evidence:** website/docs/evidence/font-shift-2026-11-29/.
