@@ -60,7 +60,8 @@ await p.evaluate(()=>document.addEventListener('click',()=>{window.__clickY=scro
 await p.locator('[data-card="welcome-home"] .card__link').click();const y0=await p.evaluate(()=>window.__clickY);await p.waitForTimeout(700);
 ok('deep card opens its detail page',new URL(p.url()).pathname==='/templates/welcome-home');
 ok('concept detail is honest',await p.locator('main').innerText().then(t=>t.includes('Design concept')&&t.includes('not built yet')&&!t.includes('Ready to personalise')));
-ok('concept detail has no duplicated occasion title',(await p.title()).startsWith('Welcome-home celebration design concept'));
+// Concepts carry their own titles (1fad9be): the page title names the design once, then its occasion once.
+ok('concept detail title names the design and its occasion once',await p.title().then(t=>t.startsWith('Back Where You Belong — Welcome-home celebration')&&t.split('Welcome-home').length===2),await p.title());
 await p.locator('[data-back]').click();await p.waitForTimeout(900);const y1=await p.evaluate(()=>scrollY);
 ok('Back restores the browsing position',new URL(p.url()).pathname==='/templates'&&Math.abs(y1-y0)<40,{y0,y1});
 // Saved designs.
@@ -68,7 +69,7 @@ await p.goto(base+'/templates/proposal');await p.waitForTimeout(400);await p.loc
 await p.goto(base+'/favourites');await p.waitForTimeout(400);ok('saved concept appears in Saved designs',await p.locator('[data-card="proposal"]').count()===1);
 // Enquiry routing: concepts use "design" wording; custom requests skip the quick form.
 await p.goto(base+'/templates/proposal');await p.waitForTimeout(300);await p.locator('.detail__cta [data-enquire]').click();await p.waitForTimeout(300);
-ok('concept enquiry is titled honestly',await p.locator('#enquiry-title').innerText().then(t=>t==='Ask about Proposal concept'));await p.keyboard.press('Escape');
+ok('concept enquiry is titled honestly',await p.locator('#enquiry-title').innerText().then(t=>t==='Ask about the One Small Question concept'));await p.keyboard.press('Escape');
 await p.goto(base+'/custom');await p.waitForTimeout(300);await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
 ok('custom request offers only the detailed form',await p.locator('dialog[open]').innerText().then(t=>t.includes('Detailed enquiry')&&!t.includes('Quick enquiry')));await p.keyboard.press('Escape');
 await c.close();

@@ -116,14 +116,14 @@ for (const [label, act] of [
   await c.close();
 }
 
-// Known limitation, identical in the approved prototype: a press before the impact (envelope still flying) settles
-// the hero, which moves the button, so that first tap does not follow the link. Recorded, not judged.
+// A press before the impact (envelope still flying) settles the hero; the pressed button is pinned under the finger
+// (without its own transform transition) so the first tap follows the link.
 {
   const { c, p } = await fresh();
   await p.goto(BASE + '/'); await p.waitForTimeout(1500);
   const box = await p.locator('.hx7 .btn').first().boundingBox();
   await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(600);
-  metric('press on Browse templates before the impact follows the link', new URL(p.url()).pathname === '/templates');
+  ok('pressing Browse templates before the impact navigates at once', new URL(p.url()).pathname === '/templates', p.url());
   await c.close();
 }
 

@@ -302,7 +302,17 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1366, 768]]) {
   const foc = await p.evaluate(() => { const a = document.activeElement; const r = a.getBoundingClientRect(), v = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { running: window.mq.running(), inView: r.left >= v.left - 1 && r.right <= v.right + 1 }; });
   ok('keyboard focus pauses the row and brings the focused chip into view', !foc.running && foc.inView, foc);
   await p.evaluate(() => document.activeElement.blur()); await p.click('[data-mq-toggle]'); await p.mouse.move(5, 5);
-  const tap = await copyChip();
+  // Keyboard focus just brought the real last chip into view, which leaves every repeated chip off screen. Bring one
+  // under the finger the way a visitor would: drag the row (the controller tracks the drag), then tap.
+  const dragToCopy = async () => {
+    for (let i = 0; i < 30; i++) {
+      const found = await copyChip(); if (found) return found;
+      const r = await p.evaluate(() => { const v = document.querySelector('[data-mq-viewport]').getBoundingClientRect(); return { x: v.left + 30, y: v.top + v.height / 2, w: v.width }; });
+      await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + Math.min(250, r.w - 60), r.y, { steps: 8 }); await p.mouse.up();
+    }
+    return null;
+  };
+  const tap = await dragToCopy();
   ok('a visible repeated chip is a working link under the finger', !!tap && tap.hitIsLink, tap);
   if (tap) { await p.mouse.click(tap.x, tap.y); await p.waitForTimeout(600); }
   const u = new URL(p.url());

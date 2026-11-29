@@ -272,3 +272,12 @@ Owner requested completing PR #21 with all 53 approved covers. Work continued on
 - Catalogue shows the complete collection grouped as annual celebrations, then personal and family occasions, then general messages, with category headings, section chips, an occasion filter and portrait (2:3) frames. Homepage stays selective: Christmas Magic, designs for the next fixed-date occasions and featured concepts.
 - Approved hero choreography unchanged; marquee chip labels now use the full status names. Approved commercial and enquiry wording applied (written quote, 40%/60%, one revision round, one week of hosting, quick/detailed enquiry copy). Placeholder concept SVGs removed.
 - Evidence: website/docs/evidence/catalogue-review-2026-11-29/ and website/docs/CATALOGUE-REVIEW.md. Physical phones, Safari/WebKit and visual acceptance remain pending; unresolved decisions are listed in that review note.
+
+## 29 November 2026 — usability and concept-copy follow-up verified (PR #21, draft)
+
+Follow-up commit 1fad9be (prepared without a working browser) was verified in headless Chromium and corrected. Pushed for review; not merged or deployed.
+
+- Browse templates now navigates on the first press before the impact, during the fall and after settling (mouse, touch, quick taps, held touch, keyboard; Back returns to the settled hero). The 1fad9be pin was being undone by the button's own 0.09 s transform transition; the pinned button now has no transition. Choreography unchanged.
+- Marquee uses short labels (Ready / Concept / Custom) with full names for screen readers; every chip fits a 360 px screen. The old repeated-chip failures were a test-position problem; the check now drags the row to a repeated chip and taps it (all 85 approved-suite checks pass).
+- All 53 concepts have their own titles, selling points and proposed journeys, labelled as proposed and not built. Nineteen sentences were corrected to match their artwork. Christmas Magic remains the only Ready to personalise design. The guest note no longer mentions hosting setup; one week with dates in the quote remains.
+- Evidence: website/docs/evidence/usability-review-2026-11-29/ and website/docs/USABILITY-AND-CONCEPT-COPY-REVIEW.md. Physical phones, Safari/WebKit and visual acceptance remain pending.

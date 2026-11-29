@@ -1,4 +1,4 @@
-> **Follow-up, 29 November 2026:** usability and concept-copy changes supersede the title, first-tap, chip-label and hosting-copy decisions below. See [the follow-up review](USABILITY-AND-CONCEPT-COPY-REVIEW.md). Older test counts below apply to 410f7fe, not the follow-up. Browser reruns for the follow-up remain pending.
+> **Follow-up, 29 November 2026:** usability and concept-copy changes supersede the title, first-tap, chip-label and hosting-copy decisions below. See [the follow-up review](USABILITY-AND-CONCEPT-COPY-REVIEW.md). Older test counts below apply to 410f7fe, not the follow-up. Browser results for the follow-up are recorded there.
 
 # Complete website update — local review, 29 November 2026
 

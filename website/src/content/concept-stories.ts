@@ -77,9 +77,9 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "Marigold Welcome",
     "sellingPoint": "A calm, respectful setting for sharing your Ganesh Chaturthi gathering.",
     "journey": [
-      "Approach a home shrine decorated with marigolds and a softly lit diya.",
-      "The camera pauses beside the offering tray while the flowers and warm light come into focus.",
-      "Your gathering details or greeting open on a separate card beside the shrine."
+      "Approach a marigold-garlanded Ganesh figure with modak and a softly lit diya before it.",
+      "The camera pauses beside the modak and the lamp while the marigolds and warm light come into focus.",
+      "Your gathering details or greeting open on a separate card, set apart from the figure."
     ]
   },
   "maha-shivaratri": {
@@ -132,7 +132,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "An intimate invitation with a place already set for someone special.",
     "journey": [
       "Approach a candlelit balcony table at sunset.",
-      "The rose is moved aside and a burgundy envelope slides into the centre of the setting.",
+      "The rose is moved aside and the red envelope slides into the centre of the setting.",
       "Your invitation or personal note opens between the two place settings."
     ]
   },
@@ -140,9 +140,9 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "In Her Honour",
     "sellingPoint": "Put a personal message of appreciation at the centre of the day.",
     "journey": [
-      "Morning light reaches a bouquet, journal and sealed card by an open window.",
-      "The journal opens to a decorative blank spread while the bouquet casts a moving shadow.",
-      "Your appreciation message is revealed on the spread, ready to read at its own pace."
+      "Morning light reaches a bouquet, a leather notebook and a sealed letter by an open window.",
+      "The letter's seal lifts while the bouquet casts a slow, moving shadow across the notebook.",
+      "Your appreciation message unfolds from the letter, ready to read at its own pace."
     ]
   },
   "mothers-day": {
@@ -183,10 +183,10 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
   },
   "friendship-day": {
     "title": "Another Round Together",
-    "sellingPoint": "Make the next get-together feel like a seat at your own table.",
+    "sellingPoint": "Save a seat for a friend at the next get-together.",
     "journey": [
       "Enter a garden corner with colourful chairs, mugs and a board game.",
-      "One game piece travels across the board and stops beside an empty chair.",
+      "A mug is filled and set at the one empty chair, saving it for your guest.",
       "A small card turns over to show your friendship message or gathering details."
     ]
   },
@@ -231,8 +231,8 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Return to a table for two and the memories you choose to share.",
     "journey": [
       "Settle at a candlelit anniversary table overlooking the sunset.",
-      "The camera moves past the small cake to two rings resting on a folded napkin.",
-      "The napkin opens around a card carrying your anniversary message or celebration details."
+      "The camera moves past the small cake as the two glasses are raised to each other.",
+      "A card tucked among the roses opens with your anniversary message or celebration details."
     ]
   },
   "vow-renewal": {
@@ -248,9 +248,9 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "A Year to Remember",
     "sellingPoint": "Give a milestone birthday its own moment in the spotlight.",
     "journey": [
-      "Enter a warmly lit room with a cake and carefully wrapped gifts.",
+      "Enter a warm library room with a tiered cake and carefully wrapped gifts.",
       "A ribbon loosens from the smallest gift as the candle catches the light.",
-      "A keepsake card reveals the chosen age, birthday wish or celebration invitation."
+      "The sealed envelope beside the cake opens on the chosen age, birthday wish or celebration invitation."
     ]
   },
   "graduation": {
@@ -276,8 +276,8 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Celebrate a fresh start with a welcoming first-day scene.",
     "journey": [
       "Arrive at a tidy desk beside a bright window.",
-      "The notebook opens and a pen rolls gently into place beside a welcome card.",
-      "The card reveals your new-job announcement, congratulations or gathering invitation."
+      "The notebook opens and a pen rolls gently into place beside the sealed letter.",
+      "The letter opens with your new-job announcement, congratulations or gathering invitation."
     ]
   },
   "promotion": {
@@ -294,7 +294,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Open a new chapter with room to slow down.",
     "journey": [
       "Move out onto a peaceful seaside veranda.",
-      "A sunhat is lifted from the travel journal, which opens to an illustrated coastal route.",
+      "The sun hat is set aside and the open book's pages turn to an illustrated coastal route.",
       "Your retirement message or celebration details appear at the start of that route."
     ]
   },
@@ -320,7 +320,7 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "title": "The Secret Inside",
     "sellingPoint": "Keep the surprise concealed until your chosen reveal moment.",
     "journey": [
-      "Approach an unopened cream box tied with a two-colour ribbon.",
+      "Approach a large gift box tied with a pink and blue ribbon, beside a cake in the dusk garden.",
       "The ribbon loosens and the lid lifts only when the planned reveal begins.",
       "Your chosen reveal treatment and message appear inside; the exact effect is agreed before development."
     ]
@@ -447,8 +447,8 @@ export const CONCEPT_STORIES: Record<string, ConceptStory> = {
     "sellingPoint": "Give someone's good news a small celebration of its own.",
     "journey": [
       "Arrive at a table with a wrapped gift and two sparkling drinks.",
-      "The glasses rise for a toast and the gift ribbon falls open.",
-      "A card inside reveals your congratulations, keeping the achievement in your own words."
+      "The gold bow loosens and the red envelope beside the gift slides forward.",
+      "The envelope opens on your congratulations, keeping the achievement in your own words."
     ]
   },
   "encouragement": {

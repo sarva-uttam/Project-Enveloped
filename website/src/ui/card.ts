@@ -21,7 +21,8 @@ export function templateImage(t: Template, opts: { sizes: string; eager?: boolea
  *  by their occasion do not repeat the occasion name. */
 export function statusLine(t: Template): string {
   const occ = t.titledByOccasion ? undefined : findOccasion(t.occasion);
-  return `<span class="status status--${t.availability}"><span class="status__mark" aria-hidden="true"></span>${esc(AVAILABILITY_LABEL[t.availability])}${occ ? `<span class="status__sep" aria-hidden="true">·</span>${esc(occ.name)}` : ''}</span>`;
+  return `<span class="status status--${t.availability}"><span class="status__mark" aria-hidden="true"></span>${esc(AVAILABILITY_LABEL[t.availability])}${occ ? `<wbr><span class="status__sep" aria-hidden="true">·</span><wbr>${esc(occ.name)}` : ''}</span>`;
+  // <wbr>: the line may break at the separator, so "Design concept · Grandparents’ Day" wraps in a narrow card.
 }
 
 /** Accessible card name without repeating an occasion that is already the title. */

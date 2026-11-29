@@ -1,0 +1,40 @@
+PASS 360: compact start before the entrance
+PASS 360: entrance runs by itself and settles open
+PASS 360: headline never moves
+PASS 360: impact moves Browse templates down into its new place
+METRIC 360x740 layout shift during entrance (Chromium CLS, deliberate cascade) 0.162
+PASS 384: compact start before the entrance
+PASS 384: entrance runs by itself and settles open
+PASS 384: headline never moves
+PASS 384: impact moves Browse templates down into its new place
+METRIC 384x832 layout shift during entrance (Chromium CLS, deliberate cascade) 0.11
+PASS 384: letter video plays in the cycle
+PASS 384: playlist rotates to another clip
+PASS 384: occasion marquee drifts
+PASS 384: marquee pause button stops it
+PASS 384: off screen the letter video pauses
+PASS 384: off screen the marquee stops
+PASS 384: back in view the hero cycle resumes
+PASS 384: hidden tab pauses the letter video
+PASS 384: hidden tab stops the marquee
+PASS resize to 412x915: envelope inside the page, no overflow
+PASS resize to 360x740: envelope inside the page, no overflow
+PASS resize to 1280x720: envelope inside the page, no overflow
+PASS resize to 384x832: envelope inside the page, no overflow
+PASS 384: later visit shows the settled hero at once
+PASS 412: compact start before the entrance
+PASS 412: entrance runs by itself and settles open
+PASS 412: headline never moves
+PASS 412: impact moves Browse templates down into its new place
+METRIC 412x915 layout shift during entrance (Chromium CLS, deliberate cascade) 0.098
+PASS interrupt by scroll settles the hero
+PASS interrupt by key press settles the hero
+PASS interrupt by touch-style press on the page settles the hero
+PASS pressing Browse templates during the fall navigates at once
+PASS Back returns to the settled hero
+PASS rapid taps on the settled page cause no errors
+PASS pressing Browse templates before the impact navigates at once
+PASS reduced motion shows the settled hero without the entrance
+PASS reduced motion downloads no hero video
+PASS reduced motion stops the marquee
+PASS no page errors

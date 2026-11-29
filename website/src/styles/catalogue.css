@@ -30,6 +30,7 @@
 .occasion-row--ready .occasion-row__state { color: var(--red); font-weight: 600; }
 
 /* Card status wraps like a sentence, so the marker stays beside its words in a narrow two-column grid. */
+.card__body { grid-template-columns: minmax(0, 1fr); }
 .card__body .status { display: block; line-height: 1.45; }
 .card__body .status__mark { display: inline-block; margin-right: 6px; vertical-align: 0; }
 .card__body .status__sep { margin: 0 5px; }

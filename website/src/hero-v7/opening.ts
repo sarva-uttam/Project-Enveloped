@@ -335,7 +335,10 @@ export function mountOpening(hero: HTMLElement, opts: { below?: HTMLElement[] } 
         // Layout may open before impact, when the held block has no transform yet.
         // Preserve its actual screen position through pointer-up and native click dispatch.
         const after = held.getBoundingClientRect();
-        held.style.transform = `translate3d(${before.left - after.left}px, ${before.top - after.top}px, 0) ${transform}`;
+        // No transition while pinned: the button's own .09s transform transition would otherwise slide it from its new
+        // place back under the finger, so a quick tap would release over empty space and the click would be lost.
+        held.style.transition = 'none';
+        held.style.transform =`translate3d(${before.left - after.left}px, ${before.top - after.top}px, 0) ${transform}`;
         const pointerId = (e as PointerEvent).pointerId;
         const release = (event: Event) => {
           if ((event as PointerEvent).pointerId !== pointerId) return;

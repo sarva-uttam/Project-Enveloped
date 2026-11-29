@@ -25,7 +25,9 @@ let dialog: HTMLDialogElement | null = null;
 export function enquiryTitle(subject: EnquirySubject): string {
   if (subject.custom) return 'Custom request';
   if (!subject.templateName) return 'Start an enquiry';
-  return subject.concept ? `Ask about ${subject.templateName}` : `Enquire about ${subject.templateName}`;
+  if (!subject.concept) return `Enquire about ${subject.templateName}`;
+  // Concepts now have their own titles, so the heading says plainly that this is a concept, not a ready template.
+  return / concept$/.test(subject.templateName) ? `Ask about ${subject.templateName}` : `Ask about the ${subject.templateName} concept`;
 }
 
 function ensureDialog(): HTMLDialogElement {
