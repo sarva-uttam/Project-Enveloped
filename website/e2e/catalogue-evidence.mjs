@@ -26,7 +26,7 @@ async function shot(name, path, { w = 384, h = 832, full = false, scrollTo, befo
 
 await shot('1280x720-home-default-portrait-preview', '/', { w: 1280, h: 720, plain: false });
 await shot('384x832-home', '/');
-await shot('384x832-home-coming-up-and-collection', '/', { scrollTo: '.upcoming' });
+await shot('384x832-home-collection', '/', { scrollTo: '.collection' });
 await shot('384x832-templates-top', '/templates');
 await shot('384x832-templates-annual', '/templates', { scrollTo: '.cat-block:nth-of-type(2)' });
 await shot('384x832-templates-personal', '/templates', { scrollTo: '#group-personal' });

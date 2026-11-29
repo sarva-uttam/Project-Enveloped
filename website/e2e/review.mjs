@@ -2,7 +2,8 @@
 //   CONFIGURED build:  VITE_WHATSAPP_NUMBER=10000000000 VITE_SURVEY_URL=https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform \
 //                      VITE_SURVEY_TEMPLATE_FIELD=entry.1000000 npx vite build && npm run preview
 //                      BASE=http://127.0.0.1:4190 MODE=configured node e2e/review.mjs
-//   UNCONFIGURED:      npm run dev, then BASE=http://127.0.0.1:5190 MODE=unconfigured node e2e/review.mjs
+//   UNCONFIGURED:      VITE_WHATSAPP_NUMBER= npm run dev (blanks the committed number in .env), then
+//                      BASE=http://127.0.0.1:5190 MODE=unconfigured node e2e/review.mjs
 // The test values above are placeholders, not business contacts; external links are blocked and never opened.
 import { chromium } from 'playwright-core';
 import { mkdirSync, writeFileSync } from 'node:fs';

@@ -329,3 +329,27 @@ Owner instruction: public pages must not show the 40%/60% split. Pushed for revi
 - **Limits:** Georgia (iPhone) was matched from published metrics only. Noto Serif keeps the same headline lines at
   360/384/412 when simulated. Real phones are unmeasured.
 - **Evidence:** website/docs/evidence/font-shift-2026-11-29/.
+
+## 30 November 2026 — homepage refinements and WhatsApp Business (PR #21, draft)
+
+Owner instructions of 30 Nov 2026, implemented for review. Not merged, deployed or approved. Detail and evidence:
+website/docs/HOMEPAGE-REFINEMENTS-REVIEW.md.
+
+- **Supersedes part of the v7 marquee approval (25 Nov):**
+  - the visible Pause/Play button is replaced by a discreet icon-only stop/start control;
+  - the chips lose their Ready/Concept/Custom labels and share one style;
+  - speed rises from 26 to 34 px/s.
+  The hero checks that asserted the old wording and labels were updated with this reason; the movement, seam, pause
+  and drag checks are unchanged.
+- **"Coming up" removed** from the homepage.
+- **"Inside an invitation":** now a silent recording of the saved Christmas Magic template, captured without changing
+  it. The opening screen with the unconfirmed decorative frame and the unconfirmed music are left out.
+- **"Made personal" and "For your guests":** redesigned from the approved service scope and checked guest behaviour.
+  The built-in reply form is labelled "Planned".
+- **WhatsApp Business:** +230 5803 7538 is connected (`https://wa.me/23058037538`). It is committed in `website/.env`
+  because it is public; every visitor can see it. The survey links and public email remain deferred. The Christmas
+  Magic host RSVP number is separate and unchanged.
+- **Owner website settings:** recorded as part of the future owner admin milestone (ROADMAP §3), covering the public
+  email (entered by the owner once the domain email exists), WhatsApp, survey links and later configuration. Public
+  configuration stays separate from private credentials. No settings page was built.
+

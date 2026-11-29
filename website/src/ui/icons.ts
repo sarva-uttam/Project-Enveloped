@@ -16,6 +16,10 @@ export const ICON = {
   sparkle: svg('<path d="M12 3l1.8 5.6L19.5 10l-5.7 1.6L12 17l-1.8-5.4L4.5 10l5.7-1.4z"/>'),
   pencil: svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>'),
   lock: svg('<rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+  /** WhatsApp: the speech-bubble-and-handset symbol, drawn in the site's stroke style (filled variant below for buttons). */
+  whatsapp: svg('<path d="M4.3 19.7l1.1-3.9A8 8 0 1 1 8.4 18.8z"/><path d="M9.2 8.4c-.4.9-.2 2.2.9 3.6 1.2 1.5 2.6 2.4 3.7 2.6.8.1 1.4-.3 1.7-.9l-1.4-1-.8.6c-.7-.3-1.5-1-2-1.8l.6-.8-1-1.4c-.7.1-1.3.4-1.7 1.1z" fill="currentColor" stroke="none"/>'),
+  link: svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>'),
+  door: svg('<path d="M6 20.5V4.5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"/><path d="M4 20.5h16"/><path d="M6 3.8l7 2v14.7l-7-1.2"/><circle cx="11" cy="12.5" r=".6" fill="currentColor"/>'),
   music: svg('<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>'),
   calendar: svg('<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>'),
   reply: svg('<path d="M10 8L5 12.5l5 4.5"/><path d="M5.5 12.5H14a5 5 0 0 1 5 5V19"/>'),
@@ -32,6 +36,8 @@ export const OCCASION_ICON: Record<string, string> = {
   'ganesh-chaturthi': svg('<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.5M12 18v2.5M3.5 12H6M18 12h2.5M6 6l1.8 1.8M16.2 16.2L18 18M6 18l1.8-1.8M16.2 7.8L18 6"/>'),
   'thaipoosam-cavadee': svg('<path d="M4 11c2-5 14-5 16 0"/><path d="M12 4v16M8 20h8"/>'),
   weddings: svg('<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="M10 5l2-2 2 2"/>'),
+  'new-year': svg('<path d="M12 12V21"/><path d="M12 12l-5-5M12 12l5-5M12 12V4M12 12H5M12 12h7"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'),
+  graduation: svg('<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4c1.5 1.5 3.4 2.2 5.5 2.2s4-.7 5.5-2.2v-4"/><path d="M21.5 9.5v5"/>'),
   birthdays: svg('<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M5 15c2 1.5 4.5 1.5 7 0s5-1.5 7 0M12 11V7.5"/><path d="M12 3.5c1 1.2 1 2.4 0 3.5-1-1.1-1-2.3 0-3.5z"/>'),
 };
 

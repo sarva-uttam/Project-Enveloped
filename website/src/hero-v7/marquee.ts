@@ -1,27 +1,24 @@
 // Right-moving occasion marquee (hero prototype v7). One real list of links (the only keyboard stops and the only
-// content screen readers hear) followed by hidden copies (tappable, not Tab stops) that make the loop seamless. The row drifts slowly
-// to the right with transforms; touching or dragging it, hovering or focusing inside it pauses it, and a visible
-// button pauses or resumes it. Under reduced motion the copies are removed and the row is a still, scrollable list.
+// content screen readers hear) followed by hidden copies (tappable, not Tab stops) that make the loop seamless. The row drifts
+// to the right with transforms; touching or dragging it, hovering or focusing inside it pauses it. A small icon-only
+// control (owner, 30 Nov 2026: no prominent "Pause" button) stops or restarts the movement for this tab. Chips are
+// navigation only: one treatment, the occasion name as the accessible name, no "Concept" labels (those stay on cards,
+// detail pages and enquiries). Under reduced motion the copies are removed and the row is a still, scrollable list.
 import { OCCASIONS, TEMPLATES, countByOccasion } from '../content/catalogue';
 import { esc, prefersReducedMotion } from '../lib/dom';
 import { OCCASION_ICON } from '../ui/icons';
 
-const SPEED = 26; // px per second
+const SPEED = 34; // px per second (26 until 30 Nov 2026; still readable and tappable)
 const RESUME_AFTER = 2200; // ms after the last touch or drag
 
-type State = 0 | 1 | 2;
-// Compact visible labels; accessible names retain the full occasion and availability.
-const LABEL = ['Ready', 'Concept', 'Custom'] as const;
+const STOP_KEY = 'enveloped.marqueeStopped';
 
 function items(): string {
-  const state = (slug: string): State => TEMPLATES.some((t) => t.occasion === slug && t.availability === 'available') ? 0 : countByOccasion(TEMPLATES, slug) ? 1 : 2;
   const list = OCCASIONS.filter((o) => ['new-year', 'christmas', 'divali', 'eid-ul-fitr', 'chinese-spring-festival', 'weddings', 'birthdays', 'graduation'].includes(o.slug));
   return list.map((o) => {
-    const st = state(o.slug);
-    const href = st === 2 ? '/custom' : `/templates?occasion=${o.slug}`;
+    const href = countByOccasion(TEMPLATES, o.slug) ? `/templates?occasion=${o.slug}` : '/custom';
     const visibleName = o.slug === 'chinese-spring-festival' ? 'Chinese New Year' : o.name;
-    const fullStatus = st === 0 ? 'Ready to personalise' : st === 1 ? 'Design concept' : 'Custom request';
-    return `<li><a aria-label="${esc(o.name)} · ${fullStatus}" class="mq__chip mq__chip--s${st}" href="${href}"><span class="mq__icon">${OCCASION_ICON[o.slug] ?? ''}</span><span class="mq__name">${esc(visibleName)}</span><span class="mq__state">${LABEL[st]}</span></a></li>`;
+    return `<li><a class="mq__chip" href="${href}"><span class="mq__icon" aria-hidden="true">${OCCASION_ICON[o.slug] ?? ''}</span><span class="mq__name">${esc(visibleName)}</span></a></li>`;
   }).join('');
 }
 
@@ -29,7 +26,7 @@ export function marqueeHtml(): string {
   return `<section class="mq" aria-labelledby="mq-label" data-mq>
   <div class="container mq__head">
     <p class="mq__label" id="mq-label">Celebrations in Mauritius</p>
-    <button class="mq__toggle" type="button" data-mq-toggle><span class="mq__toggle-icon" aria-hidden="true"></span><span data-mq-toggle-text>Pause</span></button>
+    <button class="mq__toggle" type="button" data-mq-toggle aria-label="Stop the moving occasions" data-tip="Stop moving" data-tip-align="end"><span class="mq__toggle-icon" aria-hidden="true"></span></button>
   </div>
   <div class="mq__viewport" data-mq-viewport>
     <div class="mq__track" data-mq-track><ul class="mq__set" data-mq-set>${items()}</ul></div>
@@ -44,7 +41,6 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
   const track = root.querySelector<HTMLElement>('[data-mq-track]')!;
   const set = root.querySelector<HTMLElement>('[data-mq-set]')!;
   const toggle = root.querySelector<HTMLButtonElement>('[data-mq-toggle]')!;
-  const toggleText = root.querySelector<HTMLElement>('[data-mq-toggle-text]')!;
   if (prefersReducedMotion()) {
     root.classList.add('is-still');
     toggle.hidden = true;
@@ -54,7 +50,8 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
 
   let disposed = false;
   let setW = 0, x = 0, raf = 0, last = 0;
-  let userPaused = false, hovering = false, focused = false, touching = false, inView = true;
+  let userPaused = (() => { try { return sessionStorage.getItem(STOP_KEY) === '1'; } catch { return false; } })();
+  let hovering = false, focused = false, touching = false, inView = true;
   let resumeTimer = 0;
 
   // Enough hidden copies that the row always covers the viewport twice (no blank gap while wrapping).
@@ -89,13 +86,17 @@ export function mountMarquee(root: HTMLElement): MarqueeController {
     root.classList.toggle('is-paused', userPaused);
   };
 
+  const label = () => {
+    toggle.setAttribute('aria-label', userPaused ? 'Start the moving occasions' : 'Stop the moving occasions');
+    toggle.dataset.tip = userPaused ? 'Start moving' : 'Stop moving';
+  };
   toggle.addEventListener('click', () => {
     userPaused = !userPaused;
-    toggleText.textContent = userPaused ? 'Play' : 'Pause';
-    toggle.setAttribute('aria-label', userPaused ? 'Play the moving occasions' : 'Pause the moving occasions');
+    try { if (userPaused) sessionStorage.setItem(STOP_KEY, '1'); else sessionStorage.removeItem(STOP_KEY); } catch { /* remembered for this page only */ }
+    label();
     sync();
   });
-  toggle.setAttribute('aria-label', 'Pause the moving occasions');
+  label();
   viewport.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; sync(); } });
   viewport.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { hovering = false; sync(); } });
 

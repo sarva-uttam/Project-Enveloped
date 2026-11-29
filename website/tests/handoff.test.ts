@@ -30,6 +30,19 @@ describe('contact settings', () => {
   });
 });
 
+describe('approved WhatsApp Business number', () => {
+  it('accepts the owner-approved number in its written form and builds the wa.me destination', () => {
+    expect(cleanWhatsappNumber('+230 58037538')).toBe('23058037538');
+    expect(cleanWhatsappNumber('+230 5803 7538')).toBe('23058037538');
+    const url = whatsappUrl(readContactSettings({ VITE_WHATSAPP_NUMBER: '+230 58037538' }), { templateName: null })!;
+    expect(url.startsWith('https://wa.me/23058037538?text=')).toBe(true);
+  });
+  it('carries the custom-request context in the prepared message', () => {
+    const url = whatsappUrl(readContactSettings({ VITE_WHATSAPP_NUMBER: '23058037538' }), { templateName: null, custom: true })!;
+    expect(decodeURIComponent(url.split('text=')[1])).toContain('custom interactive invitation');
+  });
+});
+
 describe('WhatsApp handoff', () => {
   const s = readContactSettings({ VITE_WHATSAPP_NUMBER: '10000000000' });
   it('names the selected template and encodes the message', () => {

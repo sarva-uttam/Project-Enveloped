@@ -5,6 +5,11 @@ import { revealIn } from '../lib/motion';
 import { bindEnquiryButtons, whatsappLink } from '../ui/enquiry';
 import { ICON } from '../ui/icons';
 
+/** 23058037538 → 230 5803 7538 (Mauritius mobile grouping); other numbers keep their digits as given. */
+function formatNumber(digits: string): string {
+  return digits.startsWith('230') && digits.length === 11 ? `230 ${digits.slice(3, 7)} ${digits.slice(7)}` : digits;
+}
+
 export function contactView(): View {
   return {
     title: 'Contact',
@@ -15,9 +20,10 @@ export function contactView(): View {
     </div></section>
     <section class="section section--flush"><div class="container contact-grid" data-stagger>
       <div class="panel">
-        <div class="panel__head">${ICON.chat}<h2 class="h3">WhatsApp Business</h2></div>
-        <p>The quickest way to ask a question or start talking about your event.</p>
-        ${whatsappLink({ templateName: null }, 'Message us on WhatsApp')}
+        <div class="panel__head">${ICON.whatsapp}<h2 class="h3">WhatsApp Business</h2></div>
+        <p>The quickest way to ask a question or start talking about your event. WhatsApp opens with a short message ready; you send it yourself.</p>
+        ${CONTACT.whatsappNumber ? `<p class="small muted">+${esc(formatNumber(CONTACT.whatsappNumber))}</p>` : ''}
+        ${whatsappLink({ templateName: null }, 'Chat on WhatsApp')}
       </div>
       <div class="panel">
         <div class="panel__head">${ICON.form}<h2 class="h3">Enquiry forms</h2></div>
