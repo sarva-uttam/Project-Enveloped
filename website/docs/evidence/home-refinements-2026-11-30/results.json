@@ -148,11 +148,46 @@
       "state": "ready",
       "t": 24.67,
       "paused": true,
-      "rate": 3.8502916666666676,
+      "rate": 4,
       "n": "5",
       "title": "Your message",
       "src": "/media/story/christmas-journey.webm",
       "sel": "4"
+    }
+  },
+  {
+    "name": "a multi-step move (1 → 5) never cuts: the skip ahead happens under a short fade",
+    "pass": true,
+    "detail": {
+      "cuts": [],
+      "faded": true,
+      "n": 158
+    }
+  },
+  {
+    "name": "a hidden tab stops playback on the chosen moment",
+    "pass": true,
+    "detail": {
+      "busy0": {
+        "state": "moving",
+        "t": 0.29,
+        "paused": false,
+        "rate": 1.8925,
+        "n": "1",
+        "title": "Open the link",
+        "src": "/media/story/christmas-journey.webm",
+        "sel": "1"
+      },
+      "hid": {
+        "state": "ready",
+        "t": 4.54,
+        "paused": true,
+        "rate": 1.8925,
+        "n": "2",
+        "title": "Guided inside",
+        "src": "/media/story/christmas-journey.webm",
+        "sel": "1"
+      }
     }
   },
   {
@@ -161,7 +196,7 @@
     "detail": {
       "busy": {
         "state": "moving",
-        "t": 15.64,
+        "t": 15.07,
         "paused": false,
         "rate": 4,
         "n": "3",
@@ -185,7 +220,7 @@
     "name": "a link tapped during a move responds at once",
     "pass": true,
     "detail": {
-      "navMs": 35
+      "navMs": 83
     }
   },
   {
@@ -209,7 +244,7 @@
     "pass": true,
     "detail": {
       "before": "EXAMPLE\n✦\n\nYOU ARE WARMLY INVITED\n\nMaya & Arjun\n\nChristmas dinner with the family\n\nWHEN\nSaturday 19 December · 7 pm\nWHERE\nAt our home, Curepipe\nA track from our collection\nChosen with you\nReply on WhatsApp",
-      "party": "EXAMPLE\n✦\n\nJOIN US TO CELEBRATE\n\nThe Laval family\n\nA Christmas evening party\n\nWHEN\nFriday 18 December · 8 pm\nWHERE\nLe Jardin, Grand Baie\nDRESS CODE\nSomething red or gold\nA track from our collection\nChosen with you\nReply on WhatsApp"
+      "party": "EXAMPLE\n✦\n\nJOIN US TO CELEBRATE\n\nThe Laval family\n\nA Christmas evening party\n\nWHEN\nFriday 18 December · 8 pm\nWHERE\nThe garden terrace, Grand Baie\nDRESS CODE\nSomething red or gold\nA track from our collection\nChosen with you\nReply on WhatsApp"
     }
   },
   {

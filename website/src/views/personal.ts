@@ -19,7 +19,7 @@ const PARTS: { id: Part; label: string; hint: string; choices: Choice[] }[] = [
 // Two sample wordings. Fictional example content, shown on an "Example" letter.
 const WORDS = {
   dinner: { kicker: 'You are warmly invited', names: 'Maya &amp; Arjun', occasion: 'Christmas dinner with the family', lines: [['When', 'Saturday 19 December · 7 pm'], ['Where', 'At our home, Curepipe']] },
-  party: { kicker: 'Join us to celebrate', names: 'The Laval family', occasion: 'A Christmas evening party', lines: [['When', 'Friday 18 December · 8 pm'], ['Where', 'Le Jardin, Grand Baie'], ['Dress code', 'Something red or gold']] },
+  party: { kicker: 'Join us to celebrate', names: 'The Laval family', occasion: 'A Christmas evening party', lines: [['When', 'Friday 18 December · 8 pm'], ['Where', 'The garden terrace, Grand Baie'], ['Dress code', 'Something red or gold']] },
 } as const;
 
 const MUSIC = {

@@ -102,6 +102,21 @@ const storyState = (p) => p.evaluate(() => { const v = document.querySelector('[
   const sr = await storyState(p);
   ok('rapid selection ends exactly on the last chosen step', sr.sel === '4' && sr.paused && Math.abs(sr.t - times[4]) < 0.1 && sr.title === 'Your message', sr);
   await p.screenshot({ path: `${out}/screens/384-story-step5.png` });
+  // A multi-step move never cuts: any skip in the footage happens under the short fade.
+  await p.click('[data-chapter="0"]'); await p.waitForTimeout(700);
+  await p.evaluate(() => { window.__samples = []; const v = document.querySelector('[data-story-video]'), sc = document.querySelector('[data-story-screen]'); const tick = () => { window.__samples.push([+v.currentTime.toFixed(2), sc.classList.contains('is-jumping') || getComputedStyle(v).opacity < 0.5]); if (window.__samples.length < 400) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  await p.click('[data-chapter="4"]');
+  await p.waitForFunction((t5) => document.querySelector('[data-story-screen]').dataset.state === 'ready' && document.querySelector('[data-story-video]').paused && Math.abs(document.querySelector('[data-story-video]').currentTime - t5) < 0.2, times[4], { timeout: 8000 }).catch(() => {});
+  const cuts = await p.evaluate(() => { const s = window.__samples, out = []; for (let i = 1; i < s.length; i++) if (s[i][0] - s[i - 1][0] > 1.5 && !(s[i][1] || s[i - 1][1])) out.push([s[i - 1], s[i]]); return { cuts: out, faded: s.some((x) => x[1]), n: s.length }; });
+  ok('a multi-step move (1 → 5) never cuts: the skip ahead happens under a short fade', cuts.cuts.length === 0 && cuts.faded, cuts);
+  // Hidden tab during a move: playback stops on the chosen moment.
+  await p.click('[data-chapter="0"]'); await p.waitForTimeout(700); await p.click('[data-chapter="1"]'); await p.waitForTimeout(150);
+  const busy0 = await storyState(p);
+  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await p.waitForTimeout(300);
+  const hid = await storyState(p);
+  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  ok('a hidden tab stops playback on the chosen moment', busy0.state === 'moving' && hid.paused && Math.abs(hid.t - times[1]) < 0.1, { busy0, hid });
   // Browsing stays responsive during a move: a tap on a link still navigates.
   await p.click('[data-chapter="0"]'); await p.waitForTimeout(500); await p.click('[data-chapter="4"]');
   await p.waitForTimeout(150);

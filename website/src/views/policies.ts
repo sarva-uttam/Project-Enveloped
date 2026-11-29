@@ -52,7 +52,7 @@ export function cookiesView(): View {
     <h2>Cookies</h2>
     <p>This website does not set cookies and does not use analytics, advertising or tracking tools.</p>
     <h2>Local storage</h2>
-    <p>Your list of saved designs (and a saving preference) may be kept in local storage. Session storage remembers whether you have seen the homepage entrance, so it does not repeat on each visit. The localhost-only preview also remembers its display mode. It stays on this device and is not sent to us.</p>
+    <p>Your list of saved designs (and a saving preference) may be kept in local storage. Session storage remembers whether you have seen the homepage entrance, so it does not repeat on each visit, and whether you stopped the moving occasions. Session storage is cleared when you close the tab. The localhost-only preview also remembers its display mode. It stays on this device and is not sent to us.</p>
     <h2>Your preference</h2>
     <div class="pref" data-reveal>
       <label class="switch"><input type="checkbox" data-pref-fav><span class="switch__track" aria-hidden="true"></span><span>Save designs on this device</span></label>

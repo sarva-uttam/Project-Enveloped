@@ -59,12 +59,15 @@ messages in WhatsApp Business.
 - Form settings: whether email addresses are collected, sign-in required, confirmation wording.
 - Privacy notice text that names Google Forms and WhatsApp as recipients (Package 7, "Privacy").
 
-**Small first implementation.** Put the real values in a local, uncommitted `.env.local`. Add one synthetic test
+**Small first implementation.** Public business values (the WhatsApp number, and later the respondent links and
+public email) are visible to every visitor, so they may live in the committed `website/.env` (decision record
+30 Nov 2026, WhatsApp; the owner may instead choose `.env.local`). Private credentials never go in either. Add one synthetic test
 mode to `e2e/integrated-review.mjs` that runs with test values and checks every enquiry button opens the expected
 form/WhatsApp address with the design name prefilled. Update the privacy page wording only once the owner approves it.
 
 **How completion is verified.** Every enquiry route opens the right destination at 360/384/412 px; a synthetic
-submission is received by the owner (owner confirms); no contact value is committed to Git; "Not connected yet"
+submission is received by the owner (owner confirms); no private credential is committed to Git (public contact
+values may be); "Not connected yet"
 disappears only for settings that are configured.
 
 ## 2. User accounts and synchronised saved designs
