@@ -29,7 +29,7 @@ invented.
 
 | # | Location | Current content | Problem | Proposed resolution | Needed from owner | Priority |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.1 | Enquiry dialog, Contact, Custom request, detail pages (`.env.local` → `VITE_WHATSAPP_NUMBER`) | “WhatsApp not connected yet” / “Not connected yet.” | No business WhatsApp number configured | Add the number to the build settings; the wording disappears automatically | WhatsApp Business number (international format) | Blocks release |
+| 1.1 | Enquiry dialog, Contact, Custom request, detail pages (`website/.env` → `VITE_WHATSAPP_NUMBER`) | ~~“WhatsApp not connected yet”~~ | **Resolved 30 Nov 2026:** +230 5803 7538 connected (`https://wa.me/23058037538`) | — | — | Resolved |
 | 1.2 | Contact page, Email panel (`VITE_CONTACT_EMAIL`) | “Business email not published yet.” | No public email | Configure it, or remove the Email panel if no public email will exist | Public business email, or “no email” | Important |
 | 1.3 | Policies draft box (`POLICY_MISSING`, `src/content/site.ts`) | “Registered business name and address” | Legal identity unknown | Add to Privacy/Terms once supplied | Registered business name, address, registration number if any | Blocks release |
 | 1.4 | Footer, page titles, meta (`SITE.name`) | “Enveloped” | Trading name used everywhere; legal entity unconfirmed | Keep “Enveloped” as brand; add legal name in policies only | Confirm “Enveloped” is the public trading name | Important |
@@ -122,7 +122,7 @@ invented.
 
 ## Owner information needed (one list)
 
-1. WhatsApp Business number (1.1).
+1. ~~WhatsApp Business number (1.1).~~ Supplied and connected 30 Nov 2026.
 2. Google Form link; optional template-question `entry.N`; one form or a separate custom form (4.1–4.3); the final form questions (4.4).
 3. Public business email, or “none” (1.2).
 4. Registered business name, address and any registration number; confirm “Enveloped” as trading name (1.3, 1.4).

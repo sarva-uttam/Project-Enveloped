@@ -113,6 +113,7 @@ export function mountStory(root: HTMLElement): () => void {
     if (g !== gen) return;
     cancelAnimationFrame(raf);
     video.pause();
+    screen.classList.remove('is-jumping');
     video.currentTime = STEP_TIMES[target];
     showText(target);
     setState('ready');
@@ -138,8 +139,6 @@ export function mountStory(root: HTMLElement): () => void {
       }, 140);
       return;
     }
-    screen.classList.remove('is-jumping');
-    if (move.from > video.currentTime + 0.05) video.currentTime = move.from;
     video.playbackRate = move.rate;
     setState('moving');
     const end = STEP_TIMES[i];
@@ -150,7 +149,21 @@ export function mountStory(root: HTMLElement): () => void {
       raf = requestAnimationFrame(tick);
     };
     // Play refused (for example in power-saving modes): go straight to the moment.
-    video.play().then(() => { if (g === gen) raf = requestAnimationFrame(tick); }, () => settle(g));
+    const run = () => video.play().then(() => { if (g === gen) raf = requestAnimationFrame(tick); }, () => settle(g));
+    if (move.from > video.currentTime + 0.05) {
+      // A long, multi-step move starts closer to the target: the same short fade covers that skip, so the picture
+      // never cuts from one moment to another.
+      video.pause();
+      screen.classList.add('is-jumping');
+      window.setTimeout(() => {
+        if (g !== gen) return;
+        video.addEventListener('seeked', () => { if (g !== gen) return; screen.classList.remove('is-jumping'); showText(chapterAt(video.currentTime)); void run(); }, { once: true });
+        video.currentTime = move.from;
+      }, 140);
+      return;
+    }
+    screen.classList.remove('is-jumping');
+    void run();
   };
 
   const select = (i: number, focus = false) => {
@@ -163,6 +176,9 @@ export function mountStory(root: HTMLElement): () => void {
   const load = () => {
     if (mode !== 'video' || video.getAttribute('src')) return;
     setState('loading');
+    // Loading starts only near the section; from then on let the browser fetch it (some browsers never fire
+    // loadeddata for preload="none" without play()).
+    video.preload = 'auto';
     video.src = VIDEO;
     video.load();
     timer = window.setTimeout(() => { if (!ready) toStills(true); }, LOAD_TIMEOUT);

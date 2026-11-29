@@ -1,3 +1,6 @@
+// NOTE (30 Nov 2026): parts of this older check still target the pre-v7 video hero (.hero-media__video) and the
+// unconfigured WhatsApp state, so it is stale and not part of the current suite; see e2e/integrated-review.mjs,
+// e2e/home-hero.mjs and e2e/home-refinements.mjs.
 // Review checks for the public website (desktop Chromium; phone sizes are emulated viewports, not physical phones).
 //   CONFIGURED build:  VITE_WHATSAPP_NUMBER=10000000000 VITE_SURVEY_URL=https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform \
 //                      VITE_SURVEY_TEMPLATE_FIELD=entry.1000000 npx vite build && npm run preview
@@ -98,16 +101,17 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const t1 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
   ok('returning home resumes the animation instead of restarting the entrance', t0 > 1.5 && t1 >= t0 - 0.2, { t0, t1 });
   await p.locator('.story').scrollIntoViewIfNeeded();
-  await p.click('[data-chapter="3"]');
-  await p.waitForFunction(() => { const i = document.querySelector('.device__shot.is-on'); return i?.complete && i.naturalWidth > 0; }, null, { timeout: 5000 }).catch(() => {}); await settle(p, 500);
+  // 30 Nov 2026: the story is a silent recording (e2e/home-refinements.mjs covers it fully); here: the step and its text.
+  await p.click('[data-chapter="4"]');
+  await p.waitForFunction(() => document.querySelector('[data-story-title]').textContent === 'Your message', null, { timeout: 8000 }).catch(() => {}); await settle(p, 300);
   const story = await p.evaluate(() => {
-    const tab = document.querySelector('[data-chapter="3"]').getBoundingClientRect(); const shot = document.querySelector('.device__shot.is-on'); const txt = document.querySelector('[data-story-title]');
-    return { loaded: shot.complete && shot.naturalWidth > 0, sel: document.querySelector('[data-chapter="3"]').getAttribute('aria-selected'), shot: shot?.dataset.shot, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), shotInView: shot.getBoundingClientRect().top < innerHeight };
+    const tab = document.querySelector('[data-chapter="4"]').getBoundingClientRect(); const screen = document.querySelector('[data-story-screen]'); const txt = document.querySelector('[data-story-title]');
+    return { sel: document.querySelector('[data-chapter="4"]').getAttribute('aria-selected'), state: screen.dataset.state, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), inView: screen.getBoundingClientRect().top < innerHeight };
   });
-  ok('story: a tapped step shows its loaded picture and the explanation right beside it', story.loaded && story.sel === 'true' && story.shot === '3' && /message/.test(story.title) && story.gap < 400 && story.shotInView, story);
-  await p.click('[data-part="music"]');
-  const part = await p.evaluate(() => ({ line: document.querySelector('.letter__line.is-on')?.dataset.line, note: document.querySelector('[data-part-note]').textContent, tag: document.querySelector('.letter__tag')?.textContent }));
-  ok('personalisation example highlights the part and is labelled as an example, not an editor', part.line === 'music' && /track/.test(part.note) && /not an editor/i.test(part.tag ?? ''), part);
+  ok('story: a tapped step settles on its moment with the explanation right beside it', story.sel === 'true' && ['ready', 'stills'].includes(story.state) && /message/i.test(story.title) && story.gap < 400 && story.inView, story);
+  await p.getByRole('tab', { name: 'Music' }).click();
+  const part = await p.evaluate(() => ({ focus: document.querySelector('[data-persona-letter]').dataset.focus, hint: document.querySelector('.persona__hint').textContent, tag: document.querySelector('.pl__tag')?.textContent }));
+  ok('personalisation example highlights the chosen part and is labelled as an example', part.focus === 'music' && /background/.test(part.hint) && /example/i.test(part.tag ?? ''), part);
   await c.close();
 }
 
