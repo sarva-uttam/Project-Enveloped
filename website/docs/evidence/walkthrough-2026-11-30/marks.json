@@ -1,0 +1,114 @@
+{
+  "wallClockSeconds": 78.6,
+  "marks": [
+    {
+      "s": 0.1,
+      "what": "homepage: approved hero entrance (unchanged)"
+    },
+    {
+      "s": 7.5,
+      "what": "marquee: one chip style, no labels, faster, discreet stop control"
+    },
+    {
+      "s": 10.4,
+      "what": "stop control: movement stopped"
+    },
+    {
+      "s": 12.3,
+      "what": "start again"
+    },
+    {
+      "s": 14.7,
+      "what": "Inside an invitation: silent recording, step 1"
+    },
+    {
+      "s": 17.5,
+      "what": "step 2: fast-forward, then settle"
+    },
+    {
+      "s": 20.9,
+      "what": "step 3"
+    },
+    {
+      "s": 24.5,
+      "what": "step 5 (multi-step)"
+    },
+    {
+      "s": 28.3,
+      "what": "back to step 1: fade and jump"
+    },
+    {
+      "s": 31.3,
+      "what": "Made personal"
+    },
+    {
+      "s": 33.1,
+      "what": "choice: Party wording and details"
+    },
+    {
+      "s": 36.4,
+      "what": "music: your track"
+    },
+    {
+      "s": 39.5,
+      "what": "replies: planned form labelled"
+    },
+    {
+      "s": 42.2,
+      "what": "For your guests"
+    },
+    {
+      "s": 46.6,
+      "what": "enquiry sheet: WhatsApp first, forms not connected yet"
+    },
+    {
+      "s": 50,
+      "what": "account studio (review demonstration)"
+    },
+    {
+      "s": 52.6,
+      "what": "tab: Saved (header stays, underline slides)"
+    },
+    {
+      "s": 54.8,
+      "what": "tab: Settings"
+    },
+    {
+      "s": 56.9,
+      "what": "tab: My invitations"
+    },
+    {
+      "s": 58.4,
+      "what": "browser Back: previous tab, in place"
+    },
+    {
+      "s": 60.3,
+      "what": "Edit profile"
+    },
+    {
+      "s": 62.2,
+      "what": "photo sheet: gallery, camera"
+    },
+    {
+      "s": 63.7,
+      "what": "crop: circle"
+    },
+    {
+      "s": 66.9,
+      "what": "picture preview (local only)"
+    },
+    {
+      "s": 69.9,
+      "what": "take a photo (fake camera)"
+    },
+    {
+      "s": 72.5,
+      "what": "cover crop: wide band"
+    },
+    {
+      "s": 77,
+      "what": "remove photo: default restored"
+    }
+  ],
+  "method": "Headless desktop Chromium, software rendering, fake camera, recorded at normal speed."
+}

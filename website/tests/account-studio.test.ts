@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, displayNameError, imageError, initials, nextAction, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
+import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, nextAction, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
+import { tabFromPath } from '../src/account/studio';
 import { activeDemo, demoAvailable } from '../src/account/source';
 import { mergeFavourites } from '../src/lib/account';
 
@@ -60,5 +61,49 @@ describe('honesty boundaries', () => {
   });
   it('keeps the documented merge rule for device and account saves', () => {
     expect(mergeFavourites(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('photo framing (original kept; the crop is computed from it)', () => {
+  const img = { width: 2000, height: 1000 };
+  const square = { w: 300, h: 300 };
+  it('at zoom 1 the centred crop covers the frame with the shorter side', () => {
+    const r = cropRect(img, square, { zoom: 1, x: 0, y: 0 });
+    expect(r.sh).toBeCloseTo(1000);
+    expect(r.sw).toBeCloseTo(1000);
+    expect(r.sx).toBeCloseTo(500);
+    expect(r.sy).toBeCloseTo(0);
+  });
+  it('never leaves empty edges: panning is limited to the image', () => {
+    const c = clampFrame(img, square, { zoom: 1, x: 5, y: 5 });
+    expect(c.y).toBe(0); // no room vertically at zoom 1
+    const r = cropRect(img, square, { zoom: 1, x: 5, y: 0 });
+    expect(r.sx).toBeGreaterThanOrEqual(0);
+    expect(r.sx + r.sw).toBeLessThanOrEqual(2000 + 1e-9);
+  });
+  it('zooming in shows a smaller part of the original', () => {
+    expect(cropRect(img, square, { zoom: 2, x: 0, y: 0 }).sw).toBeCloseTo(500);
+    expect(clampFrame(img, square, { zoom: 99, x: 0, y: 0 }).zoom).toBe(ZOOM_MAX);
+  });
+  it('the wide cover band crops a 3 : 1 area', () => {
+    const r = cropRect({ width: 600, height: 1200 }, { w: 300, h: 100 }, { zoom: 1, x: 0, y: 0 });
+    expect(r.sw / r.sh).toBeCloseTo(3);
+  });
+});
+
+describe('camera problems are explained plainly', () => {
+  it('maps browser error names to messages with a gallery fallback', () => {
+    expect(cameraError('NotAllowedError')).toMatch(/not allowed/);
+    expect(cameraError('NotFoundError')).toMatch(/No camera/);
+    expect(cameraError('NotReadableError')).toMatch(/could not be started/);
+    for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'Whatever']) expect(cameraError(n)).toMatch(/gallery|choose a photo/i);
+  });
+});
+
+describe('studio tabs', () => {
+  it('maps each address to its tab', () => {
+    expect(tabFromPath('/account')).toBe('invitations');
+    expect(tabFromPath('/account/saved')).toBe('saved');
+    expect(tabFromPath('/account/settings')).toBe('settings');
   });
 });

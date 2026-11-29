@@ -391,3 +391,21 @@ website/docs/HOMEPAGE-REFINEMENTS-REVIEW.md.
   email (entered by the owner once the domain email exists), WhatsApp, survey links and later configuration. Public
   configuration stays separate from private credentials. No settings page was built.
 
+## 30 November 2026 — account studio tabs and photo editor (branch review/account-studio, stacked on PR #21)
+
+Owner instructions of 30 Nov 2026, implemented for review. Not approved, merged or deployed.
+
+- **Tabs:** My invitations, Saved and Settings are now tabs within one mounted studio. Only the panel changes. The
+  underline slides, the scroll position and panel state are kept, and Back, Forward and direct links work. The
+  router gained an opt-in "family" update used only by the studio.
+- **Photo editor (demonstration only):** for the picture and the cover:
+  - choose from gallery or files;
+  - take a photo where supported (camera requested only on that choice, released afterwards);
+  - adjust the position with a circle or 3 : 1 crop from the kept original;
+  - remove the photo to restore the default;
+  - cancel or use.
+  Camera denial, a missing camera and unsupported or oversized files are explained, with the gallery as fallback.
+  Results are local previews only; there are still no uploads or persistence.
+- **Backend note:** whether to store originals or only cropped results is added to the upload decision in
+  ACCOUNT-BACKEND-REQUIREMENTS.md (not blocking).
+

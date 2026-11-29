@@ -1,0 +1,745 @@
+{
+  "passed": 137,
+  "total": 137,
+  "results": [
+    {
+      "name": "360: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "360: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "360 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "384: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "384 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "412: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "412 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "keyboard reaches Edit cover, Edit profile, Settings and the section tabs",
+      "pass": true,
+      "detail": [
+        "Skip to content",
+        "Open menu",
+        "Enveloped home",
+        "Account",
+        "Saved designs",
+        "Exit demo",
+        "Edit cover",
+        "Edit profile",
+        "Settings",
+        "My invitations",
+        "Family Christmas evening\n     ",
+        "Divali at home\n      Divali · ",
+        "Seventh birthday party\n      B",
+        "Wedding wishes\n      Weddings "
+      ]
+    },
+    {
+      "name": "focused controls show a visible outline",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "tooltip appears on keyboard focus of icon controls",
+      "pass": true,
+      "detail": [
+        {
+          "label": "Open menu",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Account",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Edit cover",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Edit profile",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Settings",
+          "outline": true,
+          "tip": "block"
+        }
+      ]
+    },
+    {
+      "name": "project card opens the invitation page",
+      "pass": true
+    },
+    {
+      "name": "copy icon copies the guest link and confirms it",
+      "pass": true
+    },
+    {
+      "name": "back arrow returns to My invitations at the same scroll position",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:5190/account",
+        "y": 300,
+        "now": 300
+      }
+    },
+    {
+      "name": "browser Back also returns to My invitations",
+      "pass": true
+    },
+    {
+      "name": "unknown invitation shows an error state with a way back",
+      "pass": true
+    },
+    {
+      "name": "invalid username shows an error and is marked invalid",
+      "pass": true
+    },
+    {
+      "name": "valid picture previews locally (object URL, not uploaded)",
+      "pass": true
+    },
+    {
+      "name": "saving the demo profile returns to the studio with the new name, labelled demonstration only",
+      "pass": true
+    },
+    {
+      "name": "invalid email in settings shows an error",
+      "pass": true
+    },
+    {
+      "name": "saved tab lists the real device-saved design",
+      "pass": true
+    },
+    {
+      "name": "removing the heart empties the list with a useful empty state",
+      "pass": true
+    },
+    {
+      "name": "device saves are untouched by the demo (storage still holds the list format)",
+      "pass": true
+    },
+    {
+      "name": "Exit demo returns to the honest production view",
+      "pass": true
+    },
+    {
+      "name": "profile editing without sign-in explains it is not available",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: preference detected",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: page change is immediate (no view transition running)",
+      "pass": true
+    },
+    {
+      "name": "tab switch keeps the header, cover, avatar and profile (same elements, not rebuilt)",
+      "pass": true,
+      "detail": {
+        "url": "/account/saved",
+        "kept": true,
+        "y": 140,
+        "focus": "saved",
+        "visible": [
+          "saved"
+        ],
+        "sel": "saved",
+        "ink": "translateX(148px)",
+        "title": "Saved designs · Enveloped",
+        "panelRole": "tabpanel",
+        "labelled": "tab-saved"
+      }
+    },
+    {
+      "name": "only the panel under the tabs changes",
+      "pass": true,
+      "detail": {
+        "url": "/account/saved",
+        "kept": true,
+        "y": 140,
+        "focus": "saved",
+        "visible": [
+          "saved"
+        ],
+        "sel": "saved",
+        "ink": "translateX(148px)",
+        "title": "Saved designs · Enveloped",
+        "panelRole": "tabpanel",
+        "labelled": "tab-saved"
+      }
+    },
+    {
+      "name": "no jump to the top: the scroll position is kept",
+      "pass": true,
+      "detail": 140
+    },
+    {
+      "name": "the underline slides to the selected tab; focus stays on the tab; the title updates",
+      "pass": true,
+      "detail": {
+        "url": "/account/saved",
+        "kept": true,
+        "y": 140,
+        "focus": "saved",
+        "visible": [
+          "saved"
+        ],
+        "sel": "saved",
+        "ink": "translateX(148px)",
+        "title": "Saved designs · Enveloped",
+        "panelRole": "tabpanel",
+        "labelled": "tab-saved"
+      }
+    },
+    {
+      "name": "a panel keeps its state when you come back to it",
+      "pass": true
+    },
+    {
+      "name": "browser Back and Forward step through tabs without rebuilding the studio",
+      "pass": true,
+      "detail": {
+        "back": {
+          "url": "/account",
+          "kept": true,
+          "sel": "invitations"
+        },
+        "fwd": {
+          "url": "/account/settings",
+          "sel": "settings"
+        }
+      }
+    },
+    {
+      "name": "keyboard: arrow keys move between tabs without opening them; Enter opens the focused tab",
+      "pass": true,
+      "detail": {
+        "k1": {
+          "focus": "saved",
+          "url": "/account/settings"
+        },
+        "k2": {
+          "url": "/account/saved",
+          "sel": "saved",
+          "kept": true
+        }
+      }
+    },
+    {
+      "name": "the Settings gear switches the tab in place",
+      "pass": true
+    },
+    {
+      "name": "a direct link opens the right tab",
+      "pass": true
+    },
+    {
+      "name": "tab names stay visible words",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: tab changes without panel animation or sliding",
+      "pass": true,
+      "detail": {
+        "anim": "none",
+        "ink": "1e-06s"
+      }
+    },
+    {
+      "name": "adding a photo: the sheet offers gallery/files and camera, and says it is a local preview",
+      "pass": true,
+      "detail": {
+        "label0": "Add profile picture",
+        "menu0": "Profile picture\nChoose from gallery or files\nTake a photo\n\nJPEG, PNG or WebP, up to 5 MB. Local preview only: nothing is uploaded or saved permanently."
+      }
+    },
+    {
+      "name": "oversized image is explained",
+      "pass": true
+    },
+    {
+      "name": "unsupported format is explained",
+      "pass": true
+    },
+    {
+      "name": "a cancelled selection leaves the sheet on its choices",
+      "pass": true
+    },
+    {
+      "name": "crop shows a circle for the profile picture",
+      "pass": true,
+      "detail": {
+        "round": "50%",
+        "w": 276,
+        "h": 276,
+        "t": "translate(-50%, -50%) translate(0px, 0px)"
+      }
+    },
+    {
+      "name": "drag, zoom and arrow keys reposition the photo",
+      "pass": true,
+      "detail": {
+        "crop0": {
+          "round": "50%",
+          "w": 276,
+          "h": 276,
+          "t": "translate(-50%, -50%) translate(0px, 0px)"
+        },
+        "crop1": "translate(-50%, -50%) translate(40px, 0px)",
+        "zoomW": 1104,
+        "crop2": "translate(-50%, -50%) translate(40px, 16.56px)"
+      }
+    },
+    {
+      "name": "cancel returns to the choices and keeps the current picture",
+      "pass": true
+    },
+    {
+      "name": "Use photo shows the cropped picture (a new local image, not the original)",
+      "pass": true
+    },
+    {
+      "name": "changing a photo offers a new photo, the camera, adjusting and removing",
+      "pass": true
+    },
+    {
+      "name": "adjusting again starts from the original image",
+      "pass": true
+    },
+    {
+      "name": "remove photo restores the default initials",
+      "pass": true
+    },
+    {
+      "name": "cover crop is a wide 3 : 1 band",
+      "pass": true,
+      "detail": {
+        "x": 20,
+        "y": 434.859375,
+        "width": 344,
+        "height": 114.65625
+      }
+    },
+    {
+      "name": "the cover preview updates",
+      "pass": true
+    },
+    {
+      "name": "the × closes the sheet",
+      "pass": true
+    },
+    {
+      "name": "saving shows the new cover in the studio header (in memory only)",
+      "pass": true
+    },
+    {
+      "name": "the camera is not requested until \"Take a photo\" is chosen",
+      "pass": true
+    },
+    {
+      "name": "camera granted: the photo goes to the crop step and the camera is switched off",
+      "pass": true,
+      "detail": {
+        "calls": 1,
+        "crop": true,
+        "ended": true
+      }
+    },
+    {
+      "name": "closing the sheet while the camera is on switches it off",
+      "pass": true
+    },
+    {
+      "name": "camera denied: a plain explanation and the gallery/files choice remain",
+      "pass": true,
+      "detail": "Profile picture\nChoose from gallery or files\nTake a photo\n\nJPEG, PNG or WebP, up to 5 MB. Local preview only: nothing is uploaded or saved permanently.\n\nCamera access was not allowed. You can choose a photo from your gallery or files instead."
+    },
+    {
+      "name": "camera no camera: a plain explanation and the gallery/files choice remain",
+      "pass": true,
+      "detail": "Profile picture\nChoose from gallery or files\nTake a photo\n\nJPEG, PNG or WebP, up to 5 MB. Local preview only: nothing is uploaded or saved permanently.\n\nNo camera was found on this device. You can choose a photo from your gallery or files instead."
+    },
+    {
+      "name": "no camera support in the browser: \"Take a photo\" is not offered; gallery/files still is",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/saved: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/settings: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/profile: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/invitations/sample-christmas: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account?demo=1: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "production bundle contains no sample people, projects or statuses",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

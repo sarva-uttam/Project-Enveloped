@@ -19,8 +19,48 @@ export interface StudioProfile {
   displayName: string;
   /** Optional. Private: profiles are never public. */
   username?: string;
+  /** The cropped picture shown in the studio. */
   avatarUrl?: string;
   coverUrl?: string;
+  /** The untouched original and its crop, so the picture can be repositioned again without losing quality. */
+  avatarSource?: PhotoSource;
+  coverSource?: PhotoSource;
+}
+
+/** An original photo plus how it is framed: zoom (1 = just covers the frame) and the image centre's offset from the
+ *  frame centre, as a fraction of the frame (so it survives different preview sizes). */
+export interface PhotoSource { url: string; width: number; height: number; zoom: number; x: number; y: number }
+
+export type PhotoKind = 'avatar' | 'cover';
+/** Output shapes: a square (shown as a circle) and a wide 3 : 1 band. */
+export const PHOTO_OUTPUT: Record<PhotoKind, { w: number; h: number }> = { avatar: { w: 512, h: 512 }, cover: { w: 1500, h: 500 } };
+export const ZOOM_MIN = 1, ZOOM_MAX = 4;
+
+/** Keeps the framing valid: zoom within limits, and the image always covering the whole frame (no empty edges). */
+export function clampFrame(img: { width: number; height: number }, frame: { w: number; h: number }, f: { zoom: number; x: number; y: number }): { zoom: number; x: number; y: number } {
+  const zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, f.zoom));
+  const scale = Math.max(frame.w / img.width, frame.h / img.height) * zoom;
+  const maxX = Math.max(0, (img.width * scale - frame.w) / 2) / frame.w;
+  const maxY = Math.max(0, (img.height * scale - frame.h) / 2) / frame.h;
+  return { zoom, x: Math.min(maxX, Math.max(-maxX, f.x)), y: Math.min(maxY, Math.max(-maxY, f.y)) };
+}
+
+/** The part of the original image (in image pixels) that the frame shows. */
+export function cropRect(img: { width: number; height: number }, frame: { w: number; h: number }, f: { zoom: number; x: number; y: number }): { sx: number; sy: number; sw: number; sh: number } {
+  const c = clampFrame(img, frame, f);
+  const scale = Math.max(frame.w / img.width, frame.h / img.height) * c.zoom;
+  const sw = frame.w / scale, sh = frame.h / scale;
+  return { sx: (img.width - sw) / 2 - (c.x * frame.w) / scale, sy: (img.height - sh) / 2 - (c.y * frame.h) / scale, sw, sh };
+}
+
+/** Plain-language messages for camera failures (getUserMedia error names). */
+export function cameraError(name: string): string {
+  switch (name) {
+    case 'NotAllowedError': case 'SecurityError': return 'Camera access was not allowed. You can choose a photo from your gallery or files instead.';
+    case 'NotFoundError': case 'OverconstrainedError': case 'DevicesNotFoundError': return 'No camera was found on this device. You can choose a photo from your gallery or files instead.';
+    case 'NotReadableError': case 'TrackStartError': case 'AbortError': return 'The camera could not be started. It may be in use by another app. You can choose a photo instead.';
+    default: return 'The camera is not available here. You can choose a photo from your gallery or files instead.';
+  }
 }
 
 export interface Revision {

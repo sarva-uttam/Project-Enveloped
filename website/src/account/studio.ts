@@ -66,9 +66,16 @@ export function profileHeader(p: StudioProfile | null, summary: string): string 
   </header>`;
 }
 
+/** Studio tabs: links (each has its own address, so Back and direct links work) presented as a tab list. Arrow keys
+ *  move focus between them; Enter or a tap opens one. The sliding underline is placed by views/account.ts. */
 export function tabs(active: StudioTab): string {
-  return `<nav class="studio-tabs" aria-label="Studio sections"><ul>${TABS.map((t) => `<li><a href="${t.href}"${t.id === active ? ' aria-current="page"' : ''}>${esc(t.label)}</a></li>`).join('')}</ul></nav>`;
+  return `<nav class="studio-tabs" aria-label="Studio sections"><div class="studio-tabs__list" role="tablist">${TABS.map((t) => {
+    const on = t.id === active;
+    return `<a role="tab" id="tab-${t.id}" href="${t.href}" aria-selected="${on}" aria-controls="panel-${t.id}" tabindex="${on ? 0 : -1}" data-tab="${t.id}"${on ? ' aria-current="page"' : ''}>${esc(t.label)}</a>`;
+  }).join('')}<span class="studio-tabs__ink" aria-hidden="true" data-tab-ink></span></div></nav>`;
 }
+
+export const tabFromPath = (path: string): StudioTab => (path.endsWith('/saved') ? 'saved' : path.endsWith('/settings') ? 'settings' : 'invitations');
 
 /** Five-segment stage track with a text equivalent. */
 export function stageTrack(p: StudioProject): string {

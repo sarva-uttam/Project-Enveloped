@@ -37,10 +37,19 @@
 /* Section tabs (real routes, so Back works) */
 .studio-tabs { margin: 0 calc(var(--gutter) * -1) var(--s-4); padding: 0 var(--gutter); border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .studio-tabs::-webkit-scrollbar { display: none; }
-.studio-tabs ul { display: flex; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
-.studio-tabs a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 11px; border-bottom: 2.5px solid transparent; color: var(--ink-2); font-weight: 600; font-size: .95rem; text-decoration: none; white-space: nowrap; }
+.studio-tabs__list { position: relative; display: flex; gap: var(--s-1); }
+.studio-tabs a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 11px; color: var(--ink-2); font-weight: 600; font-size: .95rem; text-decoration: none; white-space: nowrap; transition: color var(--t-med); }
 .studio-tabs a:hover { color: var(--ink); }
-.studio-tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--vermilion); }
+.studio-tabs a[aria-selected="true"] { color: var(--ink); }
+.studio-tabs a:focus-visible { outline: 2px solid var(--red); outline-offset: -4px; border-radius: 10px; }
+/* One underline that slides to the selected tab (placed from script; a static fallback underline before that). */
+.studio-tabs__ink { position: absolute; left: 0; bottom: 0; height: 2.5px; width: 0; border-radius: 2px; background: var(--vermilion); transition: transform .3s var(--ease-out), width .3s var(--ease-out); }
+.studio-tabs:not(.is-placed) a[aria-selected="true"] { box-shadow: inset 0 -2.5px 0 var(--vermilion); }
+.studio-panel.is-entering { animation: panel-in .2s var(--ease-out); }
+@keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .studio-tabs__ink { transition: none; } .studio-panel.is-entering { animation: none; } }
+:root[data-motion="reduce"] .studio-tabs__ink { transition: none; }
+:root[data-motion="reduce"] .studio-panel.is-entering { animation: none; }
 
 .studio-label { margin: var(--s-5) 0 var(--s-2); font: 650 var(--fs-meta)/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
 .studio-panel > .studio-label:first-child, .studio-panel > .settings-group:first-child .studio-label { margin-top: var(--s-2); }
@@ -138,3 +147,24 @@
   .studio-avatar--lg { width: 84px; height: 84px; font-size: 1.6rem; }
   .project-list { grid-template-columns: 1fr 1fr; }
 }
+
+/* Photo editor sheet (profile picture and cover; demonstration only) */
+.sheet__actions--pair { grid-template-columns: 1fr 1fr; }
+.photo-menu { display: grid; gap: 4px; margin: 0 0 var(--s-3); padding: 0; list-style: none; }
+.photo-menu__item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 1rem/1.2 var(--sans); text-align: left; cursor: pointer; }
+.photo-menu__item:hover { background: var(--paper-2); }
+.photo-menu__item .icon { width: 22px; height: 22px; color: var(--ink-2); flex: none; }
+.photo-menu__item:focus-visible, .photo-menu__item:has(:focus-visible) { outline: 2px solid var(--red); outline-offset: 2px; }
+.photo-menu__item--danger, .photo-menu__item--danger .icon { color: var(--vermilion-2); }
+.photo-sheet__error { margin-top: var(--s-2); }
+.photo-crop { position: relative; overflow: hidden; margin: 0 auto; background: var(--night); touch-action: none; cursor: grab; user-select: none; }
+.photo-crop.is-dragging { cursor: grabbing; }
+.photo-crop:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+.photo-crop img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; -webkit-user-drag: none; }
+.photo-crop--avatar { width: min(72vw, 280px); aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 4px var(--card), 0 0 0 5px var(--line-2); }
+.photo-crop--cover { width: 100%; aspect-ratio: 3 / 1; border-radius: var(--radius); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%); }
+.photo-crop__hint { text-align: center; margin: var(--s-3) 0 var(--s-2); }
+.photo-zoom input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--vermilion); }
+.photo-camera { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--night); aspect-ratio: 3 / 4; max-height: 52dvh; margin: 0 auto; }
+.photo-camera video { width: 100%; height: 100%; object-fit: cover; }
+.photo-camera__wait { position: absolute; inset: auto 0 12px; margin: 0; text-align: center; color: var(--night-ink); font-size: var(--fs-small); }

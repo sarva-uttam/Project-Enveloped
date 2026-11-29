@@ -1,6 +1,7 @@
 // Account studio review: production-honest /account plus the development-only review demonstration, at 360, 384 and
 // 412 px (dev server) and desktop 1280 px (production preview). Checks icon names and touch targets, keyboard focus,
-// Back navigation, saved designs, empty/error states, reduced motion, and that no sample data ships in dist/.
+// Back navigation, saved designs, empty/error states, reduced motion, studio tabs (in-place panel switching), the photo
+// editor (gallery, camera granted/denied/unavailable, crop, cancel, remove), and that no sample data ships in dist/.
 // Headless desktop Chromium; visual quality is judged from the screenshots, not by these checks.
 //   npm run dev (5190) and npm run build && npm run preview (4190), then: OUT=dir node e2e/account-review.mjs
 import { chromium } from 'playwright-core';
@@ -21,6 +22,15 @@ async function ctx(w, h, opts = {}) {
   return { c, p };
 }
 const settle = (p) => p.waitForTimeout(600);
+// A real w×h PNG (solid colour) built with zlib, so the browser can decode and crop it.
+import { deflateSync } from 'node:zlib';
+function PNG(w, h) {
+  const crc = (buf) => { let c, k = -1; for (const byte of buf) { c = (k ^ byte) & 0xff; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; k = (k >>> 8) ^ c; } return (k ^ -1) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const cr = Buffer.alloc(4); cr.writeUInt32BE(crc(td)); return Buffer.concat([len, td, cr]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const rows = Buffer.alloc((w * 3 + 1) * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; rows[o] = x * 4; rows[o + 1] = 120; rows[o + 2] = y * 4; }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
 // Every visible icon-only control in main/header: accessible name and a target of at least 44 × 44.
 const iconAudit = (p) => p.evaluate(() => [...document.querySelectorAll('main .icon-btn, header .icon-btn, .demo-banner a')].filter((el) => el.checkVisibility()).map((el) => {
   const r = el.getBoundingClientRect();
@@ -34,7 +44,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   const { c, p } = await ctx(w, h);
   await p.goto(DEV + '/account?demo=0'); await settle(p);
   ok(`${w}: production studio says sign-in is unavailable and shows an empty state`, await p.locator('main').innerText().then((t) => t.includes('Signing in is not available yet') && t.includes('No invitations here yet')));
-  ok(`${w}: production studio has no edit or upload controls`, await p.locator('main [data-pick], main a[href="/account/profile"]').count() === 0);
+  ok(`${w}: production studio has no edit or upload controls`, await p.locator('main [data-photo], main a[href="/account/profile"]').count() === 0);
   await p.screenshot({ path: `${OUT}/${w}-production-account.png`, fullPage: true });
   await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'holi'])));
   for (const [name, path] of DEMO_SCREENS) {
@@ -81,10 +91,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   await p.goto(DEV + '/account/profile'); await settle(p);
   await p.fill('input[name="username"]', 'Not Valid'); await p.locator('button[type="submit"]').click();
   ok('invalid username shows an error and is marked invalid', await p.locator('#username-error').isVisible() && (await p.getAttribute('input[name="username"]', 'aria-invalid')) === 'true');
-  await p.setInputFiles('input[data-pick="avatar"]', { name: 'a.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
-  ok('unsupported picture shows an error', await p.locator('[data-image-error]').innerText().then((t) => t.includes('JPEG')));
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
-  await p.setInputFiles('input[data-pick="avatar"]', { name: 'a.png', mimeType: 'image/png', buffer: png });
+  // Photo editor (detailed checks below): a valid picture previews locally as an object URL.
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
+  await p.setInputFiles('[data-photo-file]', { name: 'a.png', mimeType: 'image/png', buffer: PNG(64, 48) }); await p.waitForTimeout(500);
+  await p.click('[data-photo-save]'); await p.waitForTimeout(600);
   ok('valid picture previews locally (object URL, not uploaded)', (await p.locator('[data-avatar-preview] img').getAttribute('src'))?.startsWith('blob:'));
   await p.fill('input[name="username"]', 'new.name'); await p.fill('input[name="displayName"]', 'Renamed Sample'); await p.locator('button[type="submit"]').click(); await settle(p);
   ok('saving the demo profile returns to the studio with the new name, labelled demonstration only', p.url().endsWith('/account') && await p.locator('.studio-id__name').innerText() === 'Renamed Sample' && await p.locator('body').innerText().then((t) => t.includes('demonstration only')));
@@ -113,6 +123,157 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   ok('reduced motion: preference detected', (await p.evaluate(() => document.documentElement.dataset.motion)) === 'reduce');
   await p.locator('a[href="/account/invitations/sample-christmas"]').click(); await p.waitForTimeout(150);
   ok('reduced motion: page change is immediate (no view transition running)', p.url().endsWith('sample-christmas') && await p.locator('.project-head__name').isVisible());
+  await c.close();
+}
+
+
+// Studio tabs: one studio, only the panel changes.
+{
+  const { c, p } = await ctx(384, 832);
+  await p.goto(DEV + '/account?demo=1'); await settle(p);
+  await p.evaluate(() => { document.querySelector('.studio-head').__kept = true; window.scrollTo(0, 140); }); await p.waitForTimeout(200);
+  const ink0 = await p.locator('[data-tab-ink]').evaluate((e) => e.style.transform);
+  await p.click('[data-tab="saved"]'); await p.waitForTimeout(450);
+  const t1 = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, y: scrollY, focus: document.activeElement.dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, ink: document.querySelector('[data-tab-ink]').style.transform, title: document.title, panelRole: document.querySelector('[data-panel="saved"]').getAttribute('role'), labelled: document.querySelector('[data-panel="saved"]').getAttribute('aria-labelledby') }));
+  ok('tab switch keeps the header, cover, avatar and profile (same elements, not rebuilt)', t1.kept && t1.url === '/account/saved', t1);
+  ok('only the panel under the tabs changes', t1.visible.length === 1 && t1.visible[0] === 'saved' && t1.panelRole === 'tabpanel' && t1.labelled === 'tab-saved', t1);
+  ok('no jump to the top: the scroll position is kept', Math.abs(t1.y - 140) < 4, t1.y);
+  ok('the underline slides to the selected tab; focus stays on the tab; the title updates', t1.ink !== ink0 && t1.sel === 'saved' && t1.focus === 'saved' && t1.title.startsWith('Saved designs'), t1);
+  // Panel state survives switching back (a half-typed settings field).
+  await p.click('[data-tab="settings"]'); await p.waitForTimeout(300);
+  await p.fill('input[name="email"]', 'kept@example.com');
+  await p.click('[data-tab="invitations"]'); await p.waitForTimeout(300);
+  await p.click('[data-tab="settings"]'); await p.waitForTimeout(300);
+  ok('a panel keeps its state when you come back to it', (await p.inputValue('input[name="email"]')) === 'kept@example.com' && (await p.evaluate(() => document.querySelector('.studio-head').__kept === true)));
+  // Browser Back and Forward move between tabs in place.
+  await p.goBack(); await p.waitForTimeout(350);
+  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab }));
+  await p.goForward(); await p.waitForTimeout(350);
+  const fwd = await p.evaluate(() => ({ url: location.pathname, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab }));
+  ok('browser Back and Forward step through tabs without rebuilding the studio', back.url === '/account' && back.sel === 'invitations' && back.kept && fwd.url === '/account/settings' && fwd.sel === 'settings', { back, fwd });
+  // Keyboard: arrows move focus only; Enter opens.
+  await p.focus('[data-tab="settings"]'); await p.keyboard.press('ArrowLeft');
+  const k1 = await p.evaluate(() => ({ focus: document.activeElement.dataset.tab, url: location.pathname }));
+  await p.keyboard.press('Enter'); await p.waitForTimeout(350);
+  const k2 = await p.evaluate(() => ({ url: location.pathname, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, kept: document.querySelector('.studio-head').__kept === true }));
+  ok('keyboard: arrow keys move between tabs without opening them; Enter opens the focused tab', k1.focus === 'saved' && k1.url === '/account/settings' && k2.url === '/account/saved' && k2.sel === 'saved' && k2.kept, { k1, k2 });
+  // The gear in the profile strip is the same tab change.
+  await p.click('.studio-id__actions a[href="/account/settings"]'); await p.waitForTimeout(350);
+  ok('the Settings gear switches the tab in place', (await p.evaluate(() => location.pathname === '/account/settings' && document.querySelector('.studio-head').__kept === true)));
+  // Direct link to a tab.
+  await p.goto(DEV + '/account/settings'); await settle(p);
+  ok('a direct link opens the right tab', (await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-tab')) === 'settings' && (await p.locator('[data-panel="settings"]').isVisible()));
+  // Navigation names stay visible words.
+  ok('tab names stay visible words', (await p.locator('[role="tab"]').allInnerTexts()).join('|') === 'My invitations|Saved|Settings');
+  await p.screenshot({ path: `${OUT}/384-tabs-settings.png` });
+  await c.close();
+}
+{
+  const { c, p } = await ctx(384, 832, { reducedMotion: 'reduce' });
+  await p.goto(DEV + '/account?demo=1'); await settle(p);
+  await p.click('[data-tab="saved"]'); await p.waitForTimeout(100);
+  const rm = await p.evaluate(() => ({ anim: getComputedStyle(document.querySelector('[data-panel="saved"]')).animationName, ink: getComputedStyle(document.querySelector('[data-tab-ink]')).transitionDuration }));
+  ok('reduced motion: tab changes without panel animation or sliding', rm.anim === 'none' && parseFloat(rm.ink) < 0.01, rm); // the global reduced-motion rule sets durations to a near-zero value
+  await c.close();
+}
+
+// Photo editor (demonstration only).
+{
+  const { c, p } = await ctx(384, 832);
+  const sheetText = () => p.locator('dialog.photo-sheet').innerText();
+  await p.goto(DEV + '/account?demo=1'); await settle(p);
+  await p.goto(DEV + '/account/profile'); await settle(p);
+  const label0 = await p.getAttribute('[data-photo="avatar"]', 'aria-label');
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
+  const menu0 = await sheetText();
+  ok('adding a photo: the sheet offers gallery/files and camera, and says it is a local preview', label0 === 'Add profile picture' && /Choose from gallery or files/.test(menu0) && /Take a photo/.test(menu0) && /nothing is uploaded/.test(menu0) && !/Remove photo/.test(menu0), { label0, menu0 });
+  await p.setInputFiles('[data-photo-file]', { name: 'big.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024 + 10) });
+  ok('oversized image is explained', /smaller than 5 MB/.test(await sheetText()));
+  await p.setInputFiles('[data-photo-file]', { name: 'a.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
+  ok('unsupported format is explained', /JPEG, PNG or WebP image/.test(await p.locator('[data-photo-error]').innerText()));
+  await p.setInputFiles('[data-photo-file]', []);
+  ok('a cancelled selection leaves the sheet on its choices', await p.locator('[data-photo-file]').count() === 1 && await p.locator('dialog.photo-sheet[open]').count() === 1);
+  await p.setInputFiles('[data-photo-file]', { name: 'wide.png', mimeType: 'image/png', buffer: PNG(200, 100) }); await p.waitForTimeout(500);
+  const crop0 = await p.evaluate(() => { const f = document.querySelector('[data-photo-frame]'); const r = f.getBoundingClientRect(); return { round: getComputedStyle(f).borderRadius, w: Math.round(r.width), h: Math.round(r.height), t: document.querySelector('[data-photo-img]').style.transform }; });
+  ok('crop shows a circle for the profile picture', crop0.round === '50%' && crop0.w === crop0.h, crop0);
+  const box = await p.locator('[data-photo-frame]').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.mouse.down(); await p.mouse.move(box.x + box.width / 2 + 40, box.y + box.height / 2, { steps: 4 }); await p.mouse.up();
+  const crop1 = await p.locator('[data-photo-img]').evaluate((e) => e.style.transform);
+  await p.locator('[data-photo-zoom]').fill('2'); await p.waitForTimeout(100);
+  const zoomW = await p.locator('[data-photo-img]').evaluate((e) => parseFloat(e.style.width));
+  await p.focus('[data-photo-frame]'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('ArrowDown');
+  const crop2 = await p.locator('[data-photo-img]').evaluate((e) => e.style.transform);
+  ok('drag, zoom and arrow keys reposition the photo', crop1 !== crop0.t && zoomW > crop0.w * 1.5 && crop2 !== crop1, { crop0, crop1, zoomW, crop2 });
+  await p.click('[data-photo-cancel]'); await p.waitForTimeout(200);
+  ok('cancel returns to the choices and keeps the current picture', /Choose from gallery or files/.test(await sheetText()) && (await p.locator('[data-avatar-preview] img').count()) === 0);
+  await p.setInputFiles('[data-photo-file]', { name: 'wide.png', mimeType: 'image/png', buffer: PNG(200, 100) }); await p.waitForTimeout(500);
+  const original = await p.getAttribute('[data-photo-img]', 'src');
+  await p.click('[data-photo-save]'); await p.waitForTimeout(600);
+  const saved = await p.getAttribute('[data-avatar-preview] img', 'src');
+  ok('Use photo shows the cropped picture (a new local image, not the original)', saved?.startsWith('blob:') && saved !== original && (await p.getAttribute('[data-photo="avatar"]', 'aria-label')) === 'Change profile picture');
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
+  ok('changing a photo offers a new photo, the camera, adjusting and removing', /Choose a new photo/.test(await sheetText()) && /Adjust position/.test(await sheetText()) && /Remove photo/.test(await sheetText()));
+  await p.click('[data-photo-adjust]'); await p.waitForTimeout(400);
+  ok('adjusting again starts from the original image', (await p.getAttribute('[data-photo-img]', 'src')) === original);
+  await p.click('[data-photo-cancel]'); await p.click('[data-photo-remove]'); await p.waitForTimeout(400);
+  ok('remove photo restores the default initials', (await p.locator('[data-avatar-preview] img').count()) === 0 && /SC/.test(await p.locator('[data-avatar-preview]').innerText()));
+  await p.click('[data-photo="cover"]'); await p.waitForTimeout(300);
+  await p.setInputFiles('[data-photo-file]', { name: 'tall.png', mimeType: 'image/png', buffer: PNG(60, 120) }); await p.waitForTimeout(500);
+  const cov = await p.locator('[data-photo-frame]').boundingBox();
+  ok('cover crop is a wide 3 : 1 band', Math.abs(cov.width / cov.height - 3) < 0.05, cov);
+  await p.screenshot({ path: `${OUT}/384-photo-cover-crop.png` });
+  await p.click('[data-photo-save]'); await p.waitForTimeout(600);
+  ok('the cover preview updates', await p.locator('[data-cover-preview]').evaluate((e) => e.classList.contains('has-image') && e.style.backgroundImage.includes('blob:')));
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(200);
+  await p.locator('[data-photo-close]').click(); await p.waitForTimeout(400);
+  ok('the × closes the sheet', await p.locator('dialog.photo-sheet').count() === 0);
+  await p.locator('button[type="submit"]').click(); await settle(p);
+  ok('saving shows the new cover in the studio header (in memory only)', await p.locator('.studio-head .studio-cover').evaluate((e) => e.style.backgroundImage.includes('blob:')));
+  await c.close();
+}
+{
+  // Camera granted (Chromium's fake camera): take a photo, then crop; the camera is released afterwards.
+  const b2 = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const c = await b2.newContext({ viewport: { width: 384, height: 832 }, permissions: ['camera'] });
+  await c.addInitScript(() => {
+    localStorage.setItem('enveloped.dev.preview', 'desktop');
+    const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    window.__camCalls = 0;
+    navigator.mediaDevices.getUserMedia = async (cons) => { window.__camCalls++; const s = await real(cons); window.__stream = s; return s; };
+  });
+  const p = await c.newPage(); p.on('pageerror', (e) => errors.push(String(e)));
+  await p.goto(DEV + '/account?demo=1'); await settle(p); await p.goto(DEV + '/account/profile'); await settle(p);
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
+  ok('the camera is not requested until "Take a photo" is chosen', (await p.evaluate(() => window.__camCalls)) === 0);
+  await p.click('[data-photo-camera]'); await p.waitForTimeout(1500);
+  await p.screenshot({ path: `${OUT}/384-photo-camera.png` });
+  await p.click('[data-photo-shoot]'); await p.waitForTimeout(700);
+  const cam = await p.evaluate(() => ({ calls: window.__camCalls, crop: !!document.querySelector('[data-photo-frame]'), ended: window.__stream.getTracks().every((t) => t.readyState === 'ended') }));
+  ok('camera granted: the photo goes to the crop step and the camera is switched off', cam.calls === 1 && cam.crop && cam.ended, cam);
+  await p.click('[data-photo-cancel]'); await p.click('[data-photo-camera]'); await p.waitForTimeout(1200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  ok('closing the sheet while the camera is on switches it off', await p.evaluate(() => window.__stream.getTracks().every((t) => t.readyState === 'ended')));
+  await b2.close();
+}
+for (const [name, stub, expect] of [
+  ['denied', "navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));", /not allowed/],
+  ['no camera', "navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('none', 'NotFoundError'));", /No camera was found/],
+]) {
+  const { c, p } = await ctx(384, 832);
+  await c.addInitScript(stub);
+  await p.goto(DEV + '/account?demo=1'); await settle(p); await p.goto(DEV + '/account/profile'); await settle(p);
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300); await p.click('[data-photo-camera]'); await p.waitForTimeout(500);
+  const t = await p.locator('dialog.photo-sheet').innerText();
+  ok(`camera ${name}: a plain explanation and the gallery/files choice remain`, expect.test(t) && /Choose from gallery or files/.test(t), t);
+  if (name === 'denied') await p.screenshot({ path: `${OUT}/384-photo-camera-denied.png` });
+  await c.close();
+}
+{
+  const { c, p } = await ctx(384, 832);
+  await c.addInitScript(() => { Object.defineProperty(navigator, 'mediaDevices', { value: undefined, configurable: true }); });
+  await p.goto(DEV + '/account?demo=1'); await settle(p); await p.goto(DEV + '/account/profile'); await settle(p);
+  await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
+  ok('no camera support in the browser: "Take a photo" is not offered; gallery/files still is', !/Take a photo/.test(await p.locator('dialog.photo-sheet').innerText()) && await p.locator('[data-photo-file]').count() === 1);
   await c.close();
 }
 

@@ -5,16 +5,17 @@
 // labelled review demonstration with sample data (account/source.ts).
 import { TEMPLATES } from '../content/catalogue';
 import { ACCOUNT } from '../lib/account';
-import type { RouteContext, View } from '../lib/router';
-import { revealIn } from '../lib/motion';
+import type { Mounted, RouteContext, View } from '../lib/router';
 import { esc } from '../lib/dom';
 import { templateCard } from '../ui/card';
 import { ICON } from '../ui/icons';
 import { notify } from '../ui/notice';
 import { favourites, router } from '../state';
-import { LANGUAGES, PLATFORMS, displayNameError, imageError, nextAction, usernameError, type StudioProject } from '../account/model';
+import { LANGUAGES, PLATFORMS, displayNameError, nextAction, usernameError, type PhotoKind, type PhotoSource, type StudioProject } from '../account/model';
+import { openPhotoSheet } from '../account/photo-editor';
 import { activeDemo, demoAvailable, syncDemoFlag, updateDemoProfile } from '../account/source';
-import { avatar, demoBanner, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, summaryLine, tabs, thumb, type StudioTab } from '../account/studio';
+import { avatar, demoBanner, iconButton, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, summaryLine, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
+import { syncFavouriteButtons } from '../ui/favourite-buttons';
 
 const DEMO_NOTE = 'Review demonstration: nothing was saved or sent.';
 
@@ -28,16 +29,21 @@ function demoEntry(): string {
   return demoAvailable() && !activeDemo() ? `<p class="studio-dev-note">Development server: <a href="/account?demo=1">open the review demonstration</a> with sample data.</p>` : '';
 }
 
-function shell(tab: StudioTab, body: string): string {
+interface Panel { title: string; description: string; html: string; mount?: (el: HTMLElement) => void | (() => void) }
+
+function shell(tab: StudioTab, panel: Panel): string {
   const demo = activeDemo();
   const summary = demo ? summaryLine(demo.projects) : 'Signing in is not available yet';
   return `${demo ? demoBanner() : ''}<section class="section section--flush studio"><div class="container container--narrow">
     ${profileHeader(demo?.profile ?? null, summary)}
     ${tabs(tab)}
-    <div class="studio-panel">${body}</div>
+    <div class="studio-panels" data-studio-panels>${panelHtml(tab, panel)}</div>
     ${demoEntry()}
   </div></section>`;
 }
+
+const panelHtml = (tab: StudioTab, panel: Panel): string =>
+  `<section class="studio-panel" role="tabpanel" id="panel-${tab}" aria-labelledby="tab-${tab}" data-panel="${tab}">${panel.html}</section>`;
 
 function onDevice(): string {
   return `<div class="data-panel studio-device">
@@ -46,14 +52,12 @@ function onDevice(): string {
 }
 
 // ── My invitations ───────────────────────────────────────────────────────────────────────────────────────────────
-export function accountView(ctx?: RouteContext): View {
-  if (ctx) syncDemoFlag(ctx.query);
+function invitationsPanel(): Panel {
   const demo = activeDemo();
   return {
     title: 'My invitations',
     description: 'Your Enveloped studio: invitations, saved designs and settings.',
-    html: shell('invitations', demo ? invitationsList(demo.projects) : `${invitationsEmpty()}${onDevice()}`),
-    mount: (root) => { revealIn(root); },
+    html: demo ? invitationsList(demo.projects) : `${invitationsEmpty()}${onDevice()}`,
   };
 }
 
@@ -68,22 +72,22 @@ function savedList(): string {
   return `<div class="card-grid">${saved.map((t) => templateCard(t, true)).join('')}</div>`;
 }
 
-export function accountSavedView(): View {
+function savedPanel(): Panel {
   const note = favourites.enabled() ? 'Saved in this browser, on this device.' : 'Saving on this device is switched off, so designs are kept for this visit only.';
   return {
     title: 'Saved designs',
     description: 'Designs you have saved in this browser.',
-    html: shell('saved', `<p class="saved-note studio-saved-note">${ICON.heart}<span>${note} <span data-saved-summary>${savedSummary()}</span>.</span></p>
+    html: `<p class="saved-note studio-saved-note">${ICON.heart}<span>${note} <span data-saved-summary>${savedSummary()}</span>.</span></p>
       <div data-saved-body>${savedList()}</div>
-      <p class="small muted studio-merge">When accounts open, designs saved on this device will be added to your account. Nothing you saved will be lost.</p>`),
-    mount(root) {
-      const host = root.querySelector<HTMLElement>('[data-saved-body]')!;
-      const summary = root.querySelector<HTMLElement>('[data-saved-summary]');
+      <p class="small muted studio-merge">When accounts open, designs saved on this device will be added to your account. Nothing you saved will be lost.</p>`,
+    mount(el) {
+      const host = el.querySelector<HTMLElement>('[data-saved-body]')!;
+      const summary = el.querySelector<HTMLElement>('[data-saved-summary]');
       let t = 0;
       const off = favourites.subscribe(() => {
         if (summary) summary.textContent = savedSummary();
         clearTimeout(t);
-        t = window.setTimeout(() => { host.innerHTML = savedList(); }, 350);
+        t = window.setTimeout(() => { host.innerHTML = savedList(); syncFavouriteButtons(); }, 350);
       });
       return () => { off(); clearTimeout(t); };
     },
@@ -135,7 +139,7 @@ function demoSettings(s: NonNullable<ReturnType<typeof activeDemo>>['settings'])
     </section>`;
 }
 
-export function accountSettingsView(): View {
+function settingsPanel(): Panel {
   const demo = activeDemo();
   const accountPart = demo ? demoSettings(demo.settings)
     : `<section class="settings-group" aria-labelledby="planned-title"><h2 id="planned-title" class="studio-label">With an account (not available yet)</h2>
@@ -144,7 +148,7 @@ export function accountSettingsView(): View {
   return {
     title: 'Settings',
     description: 'Device storage and account settings.',
-    html: shell('settings', `${deviceSettings()}${accountPart}`),
+    html: `${deviceSettings()}${accountPart}`,
     mount(root) {
       const summary = root.querySelector<HTMLElement>('[data-saved-summary]');
       const off = favourites.subscribe(() => { if (summary) summary.textContent = savedSummary(); });
@@ -170,6 +174,97 @@ export function accountSettingsView(): View {
     },
   };
 }
+
+const PANELS: Record<StudioTab, () => Panel> = { invitations: invitationsPanel, saved: savedPanel, settings: settingsPanel };
+
+/**
+ * The studio's three tabs are one mounted view (router family): switching tabs swaps only the panel under the tabs.
+ * The header, cover, avatar and profile stay in place, the underline slides, the scroll position is kept (the tabs
+ * are brought back under the site header if they had scrolled away), and each panel keeps its state when revisited.
+ * Every tab still has its own address, so Back, Forward and direct links work.
+ */
+function studioView(tab: StudioTab, ctx?: RouteContext): View {
+  if (ctx) syncDemoFlag(ctx.query);
+  const panel = PANELS[tab]();
+  return {
+    title: panel.title,
+    description: panel.description,
+    family: `studio:${activeDemo() ? 'demo' : 'live'}`,
+    html: shell(tab, panel),
+    mount: (root) => mountStudio(root, tab, panel),
+  };
+}
+
+function mountStudio(root: HTMLElement, first: StudioTab, firstPanel: Panel): Mounted {
+  const host = root.querySelector<HTMLElement>('[data-studio-panels]')!;
+  const nav = root.querySelector<HTMLElement>('.studio-tabs')!;
+  const links = Array.from(nav.querySelectorAll<HTMLAnchorElement>('[data-tab]'));
+  const ink = nav.querySelector<HTMLElement>('[data-tab-ink]')!;
+  const panels = new Map<StudioTab, { el: HTMLElement; off: (() => void) | void }>();
+  let current = first;
+  const firstEl = host.querySelector<HTMLElement>(`[data-panel="${first}"]`)!;
+  panels.set(first, { el: firstEl, off: firstPanel.mount?.(firstEl) });
+
+  const placeInk = () => {
+    const on = links.find((a) => a.dataset.tab === current)!;
+    ink.style.width = `${on.offsetWidth}px`;
+    ink.style.transform = `translateX(${on.offsetLeft}px)`;
+    nav.classList.add('is-placed');
+  };
+  const select = (tab: StudioTab) => links.forEach((a) => {
+    const on = a.dataset.tab === tab;
+    a.setAttribute('aria-selected', String(on));
+    a.tabIndex = on ? 0 : -1;
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+
+  // Arrow keys move focus along the tabs; Enter (a normal link activation) opens the focused one.
+  nav.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+    const i = links.indexOf(document.activeElement as HTMLAnchorElement);
+    if (i < 0) return;
+    e.preventDefault();
+    const j = e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + links.length) % links.length;
+    links.forEach((a, k) => { a.tabIndex = k === j ? 0 : -1; });
+    links[j].focus();
+  });
+
+  const show = (tab: StudioTab) => {
+    if (tab === current) return;
+    panels.get(current)!.el.hidden = true;
+    let entry = panels.get(tab);
+    if (!entry) {
+      const p = PANELS[tab]();
+      host.insertAdjacentHTML('beforeend', panelHtml(tab, p));
+      const el = host.querySelector<HTMLElement>(`[data-panel="${tab}"]`)!;
+      entry = { el, off: p.mount?.(el) };
+      panels.set(tab, entry);
+    }
+    entry.el.hidden = false;
+    entry.el.classList.remove('is-entering'); void entry.el.offsetWidth; entry.el.classList.add('is-entering');
+    current = tab;
+    select(tab);
+    placeInk();
+    // Keep the reader's place; only if the tabs have scrolled out of view, bring them back under the site header.
+    const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 64;
+    const top = nav.getBoundingClientRect().top;
+    if (top < headerH) window.scrollBy({ top: top - headerH - 8, behavior: 'instant' });
+  };
+
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(placeInk) : null;
+  ro?.observe(nav);
+  placeInk();
+  document.fonts?.ready.then(placeInk).catch(() => { /* first placement stands */ });
+
+  return {
+    update: (ctx) => show(tabFromPath(ctx.path)),
+    destroy: () => { ro?.disconnect(); panels.forEach((p) => { if (typeof p.off === 'function') p.off(); }); },
+  };
+}
+
+export const accountView = (ctx?: RouteContext): View => studioView('invitations', ctx);
+export const accountSavedView = (ctx?: RouteContext): View => studioView('saved', ctx);
+export const accountSettingsView = (ctx?: RouteContext): View => studioView('settings', ctx);
 
 // ── One invitation ───────────────────────────────────────────────────────────────────────────────────────────────
 const backControl = (label = 'Back to my invitations', icon = ICON.arrowLeft): string => iconLink('/account', icon, label, 'studio-back');
@@ -267,13 +362,13 @@ function profileUnavailable(): View {
   };
 }
 
-const picker = (kind: 'cover' | 'avatar', label: string, icon: string, cls: string): string =>
-  `<label class="icon-btn ${cls}" data-tip="${label}"><input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" data-pick="${kind}" aria-label="${label}">${icon}</label>`;
+interface Draft { url: string; source?: PhotoSource }
 
 export function accountProfileView(): View {
   const demo = activeDemo();
   if (!demo) return profileUnavailable();
   const p = demo.profile;
+  const photoLabel = (kind: PhotoKind, has: boolean) => kind === 'avatar' ? (has ? 'Change profile picture' : 'Add profile picture') : (has ? 'Change cover photo' : 'Add cover photo');
   return {
     title: 'Edit profile',
     description: 'Edit your private profile.',
@@ -282,12 +377,11 @@ export function accountProfileView(): View {
         <div class="studio-topbar">${backControl('Cancel editing', ICON.close)}<h1 class="studio-topbar__title">Edit profile</h1><button type="submit" class="btn btn--primary btn--sm">Save</button></div>
         <div class="profile-media">
           <div class="studio-cover${p.coverUrl ? ' has-image' : ''}" id="cover" data-cover-preview${p.coverUrl ? ` style="background-image:url('${esc(p.coverUrl)}')"` : ''}>
-            ${picker('cover', 'Change cover', ICON.pencil, 'studio-cover__edit')}
+            ${iconButton(ICON.camera, photoLabel('cover', !!p.coverUrl), 'data-photo="cover"', 'studio-cover__edit')}
           </div>
-          <div class="profile-media__avatar"><span data-avatar-preview>${avatar(p)}</span>${picker('avatar', 'Change profile picture', ICON.pencil, 'profile-media__edit')}</div>
+          <div class="profile-media__avatar"><span data-avatar-preview>${avatar(p)}</span>${iconButton(ICON.camera, photoLabel('avatar', !!p.avatarUrl), 'data-photo="avatar"', 'profile-media__edit')}</div>
         </div>
-        <p class="field__error" data-image-error role="alert" hidden></p>
-        <p class="small muted profile-media__note">Optional. JPEG, PNG or WebP, up to 5 MB. In this demonstration a picture stays on this screen and is not uploaded.</p>
+        <p class="small muted profile-media__note">Optional. In this demonstration, pictures stay on this device as a preview. Nothing is uploaded or saved permanently.</p>
         <label class="field"><span class="field__label">Display name</span><input name="displayName" value="${esc(p.displayName)}" maxlength="60" autocomplete="name" aria-describedby="name-error"><span class="field__error" id="name-error" hidden></span></label>
         <label class="field"><span class="field__label">Username <span class="muted">(optional)</span></span><input name="username" value="${esc(p.username ?? '')}" autocapitalize="none" spellcheck="false" aria-describedby="username-hint username-error"><span class="field__hint" id="username-hint">Private: only you and Enveloped see it.</span><span class="field__error" id="username-error" hidden></span></label>
       </form>
@@ -295,28 +389,36 @@ export function accountProfileView(): View {
     mount(root) {
       bindBack(root);
       const form = root.querySelector<HTMLFormElement>('[data-profile-form]')!;
-      const imageErr = root.querySelector<HTMLElement>('[data-image-error]')!;
-      const picked: { avatar?: string; cover?: string } = {};
-      const unsaved = new Set<string>();
-      root.querySelectorAll<HTMLInputElement>('[data-pick]').forEach((input) => input.addEventListener('change', () => {
-        const file = input.files?.[0];
-        if (!file) return;
-        const err = imageError(file);
-        imageErr.hidden = !err;
-        imageErr.textContent = err ?? '';
-        if (err) { input.value = ''; return; }
-        const url = URL.createObjectURL(file);
-        unsaved.add(url);
-        const kind = input.dataset.pick as 'avatar' | 'cover';
-        picked[kind] = url;
+      const created = new Set<string>();
+      const draft: Record<PhotoKind, Draft | null> = {
+        avatar: p.avatarUrl ? { url: p.avatarUrl, source: p.avatarSource } : null,
+        cover: p.coverUrl ? { url: p.coverUrl, source: p.coverSource } : null,
+      };
+      const paint = (kind: PhotoKind) => {
+        const d = draft[kind];
         if (kind === 'cover') {
           const c = root.querySelector<HTMLElement>('[data-cover-preview]')!;
-          c.style.backgroundImage = `url('${url}')`;
-          c.classList.add('has-image');
+          c.style.backgroundImage = d ? `url('${d.url}')` : '';
+          c.classList.toggle('has-image', !!d);
         } else {
-          root.querySelector<HTMLElement>('[data-avatar-preview]')!.innerHTML = avatar({ ...p, avatarUrl: url });
+          root.querySelector<HTMLElement>('[data-avatar-preview]')!.innerHTML = avatar({ ...p, avatarUrl: d?.url });
         }
+        const btn = root.querySelector<HTMLElement>(`[data-photo="${kind}"]`)!;
+        btn.setAttribute('aria-label', photoLabel(kind, !!d));
+        btn.dataset.tip = photoLabel(kind, !!d);
+      };
+      root.querySelectorAll<HTMLButtonElement>('[data-photo]').forEach((btn) => btn.addEventListener('click', () => {
+        const kind = btn.dataset.photo as PhotoKind;
+        openPhotoSheet({
+          kind,
+          // A picture without a kept original (set before this editor existed) can only be replaced, not re-cropped.
+          source: draft[kind]?.source ?? null,
+          track: (u) => created.add(u),
+          onSave: (r) => { draft[kind] = { url: r.url, source: r.source }; paint(kind); notify(kind === 'avatar' ? 'Profile picture updated for this preview.' : 'Cover photo updated for this preview.'); },
+          onRemove: () => { draft[kind] = null; paint(kind); notify(kind === 'avatar' ? 'Profile picture removed. The default is shown.' : 'Cover photo removed. The default is shown.'); },
+        });
       }));
+      if (location.hash === '#cover') root.querySelector<HTMLElement>('[data-photo="cover"]')?.focus({ preventScroll: true });
       const check = (name: string, id: string, msg: string | null) => {
         const input = form.elements.namedItem(name) as HTMLInputElement;
         const el = root.querySelector<HTMLElement>(`#${id}`)!;
@@ -325,6 +427,7 @@ export function accountProfileView(): View {
         el.textContent = msg ?? '';
         return { input, bad: !!msg };
       };
+      let saved = false;
       form.addEventListener('submit', (e) => {
         e.preventDefault();
         const name = (form.elements.namedItem('displayName') as HTMLInputElement).value;
@@ -332,13 +435,21 @@ export function accountProfileView(): View {
         const a = check('displayName', 'name-error', displayNameError(name));
         const b = check('username', 'username-error', usernameError(user));
         if (a.bad || b.bad) { (a.bad ? a.input : b.input).focus(); return; }
-        updateDemoProfile({ ...p, displayName: name.trim(), username: user.trim() || undefined, avatarUrl: picked.avatar ?? p.avatarUrl, coverUrl: picked.cover ?? p.coverUrl });
-        if (picked.avatar) unsaved.delete(picked.avatar);
-        if (picked.cover) unsaved.delete(picked.cover);
+        updateDemoProfile({
+          ...p, displayName: name.trim(), username: user.trim() || undefined,
+          avatarUrl: draft.avatar?.url, avatarSource: draft.avatar?.source,
+          coverUrl: draft.cover?.url, coverSource: draft.cover?.source,
+        });
+        saved = true;
         notify('Profile updated for this demonstration only. It resets when the page reloads.');
         router().navigate('/account', { replace: true });
       });
-      return () => { unsaved.forEach((u) => URL.revokeObjectURL(u)); };
+      return () => {
+        // Release preview images that were not kept (all of them when editing was cancelled).
+        const keep = new Set<string>();
+        if (saved) for (const d of Object.values(draft)) { if (d) { keep.add(d.url); if (d.source) keep.add(d.source.url); } }
+        created.forEach((u) => { if (!keep.has(u)) URL.revokeObjectURL(u); });
+      };
     },
   };
 }
