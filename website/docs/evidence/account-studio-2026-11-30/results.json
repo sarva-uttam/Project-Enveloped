@@ -1,6 +1,6 @@
 {
-  "passed": 137,
-  "total": 137,
+  "passed": 142,
+  "total": 142,
   "results": [
     {
       "name": "360: production studio says sign-in is unavailable and shows an empty state",
@@ -705,6 +705,80 @@
     {
       "name": "no camera support in the browser: \"Take a photo\" is not offered; gallery/files still is",
       "pass": true
+    },
+    {
+      "name": "dev, no demo: production tabs switch in place, Back stays in place",
+      "pass": true,
+      "detail": {
+        "r": {
+          "url": "/account/settings",
+          "kept": true,
+          "sel": "settings",
+          "visible": [
+            "settings"
+          ],
+          "demo": false
+        },
+        "back": {
+          "url": "/account/saved",
+          "kept": true
+        }
+      }
+    },
+    {
+      "name": "production 1280: production tabs switch in place, Back stays in place",
+      "pass": true,
+      "detail": {
+        "r": {
+          "url": "/account/settings",
+          "kept": true,
+          "sel": "settings",
+          "visible": [
+            "settings"
+          ],
+          "demo": false
+        },
+        "back": {
+          "url": "/account/saved",
+          "kept": true
+        }
+      }
+    },
+    {
+      "name": "360: photo sheet fits, cover crop stays 3 : 1, actions reachable",
+      "pass": true,
+      "detail": {
+        "menuOk": true,
+        "crop": {
+          "ratio": 3,
+          "inside": true,
+          "actionsVisible": true
+        }
+      }
+    },
+    {
+      "name": "412: photo sheet fits, cover crop stays 3 : 1, actions reachable",
+      "pass": true,
+      "detail": {
+        "menuOk": true,
+        "crop": {
+          "ratio": 3,
+          "inside": true,
+          "actionsVisible": true
+        }
+      }
+    },
+    {
+      "name": "1280: photo sheet fits, cover crop stays 3 : 1, actions reachable",
+      "pass": true,
+      "detail": {
+        "menuOk": true,
+        "crop": {
+          "ratio": 3,
+          "inside": true,
+          "actionsVisible": true
+        }
+      }
     },
     {
       "name": "desktop production /account: no demonstration, no overflow",

@@ -76,9 +76,9 @@ Checks on this branch (30 Nov 2026, desktop Chromium headless, emulated phone si
 
 | Check | Result |
 | --- | --- |
-| `e2e/account-review.mjs` (now also tabs in place, panel state, Back/Forward, keyboard, reduced motion; photo editor: add, oversized, unsupported, cancelled selection, circle and 3 : 1 crop, drag/zoom/keys, cancel, use, adjust from original, remove, camera granted/denied/none/unsupported, camera released) | 137/137 |
+| `e2e/account-review.mjs` (now also tabs in place, panel state, Back/Forward, keyboard, reduced motion; photo editor: add, oversized, unsupported, cancelled selection, circle and 3 : 1 crop, drag/zoom/keys, cancel, use, adjust from original, remove, camera granted/denied/none/unsupported, camera released; production tabs without the demo on the dev server and the 1280 px production build; photo sheet at 360/412/1280) | 142/142 |
 | Layout sweep, 130 pages × 3 widths + 12 open states | 0 faults |
-| `e2e/home-refinements.mjs` (merged homepage work) | 57/57 |
+| `e2e/home-refinements.mjs` (merged homepage work) | 59/59 |
 | Site-wide 86/86 · homepage hero 37/37 · approved hero 88/88 · tap and press 20/20 | all pass |
 | Unit tests | 64/64 |
 | Font share on the production build at 360/384/412 | 0 (cascade 0.1135 / 0.0961 / 0.0855, unchanged) |

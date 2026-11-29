@@ -277,6 +277,32 @@ for (const [name, stub, expect] of [
   await c.close();
 }
 
+// Tabs for real visitors (no demonstration), on the dev server and the production build.
+for (const [label, base, w, h] of [['dev, no demo', DEV, 384, 832], ['production 1280', PROD, 1280, 860]]) {
+  const { c, p } = await ctx(w, h);
+  await p.goto(base + '/account?demo=0'); await settle(p);
+  await p.evaluate(() => { document.querySelector('.studio-head').__kept = true; });
+  await p.click('[data-tab="saved"]'); await p.waitForTimeout(400);
+  await p.click('[data-tab="settings"]'); await p.waitForTimeout(400);
+  const r = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), demo: !!document.querySelector('.demo-banner') }));
+  await p.goBack(); await p.waitForTimeout(400);
+  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true }));
+  ok(`${label}: production tabs switch in place, Back stays in place`, r.url === '/account/settings' && r.kept && r.sel === 'settings' && r.visible.join() === 'settings' && !r.demo && back.url === '/account/saved' && back.kept, { r, back });
+  await c.close();
+}
+// Photo sheet at other widths (it becomes a centred dialog on wide screens).
+for (const [w, h] of [[360, 740], [412, 915], [1280, 860]]) {
+  const { c, p } = await ctx(w, h);
+  await p.goto(DEV + '/account?demo=1'); await settle(p); await p.goto(DEV + '/account/profile'); await settle(p);
+  await p.click('[data-photo="cover"]'); await p.waitForTimeout(400);
+  const menuOk = await p.evaluate(() => { const d = document.querySelector('dialog.photo-sheet'); const r = d.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && document.documentElement.scrollWidth - innerWidth <= 1; });
+  await p.setInputFiles('[data-photo-file]', { name: 'p.png', mimeType: 'image/png', buffer: PNG(300, 200) }); await p.waitForTimeout(500);
+  const crop = await p.evaluate(() => { const f = document.querySelector('[data-photo-frame]').getBoundingClientRect(); const d = document.querySelector('dialog.photo-sheet').getBoundingClientRect(); const a = [...document.querySelectorAll('.sheet__actions .btn')].map((b) => b.getBoundingClientRect()); return { ratio: +(f.width / f.height).toFixed(2), inside: f.left >= d.left && f.right <= d.right, actionsVisible: a.every((x) => x.bottom <= innerHeight + 1 && x.height >= 44) }; });
+  ok(`${w}: photo sheet fits, cover crop stays 3 : 1, actions reachable`, menuOk && Math.abs(crop.ratio - 3) < 0.05 && crop.inside && crop.actionsVisible, { menuOk, crop });
+  await p.screenshot({ path: `${OUT}/${w}-photo-cover-crop.png` });
+  await c.close();
+}
+
 // Desktop on the production build: no demo, no sample data, no overflow.
 {
   const { c, p } = await ctx(1280, 860);
