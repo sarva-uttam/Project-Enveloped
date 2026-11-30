@@ -8,7 +8,7 @@
 // signed in, changes are sent to the account, and on sign-in or restore the two lists are brought together with
 // planSync (lib/account.ts): nothing saved on the device is lost and duplicates are never stored. The device list is
 // replaced only after the account has confirmed the write. Signing out leaves the device list as it is.
-import { planSync } from '../lib/account';
+import { planSync, syncInputs, type SyncSnapshot } from '../lib/account';
 import { favourites } from '../state';
 import { ACCOUNT_CONFIG, AccountError, loadBackend, type AccountBackend, type AccountProfile, type AccountUser } from './backend';
 
@@ -140,11 +140,15 @@ export function setProfile(profile: AccountProfile): void {
 }
 
 // ── Saved designs ─────────────────────────────────────────────────────────────────────────────────────────────
-function readSynced(userId: string): string[] | null {
+function readSnapshot(): SyncSnapshot | null {
   try {
-    const v = JSON.parse(localStorage.getItem(SYNCED_KEY) ?? 'null') as { user?: string; slugs?: unknown } | null;
-    return v && v.user === userId && Array.isArray(v.slugs) ? v.slugs.filter((s): s is string => typeof s === 'string') : null;
+    const v = JSON.parse(localStorage.getItem(SYNCED_KEY) ?? 'null') as { user?: unknown; slugs?: unknown } | null;
+    return v && typeof v.user === 'string' && Array.isArray(v.slugs) ? { user: v.user, slugs: v.slugs.filter((s): s is string => typeof s === 'string') } : null;
   } catch { return null; }
+}
+function readSynced(userId: string): string[] | null {
+  const snap = readSnapshot();
+  return snap && snap.user === userId ? snap.slugs : null;
 }
 function writeSynced(userId: string, slugs: string[]): void {
   try { localStorage.setItem(SYNCED_KEY, JSON.stringify({ user: userId, slugs })); } catch { /* storage blocked: next visit merges again, still without losses */ }
@@ -157,13 +161,15 @@ export async function syncSaved(): Promise<void> {
   set({ sync: 'syncing' });
   try {
     const account = await b.listSaved();
-    const plan = planSync(account, favourites.list(), readSynced(user.id));
+    const input = syncInputs(user.id, favourites.list(), readSnapshot(), favourites.enabled());
+    const plan = planSync(account, input.device, input.synced);
     await b.addSaved(plan.add);
     await b.removeSaved(plan.remove);
-    // Only now, with the account confirmed, does the device take the combined list.
-    writeSynced(user.id, plan.result);
+    // Only now, with the account confirmed, does the device take the combined list. The snapshot records what the
+    // device actually holds (designs unknown to this version of the site are left alone in the account).
     applying = true;
     try { favourites.replaceAll(plan.result); } finally { applying = false; }
+    writeSynced(user.id, favourites.list());
     set({ sync: 'synced' });
   } catch {
     set({ sync: 'error' });

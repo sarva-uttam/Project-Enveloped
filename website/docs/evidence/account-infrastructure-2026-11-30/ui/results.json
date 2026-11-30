@@ -320,6 +320,22 @@
     "pass": true
   },
   {
+    "name": "sign-in: focus moves to the code field",
+    "pass": true
+  },
+  {
+    "name": "with saving switched off, reloading never removes account saves",
+    "pass": true
+  },
+  {
+    "name": "sign-in: focus moves to the code field",
+    "pass": true
+  },
+  {
+    "name": "on a shared device, the previous person’s saves are not added to the next account",
+    "pass": true
+  },
+  {
     "name": "no page errors",
     "pass": true
   }

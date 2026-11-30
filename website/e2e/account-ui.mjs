@@ -198,6 +198,22 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   await c.close();
 }
 
+{
+  // Saving switched off on this device, and a shared device.
+  const { c, p } = await ctx(384, 832);
+  await p.goto(`${BASE}/`); await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'festival-of-lights'])));
+  await signIn(p, 'person-a@example.com');
+  await p.evaluate(() => localStorage.setItem('enveloped.favourites.off', '1'));
+  await p.reload(); await p.waitForTimeout(1200); await p.reload(); await p.waitForTimeout(1200);
+  ok('with saving switched off, reloading never removes account saves', JSON.stringify((await account(p, 'person-a@example.com')).saved.sort()) === JSON.stringify(['christmas-magic', 'festival-of-lights']));
+  await p.evaluate(() => localStorage.removeItem('enveloped.favourites.off'));
+  await p.goto(`${BASE}/account/settings`); await p.waitForTimeout(600);
+  await p.click('[data-sign-out]'); await p.waitForTimeout(800);
+  await signIn(p, 'person-b@example.com');
+  ok('on a shared device, the previous person’s saves are not added to the next account', ((await account(p, 'person-b@example.com')).saved ?? []).length === 0, (await account(p, 'person-b@example.com')).saved);
+  await c.close();
+}
+
 ok('no page errors', errors.length === 0, errors);
 await b.close();
 writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));

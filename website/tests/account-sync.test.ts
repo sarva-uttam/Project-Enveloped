@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planSync } from '../src/lib/account';
+import { planSync, syncInputs } from '../src/lib/account';
 
 describe('saved designs: device and account sync (planSync)', () => {
   it('first sign-in adds every device save to the account and loses nothing', () => {
@@ -20,5 +20,24 @@ describe('saved designs: device and account sync (planSync)', () => {
   });
   it('does not try to remove what another device already removed', () => {
     expect(planSync(['a'], ['a'], ['a', 'b'])).toEqual({ add: [], remove: [], result: ['a'] });
+  });
+});
+
+describe('saved designs: what the device contributes (syncInputs)', () => {
+  it('with saving switched off, an empty device list never removes account saves', () => {
+    const input = syncInputs('u1', [], { user: 'u1', slugs: ['a', 'b'] }, false);
+    expect(planSync(['a', 'b'], input.device, input.synced)).toEqual({ add: [], remove: [], result: ['a', 'b'] });
+  });
+  it('a design this version of the site does not know is never removed from the account', () => {
+    // Account holds "retired"; the device could not keep it, so the snapshot (what the device holds) lacks it too.
+    const input = syncInputs('u1', ['a'], { user: 'u1', slugs: ['a'] }, true);
+    expect(planSync(['a', 'retired'], input.device, input.synced).remove).toEqual([]);
+  });
+  it('on a shared device, the previous person’s saves are not added to the next account', () => {
+    const input = syncInputs('b', ['a1', 'a2', 'new'], { user: 'a', slugs: ['a1', 'a2'] }, true);
+    expect(planSync([], input.device, input.synced)).toEqual({ add: ['new'], remove: [], result: ['new'] });
+  });
+  it('the same account on its own device uses its snapshot', () => {
+    expect(syncInputs('u1', ['a'], { user: 'u1', slugs: ['a', 'b'] }, true)).toEqual({ device: ['a'], synced: ['a', 'b'] });
   });
 });

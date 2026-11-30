@@ -62,3 +62,19 @@ export function planSync(account: readonly string[], device: readonly string[], 
   const add = [...new Set(localAdds)].filter((s) => !onAccount.has(s));
   return { add, remove, result: mergeFavourites(account.filter((s) => !removed.has(s)), localAdds) };
 }
+
+export interface SyncSnapshot { user: string; slugs: string[] }
+
+/**
+ * What this device contributes to a sync, and against which earlier snapshot.
+ * - Saving on this device switched off: the device list starts empty on every visit, so a missing design must never
+ *   be read as "removed here"; only designs saved during this visit are added (removals come from explicit taps).
+ * - The snapshot belongs to another account that signed out on this device: that person's designs are not added to
+ *   this account; only designs saved since (while signed out) are.
+ */
+export function syncInputs(userId: string, device: readonly string[], snapshot: SyncSnapshot | null, savingOn: boolean): { device: string[]; synced: string[] | null } {
+  if (!savingOn || !snapshot) return { device: [...device], synced: null };
+  if (snapshot.user === userId) return { device: [...device], synced: [...snapshot.slugs] };
+  const theirs = new Set(snapshot.slugs);
+  return { device: device.filter((s) => !theirs.has(s)), synced: null };
+}

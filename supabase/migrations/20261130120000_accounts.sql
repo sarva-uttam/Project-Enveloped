@@ -118,7 +118,8 @@ create policy "public settings: anyone reads" on public.public_settings for sele
 create policy "public settings: owner updates" on public.public_settings for update to authenticated
   using ((select public.is_owner())) with check ((select public.is_owner()));
 revoke all on public.public_settings from anon, authenticated;
-grant select (public_email, whatsapp_number, quick_survey_url, detailed_survey_url, updated_at) on public.public_settings to anon, authenticated;
+-- id is included because the website's update filters on it (where id = true); it is always true.
+grant select (id, public_email, whatsapp_number, quick_survey_url, detailed_survey_url, updated_at) on public.public_settings to anon, authenticated;
 grant update (public_email, whatsapp_number, quick_survey_url, detailed_survey_url) on public.public_settings to authenticated;
 
 create function public.stamp_public_settings() returns trigger language plpgsql set search_path = '' as $$
@@ -128,6 +129,11 @@ begin
   return new;
 end $$;
 create trigger public_settings_stamp before update on public.public_settings for each row execute function public.stamp_public_settings();
+
+-- The profile-photo function uses the server role. Its access is granted explicitly rather than relying on project
+-- defaults (it bypasses row-level security by design; it is never exposed to browsers).
+grant select, update on public.profiles to service_role;
+grant select on public.public_settings, public.saved_designs, public.owner_accounts to service_role;
 
 -- ── Profile photos (private bucket) ──────────────────────────────────────────────────────────────────────────
 -- Limits are repeated on the bucket as a second barrier; the function checks exact type, size and dimensions.
