@@ -176,7 +176,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   await p.evaluate(() => window.__accountTest.makeOwner('owner@example.com'));
   await p.goto(`${BASE}/account/settings`); await p.waitForTimeout(900);
   ok('the owner sees the business settings link', await p.locator('[data-owner-row]').isVisible());
-  await p.goto(`${BASE}/account/owner`); await p.waitForTimeout(900);
+  await p.goto(`${BASE}/account/owner/settings`); await p.waitForTimeout(900);
   ok('the owner is asked to set up two-step sign-in first', /Set up two-step sign-in/.test(await p.locator('main').innerText()) && await p.locator('.owner-qr').count() === 1);
   await shot(p, '384-owner-two-step');
   await p.fill('input[name="code"]', '000000'); await p.click('[data-two-step] button'); await p.waitForTimeout(500);

@@ -97,7 +97,7 @@ export function liveSettings(device: string): string {
     ${device}
     <section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Security and account</h2>
       <div class="settings-row"><div><h3>Signed in as</h3><p class="settings-row__value">${esc(s.user?.email ?? '')}</p></div><button type="button" class="btn btn--ghost btn--sm" data-sign-out>Sign out</button></div>
-      <div class="settings-row" data-owner-row hidden><div><h3>Business settings</h3><p>Owner only.</p></div><a class="text-link" href="/account/owner">Open ${ICON.arrowRight}</a></div>
+      <div class="settings-row" data-owner-row hidden><div><h3>Owner tools</h3><p>Customer projects and business settings.</p></div><a class="text-link" href="/account/owner">Open ${ICON.arrowRight}</a></div>
       <div class="settings-row"><div><h3>Your data or deleting your account</h3><p>Message us and we will help.</p></div><a class="text-link" href="/contact">Contact ${ICON.arrowRight}</a></div>
     </section>`;
 }
@@ -167,13 +167,14 @@ export const focusedFooter = (): string => `<p class="studio-fine"><a href="/pri
  * Asks before leaving with unsaved changes (Close, links, Back/Forward and reloads). `extra` reports changes that are
  * not form fields, such as a new picture. Returns a function that removes the guard (after saving, or on unmount).
  */
-export function guardUnsaved(form: HTMLFormElement, extra: () => boolean = () => false): () => void {
-  const fields = () => Array.from(form.querySelectorAll<HTMLInputElement>('input[name]')).map((i) => i.value).join('\u0000');
+export function guardUnsaved(form: HTMLFormElement, extra: () => boolean = () => false, message = 'Your profile changes have not been saved.'): () => void {
+  const fields = () => Array.from(form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input[name], textarea[name], select[name]'))
+    .map((i) => (i instanceof HTMLInputElement && i.type === 'checkbox' ? String(i.checked) : i.value)).join('\u0000');
   const start = fields();
   const dirty = () => fields() !== start || extra();
   const onUnload = (e: BeforeUnloadEvent) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onUnload);
-  router().setLeaveGuard(() => !dirty() || confirmDialog({ title: 'Discard changes?', message: 'Your profile changes have not been saved.', confirm: 'Discard', cancel: 'Keep editing' }));
+  router().setLeaveGuard(() => !dirty() || confirmDialog({ title: 'Discard changes?', message, confirm: 'Discard', cancel: 'Keep editing' }));
   return () => { window.removeEventListener('beforeunload', onUnload); router().setLeaveGuard(null); };
 }
 

@@ -249,3 +249,29 @@
 .page-head__row { display: flex; align-items: center; gap: var(--s-1); flex-wrap: wrap; }
 .page-head__row h1 { margin: 0; }
 .saved-tools { display: flex; justify-content: center; margin-top: var(--s-6); }
+
+/* Owner projects: compact list and editor, consistent with the simplified account */
+.owner-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; margin: var(--s-2) 0 var(--s-4); }
+.owner-list { display: grid; gap: var(--s-2); margin: 0; padding: 0; list-style: none; }
+.owner-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); min-height: 56px; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: inherit; text-decoration: none; }
+.owner-row:hover { border-color: var(--line-2); text-decoration: none; }
+.owner-row:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.owner-row.is-archived { background: rgb(255 253 250 / 55%); }
+.owner-row__main { display: grid; gap: 2px; min-width: 0; }
+.owner-row__title { font-weight: 650; overflow-wrap: anywhere; }
+.owner-row__meta { font-size: var(--fs-meta); color: var(--ink-3); overflow-wrap: anywhere; }
+.owner-row__stage { flex: none; font-size: var(--fs-meta); font-weight: 650; color: var(--ink-2); }
+.owner-form textarea { width: 100%; min-height: 5.5rem; resize: vertical; font: inherit; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); }
+.owner-form__customer { margin: 0 0 var(--s-2); overflow-wrap: anywhere; }
+.owner-find { display: flex; gap: var(--s-2); }
+.owner-find input { flex: 1; min-width: 0; }
+.owner-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--paper-2); font-size: var(--fs-meta); font-weight: 650; }
+.owner-actions { display: flex; justify-content: flex-end; margin-top: var(--s-3); }
+.owner-history__list { margin: 0; padding-left: 1.2rem; display: grid; gap: 4px; font-size: var(--fs-small); color: var(--ink-2); }
+.owner-history__list span { overflow-wrap: anywhere; }
+
+/* Customer project page: concise stage-change history */
+.project-history { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.project-history li { display: flex; justify-content: space-between; gap: var(--s-3); padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-small); }
+.project-history__stage { font-weight: 650; }
+.project-history time { color: var(--ink-3); }

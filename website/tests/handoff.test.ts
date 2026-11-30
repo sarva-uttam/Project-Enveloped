@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prefillNote } from '../src/ui/enquiry';
 import { readContactSettings, missingSettings, cleanWhatsappNumber, cleanFormUrl } from '../src/config/contact';
 import { surveyUrl, whatsappUrl, surveyCarriesTemplate, whatsappMessage } from '../src/lib/handoff';
 
@@ -83,3 +84,15 @@ describe('survey handoff', () => {
   });
 });
 
+
+describe('enquiry pre-fill note', () => {
+  it('does not claim the quick enquiry carries the design name', () => {
+    expect(prefillNote(true, true, '“Christmas Magic”', '“Christmas Magic”')).toBe('The detailed brief will already mention “Christmas Magic”. In the quick enquiry, please mention it yourself.');
+  });
+  it('says the form carries it when only the detailed brief is offered', () => {
+    expect(prefillNote(true, false, '“Custom request”', 'that this is a custom request')).toBe('The form will already mention “Custom request”.');
+  });
+  it('asks the visitor to mention it when nothing is pre-filled', () => {
+    expect(prefillNote(false, true, '“Holi”', '“Holi”')).toBe('Please mention “Holi” in the form.');
+  });
+});

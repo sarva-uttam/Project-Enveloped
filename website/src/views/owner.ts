@@ -1,5 +1,6 @@
-// Owner-only business settings: the public email (unset until the domain email exists), the WhatsApp Business number
-// and the two Google Forms links. Deliberately small; not an admin dashboard.
+// Owner area: the shared access gate (sign-in, owner account, two-step sign-in) and the business settings form (the
+// public email, the WhatsApp Business number and the two Google Forms links). Customer projects are in
+// ./owner-projects.ts. Deliberately small; not an admin dashboard.
 //
 // Access is decided by the database, not by this page: only an account listed in owner_accounts, signed in with
 // two-step verification in this session, can change public_settings (supabase/migrations/). This page only guides
@@ -16,12 +17,13 @@ import { accountBackend, accountState, startAccount } from '../account/session';
 import { iconLink } from '../account/studio';
 import { applyPublicSettings } from '../config/public-settings';
 
-const page = (body: string) => `<section class="section section--flush studio"><div class="container container--narrow owner">
-  <div class="studio-topbar">${iconLink('/account/settings', ICON.arrowLeft, 'Back to settings', 'studio-back')}<h1 class="studio-topbar__title">Business settings</h1></div>
+export const ownerPage = (title: string, back: { href: string; label: string }, body: string) => `<section class="section section--flush studio"><div class="container container--narrow owner">
+  <div class="studio-topbar">${iconLink(back.href, ICON.arrowLeft, back.label, 'studio-back')}<h1 class="studio-topbar__title">${esc(title)}</h1></div>
   <div data-owner-body aria-live="polite">${body}</div>
 </div></section>`;
+const checking = `<div class="studio-status" role="status" aria-busy="true"><span class="studio-status__spinner" aria-hidden="true"></span><p>Checking access…</p></div>`;
 
-const message = (title: string, text: string, action = '') =>
+export const message = (title: string, text: string, action = '') =>
   `<div class="empty studio-empty"><div class="empty__art" aria-hidden="true">${ICON.info}</div><h2>${esc(title)}</h2><p>${esc(text)}</p>${action ? `<div class="empty__actions">${action}</div>` : ''}</div>`;
 
 const field = (name: string, label: string, value: string | null, type: string, hint: string, extra = '') =>
@@ -55,120 +57,134 @@ function codeForm(label: string): string {
     <button type="submit" class="btn btn--primary btn--block">${label}</button></form>`;
 }
 
-export function ownerView(): View {
+/**
+ * Runs `ready` once the signed-in person is the owner with two-step sign-in in this session; otherwise guides them
+ * (sign in, "Owner only", set up or confirm two-step sign-in) with clear refusals. The database checks again on every
+ * owner read and write. Returns the cleanup for the view.
+ */
+export function ownerGate(root: HTMLElement, next: string, ready: (body: HTMLElement, alive: () => boolean) => Promise<void> | void): () => void {
+  const body = root.querySelector<HTMLElement>('[data-owner-body]')!;
+  if (!ACCOUNT.available) return () => {};
+  let alive = true;
+  let factorId: string | undefined;
+
+  const fail = (e: unknown) => {
+    if (!alive) return;
+    body.innerHTML = message('Something went wrong', e instanceof AccountError ? e.message : 'Please try again.', '<button type="button" class="btn btn--primary" data-owner-retry>Try again</button>');
+    body.querySelector('[data-owner-retry]')!.addEventListener('click', () => void step());
+  };
+
+  const step = async (): Promise<void> => {
+    await startAccount();
+    if (!alive) return;
+    if (accountState().status !== 'signed-in') {
+      body.innerHTML = message('Sign in first', 'This page is for the owner account.', `<a class="btn btn--primary" href="/account/sign-in?next=${encodeURIComponent(next)}">Sign in</a>`);
+      return;
+    }
+    try {
+      const b = await accountBackend();
+      const status = await b.ownerStatus();
+      if (!alive) return;
+      if (!status.owner) { body.innerHTML = message('Owner only', 'This page is only for the Enveloped owner account.', '<a class="btn btn--primary" href="/account">Back to your studio</a>'); return; }
+      if (status.twoStep === 'none') {
+        const e = await b.enrolTwoStep();
+        if (!alive) return;
+        factorId = e.factorId;
+        body.innerHTML = twoStepEnrol(e.qr, e.secret);
+        bindCode();
+        return;
+      }
+      if (status.twoStep === 'enrolled') { factorId = undefined; body.innerHTML = twoStepVerify(); bindCode(); return; }
+      await ready(body, () => alive);
+    } catch (e) { fail(e); }
+  };
+
+  const bindCode = () => {
+    const form = body.querySelector<HTMLFormElement>('[data-two-step]')!;
+    const input = form.elements.namedItem('code') as HTMLInputElement;
+    const err = form.querySelector<HTMLElement>('#code-error')!;
+    input.focus();
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = input.value.replace(/\s/g, '');
+      const bad = !/^\d{6}$/.test(v);
+      input.setAttribute('aria-invalid', String(bad)); err.hidden = !bad; err.textContent = bad ? 'Enter the 6 digits from the app.' : '';
+      if (bad) { input.focus(); return; }
+      const btn = form.querySelector<HTMLButtonElement>('button')!; btn.disabled = true;
+      try {
+        await (await accountBackend()).verifyTwoStep(v, factorId);
+        if (alive) await step();
+      } catch (x) {
+        if (!alive) return;
+        btn.disabled = false;
+        input.setAttribute('aria-invalid', 'true'); err.hidden = false;
+        err.textContent = x instanceof AccountError ? x.message : 'That code could not be checked.';
+        input.select();
+      }
+    });
+  };
+
+  void step();
+  return () => { alive = false; };
+}
+
+export const OWNER_BODY = (): string => (ACCOUNT.available ? checking : message('Not available', 'Signing in is not available yet.'));
+
+/** Business settings (public values only). */
+export function ownerSettingsView(): View {
   return {
     title: 'Business settings',
     description: 'Owner-only business settings.',
-    html: page(ACCOUNT.available ? `<div class="studio-status" role="status" aria-busy="true"><span class="studio-status__spinner" aria-hidden="true"></span><p>Checking access…</p></div>` : message('Not available', 'Signing in is not available yet.')),
+    html: ownerPage('Business settings', { href: '/account/owner', label: 'Back to owner tools' }, OWNER_BODY()),
     mount(root) {
-      if (!ACCOUNT.available) return;
-      const body = root.querySelector<HTMLElement>('[data-owner-body]')!;
-      let alive = true;
-      let factorId: string | undefined;
-
-      const fail = (e: unknown) => {
-        if (!alive) return;
-        body.innerHTML = message('Something went wrong', e instanceof AccountError ? e.message : 'Please try again.', '<button type="button" class="btn btn--primary" data-owner-retry>Try again</button>');
-        body.querySelector('[data-owner-retry]')!.addEventListener('click', () => void step());
-      };
-
-      const step = async (): Promise<void> => {
-        await startAccount();
-        if (!alive) return;
-        if (accountState().status !== 'signed-in') {
-          body.innerHTML = message('Sign in first', 'Business settings are for the owner account.', '<a class="btn btn--primary" href="/account/sign-in?next=%2Faccount%2Fowner">Sign in</a>');
-          return;
-        }
-        try {
-          const b = await accountBackend();
-          const status = await b.ownerStatus();
-          if (!alive) return;
-          if (!status.owner) { body.innerHTML = message('Owner only', 'This page is only for the Enveloped owner account.', '<a class="btn btn--primary" href="/account">Back to your studio</a>'); return; }
-          if (status.twoStep === 'none') {
-            const e = await b.enrolTwoStep();
-            if (!alive) return;
-            factorId = e.factorId;
-            body.innerHTML = twoStepEnrol(e.qr, e.secret);
-            bindCode();
-            return;
-          }
-          if (status.twoStep === 'enrolled') { factorId = undefined; body.innerHTML = twoStepVerify(); bindCode(); return; }
-          const s = await b.loadPublicSettings();
-          if (!alive) return;
-          body.innerHTML = settingsForm(s);
-          bindForm();
-        } catch (e) { fail(e); }
-      };
-
-      const bindCode = () => {
-        const form = body.querySelector<HTMLFormElement>('[data-two-step]')!;
-        const input = form.elements.namedItem('code') as HTMLInputElement;
-        const err = form.querySelector<HTMLElement>('#code-error')!;
-        input.focus();
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const v = input.value.replace(/\s/g, '');
-          const bad = !/^\d{6}$/.test(v);
-          input.setAttribute('aria-invalid', String(bad)); err.hidden = !bad; err.textContent = bad ? 'Enter the 6 digits from the app.' : '';
-          if (bad) { input.focus(); return; }
-          const btn = form.querySelector<HTMLButtonElement>('button')!; btn.disabled = true;
-          try {
-            await (await accountBackend()).verifyTwoStep(v, factorId);
-            if (alive) await step();
-          } catch (x) {
-            if (!alive) return;
-            btn.disabled = false;
-            input.setAttribute('aria-invalid', 'true'); err.hidden = false;
-            err.textContent = x instanceof AccountError ? x.message : 'That code could not be checked.';
-            input.select();
-          }
-        });
-      };
-
-      const bindForm = () => {
-        const form = body.querySelector<HTMLFormElement>('[data-owner-form]')!;
-        const status = form.querySelector<HTMLElement>('[data-form-status]')!;
-        const read = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
-        const mark = (n: string, msg: string | null) => {
-          const input = form.elements.namedItem(n) as HTMLInputElement;
-          const el = form.querySelector<HTMLElement>(`#${n}-error`)!;
-          input.setAttribute('aria-invalid', String(!!msg)); el.hidden = !msg; el.textContent = msg ?? '';
-          return !!msg;
-        };
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const email = read('publicEmail'), wa = read('whatsappNumber'), quick = read('quickSurveyUrl'), detailed = read('detailedSurveyUrl');
-          const next: PublicSettings = {
-            publicEmail: email ? cleanEmail(email) : null,
-            whatsappNumber: wa ? cleanWhatsappNumber(wa) : null,
-            quickSurveyUrl: quick ? cleanFormUrl(quick) : null,
-            detailedSurveyUrl: detailed ? cleanFormUrl(detailed) : null,
-          };
-          const bad = [
-            mark('publicEmail', email && !next.publicEmail ? 'Enter an email address such as hello@example.com, or leave it empty.' : null),
-            mark('whatsappNumber', wa && !next.whatsappNumber ? 'Enter the number with its country code, for example +230 5803 7538.' : null),
-            mark('quickSurveyUrl', quick && !next.quickSurveyUrl ? 'Use the Google Forms respondent link (https://forms.gle/… or …/viewform).' : null),
-            mark('detailedSurveyUrl', detailed && !next.detailedSurveyUrl ? 'Use the Google Forms respondent link (https://forms.gle/… or …/viewform).' : null),
-          ];
-          if (bad.some(Boolean)) { form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus(); return; }
-          const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!; btn.disabled = true;
-          status.textContent = 'Saving…'; status.dataset.kind = 'info';
-          try {
-            const saved = await (await accountBackend()).savePublicSettings(next);
-            if (!alive) return;
-            applyPublicSettings(saved);
-            status.textContent = 'Saved. Visitors now see these values.';
-            notify('Business settings saved.');
-          } catch (x) {
-            if (!alive) return;
-            status.textContent = x instanceof AccountError ? x.message : 'The settings could not be saved.';
-            status.dataset.kind = 'error';
-          } finally { if (alive) btn.disabled = false; }
-        });
-      };
-
-      void step();
-      return () => { alive = false; };
+      return ownerGate(root, '/account/owner/settings', async (body, alive) => {
+        const s = await (await accountBackend()).loadPublicSettings();
+        if (!alive()) return;
+        body.innerHTML = settingsForm(s);
+        bindForm(body, alive);
+      });
     },
   };
+}
+
+function bindForm(body: HTMLElement, alive: () => boolean): void {
+  const form = body.querySelector<HTMLFormElement>('[data-owner-form]')!;
+  const status = form.querySelector<HTMLElement>('[data-form-status]')!;
+  const read = (n: string) => (form.elements.namedItem(n) as HTMLInputElement).value.trim();
+  const mark = (n: string, msg: string | null) => {
+    const input = form.elements.namedItem(n) as HTMLInputElement;
+    const el = form.querySelector<HTMLElement>(`#${n}-error`)!;
+    input.setAttribute('aria-invalid', String(!!msg)); el.hidden = !msg; el.textContent = msg ?? '';
+    return !!msg;
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = read('publicEmail'), wa = read('whatsappNumber'), quick = read('quickSurveyUrl'), detailed = read('detailedSurveyUrl');
+    const next: PublicSettings = {
+      publicEmail: email ? cleanEmail(email) : null,
+      whatsappNumber: wa ? cleanWhatsappNumber(wa) : null,
+      quickSurveyUrl: quick ? cleanFormUrl(quick) : null,
+      detailedSurveyUrl: detailed ? cleanFormUrl(detailed) : null,
+    };
+    const bad = [
+      mark('publicEmail', email && !next.publicEmail ? 'Enter an email address such as hello@example.com, or leave it empty.' : null),
+      mark('whatsappNumber', wa && !next.whatsappNumber ? 'Enter the number with its country code, for example +230 5803 7538.' : null),
+      mark('quickSurveyUrl', quick && !next.quickSurveyUrl ? 'Use the Google Forms respondent link (https://forms.gle/… or …/viewform).' : null),
+      mark('detailedSurveyUrl', detailed && !next.detailedSurveyUrl ? 'Use the Google Forms respondent link (https://forms.gle/… or …/viewform).' : null),
+    ];
+    if (bad.some(Boolean)) { form.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus(); return; }
+    const btn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!; btn.disabled = true;
+    status.textContent = 'Saving…'; status.dataset.kind = 'info';
+    try {
+      const saved = await (await accountBackend()).savePublicSettings(next);
+      if (!alive()) return;
+      applyPublicSettings(saved);
+      status.textContent = 'Saved. Visitors now see these values.';
+      notify('Business settings saved.');
+    } catch (x) {
+      if (!alive()) return;
+      status.textContent = x instanceof AccountError ? x.message : 'The settings could not be saved.';
+      status.dataset.kind = 'error';
+    } finally { if (alive()) btn.disabled = false; }
+  });
 }

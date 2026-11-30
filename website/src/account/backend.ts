@@ -5,7 +5,7 @@
 //   VITE_SUPABASE_PUBLISHABLE_KEY  the publishable ("anon") key, which is designed to be public: every access rule is
 //                                  enforced by the database (supabase/migrations/), not by hiding this key.
 // Server keys (service role / secret keys) are never read here and must never be given a VITE_ name.
-import type { PhotoKind } from './model';
+import type { PhotoKind, StageId } from './model';
 
 export interface AccountUser { id: string; email: string }
 
@@ -31,6 +31,34 @@ export interface PublicSettings {
   quickSurveyUrl: string | null;
   detailedSurveyUrl: string | null;
 }
+
+/** A customer project as its customer sees it (supabase/migrations/20261201120000_projects.sql). */
+export interface CustomerProject {
+  id: string;
+  title: string;
+  /** Catalogue design, or null for a custom design. */
+  templateSlug: string | null;
+  stage: StageId;
+  /** Short customer-visible update ('' when none). */
+  update: string;
+  /** ISO date (YYYY-MM-DD) or null. */
+  targetDate: string | null;
+  archived: boolean;
+  updatedAt: string;
+}
+export interface ProjectHistoryEntry { stage: StageId; changedAt: string; /** Owner view only. */ changedBy?: string | null }
+
+/** The owner's view: adds the customer, the internal note, the version (for stale-edit checks) and full history. */
+export interface OwnerProject extends CustomerProject {
+  customerId: string;
+  customerEmail: string;
+  customerName: string;
+  note: string;
+  version: number;
+  history: ProjectHistoryEntry[];
+}
+export interface ProjectInput { title: string; templateSlug: string | null; stage: StageId; update: string; targetDate: string | null; note: string }
+export interface CustomerMatch { id: string; email: string; displayName: string }
 
 /** Owner access: the account is listed as the owner, and how far two-step sign-in has got in this session. */
 export interface OwnerStatus { owner: boolean; twoStep: 'none' | 'enrolled' | 'verified' }
@@ -69,6 +97,20 @@ export interface AccountBackend {
   verifyTwoStep(code: string, factorId?: string): Promise<void>;
   loadPublicSettings(): Promise<PublicSettings>;
   savePublicSettings(s: PublicSettings): Promise<PublicSettings>;
+
+  /** The signed-in customer's own projects (customer-visible fields only). */
+  listProjects(): Promise<CustomerProject[]>;
+  /** One of the customer's own projects with its stage history, or null if it is not theirs or does not exist. */
+  loadProject(id: string): Promise<{ project: CustomerProject; history: ProjectHistoryEntry[] } | null>;
+
+  /** Owner only (two-step sign-in): every call is refused by the database otherwise. */
+  ownerFindCustomer(email: string): Promise<CustomerMatch | null>;
+  ownerListProjects(includeArchived: boolean): Promise<OwnerProject[]>;
+  ownerGetProject(id: string): Promise<OwnerProject>;
+  ownerCreateProject(customerId: string, input: ProjectInput): Promise<OwnerProject>;
+  /** Refused with code 'stale' when the project changed after `version` was read. */
+  ownerUpdateProject(id: string, version: number, input: ProjectInput): Promise<OwnerProject>;
+  ownerSetArchived(id: string, version: number, archived: boolean): Promise<OwnerProject>;
 }
 
 export interface AccountConfig { url: string; key: string }

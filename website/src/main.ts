@@ -22,7 +22,8 @@ import { headerHtml, updateFavCount, updateHeader } from './ui/header';
 import { initFavouriteButtons, syncFavouriteButtons } from './ui/favourite-buttons';
 import { favourites } from './state';
 import { accountProfileView, accountProjectView, accountSavedView, accountSettingsView, accountView } from './views/account';
-import { ownerView } from './views/owner';
+import { ownerSettingsView } from './views/owner';
+import { ownerProjectView, ownerProjectsView } from './views/owner-projects';
 import { signInView } from './views/sign-in';
 import { accountState, hasStoredSession, startAccount, subscribeAccount } from './account/session';
 import { refreshPublicSettings } from './config/public-settings';
@@ -87,7 +88,9 @@ function startSite(): void {
       { pattern: /^\/account\/settings$/, view: accountSettingsView },
       { pattern: /^\/account\/profile$/, view: accountProfileView },
       { pattern: /^\/account\/sign-in$/, view: signInView },
-      { pattern: /^\/account\/owner$/, view: ownerView },
+      { pattern: /^\/account\/owner$/, view: ownerProjectsView },
+      { pattern: /^\/account\/owner\/settings$/, view: ownerSettingsView },
+      { pattern: /^\/account\/owner\/projects\/(new|[0-9a-f-]{36})$/, keys: ['id'], view: ownerProjectView },
       { pattern: /^\/account\/invitations\/([a-z0-9-]+)$/, keys: ['id'], view: accountProjectView },
       { pattern: /^\/contact$/, view: contactView },
       { pattern: /^\/privacy$/, view: privacyView },
@@ -117,7 +120,7 @@ function startSite(): void {
     if (now === shown) return;
     shown = now;
     const path = location.pathname;
-    if (path.startsWith('/account') && path !== '/account/sign-in' && path !== '/account/owner') router.refresh();
+    if (path.startsWith('/account') && path !== '/account/sign-in' && !path.startsWith('/account/owner')) router.refresh();
   });
   router.start();
   if (hasStoredSession()) void startAccount();
