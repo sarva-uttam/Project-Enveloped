@@ -20,6 +20,7 @@ import { activeDemo as sourceDemo, syncDemoFlag, updateDemoProfile } from '../ac
 import { accountBackend, accountState } from '../account/session';
 import { AccountError } from '../account/backend';
 import { liveProjectsHtml, projectPageHtml } from '../account/projects-ui';
+import { mountCustomerCommerce } from '../account/customer-commerce';
 import { focusedFooter, guardUnsaved, liveIntro, liveProfile, liveProfileView, liveSettings, liveSyncNote, mountLiveNotice, mountLiveSaved, mountLiveSettings, signedIn } from './account-live';
 import { avatar, demoBanner, iconButton, iconLink, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
 import { syncFavouriteButtons } from '../ui/favourite-buttons';
@@ -342,6 +343,7 @@ function liveProjectView(id: string): View {
     mount(root) {
       bindBack(root);
       let alive = true;
+      let stopCommerce = () => {};
       const host = root.querySelector<HTMLElement>('[data-live-project]')!;
       void (async () => {
         try {
@@ -351,13 +353,14 @@ function liveProjectView(id: string): View {
           if (!r) { host.innerHTML = `<div class="studio-empty-compact" role="alert"><h1 class="h4">This invitation isn’t available</h1><p>The link may be mistyped, or it belongs to another account.</p><a class="btn btn--primary" href="/account">Go to my invitations</a></div>`; return; }
           document.title = `${r.project.title} · Enveloped`;
           host.innerHTML = projectPageHtml(r.project, r.history);
+          stopCommerce = mountCustomerCommerce(host.querySelector<HTMLElement>('[data-commerce]')!, await accountBackend(), r.project.id, r.project.archived);
         } catch (e) {
           if (!alive) return;
           host.removeAttribute('aria-busy');
           host.innerHTML = `<div class="studio-empty-compact" role="alert"><h1 class="h4">This invitation could not be loaded</h1><p>${esc(e instanceof AccountError ? e.message : 'Please try again.')}</p><a class="btn btn--primary" href="/account">Go to my invitations</a></div>`;
         }
       })();
-      return () => { alive = false; };
+      return () => { alive = false; stopCommerce(); };
     },
   };
 }

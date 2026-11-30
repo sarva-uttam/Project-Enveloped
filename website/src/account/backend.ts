@@ -45,7 +45,29 @@ export interface CustomerProject {
   targetDate: string | null;
   archived: boolean;
   updatedAt: string;
+  /** Something waiting for the customer: an issued quote to decide on, or a preview to review. */
+  pending?: 'quote' | 'preview' | null;
 }
+
+export type QuoteStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'withdrawn' | 'superseded';
+export interface Quote {
+  id: string; version: number; status: QuoteStatus; expired: boolean;
+  scope: string; exclusions: string; currency: string;
+  totalMinor: number; upfrontMinor: number; balanceMinor: number;
+  validUntil: string | null; includedRevisions: number; hostingTerms: string;
+  issuedAt: string | null; closedAt: string | null;
+  /** Owner view only (drafts): for stale-edit checks. */
+  rowVersion?: number;
+}
+export interface QuoteDraftInput { scope: string; exclusions: string; currency: string; totalMinor: number; validUntil: string | null }
+export interface MoneySummary { currency: string | null; agreedMinor: number; upfrontMinor: number; paidMinor: number; remainingMinor: number; acceptedQuotes: number }
+export interface Payment { id: string; amountMinor: number; currency: string; receivedOn: string; method: string; reference: string | null; recordedAt: string; reversal: { reason: string; reversedAt: string } | null; duplicate?: boolean }
+export interface PaymentInput { amountMinor: number; currency: string; receivedOn: string; method: string; reference: string }
+export interface PreviewDecision { kind: 'approved' | 'changes'; feedback: string; createdAt: string; ownerResponse: string | null; respondedAt: string | null }
+export interface Preview { id: string; version: number; note: string; mime: string; createdAt: string; url: string | null; decision: PreviewDecision | null }
+export interface RevisionRound { id: string; number: number; kind: 'revision' | 'fix'; included: boolean; status: 'open' | 'needs_quote' | 'fulfilled'; openedByPreview: string; openedAt: string; fulfilledByPreview: string | null; fulfilledAt: string | null }
+/** Quotes (non-draft for customers), money summary, previews (newest first) and revision rounds of one project. */
+export interface ProjectCommerce { quotes: Quote[]; money: MoneySummary; previews: Preview[]; rounds: RevisionRound[]; payments: Payment[] }
 export interface ProjectHistoryEntry { stage: StageId; changedAt: string; /** Owner view only. */ changedBy?: string | null }
 
 /** The owner's view: adds the customer, the internal note, the version (for stale-edit checks) and full history. */
@@ -111,6 +133,23 @@ export interface AccountBackend {
   /** Refused with code 'stale' when the project changed after `version` was read. */
   ownerUpdateProject(id: string, version: number, input: ProjectInput): Promise<OwnerProject>;
   ownerSetArchived(id: string, version: number, archived: boolean): Promise<OwnerProject>;
+
+  /** Customer: quotes, money summary (never payment records), previews and rounds of their own project. */
+  loadCommerce(projectId: string): Promise<ProjectCommerce>;
+  decideQuote(quoteId: string, decision: 'accepted' | 'declined'): Promise<void>;
+  decidePreview(previewId: string, kind: 'approved' | 'changes', feedback: string): Promise<void>;
+
+  /** Owner (two-step sign-in): everything, including drafts and payment records. */
+  ownerCommerce(projectId: string): Promise<ProjectCommerce>;
+  ownerSaveQuoteDraft(projectId: string, quoteId: string | null, rowVersion: number | null, input: QuoteDraftInput): Promise<Quote>;
+  ownerIssueQuote(quoteId: string, rowVersion: number): Promise<Quote>;
+  ownerWithdrawQuote(quoteId: string): Promise<Quote>;
+  /** requestKey: one per form submission, so a repeated tap records nothing twice. */
+  ownerRecordPayment(projectId: string, requestKey: string, input: PaymentInput): Promise<Payment>;
+  ownerReversePayment(paymentId: string, reason: string): Promise<void>;
+  ownerAddPreview(projectId: string, file: File, note: string): Promise<Preview>;
+  ownerRespondPreview(previewId: string, response: string): Promise<void>;
+  ownerUpdateRound(roundId: string, kind: 'revision' | 'fix', proceed: boolean): Promise<void>;
 }
 
 export interface AccountConfig { url: string; key: string }

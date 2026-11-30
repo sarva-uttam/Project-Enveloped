@@ -10,15 +10,18 @@ import { invitationsEmpty, thumb } from './studio';
 
 export const designLabel = (slug: string | null): string => (slug ? findTemplate(slug)?.name ?? 'Custom design' : 'Custom design');
 
-/** One status and one action for an overview card. */
-export function liveSummary(p: CustomerProject): { status: string; action: string } {
-  if (p.archived) return { status: 'Completed', action: 'View details' };
-  return { status: stageLabel(p.stage), action: p.update ? 'Read the latest update' : 'View details' };
+/** One status and one primary next action for an overview card (and where it leads on the project page).
+ *  Archived does not mean completed: an archived project keeps its real stage. */
+export function liveSummary(p: CustomerProject): { status: string; action: string; hash: string } {
+  if (p.archived) return { status: `Archived · ${stageLabel(p.stage)}`, action: 'View details', hash: '' };
+  if (p.pending === 'quote') return { status: stageLabel(p.stage), action: 'View quote', hash: '#quote' };
+  if (p.pending === 'preview') return { status: stageLabel(p.stage), action: 'Review preview', hash: '#preview' };
+  return { status: stageLabel(p.stage), action: p.update ? 'View update' : 'View details', hash: '' };
 }
 
 function card(p: CustomerProject): string {
   const s = liveSummary(p);
-  return `<li><a class="project-card${p.archived ? ' is-complete' : ''}" href="/account/invitations/${esc(p.id)}" data-project-card>
+  return `<li><a class="project-card${p.archived ? ' is-complete' : ''}${p.pending ? ' is-yours' : ''}" href="/account/invitations/${esc(p.id)}${s.hash}" data-project-card>
     ${p.templateSlug ? thumb(p.templateSlug) : `<span class="project-thumb project-thumb--empty" aria-hidden="true">${ICON.envelope}</span>`}
     <span class="project-card__body">
       <span class="project-card__name">${esc(p.title)}</span>
@@ -28,13 +31,13 @@ function card(p: CustomerProject): string {
   </a></li>`;
 }
 
-/** Active projects first; completed (archived) work in a compact separate group. The real empty state otherwise. */
+/** Active projects first; archived work (whatever its stage) in a compact separate group. The real empty state otherwise. */
 export function liveProjectsHtml(projects: CustomerProject[]): string {
   if (!projects.length) return invitationsEmpty();
   const active = projects.filter((p) => !p.archived);
-  const done = projects.filter((p) => p.archived);
+  const archived = projects.filter((p) => p.archived);
   return `${active.length ? `<ul class="project-list" data-live-active>${active.map(card).join('')}</ul>` : '<p class="studio-quiet">No invitations in progress.</p>'}
-    ${done.length ? `<details class="project-done"><summary>Completed <span class="project-done__count">(${done.length})</span></summary><ul class="project-list">${done.map(card).join('')}</ul></details>` : ''}`;
+    ${archived.length ? `<details class="project-done"><summary>Archived <span class="project-done__count">(${archived.length})</span></summary><ul class="project-list">${archived.map(card).join('')}</ul></details>` : ''}`;
 }
 
 /** Concise history of stage changes, newest first, as the database recorded them (stage and day only). */
@@ -49,7 +52,7 @@ export function projectPageHtml(p: CustomerProject, history: ProjectHistoryEntry
       <div>
         <h1 class="project-head__name">${esc(p.title)}</h1>
         <p class="project-head__meta">${esc(designLabel(p.templateSlug))}</p>
-        <p class="project-card__status" data-project-status>${esc(p.archived ? 'Completed' : stageLabel(p.stage))}</p>
+        <p class="project-card__status" data-project-status>${esc(p.archived ? `Archived · ${stageLabel(p.stage)}` : stageLabel(p.stage))}</p>
       </div>
     </header>
     <section class="project-next" aria-labelledby="update-title">
@@ -57,7 +60,8 @@ export function projectPageHtml(p: CustomerProject, history: ProjectHistoryEntry
       <p data-project-update>${p.update ? esc(p.update) : 'No update yet. We will post one here as your invitation progresses.'}</p>
       ${p.targetDate ? `<p class="small muted" data-project-target>Target date: ${esc(formatDate(p.targetDate))}</p>` : ''}
     </section>
-    ${p.archived ? '<p class="small muted">This project is completed and archived.</p>' : ''}
-    <h2 class="studio-label">Stage changes</h2>
-    ${historyHtml(history)}`;
+    ${p.archived ? '<p class="small muted">This project is archived. Its details stay here for reference.</p>' : ''}
+    <div data-commerce aria-busy="true"></div>
+    <details class="project-section project-history-wrap"><summary class="studio-label">Stage changes (${history.length})</summary>
+    ${historyHtml(history)}</details>`;
 }

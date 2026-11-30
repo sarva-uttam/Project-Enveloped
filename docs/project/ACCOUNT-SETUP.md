@@ -105,6 +105,24 @@ in Supabase itself, which hands it to the photo function automatically.
   refuses it and the screen offers the latest version.
 - **Checks:** `tests/db-projects.test.ts` (database rules, no Docker) and `e2e/account-projects.mjs` (local stack).
 
+## Quotes, payments, previews and revisions (2 December 2026)
+
+- **Database:** `supabase/migrations/20261202120000_quotes_payments_previews.sql` (apply with `supabase migration up`).
+  Adds a private storage bucket `project-previews` (JPEG, PNG or WebP, up to 5 MB; no public address).
+- **No calculator.** The owner types the final total. The database stores money in minor units (cents), splits it into
+  the approved upfront part (40%, rounded half up to the nearest cent) and the balance (total minus upfront). Public
+  pages and customer screens show exact amounts only, never the percentage.
+- **Quotes:** private drafts, issue (immutable; a new version supersedes an open one), withdraw, optional validity date
+  (expired quotes cannot be accepted). The customer accepts or declines one exact issued version, once; the decision
+  and its time are recorded. Issuing sends no email; the owner tells the customer.
+- **Payments:** recorded manually after a quote is accepted, in the agreed currency, once per submission. Mistakes are
+  reversed with a reason (the record stays). Customers see only paid and remaining amounts; overpayments are shown.
+- **Previews:** owner-uploaded images, one version at a time. The customer approves a specific version or sends one
+  consolidated change request. A change request opens a revision round: the first is included; further rounds wait for
+  a separately agreed quote, unless the owner marks the request as a free correction. Sharing the next preview fulfils
+  open rounds. Approval never carries over to a newer version. Nothing changes the project stage automatically.
+- **Checks:** `tests/db-commerce.test.ts` (database rules, no Docker) and `e2e/account-commerce.mjs` (local stack).
+
 ## Photos: what is kept
 
 - **The original stays on the device.** The editor crops and re-encodes on the device, and only the cropped JPEG is

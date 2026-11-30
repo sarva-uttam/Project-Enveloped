@@ -1,0 +1,57 @@
+{
+  "date": "2026-11-30T23:13:43.867Z",
+  "viewport": "384x832",
+  "browser": "headless Chromium (playwright-core), software rendering",
+  "service": "local Supabase",
+  "accounts": "synthetic example.com",
+  "speed": "normal (real time)",
+  "note": "The Owner view / Customer view label is added by this recording script only.",
+  "durationS": 67,
+  "errors": [],
+  "marks": [
+    {
+      "s": 1.9,
+      "what": "owner: project editor, New quote"
+    },
+    {
+      "s": 7.2,
+      "what": "owner: final total entered; exact upfront and balance shown"
+    },
+    {
+      "s": 12.1,
+      "what": "owner: quote version 1 issued"
+    },
+    {
+      "s": 15.2,
+      "what": "customer: card leads with View quote"
+    },
+    {
+      "s": 22,
+      "what": "customer: quote accepted"
+    },
+    {
+      "s": 27.7,
+      "what": "owner: upfront payment recorded"
+    },
+    {
+      "s": 34,
+      "what": "owner: preview version 1 shared"
+    },
+    {
+      "s": 39.9,
+      "what": "customer: payment summary and preview version 1"
+    },
+    {
+      "s": 46.2,
+      "what": "customer: one consolidated change request (revision round 1)"
+    },
+    {
+      "s": 57,
+      "what": "owner: revised preview version 2 shared (round 1 fulfilled)"
+    },
+    {
+      "s": 65.2,
+      "what": "customer: version 2 approved (this version only)"
+    }
+  ]
+}
