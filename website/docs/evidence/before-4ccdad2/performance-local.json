@@ -1,0 +1,20 @@
+{
+ "cpu x1": {
+  "fcp": 20,
+  "dcl": 27,
+  "lcp": 60,
+  "cls": 0,
+  "longTaskTotalMs": 0,
+  "longTaskMaxMs": 0,
+  "rafPerSecDuringHero": 61
+ },
+ "cpu x4": {
+  "fcp": 184,
+  "dcl": 87,
+  "lcp": 184,
+  "cls": 0,
+  "longTaskTotalMs": 127,
+  "longTaskMaxMs": 76,
+  "rafPerSecDuringHero": 61
+ }
+}

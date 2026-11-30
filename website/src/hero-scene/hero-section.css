@@ -1,0 +1,18 @@
+/* Hero composition for the scene. Phone: headline + sentence, envelope, main action, custom link, occasions.
+   Desktop: introduction and actions beside the scene. */
+.hero--scene { padding: var(--s-4) 0 0; }
+.hero--scene .hero__inner { display: grid; gap: 0; grid-template-areas: "text" "scene" "actions"; align-items: center; }
+.hero--scene .hero__text { grid-area: text; }
+.hero--scene .hero__title { font-size: clamp(1.95rem, 8.4vw, 3.9rem); margin-bottom: var(--s-2); }
+.hero--scene .hero__lead { margin-bottom: 0; }
+.hero__scene { grid-area: scene; margin: calc(var(--s-2) * -1) calc(var(--gutter) * -1) 0; }
+.hero--scene .hero__actions { grid-area: actions; margin-top: calc(var(--s-3) * -1); }
+@media (min-width: 900px) {
+  .hero--scene { padding: var(--s-6) 0 var(--s-3); }
+  .hero--scene .hero__inner { grid-template-columns: 1fr 1.1fr; grid-template-areas: "text scene" "actions scene"; column-gap: var(--s-6); }
+  .hero--scene .hero__text { align-self: end; }
+  .hero--scene .hero__actions { align-self: start; margin-top: var(--s-4); }
+  .hero__scene { margin: 0; width: 100%; max-width: 520px; justify-self: center; }
+  .hero--scene .hero__lead { margin-bottom: 0; }
+}
+

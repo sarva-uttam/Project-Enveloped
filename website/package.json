@@ -1,0 +1,23 @@
+{
+  "name": "enveloped-website",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Enveloped public showroom website (first review version). Static template previews, enquiries via Google Forms and WhatsApp.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5190",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4190",
+    "review": "node e2e/review.mjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.64.1",
+    "typescript": "7.0.2",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}
+

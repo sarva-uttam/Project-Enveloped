@@ -1,0 +1,6 @@
+.brand__approved { display:block; width:124px; height:auto; }
+.brand--lg .brand__approved { width:190px; }
+@media(min-width:1024px){.brand__approved{width:140px;}}
+.occasion-group {margin-bottom:32px;}
+.occasion-group h2 {font-size:1.4rem;margin-bottom:16px;}
+.brand-signature{font-style:italic;}

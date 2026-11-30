@@ -1,0 +1,265 @@
+{
+  "results": [
+    {
+      "name": "360: compact start before the entrance",
+      "pass": true,
+      "detail": "hero hx7 is-live"
+    },
+    {
+      "name": "360: entrance runs by itself and settles open",
+      "pass": true,
+      "detail": "hero hx7 is-live is-open is-settled"
+    },
+    {
+      "name": "360: headline never moves",
+      "pass": true,
+      "detail": {
+        "h1Before": 81,
+        "h1After": 81
+      }
+    },
+    {
+      "name": "360: impact moves Browse templates down into its new place",
+      "pass": true,
+      "detail": {
+        "btnBefore": 243,
+        "btnAfter": 567
+      }
+    },
+    {
+      "name": "384: compact start before the entrance",
+      "pass": true,
+      "detail": "hero hx7 is-live"
+    },
+    {
+      "name": "384: entrance runs by itself and settles open",
+      "pass": true,
+      "detail": "hero hx7 is-live is-open is-settled"
+    },
+    {
+      "name": "384: headline never moves",
+      "pass": true,
+      "detail": {
+        "h1Before": 81,
+        "h1After": 81
+      }
+    },
+    {
+      "name": "384: impact moves Browse templates down into its new place",
+      "pass": true,
+      "detail": {
+        "btnBefore": 252,
+        "btnAfter": 596
+      }
+    },
+    {
+      "name": "384: letter video plays in the cycle",
+      "pass": true,
+      "detail": {
+        "t0": [
+          0,
+          0
+        ],
+        "t1": [
+          2.3431,
+          0
+        ]
+      }
+    },
+    {
+      "name": "384: playlist rotates to another clip",
+      "pass": true,
+      "detail": [
+        "http://127.0.0.1:5190/media/hero-letter/letter.webm",
+        "http://127.0.0.1:5190/media/hero-letter/garden.webm",
+        "http://127.0.0.1:5190/media/hero-letter/ballroom.webm"
+      ]
+    },
+    {
+      "name": "384: occasion marquee drifts",
+      "pass": true,
+      "detail": {
+        "mq0": "matrix(1, 0, 0, 1, -1464.74, 0)",
+        "mq1": "matrix(1, 0, 0, 1, -1443.51, 0)"
+      }
+    },
+    {
+      "name": "384: marquee pause button stops it",
+      "pass": true
+    },
+    {
+      "name": "384: off screen the letter video pauses",
+      "pass": true
+    },
+    {
+      "name": "384: off screen the marquee stops",
+      "pass": true,
+      "detail": {
+        "offA": "matrix(1, 0, 0, 1, -1436.73, 0)",
+        "offB": "matrix(1, 0, 0, 1, -1436.73, 0)"
+      }
+    },
+    {
+      "name": "384: back in view the hero cycle resumes",
+      "pass": true
+    },
+    {
+      "name": "384: hidden tab pauses the letter video",
+      "pass": true
+    },
+    {
+      "name": "384: hidden tab stops the marquee",
+      "pass": true,
+      "detail": {
+        "hidA": "matrix(1, 0, 0, 1, -1333.03, 0)",
+        "hidB": "matrix(1, 0, 0, 1, -1333.03, 0)"
+      }
+    },
+    {
+      "name": "resize to 412x915: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 84,
+        "right": 359,
+        "vw": 412,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 360x740: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 73,
+        "right": 314,
+        "vw": 360,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 1280x720: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 737,
+        "right": 1138,
+        "vw": 1280,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "resize to 384x832: envelope inside the page, no overflow",
+      "pass": true,
+      "detail": {
+        "left": 78,
+        "right": 335,
+        "vw": 384,
+        "overflow": 0
+      }
+    },
+    {
+      "name": "384: later visit shows the settled hero at once",
+      "pass": true
+    },
+    {
+      "name": "412: compact start before the entrance",
+      "pass": true,
+      "detail": "hero hx7 is-live"
+    },
+    {
+      "name": "412: entrance runs by itself and settles open",
+      "pass": true,
+      "detail": "hero hx7 is-live is-open is-settled"
+    },
+    {
+      "name": "412: headline never moves",
+      "pass": true,
+      "detail": {
+        "h1Before": 81,
+        "h1After": 81
+      }
+    },
+    {
+      "name": "412: impact moves Browse templates down into its new place",
+      "pass": true,
+      "detail": {
+        "btnBefore": 263,
+        "btnAfter": 630
+      }
+    },
+    {
+      "name": "interrupt by scroll settles the hero",
+      "pass": true,
+      "detail": {
+        "mid": "hero hx7 is-live is-playing",
+        "cls": "hero hx7 is-live is-open is-settled"
+      }
+    },
+    {
+      "name": "interrupt by key press settles the hero",
+      "pass": true,
+      "detail": {
+        "mid": "hero hx7 is-live is-playing",
+        "cls": "hero hx7 is-live is-open is-settled"
+      }
+    },
+    {
+      "name": "interrupt by touch-style press on the page settles the hero",
+      "pass": true,
+      "detail": {
+        "mid": "hero hx7 is-live is-playing",
+        "cls": "hero hx7 is-live is-open is-settled"
+      }
+    },
+    {
+      "name": "pressing Browse templates during the fall navigates at once",
+      "pass": true,
+      "detail": "http://127.0.0.1:5190/templates"
+    },
+    {
+      "name": "Back returns to the settled hero",
+      "pass": true
+    },
+    {
+      "name": "rapid taps on the settled page cause no errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "reduced motion shows the settled hero without the entrance",
+      "pass": true
+    },
+    {
+      "name": "reduced motion downloads no hero video",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "reduced motion stops the marquee",
+      "pass": true
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "metrics": [
+    {
+      "name": "360x740 layout shift during entrance (Chromium CLS, deliberate cascade)",
+      "value": 0.129
+    },
+    {
+      "name": "384x832 layout shift during entrance (Chromium CLS, deliberate cascade)",
+      "value": 0.115
+    },
+    {
+      "name": "412x915 layout shift during entrance (Chromium CLS, deliberate cascade)",
+      "value": 0.103
+    },
+    {
+      "name": "press on Browse templates before the impact follows the link",
+      "value": false
+    }
+  ],
+  "errors": [],
+  "method": "Headless desktop Chromium (playwright-core), emulated viewports, dev server. Not a physical-phone, Safari or frame-rate result."
+}

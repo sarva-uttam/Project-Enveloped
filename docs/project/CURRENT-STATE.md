@@ -24,6 +24,7 @@ This document reconciles repository records with the owner’s later conversatio
 | Built-in response storage | Deferred | Future client survey choice; no backend implementation claimed |
 | Physical-phone validation | Pending | Desktop emulation/software rendering does not replace it |
 | Saved template package | Merged into `main` as templates/christmas-magic | Preserved development template; not visual or release approval |
+| Public website (showroom) | Complete local-review candidate on `review/integrated-public-website` (draft PR #21), updated 29 Nov 2026 | Approved hero v7 r2 (f7ebc16) on the homepage, approved brand assets, Christmas Magic Ready to personalise, 53 approved concept covers as Design concepts across all 54 occasions. Browser-emulated checks only; physical phones, Safari/WebKit, contact/form details, legal review and visual acceptance pending. See website/docs/CATALOGUE-REVIEW.md. Not merged or deployed |
 | Public deployment | Pending | No deployment/production approval inferred |
 
 ## Source and evidence

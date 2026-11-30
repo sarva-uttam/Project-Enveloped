@@ -1,0 +1,174 @@
+[
+  {
+    "size": "360x740",
+    "cls": 0.147,
+    "shifts": [
+      {
+        "t": 79,
+        "value": 0.0334,
+        "input": false,
+        "sources": [
+          {
+            "node": "#text",
+            "from": 123,
+            "to": 169,
+            "height": 54
+          }
+        ]
+      },
+      {
+        "t": 2692,
+        "value": 0.1135,
+        "input": false,
+        "sources": [
+          {
+            "node": "div.hx7__actions",
+            "from": 243,
+            "to": 567,
+            "height": 108
+          }
+        ]
+      }
+    ],
+    "shots": [
+      {
+        "at": 700,
+        "actualMs": 748,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-0700ms.jpg"
+      },
+      {
+        "at": 1900,
+        "actualMs": 1931,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-1900ms.jpg"
+      },
+      {
+        "at": 2750,
+        "actualMs": 2781,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-2750ms.jpg"
+      },
+      {
+        "at": 2950,
+        "actualMs": 2981,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-2950ms.jpg"
+      },
+      {
+        "at": 3250,
+        "actualMs": 3280,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-3250ms.jpg"
+      },
+      {
+        "at": 4600,
+        "actualMs": 4630,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/360x740-4600ms.jpg"
+      }
+    ],
+    "heroBottom": 699,
+    "viewport": 740
+  },
+  {
+    "size": "384x832",
+    "cls": 0.096,
+    "shifts": [
+      {
+        "t": 2675,
+        "value": 0.0961,
+        "input": false,
+        "sources": [
+          {
+            "node": "div.hx7__actions",
+            "from": 252,
+            "to": 596,
+            "height": 108
+          }
+        ]
+      }
+    ],
+    "shots": [
+      {
+        "at": 700,
+        "actualMs": 746,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-0700ms.jpg"
+      },
+      {
+        "at": 1900,
+        "actualMs": 1931,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-1900ms.jpg"
+      },
+      {
+        "at": 2750,
+        "actualMs": 2782,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-2750ms.jpg"
+      },
+      {
+        "at": 2950,
+        "actualMs": 2982,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-2950ms.jpg"
+      },
+      {
+        "at": 3250,
+        "actualMs": 3282,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-3250ms.jpg"
+      },
+      {
+        "at": 4600,
+        "actualMs": 4630,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/384x832-4600ms.jpg"
+      }
+    ],
+    "heroBottom": 728,
+    "viewport": 832
+  },
+  {
+    "size": "412x915",
+    "cls": 0.086,
+    "shifts": [
+      {
+        "t": 2668,
+        "value": 0.0855,
+        "input": false,
+        "sources": [
+          {
+            "node": "div.hx7__actions",
+            "from": 263,
+            "to": 630,
+            "height": 108
+          }
+        ]
+      }
+    ],
+    "shots": [
+      {
+        "at": 700,
+        "actualMs": 739,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-0700ms.jpg"
+      },
+      {
+        "at": 1900,
+        "actualMs": 1942,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-1900ms.jpg"
+      },
+      {
+        "at": 2750,
+        "actualMs": 2793,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-2750ms.jpg"
+      },
+      {
+        "at": 2950,
+        "actualMs": 2990,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-2950ms.jpg"
+      },
+      {
+        "at": 3250,
+        "actualMs": 3291,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-3250ms.jpg"
+      },
+      {
+        "at": 4600,
+        "actualMs": 4640,
+        "path": "docs/evidence/usability-review-2026-11-29/cascade/412x915-4600ms.jpg"
+      }
+    ],
+    "heroBottom": 762,
+    "viewport": 915
+  }
+]

@@ -2,7 +2,7 @@
 
 Prepared 26 November 2026. These are review drafts derived from approved commercial rules, not published or legally approved policies.
 
-- [Service terms](SERVICE-TERMS-DRAFT.md): quote, 40% deposit, 60% after completion/approval before release, one included revision, delivery, seven-day hosting, support and material permissions.
+- [Service terms](SERVICE-TERMS-DRAFT.md): quote, upfront payment (internally 40%; the public text gives no percentage), balance (60%) after completion/approval before release, one included revision, delivery, seven-day hosting, support and material permissions.
 - [Cancellation and refunds](CANCELLATION-AND-REFUNDS-DRAFT.md): cancellation requests, evidenced work/cost deductions, unused balances, non-delivery and faults.
 - [Approved business decision record](../SERVICE-TERMS-PACKAGE-5.md): authority and unresolved values.
 

@@ -12,17 +12,17 @@ A catalogue concept illustrates an idea; it is not a completed playable template
 
 Before you commit, we will send a quote explaining the agreed design, content, supported language, music, guest-response option, included revision, hosting, full price and any additional charges. Quote validity, payment methods, currency, applicable taxes and any unavoidable fees will be stated before acceptance.
 
-Please accept the quote and the supplied version of these terms by email. We will confirm the order by email. Production begins once we have verified your 40% deposit and received the information required for the agreed work. A requested event date is not a delivery promise until we have confirmed it.
+Please accept the quote and the supplied version of these terms by email. We will confirm the order by email. Production begins once we have verified your upfront payment and received the information required for the agreed work. A requested event date is not a delivery promise until we have confirmed it.
 
 Your accepted quote records order-specific details; changes require written agreement. It cannot remove rights you have under applicable law. Later changes to our standard terms do not retrospectively change your accepted order.
 
 ## 3. Payment
 
-The deposit is 40% of the agreed price. The remaining 60% is payable after the work is completed and you approve the preview, before the final guest link is released.
+A small upfront payment is required before we begin your order. The remaining balance is payable after the work is completed and you approve the preview, before the final guest link is released. Your quote states the exact upfront amount and remaining balance before you accept it.
 
 Payments are arranged directly through the method stated in your quote. We confirm funds received by email after verification. Sending a payment screenshot or receipt does not itself confirm payment.
 
-Extra work starts only after you accept its scope, price and any timing changes. We will not add an undisclosed compulsory charge after you accept your quote. Deposit payments are subject to our Cancellation and Refund Policy; they are not automatically non-refundable.
+Extra work starts only after you accept its scope, price and any timing changes. We will not add an undisclosed compulsory charge after you accept your quote. Upfront payments are subject to our Cancellation and Refund Policy; they are not automatically non-refundable.
 
 ## 4. Information and materials
 

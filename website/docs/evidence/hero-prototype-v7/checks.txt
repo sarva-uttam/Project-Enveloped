@@ -1,0 +1,79 @@
+PASS 360: large three-line headline, red italic final phrase, header unchanged {"title":44.28,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64,"header":65}
+PASS 360: initially Browse templates sits just under the headline; no envelope, no caption yet {"gap":46,"env":"0","cap":"0"}
+PASS 360: the first scroll starts the entrance; the headline does not move {"state":"playing","y":40}
+PASS 360: the envelope starts beyond the left edge, small {"right":-38,"width":25}
+PASS 360: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[49,31,16,6],"hit":{"low":225,"x":222,"btnTop":225,"btnL":20,"btnR":340}}
+PASS 360: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":279,"bottom":448,"left":73,"right":314},"cap":{"top":479,"bottom":503,"left":20,"right":340},"btn":{"top":527,"bottom":581,"left":20,"right":340},"link":{"top":591,"bottom":635,"left":20,"right":291}}
+PASS 360: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0}
+PASS 360: content below does not move when the opening settles {"before":699,"after":699}
+PASS 360: no horizontal overflow
+PASS 384: large three-line headline, red italic final phrase, header unchanged {"title":47.232,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64,"header":65}
+PASS 384: initially Browse templates sits just under the headline; no envelope, no caption yet {"gap":50,"env":"0","cap":"0"}
+PASS 384: the first scroll starts the entrance; the headline does not move {"state":"playing","y":40}
+PASS 384: the envelope starts beyond the left edge, small {"right":-39,"width":26}
+PASS 384: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[53,34,18,7],"hit":{"low":238,"x":237,"btnTop":238,"btnL":20,"btnR":364}}
+PASS 384: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":295,"bottom":475,"left":78,"right":335},"cap":{"top":508,"bottom":532,"left":20,"right":364},"btn":{"top":556,"bottom":610,"left":20,"right":364},"link":{"top":620,"bottom":664,"left":20,"right":291}}
+PASS 384: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0}
+PASS 384: content below does not move when the opening settles {"before":728,"after":728}
+PASS 384: no horizontal overflow
+PASS 412: large three-line headline, red italic final phrase, header unchanged {"title":50.676,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":64,"header":65}
+PASS 412: initially Browse templates sits just under the headline; no envelope, no caption yet {"gap":53,"env":"0","cap":"0"}
+PASS 412: the first scroll starts the entrance; the headline does not move {"state":"playing","y":40}
+PASS 412: the envelope starts beyond the left edge, small {"right":-41,"width":28}
+PASS 412: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[57,36,19,7],"hit":{"low":252,"x":254,"btnTop":252,"btnL":20,"btnR":392}}
+PASS 412: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":313,"bottom":507,"left":84,"right":359},"cap":{"top":542,"bottom":566,"left":20,"right":392},"btn":{"top":590,"bottom":644,"left":20,"right":392},"link":{"top":654,"bottom":698,"left":20,"right":291}}
+PASS 412: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0}
+PASS 412: content below does not move when the opening settles {"before":762,"after":762}
+PASS 412: no horizontal overflow
+PASS 1366: large three-line headline, red italic final phrase, header unchanged {"title":78.4,"lines":3,"emColour":"rgb(168, 35, 27)","emItalic":"italic","overflow":0,"headerH":72,"header":73}
+PASS 1366: initially Browse templates sits just under the headline; no envelope, no caption yet {"gap":80,"env":"0","cap":"0"}
+PASS 1366: the first scroll starts the entrance; the headline does not move {"state":"playing","y":40}
+PASS 1366: the envelope starts beyond the left edge, small {"right":-57,"width":43}
+PASS 1366: no overlap before contact; at contact the envelope's lowest corner meets the button's top edge {"before":[87,55,29,10],"hit":{"low":406,"x":402,"btnTop":406,"btnL":137,"btnR":557}}
+PASS 1366: settled — envelope fully visible on the right, caption once (below it; on desktop beside it), then Browse templates, then the left-aligned link {"env":{"top":294,"bottom":588,"left":772,"right":1190},"cap":{"top":502,"bottom":529,"left":137,"right":672},"btn":{"top":553,"bottom":607,"left":137,"right":557},"link":{"top":617,"bottom":661,"left":137,"right":408}}
+PASS 1366: the old paragraph, the temporary-artwork note and the old village/frame are gone {"old":false,"note":false,"caption":1,"village":0}
+PASS 1366: content below does not move when the opening settles {"before":733,"after":733}
+PASS 1366: no horizontal overflow
+PASS the flying envelope never captures taps {"hitTest":"DIV"}
+PASS contact frame: the sparks and the button reaction start in the same frame {"firstSpark":100,"firstTip":100,"t":1.6152999999999997}
+PASS sparks are brief (gone within 0.7 s) {"ms":534}
+PASS button fall: tips first, then a readable build in speed (not an instant drop), tilt carried through the fall {"drop":319,"framesToLand":41,"firstHalf":62,"secondHalf":255,"rotDuring":28}
+PASS button fall: one restrained landing response, then level and in place {"turns":1,"rebound":7,"endTransform":""}
+PASS the custom link never collides with the falling button; it gets out of the way and settles separately {"linkClash":0,"linkHidden":true}
+PASS the ground shadow forms only as the envelope nears its resting place {"atHit":0,"later":1}
+PASS the entrance finishes by itself
+PASS the repeating cycle starts after the entrance (no second flight) {"phase":"rise"}
+PASS the video plays on the raised letter
+PASS settled levitation: small vertical drift, no sideways drift, the shadow responds to height {"floating":true,"range":7.4,"xRange":0,"opRange":0.32}
+PASS the video is silent, without controls, cropped to fill (not stretched) on the letter {"muted":true,"controls":false,"inLetter":true,"audio":0,"fit":"cover","ar":0.563}
+PASS off screen: video, cycle and levitation pause {"v":false,"f":false,"ph":"play"}
+PASS back on screen: the cycle resumes
+PASS hidden tab: video and levitation pause
+PASS cycle order: open > rise > play > lower > close > hold > open "open>rise>play>lower>close>hold>open>rise>play>lower"
+PASS the letter is fully inside before the flap closes; the video restarts only while the envelope is closed {"close":{"ph":"close","vt":10,"flapClosed":false,"letter":"translateY(calc(var(--w) * 0.0000))"},"hold":{"ph":"hold","vt":0,"flapClosed":true,"letter":"translateY(calc(var(--w) * 0.0000))"}}
+PASS position stays fixed through the cycle (no second flight, no sparks)
+PASS if the video fails, the letter keeps a still picture and the cycle carries on {"phase":"play","playing":false,"bg":true,"poster":true}
+PASS a second visit does not replay the entrance
+PASS scrolling away fast never leaves the opening mid-animation
+PASS pressing Browse templates during the fall navigates at once {"url":"http://127.0.0.1:5190/templates","tf":"translateY(-311.2px) rotate(3.44deg)"}
+PASS returning with Back shows the settled layout (no replay) and the cycle runs {"state":"settled","phase":"rise","btn":"","env":"1"}
+PASS a press cancelled mid-fall settles everything: the link is visible and both actions are in place {"state":"settled","linkOp":"1","btn":"","link":"","path":"/prototype/hero-opening.html"}
+PASS keyboard focus on the actions settles the opening
+PASS reduced motion: open envelope with the still on the raised letter, caption, actions in place; nothing moves {"state":"settled","phase":"still","floating":false,"video":false,"flapOpen":true,"letterUp":true,"poster":true,"sparks":false,"caption":"1","mq":{"still":true,"copies":0,"scroll":"auto","toggle":true}}
+PASS reduced motion: the occasions are a still row scrolled by hand, without duplicates or the pause control {"still":true,"copies":0,"scroll":"auto","toggle":true}
+PASS without the animation the opening still shows the open envelope, the letter picture, caption and actions {"envOk":true,"flapOpen":true,"letterUp":true,"order":true}
+PASS marquee drifts slowly to the right {"moved":26}
+PASS marquee wraps seamlessly: copies sit exactly one set apart and always cover the row {"seam":0,"cover":true}
+PASS repeated chips add no keyboard stops or screen-reader repeats {"tabbable":8,"real":8}
+PASS availability is accurate and the links work (Christmas ready → filtered templates; custom → custom request) {"xmas":{"name":"Christmas","state":"Ready","href":"/templates?occasion=christmas"},"ready":["Christmas"]}
+PASS the pause control stops the row and says how to resume {"still":true,"label":"Play","aria":"Play the moving occasions"}
+PASS the play control resumes it
+PASS hovering the row pauses it
+PASS touching or dragging the row pauses it, and a drag that starts on a chip does not open it {"running":false,"url":"/prototype/hero-opening.html","startedOnChip":true}
+PASS it resumes on its own a moment after the interaction
+PASS keyboard focus pauses the row and brings the focused chip into view {"running":false,"inView":true}
+PASS a visible repeated chip is a working link under the finger {"x":239.6031494140625,"y":810,"href":"/templates?occasion=divali","hitIsLink":true}
+PASS tapping it opens its category {"url":"http://127.0.0.1:5190/templates?occasion=divali","href":"/templates?occasion=divali"}
+PASS no page errors []
+
+77/77 checks passed

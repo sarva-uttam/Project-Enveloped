@@ -1,0 +1,50 @@
+/* ───── Hero ─────
+   Text first on phones (headline and main action always above the fold), the envelope animation straight after it,
+   bleeding to the screen edges so it is large enough to look at. Side by side from 900px. The video frame is baked
+   onto --paper; the mask fades its outer band so it melts into the page grain and any colour rounding. */
+.hero { position: relative; padding: var(--s-5) 0 0; }
+.hero__inner { display: grid; gap: var(--s-2); align-items: center; }
+.hero__title { font-size: clamp(2.05rem, 9.1vw, 4.1rem); line-height: 1.02; letter-spacing: -.03em; margin-bottom: var(--s-3); font-weight: 600; }
+.hero__title em { display: block; }
+.hero__lead { font-size: 1.1rem; line-height: 1.5; color: var(--ink-2); max-width: 26rem; margin-bottom: var(--s-4); }
+.hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--s-5); }
+.hero__actions .btn { flex: 1 1 100%; }
+.hero__alt { min-height: 44px; padding: 0 4px; }
+@media (max-width: 380px) { .hero__actions .btn--lg { padding: 0 18px; font-size: 1rem; } }
+@media (min-width: 560px) { .hero__actions .btn { flex: 0 0 auto; } }
+
+.hero-stage { margin: 0 calc(var(--gutter) * -1); display: grid; justify-items: center; }
+.hero-media { position: relative; width: min(100%, 520px); aspect-ratio: 692 / 676;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 90%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(180deg, transparent, #000 5%, #000 90%, transparent);
+  mask-composite: intersect; }
+.hero-media > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The page paper carries a grain texture; the same grain over the video makes its paper identical to the page's. */
+.hero-media::after { content: ""; position: absolute; inset: 0; background: var(--grain); pointer-events: none; }
+.hero-media__video { opacity: 0; transition: opacity .35s ease; }
+.hero-media.is-playing .hero-media__video { opacity: 1; }
+
+@media (min-width: 900px) {
+  .hero { padding: var(--s-6) 0 var(--s-4); }
+  .hero__inner { grid-template-columns: 1fr 1.05fr; gap: var(--s-5); min-height: min(620px, calc(100vh - var(--header-h) - 80px)); }
+  .hero-stage { margin: 0; }
+  .hero-media { width: min(100%, 600px); }
+}
+
+/* Occasions strip: the range of celebrations, one swipe below the opening. */
+.occasion-strip { padding-top: var(--s-3); padding-bottom: var(--s-2); }
+.occasion-strip__label { margin: 0 0 var(--s-2); font: 650 var(--fs-meta)/1.2 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.occasion-strip ul { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 2px var(--gutter) 8px; scroll-snap-type: x proximity; }
+.occasion-strip ul::-webkit-scrollbar { display: none; }
+.occasion-strip li { flex: none; scroll-snap-align: start; }
+.occasion-strip a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 6px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--card); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .94rem; transition: border-color var(--t-fast), transform var(--t-fast); }
+.occasion-strip a:hover { border-color: var(--ink-3); }
+.occasion-strip a:active { transform: scale(.97); }
+.occasion-strip .occasion__icon { width: 32px; height: 32px; border-radius: 50%; }
+.occasion-strip__ready { border-color: rgb(200 56 26 / 45%) !important; }
+.occasion-strip__ready .occasion__icon { background: var(--vermilion); color: #fff; }
+.occasion-strip__state { font-weight: 500; font-size: var(--fs-meta); color: var(--ink-3); }
+.occasion-strip__ready .occasion-strip__state { color: var(--red); }
+@media (min-width: 900px) { .occasion-strip ul { flex-wrap: wrap; overflow: visible; margin: 0; padding: 2px 0 8px; } }
+

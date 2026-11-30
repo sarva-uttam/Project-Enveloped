@@ -1,0 +1,82 @@
+[
+  {
+    "name": "mouse first activation at 400ms navigates",
+    "pass": true
+  },
+  {
+    "name": "mouse first activation at 900ms navigates",
+    "pass": true
+  },
+  {
+    "name": "mouse first activation at 1500ms navigates",
+    "pass": true
+  },
+  {
+    "name": "mouse first activation at 2800ms navigates",
+    "pass": true
+  },
+  {
+    "name": "mouse first activation at 5000ms navigates",
+    "pass": true
+  },
+  {
+    "name": "touch first activation at 400ms navigates",
+    "pass": true
+  },
+  {
+    "name": "touch first activation at 900ms navigates",
+    "pass": true
+  },
+  {
+    "name": "touch first activation at 1500ms navigates",
+    "pass": true
+  },
+  {
+    "name": "touch first activation at 2800ms navigates",
+    "pass": true
+  },
+  {
+    "name": "touch first activation at 5000ms navigates",
+    "pass": true
+  },
+  {
+    "name": "an instant mouse press before the impact navigates",
+    "pass": true
+  },
+  {
+    "name": "Back returns to the settled hero",
+    "pass": true
+  },
+  {
+    "name": "a held touch before the impact navigates on release",
+    "pass": true
+  },
+  {
+    "name": "keyboard Enter on Browse templates at 600ms navigates",
+    "pass": true
+  },
+  {
+    "name": "keyboard Enter on Browse templates at 2800ms navigates",
+    "pass": true
+  },
+  {
+    "name": "a held press does not lose its target during settling",
+    "pass": true
+  },
+  {
+    "name": "every marquee chip fits a 360px viewport",
+    "pass": true
+  },
+  {
+    "name": "concept detail has its own title",
+    "pass": true
+  },
+  {
+    "name": "planned experience is explicitly labelled",
+    "pass": true
+  },
+  {
+    "name": "concept detail still says it is not built",
+    "pass": true
+  }
+]

@@ -1,0 +1,377 @@
+{
+  "results": [
+    {
+      "name": "compact opening before automatic entrance",
+      "pass": true
+    },
+    {
+      "name": "approved hero opens automatically",
+      "pass": true
+    },
+    {
+      "name": "letter video exists in approved hero",
+      "pass": true
+    },
+    {
+      "name": "old video hero removed from home",
+      "pass": true
+    },
+    {
+      "name": "selected envelope logo is in header",
+      "pass": true
+    },
+    {
+      "name": "Browse navigates after cascade",
+      "pass": true
+    },
+    {
+      "name": "Back shows settled hero",
+      "pass": true
+    },
+    {
+      "name": "360 / no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /templates no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /templates/christmas-magic no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /occasions no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /custom no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /terms no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /refunds no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /account no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 /no-such-page no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 / no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /templates no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /templates/christmas-magic no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /occasions no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /custom no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /terms no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /refunds no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /account no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 /no-such-page no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 / no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /templates no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /templates/christmas-magic no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /occasions no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /custom no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /terms no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /refunds no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /account no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 /no-such-page no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 / no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /templates no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /templates/christmas-magic no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /occasions no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /custom no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /terms no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /refunds no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /account no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1280 /no-such-page no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 / no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /templates no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /templates/christmas-magic no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /occasions no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /custom no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /terms no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /refunds no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /account no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "1920 /no-such-page no horizontal overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "Christmas uses approved cover",
+      "pass": true
+    },
+    {
+      "name": "quick enquiry honest missing state",
+      "pass": true
+    },
+    {
+      "name": "no invented contact links",
+      "pass": true
+    },
+    {
+      "name": "approved deposit and revision visible",
+      "pass": true
+    },
+    {
+      "name": "policy remains visibly draft",
+      "pass": true
+    },
+    {
+      "name": "occasion concept is labelled Design concept, never ready",
+      "pass": true
+    },
+    {
+      "name": "catalogue lists all 54 designs",
+      "pass": true,
+      "detail": 54
+    },
+    {
+      "name": "groups in approved order",
+      "pass": true
+    },
+    {
+      "name": "exactly one ready template, 53 concepts",
+      "pass": true
+    },
+    {
+      "name": "every concept card carries the Design concept tag",
+      "pass": true
+    },
+    {
+      "name": "all 54 card images load at 2:3",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "frames do not crop portrait art",
+      "pass": true
+    },
+    {
+      "name": "corrected covers connected",
+      "pass": true
+    },
+    {
+      "name": "Messages chip shows five wishes and updates the address",
+      "pass": true
+    },
+    {
+      "name": "filter sheet narrows to an occasion and shows its category",
+      "pass": true
+    },
+    {
+      "name": "deep card opens its detail page",
+      "pass": true
+    },
+    {
+      "name": "concept detail is honest",
+      "pass": true
+    },
+    {
+      "name": "concept detail has no duplicated occasion title",
+      "pass": true
+    },
+    {
+      "name": "Back restores the browsing position",
+      "pass": true,
+      "detail": {
+        "y0": 9489,
+        "y1": 9489
+      }
+    },
+    {
+      "name": "saved concept appears in Saved designs",
+      "pass": true
+    },
+    {
+      "name": "concept enquiry is titled honestly",
+      "pass": true
+    },
+    {
+      "name": "custom request offers only the detailed form",
+      "pass": true
+    },
+    {
+      "name": "reduced motion shows settled hero",
+      "pass": true
+    },
+    {
+      "name": "reduced motion does not download hero videos",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "desktop defaults to portrait preview",
+      "pass": true
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no failing asset requests",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": [],
+  "failed": [],
+  "method": "Headless desktop Chromium; emulated viewports; no physical-device tests"
+}
