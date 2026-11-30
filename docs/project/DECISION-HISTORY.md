@@ -419,3 +419,10 @@ Owner instructions of 30 Nov 2026, implemented for review. Not approved, merged 
   configuration for the future owner settings). The design name is not pre-filled, because no verified field id
   exists. No automatic return or thank-you redirect is promised.
 - **Audit:** `docs/project/FEATURE-STATUS-CHECKLIST.md` records the real status of every requested feature.
+
+## 30 November 2026 (final round) — walkthrough illustrations fill the phone screen (PR #21, draft)
+
+- **Owner instruction:** Enter and Explore are no longer letterboxed over a blurred copy. Every illustration fills
+  the phone screen without stretching. Enter and Explore are cropped at the sides around an individual focal point:
+  Enter at 57 % keeps the whole garlanded doorway, and Explore at 47 % keeps the tree and fireplace. Discover and
+  Read already matched the screen and are unchanged. Checked at 360, 384, 412 and 1280 px.

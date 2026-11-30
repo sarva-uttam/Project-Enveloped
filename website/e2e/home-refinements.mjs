@@ -1,6 +1,6 @@
 // Checks for the 30 Nov 2026 homepage and contact refinements (desktop Chromium; phone sizes are emulated viewports):
 // marquee (no Pause word, no Concept labels, one treatment, discreet stop, reduced motion), no "Coming up" section,
-// "Inside an invitation" (four approved illustrations: order, phone presentation, whole artwork, steps, keyboard,
+// "Inside an invitation" (four approved illustrations: order, phone presentation, fills the screen at a focal point, steps, keyboard,
 // reduced motion, no video downloads), the personalisation example, the guests section, WhatsApp destinations and
 // prepared messages, and horizontal overflow. Run against `npm run dev` (BASE defaults to http://127.0.0.1:5190).
 // wa.me and Google Forms requests are blocked: nothing is opened or sent.
@@ -79,16 +79,22 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
     const screen = document.querySelector('[data-story-screen]').getBoundingClientRect();
     const on = document.querySelector('.story-shot.is-on'); const img = on.querySelector('.story-shot__img');
     const r = img.getBoundingClientRect(); const ratio = img.naturalWidth / img.naturalHeight;
-    // The painted picture inside the img box (object-fit): whole picture visible when "contain".
-    const fit = getComputedStyle(img).objectFit;
-    const painted = fit === 'contain' ? (r.width / r.height > ratio ? { w: r.height * ratio, h: r.height } : { w: r.width, h: r.width / ratio }) : { w: Math.max(r.width, r.height * ratio), h: Math.max(r.height, r.width / ratio) };
-    return { loaded: img.complete && img.naturalWidth > 0, fit, inside: r.left >= screen.left - 1 && r.right <= screen.right + 1, wholeVisible: painted.w <= screen.width + 1 && painted.h <= screen.height + 1, phoneFrames: document.querySelectorAll('[data-story] .device').length, alt: img.alt, backdrop: !!on.querySelector('.story-shot__backdrop') };
+    // 30 Nov 2026, final round owner instruction: every picture fills the screen (cover, no letterbox, no blurred filler), never
+    // stretched, cropped around its own focal point. `visible` = the source fraction shown horizontally.
+    const cs = getComputedStyle(img); const fit = cs.objectFit; const fx = parseFloat(cs.objectPosition) / 100;
+    const painted = { w: Math.max(r.width, r.height * ratio), h: Math.max(r.height, r.width / ratio) };
+    const off = (painted.w - r.width) * fx;
+    const visible = [off / painted.w, (off + r.width) / painted.w];
+    const fills = Math.abs(r.left - screen.left) <= 1 && Math.abs(r.right - screen.right) <= 1 && Math.abs(r.top - screen.top) <= 1 && Math.abs(r.bottom - screen.bottom) <= 1;
+    return { loaded: img.complete && img.naturalWidth > 0, fit, fills, unstretched: fit === 'cover', visible, phoneFrames: document.querySelectorAll('[data-story] .device').length, alt: img.alt, filler: document.querySelectorAll('[data-story] .story-shot__backdrop').length };
   });
   const g = [];
   for (let i = 0; i < 4; i++) { await p.click(`[data-chapter="${i}"]`); await p.waitForTimeout(700); g.push({ i, title: await p.locator('[data-story-title]').innerText(), sel: await p.locator(`[data-chapter="${i}"]`).getAttribute('aria-selected'), ...(await geo()) }); if (w === 384) await p.locator('.story').screenshot({ path: `${out}/screens/384-story-${i + 1}.png` }); }
   if (w !== 384) await p.locator('.story').screenshot({ path: `${out}/screens/${w}-story.png` });
   ok(`${w}: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text`, titles.join() === 'Enter,Explore,Discover,Read' && g.every((x, i) => x.loaded && x.sel === 'true' && x.title === titles[i]), g.map((x) => [x.title, x.loaded]));
-  ok(`${w}: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy`, g.every((x) => x.inside && x.phoneFrames === 1 && x.alt.startsWith('Illustration')) && g[0].fit === 'contain' && g[0].wholeVisible && g[0].backdrop && g[1].fit === 'contain' && g[1].wholeVisible && g[2].fit === 'cover' && g[3].fit === 'cover', g);
+  ok(`${w}: every picture fills the one existing phone screen, unstretched, with no blurred filler or letterbox`, g.every((x) => x.fills && x.unstretched && x.filler === 0 && x.phoneFrames === 1 && x.alt.startsWith('Illustration')), g);
+  // Key features (source-pixel spans): Enter's doorway 275–800 of 1024; Explore's tree to fireplace 160–735 of 941.
+  ok(`${w}: Enter keeps the whole doorway and Explore the tree and fireplace in view`, g[0].visible[0] <= 275 / 1024 && g[0].visible[1] >= 800 / 1024 && g[1].visible[0] <= 160 / 941 && g[1].visible[1] >= 735 / 941, g.slice(0, 2).map((x) => x.visible.map((v) => +v.toFixed(3))));
   ok(`${w}: the section downloads no video`, media.length === 0, media);
   if (w === 384) {
     const credit = await p.locator('.story__credit').innerText();

@@ -27,7 +27,7 @@
     "name": "marquee moves a little faster than before (about 34 px/s) and to the right",
     "pass": true,
     "detail": {
-      "d": 34.6
+      "d": 34
     }
   },
   {
@@ -100,7 +100,7 @@
     ]
   },
   {
-    "name": "360: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "name": "360: every picture fills the one existing phone screen, unstretched, with no blurred filler or letterbox",
     "pass": true,
     "detail": [
       {
@@ -108,24 +108,32 @@
         "title": "Enter",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.19675261726025553,
+          0.8515725869791054
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 1,
         "title": "Explore",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.10503927705404274,
+          0.8815514535348028
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 2,
@@ -133,11 +141,15 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.026269623676849704,
+          0.9737303763231504
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
-        "backdrop": false
+        "filler": 0
       },
       {
         "i": 3,
@@ -145,12 +157,30 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.026269623676849704,
+          0.9737303763231504
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
-        "backdrop": false
+        "filler": 0
       }
+    ]
+  },
+  {
+    "name": "360: Enter keeps the whole doorway and Explore the tree and fireplace in view",
+    "pass": true,
+    "detail": [
+      [
+        0.197,
+        0.852
+      ],
+      [
+        0.105,
+        0.882
+      ]
     ]
   },
   {
@@ -181,7 +211,7 @@
     ]
   },
   {
-    "name": "384: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "name": "384: every picture fills the one existing phone screen, unstretched, with no blurred filler or letterbox",
     "pass": true,
     "detail": [
       {
@@ -189,24 +219,32 @@
         "title": "Enter",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.1953754312033532,
+          0.8526115168115055
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 1,
         "title": "Explore",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.10342043723050694,
+          0.8833769537613432
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 2,
@@ -214,11 +252,15 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.02411744008870309,
+          0.9758825599112969
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
-        "backdrop": false
+        "filler": 0
       },
       {
         "i": 3,
@@ -226,12 +268,30 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.02411744008870309,
+          0.9758825599112969
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
-        "backdrop": false
+        "filler": 0
       }
+    ]
+  },
+  {
+    "name": "384: Enter keeps the whole doorway and Explore the tree and fireplace in view",
+    "pass": true,
+    "detail": [
+      [
+        0.195,
+        0.853
+      ],
+      [
+        0.103,
+        0.883
+      ]
     ]
   },
   {
@@ -293,7 +353,7 @@
     ]
   },
   {
-    "name": "412: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "name": "412: every picture fills the one existing phone screen, unstretched, with no blurred filler or letterbox",
     "pass": true,
     "detail": [
       {
@@ -301,24 +361,32 @@
         "title": "Enter",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.1939588355818299,
+          0.8536801766663388
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 1,
         "title": "Explore",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.10246643897651048,
+          0.8844527390264882
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 2,
@@ -326,11 +394,15 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.02367609736369434,
+          0.9763239026363056
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
-        "backdrop": false
+        "filler": 0
       },
       {
         "i": 3,
@@ -338,12 +410,30 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.02367609736369434,
+          0.9763239026363056
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
-        "backdrop": false
+        "filler": 0
       }
+    ]
+  },
+  {
+    "name": "412: Enter keeps the whole doorway and Explore the tree and fireplace in view",
+    "pass": true,
+    "detail": [
+      [
+        0.194,
+        0.854
+      ],
+      [
+        0.102,
+        0.884
+      ]
     ]
   },
   {
@@ -374,7 +464,7 @@
     ]
   },
   {
-    "name": "1280: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "name": "1280: every picture fills the one existing phone screen, unstretched, with no blurred filler or letterbox",
     "pass": true,
     "detail": [
       {
@@ -382,24 +472,32 @@
         "title": "Enter",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.18711408823278436,
+          0.8588437579998294
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 1,
         "title": "Explore",
         "sel": "true",
         "loaded": true,
-        "fit": "contain",
-        "inside": true,
-        "wholeVisible": true,
+        "fit": "cover",
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.09681110885019066,
+          0.8908300261902105
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
-        "backdrop": true
+        "filler": 0
       },
       {
         "i": 2,
@@ -407,11 +505,15 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.015148969129684189,
+          0.9848510308703158
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
-        "backdrop": false
+        "filler": 0
       },
       {
         "i": 3,
@@ -419,12 +521,30 @@
         "sel": "true",
         "loaded": true,
         "fit": "cover",
-        "inside": true,
-        "wholeVisible": false,
+        "fills": true,
+        "unstretched": true,
+        "visible": [
+          0.015148969129684189,
+          0.9848510308703158
+        ],
         "phoneFrames": 1,
         "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
-        "backdrop": false
+        "filler": 0
       }
+    ]
+  },
+  {
+    "name": "1280: Enter keeps the whole doorway and Explore the tree and fireplace in view",
+    "pass": true,
+    "detail": [
+      [
+        0.187,
+        0.859
+      ],
+      [
+        0.097,
+        0.891
+      ]
     ]
   },
   {

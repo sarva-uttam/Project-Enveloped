@@ -20,7 +20,7 @@ Audited against the code on the review branches, not against documents. Draft PR
 | Headline font-loading movement | working | Metric-matched fallbacks in `styles/tokens.css`; font share 0 at 360/384/412, including slow font files | — | No |
 | Occasion marquee: no Pause word or Concept labels, one chip style with symbols, 34 px/s, discreet icon stop/start, pause on hover/focus/touch, reduced motion still and scrollable | working | `hero-v7/marquee.ts`, `marquee.css`; `e2e/home-refinements.mjs` | Owner's view on how visible the small stop glyph should be | No |
 | "Coming up" section removed | working | `views/home.ts` (`upcomingOccasions` kept for the rail) | — | No |
-| "Inside an invitation" four-image walkthrough (Enter, Explore, Discover, Read) | working | `views/story.ts`, `public/images/story/`, originals in `assets/story/inside-an-invitation-2026-11-30/`; credited as "Illustrations of Christmas Magic"; no video | — | No |
+| "Inside an invitation" four-image walkthrough (Enter, Explore, Discover, Read) | working | `views/story.ts`, `public/images/story/`, originals in `assets/story/inside-an-invitation-2026-11-30/`; fill the phone screen at individual focal points (no letterbox, 30 Nov 2026, final round); credited as "Illustrations of Christmas Magic"; no video | — | No |
 | Gameplay-video walkthrough (30 Nov, earlier the same day) | superseded | Removed: the video, stills, timeline and capture script | — | — |
 | "Made personal" demonstration (message and details, music, reply with the planned form labelled) | working | `views/personal.ts` | — | No |
 | Short guest benefits in a distinct layout | working | `views/personal.ts` (`guestSection`) | — | No |

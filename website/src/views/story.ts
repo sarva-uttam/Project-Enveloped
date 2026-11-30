@@ -1,34 +1,46 @@
 // "Inside an invitation": four owner-approved illustrations of the Christmas Magic experience (30 Nov 2026), shown as
 // the screen of the site's phone presentation. They are artwork, not captured gameplay, and the credit says so.
 // Steps: Enter, Explore, Discover, Read. Choosing a step crossfades to its picture and updates the text beside it.
-// Pictures wider than the phone screen are shown whole (never cropped) over a soft blurred copy of themselves.
+// Every picture fills the phone screen (object-fit: cover, never stretched). Pictures wider than the screen are
+// cropped at the sides around an individual focal point, chosen so the important feature stays in view (the
+// doorway in Enter; the tree and fireplace in Explore). The `keep` box records that feature, in source pixels.
 // Reduced motion: the picture changes without the crossfade. Nothing autoplays; nothing is downloaded but the images.
 // Originals: assets/story/inside-an-invitation-2026-11-30/ · web copies: tools/story-art/build.mjs.
 import { esc } from '../lib/dom';
 
-export interface StoryStep { key: string; title: string; text: string; alt: string; ratio: number }
+export interface StoryStep {
+  key: string; title: string; text: string; alt: string;
+  /** Source width and height in pixels (the originals in assets/story/). */
+  w: number; h: number;
+  /** Horizontal focal position (CSS object-position x, 0–100 %). */
+  focusX: number;
+  /** The horizontal span [left, right] in source pixels that must stay visible. */
+  keep: readonly [number, number];
+}
 
 /** The phone screen's proportion (768 : 1664). Pictures narrower than or equal to it fill the screen. */
 export const SCREEN_RATIO = 768 / 1664;
 
 export const STORY_STEPS: readonly StoryStep[] = [
-  { key: '1-enter', title: 'Enter', text: 'Guests open the link and step through a decorated doorway.', alt: 'Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.', ratio: 1024 / 1536 },
-  { key: '2-explore', title: 'Explore', text: 'They are guided through a room made for the occasion.', alt: 'Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.', ratio: 941 / 1672 },
-  { key: '3-discover', title: 'Discover', text: 'Hands reach in and open a gift by the fire.', alt: 'Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.', ratio: 852 / 1846 },
-  { key: '4-read', title: 'Read', text: 'Your words and event details appear, with a reply where the design offers it.', alt: 'Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.', ratio: 852 / 1846 },
+  { key: '1-enter', title: 'Enter', text: 'Guests open the link and step through a decorated doorway.', alt: 'Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.', w: 1024, h: 1536, focusX: 57, keep: [275, 800] },
+  { key: '2-explore', title: 'Explore', text: 'They are guided through a room made for the occasion.', alt: 'Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.', w: 941, h: 1672, focusX: 47, keep: [160, 735] },
+  { key: '3-discover', title: 'Discover', text: 'Hands reach in and open a gift by the fire.', alt: 'Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.', w: 852, h: 1846, focusX: 50, keep: [4, 848] },
+  { key: '4-read', title: 'Read', text: 'Your words and event details appear, with a reply where the design offers it.', alt: 'Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.', w: 852, h: 1846, focusX: 50, keep: [4, 848] },
 ];
 
 const src = (key: string, w: 420 | 840) => `/images/story/${key}-${w}.webp`;
-/** Whether a picture must be shown whole over a backdrop (it is wider than the phone screen). */
-export const needsBackdrop = (ratio: number): boolean => ratio > SCREEN_RATIO + 0.01;
+/** The horizontal span of the source that a full-height cover crop shows at a focal position. */
+export function visibleSpan(s: StoryStep): [number, number] {
+  const shown = Math.min(s.w, s.h * SCREEN_RATIO);
+  const left = (s.w - shown) * (s.focusX / 100);
+  return [left, left + shown];
+}
 
 function shot(s: StoryStep, i: number): string {
   const set = `${src(s.key, 420)} 420w, ${src(s.key, 840)} 840w`;
   const sizes = '(min-width: 900px) 260px, 42vw';
-  const fit = needsBackdrop(s.ratio) ? 'contain' : 'cover';
-  return `<figure class="story-shot story-shot--${fit}${i === 0 ? ' is-on' : ''}" data-shot="${i}">
-    ${fit === 'contain' ? `<img class="story-shot__backdrop" src="${src(s.key, 420)}" alt="" aria-hidden="true" loading="lazy" decoding="async">` : ''}
-    <img class="story-shot__img" src="${src(s.key, 420)}" srcset="${set}" sizes="${sizes}" alt="${esc(s.alt)}" width="420" height="${Math.round(420 / s.ratio)}" loading="lazy" decoding="async">
+  return `<figure class="story-shot${i === 0 ? ' is-on' : ''}" data-shot="${i}">
+    <img class="story-shot__img" src="${src(s.key, 420)}" srcset="${set}" sizes="${sizes}" alt="${esc(s.alt)}" width="420" height="${Math.round((420 * s.h) / s.w)}" style="object-position: ${s.focusX}% 50%" loading="lazy" decoding="async">
   </figure>`;
 }
 

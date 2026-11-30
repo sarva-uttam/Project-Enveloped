@@ -12,4 +12,5 @@ Four screen illustrations supplied by the owner in "Artwork website.zip" and app
 
 The originals stay untouched here. Web copies (WebP, 420 and 840 px wide) are made with
 `website/tools/story-art/build.mjs` into `website/public/images/story/`. Steps 1 and 2 are wider than the phone
-screen, so the website shows them whole (no cropping) over a soft blurred copy of the same picture.
+screen, so the website fills the screen and crops their sides around a focal point (`focusX` in
+`website/src/views/story.ts`): the doorway in step 1, the tree and fireplace in step 2. Nothing is stretched.
