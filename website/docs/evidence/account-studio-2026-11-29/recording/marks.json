@@ -1,0 +1,38 @@
+{
+  "wallClockSeconds": 28.5,
+  "marks": [
+    {
+      "s": 0.1,
+      "what": "production view: sign-in not available, empty state"
+    },
+    {
+      "s": 4.1,
+      "what": "review demonstration: My invitations"
+    },
+    {
+      "s": 9.1,
+      "what": "project: preview review"
+    },
+    {
+      "s": 14,
+      "what": "Back to My invitations"
+    },
+    {
+      "s": 15.5,
+      "what": "project: guest link with copy and share icons"
+    },
+    {
+      "s": 19.4,
+      "what": "Saved: real device-saved designs"
+    },
+    {
+      "s": 21.7,
+      "what": "Settings"
+    },
+    {
+      "s": 26,
+      "what": "Edit profile"
+    }
+  ],
+  "method": "Headless desktop Chromium, software rendering, recorded at normal speed."
+}

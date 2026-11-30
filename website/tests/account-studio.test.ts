@@ -1,0 +1,109 @@
+import { describe, expect, it } from 'vitest';
+import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, nextAction, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
+import { tabFromPath } from '../src/account/studio';
+import { activeDemo, demoAvailable } from '../src/account/source';
+import { mergeFavourites } from '../src/lib/account';
+
+const base: StudioProject = { id: 'p', name: 'P', occasion: 'Christmas', templateSlug: 'christmas-magic', stage: 'brief', waitingOn: 'us', revision: { includedUsed: false, extraRounds: 0 }, updated: '2026-11-29' };
+
+describe('studio stages', () => {
+  it('follows the owner brief: brief, quote, creation, preview review, ready to share', () => {
+    expect(STAGES.map((s) => s.label)).toEqual(['Brief', 'Quote', 'Creation', 'Preview review', 'Ready to share']);
+    expect(stageIndex('preview')).toBe(3);
+  });
+  it('gives the customer an action only when the step is theirs', () => {
+    expect(nextAction({ ...base, stage: 'quote', waitingOn: 'you' }).action).toBe('View quote');
+    expect(nextAction({ ...base, stage: 'quote', waitingOn: 'us' }).action).toBeUndefined();
+    expect(nextAction({ ...base, stage: 'preview', waitingOn: 'you' }).action).toBe('Review preview');
+  });
+  it('offers link sharing only when a guest link genuinely exists', () => {
+    expect(nextAction({ ...base, stage: 'ready' }).action).toBeUndefined();
+    expect(nextAction({ ...base, stage: 'ready', hosting: { start: '2026-12-01', end: '2026-12-07', link: 'https://example.com/i/x' } }).action).toBe('Share invitation');
+    expect(nextAction({ ...base, stage: 'ready', completed: true }).text).toMatch(/Completed/);
+  });
+  it('states one included revision round and quotes further rounds separately', () => {
+    expect(revisionSummary({ includedUsed: false, extraRounds: 0 })).toBe('Included revision round available');
+    expect(revisionSummary({ includedUsed: true, extraRounds: 2 })).toBe('Included revision round used · 2 extra rounds quoted separately');
+  });
+  it('mentions no payment percentage in any stage text', () => {
+    expect(STAGES.some((s) => /%/.test(s.text))).toBe(false);
+  });
+});
+
+describe('profile validation', () => {
+  it('keeps the username optional but well formed', () => {
+    expect(usernameError('')).toBeNull();
+    expect(usernameError('ab')).toMatch(/3 to 20/);
+    expect(usernameError('Has Space')).toMatch(/lowercase/);
+    expect(usernameError('sample.customer_1')).toBeNull();
+  });
+  it('requires a display name of reasonable length', () => {
+    expect(displayNameError('  ')).toMatch(/Enter/);
+    expect(displayNameError('x'.repeat(41))).toMatch(/40/);
+    expect(displayNameError('Priya')).toBeNull();
+  });
+  it('accepts only small JPEG, PNG or WebP pictures', () => {
+    expect(imageError({ type: 'image/gif', size: 10 })).toMatch(/JPEG/);
+    expect(imageError({ type: 'image/png', size: 6 * 1024 * 1024 })).toMatch(/5 MB/);
+    expect(imageError({ type: 'image/webp', size: 1000 })).toBeNull();
+  });
+  it('builds initials for the default picture', () => {
+    expect(initials('Sample Customer')).toBe('SC');
+    expect(initials('anya')).toBe('A');
+    expect(initials('  ')).toBe('?');
+  });
+});
+
+describe('honesty boundaries', () => {
+  it('has no demonstration data unless the development server registers it', () => {
+    expect(demoAvailable()).toBe(false);
+    expect(activeDemo()).toBeNull();
+  });
+  it('keeps the documented merge rule for device and account saves', () => {
+    expect(mergeFavourites(['a', 'b'], ['b', 'c'])).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('photo framing (original kept; the crop is computed from it)', () => {
+  const img = { width: 2000, height: 1000 };
+  const square = { w: 300, h: 300 };
+  it('at zoom 1 the centred crop covers the frame with the shorter side', () => {
+    const r = cropRect(img, square, { zoom: 1, x: 0, y: 0 });
+    expect(r.sh).toBeCloseTo(1000);
+    expect(r.sw).toBeCloseTo(1000);
+    expect(r.sx).toBeCloseTo(500);
+    expect(r.sy).toBeCloseTo(0);
+  });
+  it('never leaves empty edges: panning is limited to the image', () => {
+    const c = clampFrame(img, square, { zoom: 1, x: 5, y: 5 });
+    expect(c.y).toBe(0); // no room vertically at zoom 1
+    const r = cropRect(img, square, { zoom: 1, x: 5, y: 0 });
+    expect(r.sx).toBeGreaterThanOrEqual(0);
+    expect(r.sx + r.sw).toBeLessThanOrEqual(2000 + 1e-9);
+  });
+  it('zooming in shows a smaller part of the original', () => {
+    expect(cropRect(img, square, { zoom: 2, x: 0, y: 0 }).sw).toBeCloseTo(500);
+    expect(clampFrame(img, square, { zoom: 99, x: 0, y: 0 }).zoom).toBe(ZOOM_MAX);
+  });
+  it('the wide cover band crops a 3 : 1 area', () => {
+    const r = cropRect({ width: 600, height: 1200 }, { w: 300, h: 100 }, { zoom: 1, x: 0, y: 0 });
+    expect(r.sw / r.sh).toBeCloseTo(3);
+  });
+});
+
+describe('camera problems are explained plainly', () => {
+  it('maps browser error names to messages with a gallery fallback', () => {
+    expect(cameraError('NotAllowedError')).toMatch(/not allowed/);
+    expect(cameraError('NotFoundError')).toMatch(/No camera/);
+    expect(cameraError('NotReadableError')).toMatch(/could not be started/);
+    for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'Whatever']) expect(cameraError(n)).toMatch(/gallery|choose a photo/i);
+  });
+});
+
+describe('studio tabs', () => {
+  it('maps each address to its tab', () => {
+    expect(tabFromPath('/account')).toBe('invitations');
+    expect(tabFromPath('/account/saved')).toBe('saved');
+    expect(tabFromPath('/account/settings')).toBe('settings');
+  });
+});

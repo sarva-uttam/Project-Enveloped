@@ -35,13 +35,14 @@ Accounts, stored RSVP, customer editing, checkout and admin systems are not impl
 | Area | Needed before public release |
 | --- | --- |
 | Business identity | Confirm provider/trading identity, address/registration where applicable, official email and actual monitored contact channels |
-| Enquiries | WhatsApp Business **connected 30 Nov 2026** (+230 5803 7538). Quick and Detailed surveys **connected 30 Nov 2026** (`forms.gle/yhWxfbwxGxMbo9Lv8`, `forms.gle/8JgB2FGb8UYp9Fqn7`; verified public respondent forms, no sign-in). All in `website/.env` (public values visible to every visitor). Still needed: a synthetic submission received by the owner; optional prefill field id for the design name; confirmation wording |
+| Enquiries | WhatsApp Business **connected 30 Nov 2026** (+230 5803 7538). Quick and Detailed surveys **connected 30 Nov 2026** (`forms.gle/yhWxfbwxGxMbo9Lv8`, `forms.gle/8JgB2FGb8UYp9Fqn7`; verified public respondent forms, no sign-in). All in `website/.env` (public values visible to every visitor). Survey questions are prepared and complete (owner, 29 Nov 2026). Still needed: a synthetic submission received by the owner; optional prefill field id for the design name; confirmation wording |
 | Privacy | Published notice replacing literal survey placeholder; actual processor/recipient and transfer inventory; retention/deletion process; access permissions |
 | Cookies/analytics | Inventory actual cookies/local storage/SDKs; choose analytics, if any; implement appropriate controls based on actual use rather than blanket banner claims |
 | Service policies | Review PR #12 wording; fill identities, quote/payment specifics, refund timeline/valuation and support details; reconcile historical conflicts; appropriate legal review |
 | Media | Commercial-use evidence for music, decorative frame and four hero clips; font/icon licence inventory; attribution where needed |
 | Brand | Existing-use/trademark assessment for name/tagline; website use/crop review of packaged logo, cover and OG art |
 | Catalogue | No unsupported personalisation or device promises; review any future concept images/names; occasion list does not equal built templates |
+| Accounts | Not needed for first publication. The account studio shows only device-saved designs and honest empty states until a backend is chosen; see [ACCOUNT-BACKEND-REQUIREMENTS.md](ACCOUNT-BACKEND-REQUIREMENTS.md). The review demonstration exists only on the development server |
 | Domain/hosting | Owner-selected domain and hosting, account ownership, DNS/HTTPS, recurring costs and renewal responsibilities |
 | Website delivery | Production routing/404 behaviour, metadata visible to crawlers, correct canonical/OG URLs, assets and compression, caching, access and secret checks |
 | Device validation | Real Android and iPhone/Safari; touch, menu, animations, enquiry handoff, image/video fallbacks, safe areas, portrait/landscape |

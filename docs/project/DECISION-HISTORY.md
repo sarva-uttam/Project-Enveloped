@@ -330,6 +330,44 @@ Owner instruction: public pages must not show the 40%/60% split. Pushed for revi
   360/384/412 when simulated. Real phones are unmeasured.
 - **Evidence:** website/docs/evidence/font-shift-2026-11-29/.
 
+## 29 November 2026 — account studio review interface (branch review/account-studio, stacked on PR #21)
+
+Built for the owner's visual review, on a separate branch so the PR #21 candidate stays unchanged. **Not approved, not
+merged, not deployed.**
+
+- **Implemented and working in production code:**
+  - studio routes `/account`, `/account/saved`, `/account/settings`, `/account/profile` and
+    `/account/invitations/:id`;
+  - real device-saved designs, with the merge rule unchanged;
+  - device storage controls;
+  - honest empty and error states;
+  - icon-button rule with accessible names, 44 px targets, focus outlines and tooltips. The tooltips were also added
+    to the existing header, filter and enquiry close buttons.
+- **Review-only:** the profile, invitations, stages, preview approval, guest-link actions, settings form and profile
+  editing are shown with sample data. This happens only on the development server (/account?demo=1), under a
+  persistent "Review demonstration" banner. Nothing is saved, uploaded or sent.
+- **Kept out of production:** the production bundle contains no sample people, projects or statuses (checked).
+- **Surveys:**
+  - the questions are treated as complete;
+  - no respondent URLs are recorded in the repository, `.env.example` or a local `.env.local`, so the forms stay
+    "Not connected yet";
+  - the dependency is recorded in Package 7.
+- **Backend:** requirements and the blocking owner decisions are in docs/project/ACCOUNT-BACKEND-REQUIREMENTS.md. No
+  provider was chosen or provisioned.
+- **Checks on the final code (headless desktop Chromium, emulated phone sizes; no real phone or Safari):**
+  - typecheck: 0 errors;
+  - unit tests: 49/49;
+  - production build: passes;
+  - studio check: 106/106;
+  - layout sweep: 0 faults (130 pages × 3 sizes + 12 open states);
+  - site-wide check: 86/86;
+  - tap and press: 20/20;
+  - homepage hero: 37/37;
+  - approved hero: 88/88;
+  - font share of layout shift: 0 at 360/384/412 px;
+  - Christmas Magic diff: 0.
+- **Evidence:** website/docs/evidence/account-studio-2026-11-29/ and website/docs/ACCOUNT-STUDIO-REVIEW.md.
+
 ## 30 November 2026 — homepage refinements and WhatsApp Business (PR #21, draft)
 
 Owner instructions of 30 Nov 2026, implemented for review. Not merged, deployed or approved. Detail and evidence:
@@ -353,6 +391,24 @@ website/docs/HOMEPAGE-REFINEMENTS-REVIEW.md.
   email (entered by the owner once the domain email exists), WhatsApp, survey links and later configuration. Public
   configuration stays separate from private credentials. No settings page was built.
 
+## 30 November 2026 — account studio tabs and photo editor (branch review/account-studio, stacked on PR #21)
+
+Owner instructions of 30 Nov 2026, implemented for review. Not approved, merged or deployed.
+
+- **Tabs:** My invitations, Saved and Settings are now tabs within one mounted studio. Only the panel changes. The
+  underline slides, the scroll position and panel state are kept, and Back, Forward and direct links work. The
+  router gained an opt-in "family" update used only by the studio.
+- **Photo editor (demonstration only):** for the picture and the cover:
+  - choose from gallery or files;
+  - take a photo where supported (camera requested only on that choice, released afterwards);
+  - adjust the position with a circle or 3 : 1 crop from the kept original;
+  - remove the photo to restore the default;
+  - cancel or use.
+  Camera denial, a missing camera and unsupported or oversized files are explained, with the gallery as fallback.
+  Results are local previews only; there are still no uploads or persistence.
+- **Backend note:** whether to store originals or only cropped results is added to the upload decision in
+  ACCOUNT-BACKEND-REQUIREMENTS.md (not blocking).
+
 ## 30 November 2026 — approved illustrations for "Inside an invitation"; both surveys connected (PR #21, draft)
 
 - **Supersedes the gameplay recording of the same day:** the owner approved four display illustrations (Enter,
@@ -363,15 +419,3 @@ website/docs/HOMEPAGE-REFINEMENTS-REVIEW.md.
   configuration for the future owner settings). The design name is not pre-filled, because no verified field id
   exists. No automatic return or thank-you redirect is promised.
 - **Audit:** `docs/project/FEATURE-STATUS-CHECKLIST.md` records the real status of every requested feature.
-
-## 30 November 2026 — approved illustrations for "Inside an invitation"; both surveys connected (PR #21, draft)
-
-- **Supersedes the gameplay recording of the same day:** the owner approved four display illustrations (Enter,
-  Explore, Discover, Read). They are shown in the existing phone presentation, whole and uncropped, and credited as
-  illustrations. The video, its stills, timeline and capture script were removed. The hero playlist is unchanged.
-- **Surveys:** the owner supplied both respondent links. They were verified as public Google Forms `viewform` pages
-  that open without sign-in, and are kept in `website/.env` beside the WhatsApp number (public values, central
-  configuration for the future owner settings). The design name is not pre-filled, because no verified field id
-  exists. No automatic return or thank-you redirect is promised.
-- **Audit:** `docs/project/FEATURE-STATUS-CHECKLIST.md` records the real status of every requested feature.
-

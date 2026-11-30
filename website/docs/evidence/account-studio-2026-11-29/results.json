@@ -1,0 +1,518 @@
+{
+  "passed": 106,
+  "total": 106,
+  "results": [
+    {
+      "name": "360: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "360: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "360 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "360 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "360 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "360 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "360 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "384: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "384 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "384 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "384 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "384 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "384 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412: production studio says sign-in is unavailable and shows an empty state",
+      "pass": true
+    },
+    {
+      "name": "412: production studio has no edit or upload controls",
+      "pass": true
+    },
+    {
+      "name": "412 invitations: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 invitations: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 invitations: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 invitations: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 preview-project: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 preview-project: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 preview-project: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 preview-project: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 guest-link: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 guest-link: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 guest-link: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 guest-link: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 settings: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 settings: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 settings: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 settings: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 profile: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 profile: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 profile: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 profile: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "412 saved: demo banner visible",
+      "pass": true
+    },
+    {
+      "name": "412 saved: no sideways overflow",
+      "pass": true,
+      "detail": 0
+    },
+    {
+      "name": "412 saved: every icon control named and at least 44 px",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "412 saved: no payment percentage",
+      "pass": true
+    },
+    {
+      "name": "keyboard reaches Edit cover, Edit profile, Settings and the section tabs",
+      "pass": true,
+      "detail": [
+        "Skip to content",
+        "Open menu",
+        "Enveloped home",
+        "Account",
+        "Saved designs",
+        "Exit demo",
+        "Edit cover",
+        "Edit profile",
+        "Settings",
+        "My invitations",
+        "Saved",
+        "Settings",
+        "Family Christmas evening\n     ",
+        "Divali at home\n      Divali · "
+      ]
+    },
+    {
+      "name": "focused controls show a visible outline",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "tooltip appears on keyboard focus of icon controls",
+      "pass": true,
+      "detail": [
+        {
+          "label": "Open menu",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Account",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Edit cover",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Edit profile",
+          "outline": true,
+          "tip": "block"
+        },
+        {
+          "label": "Settings",
+          "outline": true,
+          "tip": "block"
+        }
+      ]
+    },
+    {
+      "name": "project card opens the invitation page",
+      "pass": true
+    },
+    {
+      "name": "copy icon copies the guest link and confirms it",
+      "pass": true
+    },
+    {
+      "name": "back arrow returns to My invitations at the same scroll position",
+      "pass": true,
+      "detail": {
+        "url": "http://127.0.0.1:5190/account",
+        "y": 300,
+        "now": 300
+      }
+    },
+    {
+      "name": "browser Back also returns to My invitations",
+      "pass": true
+    },
+    {
+      "name": "unknown invitation shows an error state with a way back",
+      "pass": true
+    },
+    {
+      "name": "invalid username shows an error and is marked invalid",
+      "pass": true
+    },
+    {
+      "name": "unsupported picture shows an error",
+      "pass": true
+    },
+    {
+      "name": "valid picture previews locally (object URL, not uploaded)",
+      "pass": true
+    },
+    {
+      "name": "saving the demo profile returns to the studio with the new name, labelled demonstration only",
+      "pass": true
+    },
+    {
+      "name": "invalid email in settings shows an error",
+      "pass": true
+    },
+    {
+      "name": "saved tab lists the real device-saved design",
+      "pass": true
+    },
+    {
+      "name": "removing the heart empties the list with a useful empty state",
+      "pass": true
+    },
+    {
+      "name": "device saves are untouched by the demo (storage still holds the list format)",
+      "pass": true
+    },
+    {
+      "name": "Exit demo returns to the honest production view",
+      "pass": true
+    },
+    {
+      "name": "profile editing without sign-in explains it is not available",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: preference detected",
+      "pass": true
+    },
+    {
+      "name": "reduced motion: page change is immediate (no view transition running)",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/saved: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/settings: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/profile: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account/invitations/sample-christmas: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "desktop production /account?demo=1: no demonstration, no overflow",
+      "pass": true
+    },
+    {
+      "name": "production bundle contains no sample people, projects or statuses",
+      "pass": true,
+      "detail": []
+    },
+    {
+      "name": "no page errors",
+      "pass": true,
+      "detail": []
+    }
+  ],
+  "errors": []
+}

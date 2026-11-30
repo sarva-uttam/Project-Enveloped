@@ -10,6 +10,7 @@ import './hero-v7/opening.css';
 import './hero-v7/marquee.css';
 import './styles/integration.css';
 import './styles/catalogue.css';
+import './styles/studio.css';
 
 import { CONTACT, missingSettings } from './config/contact';
 import { initMotion, revealIn } from './lib/motion';
@@ -20,7 +21,7 @@ import { footerHtml, syncFooter } from './ui/footer';
 import { headerHtml, updateFavCount, updateHeader } from './ui/header';
 import { initFavouriteButtons, syncFavouriteButtons } from './ui/favourite-buttons';
 import { favourites } from './state';
-import { accountView } from './views/account';
+import { accountProfileView, accountProjectView, accountSavedView, accountSettingsView, accountView } from './views/account';
 import { catalogueView } from './views/catalogue';
 import { contactView } from './views/contact';
 import { customView } from './views/custom';
@@ -78,6 +79,10 @@ function startSite(): void {
       { pattern: /^\/how-it-works$/, view: howView },
       { pattern: /^\/favourites$/, view: favouritesView },
       { pattern: /^\/account$/, view: accountView },
+      { pattern: /^\/account\/saved$/, view: accountSavedView },
+      { pattern: /^\/account\/settings$/, view: accountSettingsView },
+      { pattern: /^\/account\/profile$/, view: accountProfileView },
+      { pattern: /^\/account\/invitations\/([a-z0-9-]+)$/, keys: ['id'], view: accountProjectView },
       { pattern: /^\/contact$/, view: contactView },
       { pattern: /^\/privacy$/, view: privacyView },
       { pattern: /^\/terms$/, view: termsView },
@@ -102,6 +107,9 @@ function startSite(): void {
 // Localhost review: on a PC the dev server shows the site in a 384 × 832 mobile frame by default (development only;
 // the production build always boots the site directly).
 if (import.meta.env.DEV) {
+  // Review demonstration for the account studio (/account?demo=1): sample data, development server only.
+  const [{ DEMO }, { registerDemo }] = await Promise.all([import('./account/demo-data'), import('./account/source')]);
+  registerDemo(DEMO);
   const shell = await import('./dev/preview-shell');
   await import('./dev/preview-shell.css');
   if (shell.shouldShowFrame()) shell.mountFrame();

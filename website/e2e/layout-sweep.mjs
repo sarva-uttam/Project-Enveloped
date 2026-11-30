@@ -106,12 +106,20 @@ const seen = new Set(['/']); const queue = ['/'];
 }
 const pages = [...seen].sort();
 
+const demo = async (p) => { await p.evaluate(() => sessionStorage.setItem('enveloped.dev.accountDemo', '1')); await p.reload(); };
 const states = [
   ['menu drawer', '/', async (p) => { await p.locator('header button[aria-controls], [data-drawer-open], .header__menu').first().click(); }],
   ['filter sheet', '/templates', async (p) => { await p.locator('[data-open-filter]').click(); }],
   ['concept enquiry', '/templates/proposal', async (p) => { await p.locator('.detail__cta [data-enquire]').click(); }],
   ['ready-template enquiry', '/templates/christmas-magic', async (p) => { await p.locator('.detail__cta [data-enquire]').click(); }],
   ['custom enquiry', '/custom', async (p) => { await p.locator('[data-enquire]').first().click(); }],
+  // Account studio review demonstration (development server only): every demo screen, set deterministically.
+  ['studio demo invitations', '/account?demo=1', async () => {}],
+  ['studio demo preview project', '/account/invitations/sample-christmas', demo],
+  ['studio demo guest link', '/account/invitations/sample-birthday', demo],
+  ['studio demo settings', '/account/settings', demo],
+  ['studio demo profile', '/account/profile', demo],
+  ['studio saved with entries', '/account/saved', async (p) => { await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'proposal', 'holi']))); await p.reload(); }],
   ['saved designs with entries', '/favourites', async (p) => { await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'proposal', 'holi', 'welcome-home']))); await p.reload(); }],
 ];
 

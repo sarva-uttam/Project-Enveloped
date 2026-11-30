@@ -9,8 +9,19 @@ export interface View {
   title: string;
   description: string;
   html: string;
-  /** Called after the HTML is in the page. May return a cleanup function. */
-  mount?: (root: HTMLElement) => void | (() => void);
+  /** Called after the HTML is in the page. May return a cleanup function, or a cleanup plus an in-place updater. */
+  mount?: (root: HTMLElement) => void | (() => void) | Mounted;
+  /**
+   * Views of the same family (for example the account studio's tabs) are not rebuilt when moving between them: the
+   * mounted view's `update` receives the new route and changes only what differs. No page transition, scroll reset or
+   * heading focus happens, so a tab switch keeps the header, the scroll position and the focused tab.
+   */
+  family?: string;
+}
+
+export interface Mounted {
+  destroy?: () => void;
+  update?: (ctx: RouteContext) => void;
 }
 
 export interface RouteContext {
@@ -42,6 +53,8 @@ export interface RouterOptions {
 
 export class Router {
   private cleanup: (() => void) | null = null;
+  private family: string | null = null;
+  private updater: ((ctx: RouteContext) => void) | null = null;
   private idx = 0;
   private morphKey: string | null = null;
   /** The image inside the tapped link, so a page with two copies of a design morphs from the one that was tapped. */
@@ -150,6 +163,14 @@ export class Router {
     const view = route ? route.view(ctx) : this.opts.notFound(ctx);
     this.opts.beforeRender?.();
 
+    // Same family (e.g. studio tabs): update in place.
+    if (this.updater && view.family && view.family === this.family) {
+      this.applyHead(view);
+      this.updater(ctx);
+      this.opts.afterRender?.(ctx);
+      return;
+    }
+
     const root = this.opts.root;
     const doc = document as DocWithVT;
     const animate = direction !== 'none' && !prefersReducedMotion() && typeof doc.startViewTransition === 'function';
@@ -162,12 +183,11 @@ export class Router {
       this.cleanup?.();
       this.cleanup = null;
       root.innerHTML = view.html;
-      document.title = view.title ? `${view.title} · Enveloped` : 'Enveloped — personalised 3D invitations and wishes';
-      setMeta('description', view.description);
-      setMeta('og:title', document.title, 'property');
-      setMeta('og:description', view.description, 'property');
+      this.applyHead(view);
       const c = view.mount?.(root);
-      this.cleanup = typeof c === 'function' ? c : null;
+      this.cleanup = typeof c === 'function' ? c : c?.destroy ?? null;
+      this.updater = c && typeof c === 'object' ? c.update ?? null : null;
+      this.family = view.family ?? null;
       this.opts.afterRender?.(ctx);
       if (location.hash) this.scrollToHash(location.hash, false);
       else window.scrollTo({ top: scroll, left: 0, behavior: 'instant' });
@@ -198,6 +218,13 @@ export class Router {
       clearMorph();
       delete document.documentElement.dataset.nav;
     });
+  }
+
+  private applyHead(view: View): void {
+    document.title = view.title ? `${view.title} · Enveloped` : 'Enveloped — personalised 3D invitations and wishes';
+    setMeta('description', view.description);
+    setMeta('og:title', document.title, 'property');
+    setMeta('og:description', view.description, 'property');
   }
 
   /** When leaving a template page, its main image continues into the matching card. */

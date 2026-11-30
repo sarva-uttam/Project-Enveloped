@@ -76,7 +76,7 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
         <p class="enquiry__about">${esc(about)}</p>
         <h2 id="enquiry-title">${esc(enquiryTitle(subject))}</h2>
       </div>
-      <button type="button" class="icon-btn" data-close-dialog aria-label="Close">${ICON.close}</button>
+      <button type="button" class="icon-btn" data-close-dialog aria-label="Close" data-tip="Close" data-tip-align="end">${ICON.close}</button>
     </div>
     <div class="sheet__body">
       <p class="small muted">The forms open in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.</p>
