@@ -24,11 +24,13 @@ These entries are intentionally unresolved. Discuss them at the relevant stage a
 - Interface versus invitation-content coverage for English, French, Hindi, Sanskrit, Mauritian Creole and Russian.
 - Whether and how customer-selected music is trimmed, looped, checked and stored.
 - File type/size limits, accepted audio/image handling and asset-use confirmation.
-- Final authentication provider, sign-in method, owner two-factor setup and recovery.
+- Final authentication provider, sign-in method, owner two-factor setup and recovery. **30 Nov 2026:** built and tested locally with Supabase (recommended), email 6-digit code sign-in (recovery = a new code) and an authenticator app for the owner; approval of all three is still needed before any hosted project is created (`docs/project/ACCOUNT-SETUP.md`).
+- Account retention and deletion: how long profiles, pictures and saved designs are kept after inactivity or a deletion request; whether customers get self-service download/delete (today: "message us"). Pictures keep only the cropped version by default (originals never leave the device), which means a saved picture cannot be re-positioned later without choosing it again; confirm or change.
+- Sign-in email sender (custom SMTP) and sender address: production sign-in codes cannot be emailed to customers without it (Supabase's built-in sender only reaches the project team). Depends on the domain email decision.
 - Business identity/contact details and final customer terms.
 - Final launch prices, package publication, turnaround capacity, payment methods/instructions.
 - Currency rounding, partial/overpayments, duplicate receipts, refunds, cancellations, extra-work collection, taxes and invoices.
-- Backend, hosting and notification provider and operating budget.
+- Backend, hosting and notification provider and operating budget. **30 Nov 2026 recommendation:** Supabase; a paid plan (about US$25/month at the time of checking) is advisable for production because the free plan pauses after a week of inactivity and has no backups. Region to choose.
 
 ## Needed for private review and release
 

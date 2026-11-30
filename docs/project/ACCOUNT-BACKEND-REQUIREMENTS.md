@@ -1,8 +1,25 @@
 # Account studio: backend and integration requirements
 
-Prepared 29 November 2026 alongside the account studio review interface (branch `review/account-studio`). Planning
-only: no provider is chosen, nothing is provisioned, and no money is committed. The review interface does not depend on
-any of this.
+Prepared 29 November 2026 alongside the account studio review interface (branch `review/account-studio`).
+
+> **Update 30 November 2026:** the first account milestone is built and tested locally on
+> `review/account-infrastructure` (see [ACCOUNT-SETUP.md](ACCOUNT-SETUP.md)). No hosted provider is created and
+> no money is committed: the provider, plan, region, email sender and sign-in method still need owner approval.
+
+## Provider comparison (30 November 2026, from official documentation)
+
+| | Supabase (recommended) | Firebase | Self-hosted (e.g. PocketBase on a small server) |
+| --- | --- | --- | --- |
+| Fit with this static Vite site | Browser library plus database rules; no server of our own | Browser library plus security rules | Needs a server we run and patch |
+| Private data rules | Postgres row-level security, testable in SQL (done: 18 checks) | Firestore/Storage security rules | Per-collection rules |
+| Sign-in and email | Email code / link, authenticator app; production needs our own email sender (built-in sender reaches only the team) | Email link, Google; similar sender setup | We configure everything |
+| Image storage | Private buckets, signed addresses, server functions | Cloud Storage now requires the paid Blaze plan, even for the default bucket | Local disk on our server |
+| Cost to start | Free plan for development; paid plan advisable in production (free pauses after 7 idle days and has no backups) | Pay-as-you-go card required for storage | Server rental plus our time |
+| Backup and leaving | Standard Postgres: daily backups on paid plan; full export with standard tools | Export tools; proprietary data model | Our own backups |
+
+Recommendation: **Supabase**. It needs the least new code, its access rules are plain SQL that we already test, and
+the data can be moved out as standard Postgres. Sources: supabase.com/pricing, supabase.com/docs/guides/auth/auth-smtp,
+firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024.
 
 ## What exists today (reusable)
 

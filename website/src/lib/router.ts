@@ -54,6 +54,7 @@ export interface RouterOptions {
 export class Router {
   private cleanup: (() => void) | null = null;
   private family: string | null = null;
+  private quiet = false;
   private updater: ((ctx: RouteContext) => void) | null = null;
   private idx = 0;
   private morphKey: string | null = null;
@@ -93,6 +94,15 @@ export class Router {
 
   /** Mark an element key (data-morph-key) that should visually continue into the next page. */
   setMorph(key: string | null): void { this.morphKey = key; }
+
+  /**
+   * Rebuilds the current page in place when something it shows has changed (for example the account state): no
+   * transition, the scroll position is kept and focus is not moved to the heading.
+   */
+  refresh(): void {
+    this.rendering = this.rendering.then(() => { this.family = null; this.quiet = true; });
+    this.render('none', window.scrollY);
+  }
 
   navigate(href: string, opts: { replace?: boolean } = {}): void {
     const url = new URL(href, location.href);
@@ -193,8 +203,9 @@ export class Router {
       else window.scrollTo({ top: scroll, left: 0, behavior: 'instant' });
       // Name the new page's target after scrolling, so a page with several copies picks the one in view.
       if (animate && key) nameMorph(root, key, null, true);
-      if (!this.firstRender) focusHeading(root);
+      if (!this.firstRender && !this.quiet) focusHeading(root);
       this.firstRender = false;
+      this.quiet = false;
       // Returning to a list: make sure the morph target has pixels before the new snapshot is taken.
       if (animate && key) await decodeSoon(root.querySelector<HTMLImageElement>(`img[data-morph-key="${CSS.escape(key)}"]`));
     };

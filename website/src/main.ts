@@ -22,6 +22,10 @@ import { headerHtml, updateFavCount, updateHeader } from './ui/header';
 import { initFavouriteButtons, syncFavouriteButtons } from './ui/favourite-buttons';
 import { favourites } from './state';
 import { accountProfileView, accountProjectView, accountSavedView, accountSettingsView, accountView } from './views/account';
+import { ownerView } from './views/owner';
+import { signInView } from './views/sign-in';
+import { accountState, hasStoredSession, startAccount, subscribeAccount } from './account/session';
+import { refreshPublicSettings } from './config/public-settings';
 import { catalogueView } from './views/catalogue';
 import { contactView } from './views/contact';
 import { customView } from './views/custom';
@@ -82,6 +86,8 @@ function startSite(): void {
       { pattern: /^\/account\/saved$/, view: accountSavedView },
       { pattern: /^\/account\/settings$/, view: accountSettingsView },
       { pattern: /^\/account\/profile$/, view: accountProfileView },
+      { pattern: /^\/account\/sign-in$/, view: signInView },
+      { pattern: /^\/account\/owner$/, view: ownerView },
       { pattern: /^\/account\/invitations\/([a-z0-9-]+)$/, keys: ['id'], view: accountProjectView },
       { pattern: /^\/contact$/, view: contactView },
       { pattern: /^\/privacy$/, view: privacyView },
@@ -94,13 +100,29 @@ function startSite(): void {
       document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close());
     },
     afterRender(ctx) {
+      // Account pages need the account layer; other pages load it only if this browser has a saved session.
+      if (ctx.path.startsWith('/account')) void startAccount();
       updateHeader(ctx.path);
       syncFavouriteButtons();
       revealIn(main);
     },
   });
   setRouter(router);
+  // Redraw account pages when the sign-in state or profile changes (the sign-in page manages its own form).
+  let shown = '';
+  const signature = () => { const a = accountState(); return `${a.status}|${JSON.stringify(a.profile)}`; };
+  shown = signature();
+  subscribeAccount(() => {
+    const now = signature();
+    if (now === shown) return;
+    shown = now;
+    const path = location.pathname;
+    if (path.startsWith('/account') && path !== '/account/sign-in' && path !== '/account/owner') router.refresh();
+  });
   router.start();
+  if (hasStoredSession()) void startAccount();
+  // Owner-managed public values (WhatsApp, survey links, public email), when accounts are configured.
+  void refreshPublicSettings();
   document.documentElement.classList.add('app-ready');
 }
 
