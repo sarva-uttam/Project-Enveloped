@@ -5,6 +5,7 @@
 import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
 import { AccountError, type AccountBackend, type AccountConfig, type AccountProfile, type AccountUser, type OwnerStatus, type ProfilePatch, type PublicSettings, type SessionChange } from './backend';
 import type { PhotoKind } from './model';
+import { PROFILE_LOAD, withShortRetry } from './short-retry';
 
 export const AUTH_STORAGE_KEY = 'enveloped.auth';
 const BUCKET = 'profile-photos';
@@ -131,9 +132,15 @@ export function createSupabaseBackend(cfg: AccountConfig): AccountBackend {
 
     async loadProfile() {
       const id = await uid();
-      const { data, error } = await sb.from('profiles').select(PROFILE_COLUMNS).eq('user_id', id).single<ProfileRow>();
-      if (error || !data) throw dbError(error, 'Your profile could not be loaded.');
-      return toProfile(data);
+      // Time-limited, with one short retry of our own instead of the library's (see short-retry.ts), so an
+      // unreachable service shows "Try again" within about 2.5 s. Other requests keep the library's behaviour.
+      const res = await withShortRetry(
+        (signal) => sb.from('profiles').select(PROFILE_COLUMNS).eq('user_id', id).abortSignal(signal).retry(false).single<ProfileRow>(),
+        PROFILE_LOAD,
+      );
+      if (res.status === 0) throw new AccountError('offline', OFFLINE);
+      if (res.error || !res.data) throw dbError(res.error, 'Your profile could not be loaded.');
+      return toProfile(res.data);
     },
 
     async saveProfile(patch: ProfilePatch) {

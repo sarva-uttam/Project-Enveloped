@@ -116,7 +116,11 @@ ok('the stored picture has no camera, location or other metadata', !/Exif|GPS|Te
 ok('a wrong file type is refused', (await photo(A.session, 'avatar', fx('avatar-512.jpg'), 'image/png')).status === 422);
 ok('a wrong size is refused', (await photo(A.session, 'avatar', fx('wrong-640x480.jpg'))).json.error === 'dimensions');
 ok('a disguised file is refused', (await photo(A.session, 'avatar', Buffer.from('<svg onload=alert(1)>'.padEnd(500)))).json.error === 'not-jpeg');
-ok('an oversized upload is refused', (await photo(A.session, 'cover', Buffer.alloc(2 * 1024 * 1024 + 10, 1))).status === 413);
+for (const size of [2 * 1024 * 1024 + 10, 5 * 1024 * 1024]) {
+  // The function reads the rest of an oversized upload and discards it (bounded), then refuses: not instant, but prompt.
+  const t = Date.now(); const big = await photo(A.session, 'cover', Buffer.alloc(size, 1)); const ms = Date.now() - t;
+  ok(`an oversized upload (${(size / 1048576).toFixed(1)} MB) is drained, then refused as too large within 3 s`, big.status === 413 && big.json.error === 'too-large' && ms < 3000, { status: big.status, ms });
+}
 ok('an upload without a valid session is refused', (await photo({ access_token: 'nope' }, 'avatar', fx('avatar-512.jpg'))).status === 401);
 ok('another customer cannot open the picture', !!(await B.c.storage.from('profile-photos').createSignedUrl(good.json.path, 60)).error || !(await B.c.storage.from('profile-photos').createSignedUrl(good.json.path, 60)).data?.signedUrl);
 ok('a customer cannot write to storage directly', !!(await A.c.storage.from('profile-photos').upload(`${A.user.id}/sneaky.jpg`, fx('avatar-512.jpg'), { contentType: 'image/jpeg' })).error);
@@ -184,10 +188,10 @@ async function uiSignIn(p, email, w) {
   ok('removing it while signed in removes it from the account', !(await admin.from('saved_designs').select('slug').eq('user_id', ui.id)).data.some((r) => r.slug === slug));
   // A second device with different saves: merged without duplicates.
   const d2 = await ctx(412, 915);
-  await d2.p.goto(`${BASE}/`); await d2.p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'eid-lanterns'])));
+  await d2.p.goto(`${BASE}/`); await d2.p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'red-envelope'])));
   await uiSignIn(d2.p, emailUI);
   const after = (await admin.from('saved_designs').select('slug').eq('user_id', ui.id)).data.map((r) => r.slug).sort();
-  ok('a second device merges its saves without duplicates', JSON.stringify(after) === JSON.stringify(['christmas-magic', 'eid-lanterns', 'festival-of-lights']), after);
+  ok('a second device merges its saves without duplicates', JSON.stringify(after) === JSON.stringify(['christmas-magic', 'festival-of-lights', 'red-envelope']), after);
   ok('the second device then shows the whole account list', (await device(d2.p)).sort().join() === after.join());
   await d2.c.close();
 
@@ -261,9 +265,40 @@ async function uiSignIn(p, email, w) {
   // The account service unreachable: error state with retry.
   const { c, p } = await ctx(384, 832);
   await uiSignIn(p, emailUI);
+  // The first profile load has a time limit per attempt and one short retry for network/server failures only
+  // (src/account/short-retry.ts: 1.1 s + 0.3 s + 1.1 s at most). Each case counts the profile requests and times
+  // the first request to the moment "Try again" appears; the waits below are only ceilings, not the checks.
+  const profileUrl = `${API}/rest/v1/profiles**`;
+  async function loadWith(handler) {
+    const hits = [];
+    await p.route(profileUrl, async (r) => { if (r.request().method() === 'GET') { hits.push(Date.now()); return handler(r, hits.length); } return r.continue(); });
+    await p.reload();
+    const shown = await p.waitForSelector('[data-account-retry], .studio-summary:has-text("Signed in as")', { timeout: 8000 }).then(() => Date.now()).catch(() => null);
+    await p.waitForTimeout(1500); // room for any extra request that should not happen
+    const isError = await p.locator('[data-account-retry]').count() === 1;
+    await p.unrouteAll({ behavior: 'ignoreErrors' });
+    return { hits: hits.length, ms: shown && hits[0] ? shown - hits[0] : null, isError, text: (await p.locator('main').innerText()).slice(0, 200) };
+  }
+  // a) Unreachable: every request fails at once.
+  const down = await loadWith((r) => r.abort('connectionrefused'));
+  console.log(`  (unreachable: ${down.hits} profile requests, error after ${down.ms} ms)`);
+  ok('unreachable service: one automatic retry, then the error with Try again within 3 s', down.isError && down.hits === 2 && down.ms !== null && down.ms <= 3000 && /could not reach the account service/.test(down.text), down);
+  // b) Hanging: the service accepts the request but never answers; only the time limit can end it.
+  const hang = await loadWith(() => new Promise(() => {}));
+  console.log(`  (no answer: ${hang.hits} profile requests, error after ${hang.ms} ms)`);
+  ok('a service that never answers is cut off: two time-limited attempts, error within 3 s', hang.isError && hang.hits === 2 && hang.ms !== null && hang.ms >= 2000 && hang.ms <= 3000, hang);
+  // c) One brief server failure: the automatic retry recovers without showing an error.
+  const blip = await loadWith((r, n) => (n === 1 ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"busy"}' }) : r.continue()));
+  ok('one brief server failure is retried once and the studio loads normally', !blip.isError && blip.hits === 2 && /Signed in as/.test(blip.text), blip);
+  // d) A permission refusal is final: no automatic retry.
+  const refused = await loadWith((r) => r.fulfill({ status: 403, contentType: 'application/json', body: '{"code":"42501","message":"permission denied for table profiles"}' }));
+  ok('a permission refusal is not retried automatically', refused.isError && refused.hits === 1, refused);
+  // e) Unreachable again, then the service returns and the customer taps Try again.
   await p.route(`${API}/rest/**`, (r) => r.abort());
-  await p.reload(); await p.waitForTimeout(2500);
-  ok('when the account cannot load, the studio says so and offers Try again', /We could not load your account/.test(await p.locator('main').innerText()) && await p.locator('[data-account-retry]').count() === 1);
+  await p.reload(); await p.waitForSelector('[data-account-retry]', { timeout: 8000 }).catch(() => {});
+  const errText = await p.locator('main').innerText();
+  ok('when the account cannot load, the studio says so and offers Try again', /We could not load your account/.test(errText) && await p.locator('[data-account-retry]').count() === 1, errText.slice(0, 300));
+  ok('device saves are kept while the account cannot load', (await device(p)).length >= 1);
   await shot(p, '384-error');
   await p.unroute(`${API}/rest/**`);
   await p.click('[data-account-retry]'); await p.waitForTimeout(2000);

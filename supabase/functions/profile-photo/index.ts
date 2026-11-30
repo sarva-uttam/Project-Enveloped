@@ -13,6 +13,7 @@
 // Optional: ALLOWED_ORIGINS, a comma-separated list of website origins allowed to call this function.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.2';
 import { PHOTO_MAX_BYTES, PhotoError, isPhotoKind, processPhoto, type PhotoKind } from '../_shared/photo.ts';
+import { readUpload } from '../_shared/upload-body.ts';
 
 const URL_ = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -34,27 +35,6 @@ function cors(req: Request): Record<string, string> {
 }
 const reply = (req: Request, status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors(req), 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-
-/** Reads the body but stops as soon as it passes the limit, so a huge upload is never held in memory. */
-async function readLimited(req: Request, limit: number): Promise<Uint8Array | null> {
-  const declared = Number(req.headers.get('content-length') ?? '0');
-  if (declared > limit) return null;
-  if (!req.body) return new Uint8Array();
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.length;
-    if (total > limit) { await reader.cancel(); return null; }
-    chunks.push(value);
-  }
-  const out = new Uint8Array(total);
-  let o = 0;
-  for (const c of chunks) { out.set(c, o); o += c.length; }
-  return out;
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
@@ -84,8 +64,12 @@ Deno.serve(async (req) => {
     return reply(req, 200, { path: null });
   }
 
-  const body = await readLimited(req, PHOTO_MAX_BYTES);
-  if (!body) return reply(req, 413, { error: 'too-large', message: 'This picture is too large. Choose it again in the editor.' });
+  // An oversized upload is read to the end and discarded (bounded) before this refusal is sent: see upload-body.ts.
+  const upload = await readUpload(req.body, Number(req.headers.get('content-length') ?? '0'), { maxBytes: PHOTO_MAX_BYTES });
+  if (upload.kind === 'too-large') return reply(req, 413, { error: 'too-large', message: 'This picture is too large. Choose it again in the editor.' });
+  if (upload.kind === 'too-slow') return reply(req, 408, { error: 'too-slow', message: 'The upload took too long. Please try again.' });
+  if (upload.kind === 'aborted') return reply(req, 400, { error: 'aborted', message: 'The upload was interrupted. Please try again.' });
+  const body = upload.bytes;
   let clean: Uint8Array;
   try {
     clean = processPhoto(kind, req.headers.get('content-type'), body).bytes;
