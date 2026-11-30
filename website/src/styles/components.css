@@ -269,6 +269,8 @@ dialog::backdrop { background: rgb(31 20 17 / 52%); backdrop-filter: blur(2px); 
 .enquiry__env .mini-env { --w: 56px; }
 .enquiry__about { margin: 0 0 2px; font-size: var(--fs-meta); font-weight: 600; color: var(--red); letter-spacing: .02em; }
 .enquiry__lead { font-size: 1.02rem; }
+.enquiry-choice { display: grid; gap: 4px; }
+.enquiry-choice__note { margin: 0 4px; color: var(--ink-3); font-size: var(--fs-small); line-height: 1.35; }
 .enquiry__asks { margin: 0 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
 .enquiry__asks summary { cursor: pointer; padding: 12px 14px; font-weight: 600; min-height: 44px; }
 .enquiry__asks .ticks { padding: 0 14px 14px; }

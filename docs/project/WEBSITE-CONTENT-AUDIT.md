@@ -123,7 +123,7 @@ invented.
 ## Owner information needed (one list)
 
 1. ~~WhatsApp Business number (1.1).~~ Supplied and connected 30 Nov 2026.
-2. Google Form link; optional template-question `entry.N`; one form or a separate custom form (4.1–4.3); the final form questions (4.4).
+2. ~~Google Form link~~ (both respondent links connected 30 Nov 2026); optional template-question `entry.N`; one form or a separate custom form (4.1–4.3); the final form questions (4.4).
 3. Public business email, or “none” (1.2).
 4. Registered business name, address and any registration number; confirm “Enveloped” as trading name (1.3, 1.4).
 5. Domain and hosting provider (1.5, 8.2, 6.6).

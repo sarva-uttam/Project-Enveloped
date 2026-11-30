@@ -15,20 +15,20 @@
 .rail-nav__btn:disabled { opacity: .35; cursor: default; }
 @media (min-width: 1100px) { .rail-nav { display: none; } }
 
-/* ───── Story: the night surface, real stills in a phone. Steps sit right above their picture and text. ───── */
+/* ───── Story: the night surface, four approved illustrations in the phone. Steps sit right above their picture and text. ───── */
 .story { position: relative; background: var(--night) var(--grain); color: var(--night-ink); overflow: hidden; }
 .story::before { content: ""; position: absolute; left: 50%; top: 62%; width: 680px; height: 680px; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgb(240 138 36 / 18%), rgb(200 56 26 / 7%) 55%, transparent); pointer-events: none; }
 .story h2 { color: #fff8f2; margin-bottom: var(--s-3); }
 .eyebrow--night { color: var(--gold); }
 .story__lead { color: var(--night-ink-2); margin: 0; max-width: 30rem; }
 .story__inner { position: relative; display: grid; gap: var(--s-4); }
-.story__steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.story__steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .chapter { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 44px; padding: 10px 4px; border: 0; border-radius: 14px; background: rgb(255 255 255 / 4%); color: var(--night-ink-2); text-align: center; transition: background var(--t-med), color var(--t-med); }
 .chapter:hover { background: rgb(255 255 255 / 8%); }
 .chapter__n { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 25%); font: 600 .9rem/1 var(--serif); transition: background var(--t-med), border-color var(--t-med), color var(--t-med); }
 .chapter__title { font: 600 var(--fs-meta)/1.25 var(--sans); text-wrap: balance; }
-/* Narrow phones: five tabs share ~320px; balanced two-line titles instead of one word per line. */
-@media (max-width: 420px) { .chapter { padding: 9px 1px; gap: 5px; } .chapter__n { width: 26px; height: 26px; font-size: .82rem; } .chapter__title { font-size: .7rem; letter-spacing: -.01em; } }
+/* Narrow phones: four short one-word tabs share ~320px. */
+@media (max-width: 420px) { .chapter { padding: 10px 2px; } .chapter__title { font-size: .76rem; } }
 .chapter.is-on { background: rgb(255 255 255 / 10%); color: #fff; box-shadow: inset 0 -2px 0 var(--vermilion); }
 .chapter.is-on .chapter__n { background: var(--vermilion); border-color: var(--vermilion); color: #fff; }
 .chapter:focus-visible { outline-color: var(--gold); }
@@ -40,18 +40,14 @@
 .story__credit a { color: var(--night-ink); }
 .device { width: min(42vw, 200px); aspect-ratio: 768 / 1664; padding: 7px; border-radius: 30px; background: linear-gradient(145deg, #3a2a25, #120b09); box-shadow: 0 0 0 1px rgb(255 255 255 / 8%) inset, 0 30px 60px -20px rgb(0 0 0 / 70%), 0 0 80px -20px rgb(240 138 36 / 35%); }
 .device__screen { position: relative; width: 100%; height: 100%; border-radius: 24px; overflow: hidden; background: #000; }
-.device__still, .device__video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.device__video { opacity: 0; transition: opacity .14s ease; background: transparent; }
-/* The video covers the still once it can play; before that (and in stills mode) the matching still shows. */
-.device__screen[data-state="ready"] .device__video, .device__screen[data-state="moving"] .device__video { opacity: 1; }
-.device__screen.is-jumping .device__video { opacity: .15; }
-.device__screen[data-state="stills"] .device__video { display: none; }
-.device__still { transition: opacity .2s ease; }
-.device__loading { position: absolute; left: 50%; bottom: 14px; width: 22px; height: 22px; margin-left: -11px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 30%); border-top-color: #fff; opacity: 0; pointer-events: none; }
-.device__screen[data-state="loading"] .device__loading { opacity: 1; animation: spin 0.9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .device__screen[data-state="loading"] .device__loading { animation: none; } }
-.story__credit-fail { color: var(--night-ink-2); }
+.story-shot { position: absolute; inset: 0; margin: 0; overflow: hidden; opacity: 0; transform: scale(1.025); transition: opacity .45s ease, transform .6s var(--ease-out); }
+.story-shot.is-on { opacity: 1; transform: none; }
+.story-shot__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Wider artwork is shown whole, over a soft, dimmed copy of itself, so nothing important is cropped. */
+.story-shot--contain .story-shot__img { object-fit: contain; }
+.story-shot__backdrop { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(16px) saturate(1.15) brightness(.78); }
+@media (prefers-reduced-motion: reduce) { .story-shot { transition: none; transform: none; } }
+:root[data-motion="reduce"] .story-shot { transition: none; transform: none; }
 @media (min-width: 900px) {
   .story__inner { grid-template-columns: 1fr 1fr; grid-template-areas: "head panel" "steps panel"; gap: var(--s-5) var(--s-8); align-items: center; }
   .story__head { grid-area: head; align-self: end; } .story__steps { grid-area: steps; align-self: start; } .story__panel { grid-area: panel; }

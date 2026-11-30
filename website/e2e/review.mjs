@@ -101,14 +101,13 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const t1 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
   ok('returning home resumes the animation instead of restarting the entrance', t0 > 1.5 && t1 >= t0 - 0.2, { t0, t1 });
   await p.locator('.story').scrollIntoViewIfNeeded();
-  // 30 Nov 2026: the story is a silent recording (e2e/home-refinements.mjs covers it fully); here: the step and its text.
-  await p.click('[data-chapter="4"]');
-  await p.waitForFunction(() => document.querySelector('[data-story-title]').textContent === 'Your message', null, { timeout: 8000 }).catch(() => {}); await settle(p, 300);
+  // 30 Nov 2026: four approved illustrations (e2e/home-refinements.mjs covers them fully); here: the step and its text.
+  await p.click('[data-chapter="3"]'); await settle(p, 600);
   const story = await p.evaluate(() => {
-    const tab = document.querySelector('[data-chapter="4"]').getBoundingClientRect(); const screen = document.querySelector('[data-story-screen]'); const txt = document.querySelector('[data-story-title]');
-    return { sel: document.querySelector('[data-chapter="4"]').getAttribute('aria-selected'), state: screen.dataset.state, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), inView: screen.getBoundingClientRect().top < innerHeight };
+    const tab = document.querySelector('[data-chapter="3"]').getBoundingClientRect(); const img = document.querySelector('.story-shot.is-on .story-shot__img'); const txt = document.querySelector('[data-story-title]');
+    return { sel: document.querySelector('[data-chapter="3"]').getAttribute('aria-selected'), loaded: img.complete && img.naturalWidth > 0, title: txt.textContent, gap: Math.round(txt.getBoundingClientRect().top - tab.bottom), inView: img.getBoundingClientRect().top < innerHeight };
   });
-  ok('story: a tapped step settles on its moment with the explanation right beside it', story.sel === 'true' && ['ready', 'stills'].includes(story.state) && /message/i.test(story.title) && story.gap < 400 && story.inView, story);
+  ok('story: a tapped step shows its illustration with the explanation right beside it', story.sel === 'true' && story.loaded && story.title === 'Read' && story.gap < 400 && story.inView, story);
   await p.getByRole('tab', { name: 'Music' }).click();
   const part = await p.evaluate(() => ({ focus: document.querySelector('[data-persona-letter]').dataset.focus, hint: document.querySelector('.persona__hint').textContent, tag: document.querySelector('.pl__tag')?.textContent }));
   ok('personalisation example highlights the chosen part and is labelled as an example', part.focus === 'music' && /background/.test(part.hint) && /example/i.test(part.tag ?? ''), part);

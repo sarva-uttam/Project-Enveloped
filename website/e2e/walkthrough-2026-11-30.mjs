@@ -1,5 +1,5 @@
 // Normal-speed 384 × 832 portrait walkthrough of the 30 Nov 2026 refinements on the development server: the homepage
-// (marquee and its stop control, the story recording stepping forward and back, Made personal, For your guests, the
+// (marquee and its stop control, the Inside an invitation illustrations, Made personal, For your guests, the
 // WhatsApp enquiry sheet) and the account studio (tabs switching in place, the photo editor with gallery, crop and
 // camera). Headless desktop Chromium, software rendering, Chromium's fake camera: not a phone or frame-rate result.
 // wa.me is blocked: nothing is opened or sent.
@@ -23,7 +23,7 @@ function PNG(w, h) { // a simple gradient picture to crop
 const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 const c = await b.newContext({ viewport: { width: 384, height: 832 }, permissions: ['camera'], recordVideo: { dir: OUT, size: { width: 384, height: 832 } } });
 await c.addInitScript(() => { try { localStorage.setItem('enveloped.dev.preview', 'desktop'); localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'holi'])); } catch { /* */ } });
-await c.route(/^https:\/\/(wa\.me|api\.whatsapp\.com)/, (r) => r.abort());
+await c.route(/^https:\/\/(wa\.me|api\.whatsapp\.com|forms\.gle|docs\.google\.com)/, (r) => r.abort());
 const p = await c.newPage();
 const marks = []; const t0 = Date.now(); const mark = (what) => marks.push({ s: +((Date.now() - t0) / 1000).toFixed(1), what });
 const tap = async (sel) => { const l = p.locator(sel).first(); await l.scrollIntoViewIfNeeded(); await l.hover(); await p.waitForTimeout(250); await l.click(); };
@@ -33,18 +33,16 @@ await p.goto(BASE + '/'); mark('homepage: approved hero entrance (unchanged)'); 
 await to('[data-mq]'); mark('marquee: one chip style, no labels, faster, discreet stop control'); await p.waitForTimeout(2500);
 await tap('[data-mq-toggle]'); await p.mouse.move(2, 2); mark('stop control: movement stopped'); await p.waitForTimeout(1500);
 await tap('[data-mq-toggle]'); await p.mouse.move(2, 2); mark('start again'); await p.waitForTimeout(1500);
-await to('.story'); mark('Inside an invitation: silent recording, step 1'); await p.waitForTimeout(2500);
-await tap('[data-chapter="1"]'); mark('step 2: fast-forward, then settle'); await p.waitForTimeout(3000);
-await tap('[data-chapter="2"]'); mark('step 3'); await p.waitForTimeout(3200);
-await tap('[data-chapter="4"]'); mark('step 5 (multi-step)'); await p.waitForTimeout(3500);
-await tap('[data-chapter="0"]'); mark('back to step 1: fade and jump'); await p.waitForTimeout(2000);
+await to('.story'); mark('Inside an invitation: illustration 1 Enter'); await p.waitForTimeout(2200);
+for (const [i, what] of [[1, 'Explore'], [2, 'Discover'], [3, 'Read']]) { await tap(`[data-chapter="${i}"]`); mark(`illustration ${i + 1} ${what}`); await p.waitForTimeout(2000); }
+await tap('[data-chapter="0"]'); mark('back to Enter'); await p.waitForTimeout(1500);
 await to('[data-persona]'); mark('Made personal'); await p.waitForTimeout(1500);
 await tap('[data-persona] [data-choice="party"]'); mark('choice: Party wording and details'); await p.waitForTimeout(1800);
 await tap('[data-persona] [data-part="music"]'); await p.waitForTimeout(800); await tap('[data-persona] [data-choice="own"]'); mark('music: your track'); await p.waitForTimeout(1600);
 await tap('[data-persona] [data-part="reply"]'); await p.waitForTimeout(800); await tap('[data-persona] [data-choice="form"]'); mark('replies: planned form labelled'); await p.waitForTimeout(1800);
 await to('.guestx'); mark('For your guests'); await p.waitForTimeout(2500);
 await to('.enquiry-band-wrap'); await p.waitForTimeout(600);
-await tap('.enquiry-band [data-enquire]'); mark('enquiry sheet: WhatsApp first, forms not connected yet'); await p.waitForTimeout(2600);
+await tap('.enquiry-band [data-enquire]'); mark('enquiry sheet: Quick enquiry, Detailed brief, WhatsApp'); await p.waitForTimeout(2600);
 await p.keyboard.press('Escape'); await p.waitForTimeout(700);
 
 await p.goto(BASE + '/account?demo=1'); mark('account studio (review demonstration)'); await p.waitForTimeout(2200);

@@ -27,7 +27,7 @@
     "name": "marquee moves a little faster than before (about 34 px/s) and to the right",
     "pass": true,
     "detail": {
-      "d": 34
+      "d": 34.6
     }
   },
   {
@@ -68,176 +68,369 @@
     }
   },
   {
-    "name": "reduced motion: story switches straight to the matching still and downloads no video",
+    "name": "reduced motion: the story changes picture at once (no crossfade) and nothing is played",
     "pass": true,
     "detail": {
-      "state": "stills",
-      "img": "/media/story/chapter-3.jpg",
-      "title": "Hands reach in",
-      "vids": []
+      "shot": "2",
+      "opacity": "1",
+      "title": "Discover",
+      "media": []
     }
   },
   {
-    "name": "story video is not requested while far from the section",
-    "pass": true
-  },
-  {
-    "name": "no development narration; accurate credit that does not promise a live demo",
-    "pass": true,
-    "detail": "Silent recording of Christmas Magic"
-  },
-  {
-    "name": "the recording loads near the section and rests on step 1",
-    "pass": true,
-    "detail": {
-      "state": "ready",
-      "t": 0,
-      "paused": true,
-      "rate": 1,
-      "n": "1",
-      "title": "Open the link",
-      "src": "/media/story/christmas-journey.webm",
-      "sel": "0"
-    }
-  },
-  {
-    "name": "next step plays the footage in between at a faster rate, then settles on its moment",
-    "pass": true,
-    "detail": {
-      "moving": true,
-      "maxRate": 4,
-      "s2": {
-        "state": "ready",
-        "t": 14.58,
-        "paused": true,
-        "rate": 4,
-        "n": "3",
-        "title": "Hands reach in",
-        "src": "/media/story/christmas-journey.webm",
-        "sel": "2"
-      }
-    }
-  },
-  {
-    "name": "step text follows the moment on screen (passes step 2 on the way to step 3)",
+    "name": "360: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text",
     "pass": true,
     "detail": [
-      "Open the link",
-      "Guided inside",
-      "Hands reach in"
+      [
+        "Enter",
+        true
+      ],
+      [
+        "Explore",
+        true
+      ],
+      [
+        "Discover",
+        true
+      ],
+      [
+        "Read",
+        true
+      ]
     ]
   },
   {
-    "name": "previous step jumps back to its moment",
+    "name": "360: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
     "pass": true,
-    "detail": {
-      "state": "ready",
-      "t": 0,
-      "paused": true,
-      "rate": 4,
-      "n": "1",
-      "title": "Open the link",
-      "src": "/media/story/christmas-journey.webm",
-      "sel": "0"
-    }
-  },
-  {
-    "name": "rapid selection ends exactly on the last chosen step",
-    "pass": true,
-    "detail": {
-      "state": "ready",
-      "t": 24.67,
-      "paused": true,
-      "rate": 4,
-      "n": "5",
-      "title": "Your message",
-      "src": "/media/story/christmas-journey.webm",
-      "sel": "4"
-    }
-  },
-  {
-    "name": "a multi-step move (1 → 5) never cuts: the skip ahead happens under a short fade",
-    "pass": true,
-    "detail": {
-      "cuts": [],
-      "faded": true,
-      "n": 158
-    }
-  },
-  {
-    "name": "a hidden tab stops playback on the chosen moment",
-    "pass": true,
-    "detail": {
-      "busy0": {
-        "state": "moving",
-        "t": 0.29,
-        "paused": false,
-        "rate": 1.8925,
-        "n": "1",
-        "title": "Open the link",
-        "src": "/media/story/christmas-journey.webm",
-        "sel": "1"
+    "detail": [
+      {
+        "i": 0,
+        "title": "Enter",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
+        "backdrop": true
       },
-      "hid": {
-        "state": "ready",
-        "t": 4.54,
-        "paused": true,
-        "rate": 1.8925,
-        "n": "2",
-        "title": "Guided inside",
-        "src": "/media/story/christmas-journey.webm",
-        "sel": "1"
-      }
-    }
-  },
-  {
-    "name": "scrolling away during a move stops playback on the chosen moment",
-    "pass": true,
-    "detail": {
-      "busy": {
-        "state": "moving",
-        "t": 15.07,
-        "paused": false,
-        "rate": 4,
-        "n": "3",
-        "title": "Hands reach in",
-        "src": "/media/story/christmas-journey.webm",
-        "sel": "4"
+      {
+        "i": 1,
+        "title": "Explore",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
+        "backdrop": true
       },
-      "away": {
-        "state": "ready",
-        "t": 24.67,
-        "paused": true,
-        "rate": 4,
-        "n": "5",
-        "title": "Your message",
-        "src": "/media/story/christmas-journey.webm",
-        "sel": "4"
+      {
+        "i": 2,
+        "title": "Discover",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
+        "backdrop": false
+      },
+      {
+        "i": 3,
+        "title": "Read",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
+        "backdrop": false
       }
-    }
+    ]
   },
   {
-    "name": "a link tapped during a move responds at once",
-    "pass": true,
-    "detail": {
-      "navMs": 83
-    }
-  },
-  {
-    "name": "Back returns to the homepage with the story usable",
+    "name": "360: the section downloads no video",
     "pass": true,
     "detail": []
   },
   {
-    "name": "media failure: the matching still appears, with a quiet note, and steps keep working",
+    "name": "384: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text",
+    "pass": true,
+    "detail": [
+      [
+        "Enter",
+        true
+      ],
+      [
+        "Explore",
+        true
+      ],
+      [
+        "Discover",
+        true
+      ],
+      [
+        "Read",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "384: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "pass": true,
+    "detail": [
+      {
+        "i": 0,
+        "title": "Enter",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
+        "backdrop": true
+      },
+      {
+        "i": 1,
+        "title": "Explore",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
+        "backdrop": true
+      },
+      {
+        "i": 2,
+        "title": "Discover",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
+        "backdrop": false
+      },
+      {
+        "i": 3,
+        "title": "Read",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
+        "backdrop": false
+      }
+    ]
+  },
+  {
+    "name": "384: the section downloads no video",
+    "pass": true,
+    "detail": []
+  },
+  {
+    "name": "credit names them as illustrations; no development narration",
+    "pass": true,
+    "detail": "Illustrations of Christmas Magic"
+  },
+  {
+    "name": "steps change with a short crossfade (no abrupt swap)",
     "pass": true,
     "detail": {
-      "state": "stills",
-      "fail": true,
-      "img": "/media/story/chapter-4.jpg",
-      "loaded": true,
-      "title": "The gift opens"
+      "mid": [
+        0.26,
+        0,
+        0,
+        0.74
+      ],
+      "end": [
+        1,
+        0,
+        0,
+        0
+      ]
     }
+  },
+  {
+    "name": "arrow keys move through the steps",
+    "pass": true
+  },
+  {
+    "name": "rapid selection ends on the last chosen step",
+    "pass": true
+  },
+  {
+    "name": "412: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text",
+    "pass": true,
+    "detail": [
+      [
+        "Enter",
+        true
+      ],
+      [
+        "Explore",
+        true
+      ],
+      [
+        "Discover",
+        true
+      ],
+      [
+        "Read",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "412: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "pass": true,
+    "detail": [
+      {
+        "i": 0,
+        "title": "Enter",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
+        "backdrop": true
+      },
+      {
+        "i": 1,
+        "title": "Explore",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
+        "backdrop": true
+      },
+      {
+        "i": 2,
+        "title": "Discover",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
+        "backdrop": false
+      },
+      {
+        "i": 3,
+        "title": "Read",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
+        "backdrop": false
+      }
+    ]
+  },
+  {
+    "name": "412: the section downloads no video",
+    "pass": true,
+    "detail": []
+  },
+  {
+    "name": "1280: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text",
+    "pass": true,
+    "detail": [
+      [
+        "Enter",
+        true
+      ],
+      [
+        "Explore",
+        true
+      ],
+      [
+        "Discover",
+        true
+      ],
+      [
+        "Read",
+        true
+      ]
+    ]
+  },
+  {
+    "name": "1280: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy",
+    "pass": true,
+    "detail": [
+      {
+        "i": 0,
+        "title": "Enter",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a garland-framed wooden doorway opening onto a Christmas room with a tree and a fire.",
+        "backdrop": true
+      },
+      {
+        "i": 1,
+        "title": "Explore",
+        "sel": "true",
+        "loaded": true,
+        "fit": "contain",
+        "inside": true,
+        "wholeVisible": true,
+        "phoneFrames": 1,
+        "alt": "Illustration: a cosy Christmas room with a decorated tree, a rocking horse and a fireplace.",
+        "backdrop": true
+      },
+      {
+        "i": 2,
+        "title": "Discover",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: first-person hands lifting the lid of a red gift box with an envelope inside.",
+        "backdrop": false
+      },
+      {
+        "i": 3,
+        "title": "Read",
+        "sel": "true",
+        "loaded": true,
+        "fit": "cover",
+        "inside": true,
+        "wholeVisible": false,
+        "phoneFrames": 1,
+        "alt": "Illustration: a parchment invitation reading “You are warmly invited”, with sample placeholders.",
+        "backdrop": false
+      }
+    ]
+  },
+  {
+    "name": "1280: the section downloads no video",
+    "pass": true,
+    "detail": []
   },
   {
     "name": "choosing a wording visibly changes the example (and which detail lines appear)",
@@ -303,19 +496,49 @@
     "detail": "Contact us\n\nWe discuss every invitation personally on the platform you prefer: WhatsApp, Instagram, Telegram, VK, X, TikTok or email. Formal quotations, payment confirmations and final guest links are always sent by email.\n\nWhatsApp Business\n\nThe quickest way to ask a question or start talking about your event. WhatsApp opens with a short message ready; you send it yourself.\n\n+230 5803 7538\n\nChat "
   },
   {
-    "name": "enquiry sheet: WhatsApp is the first, working action while the forms are not connected",
+    "name": "Quick enquiry opens the exact short survey, with a one-line explanation",
     "pass": true,
-    "detail": [
-      "whatsapp",
-      "survey",
-      "survey",
-      "handoff-status small"
-    ]
+    "detail": {
+      "quick": "https://forms.gle/yhWxfbwxGxMbo9Lv8",
+      "quickLabel": "Quick enquiry(opens Google Forms in a new tab)",
+      "quickNote": "For a simple invitation, greeting or wish: a few short questions.",
+      "detailed": "https://forms.gle/8JgB2FGb8UYp9Fqn7",
+      "detailedLabel": "Detailed brief(opens Google Forms in a new tab)",
+      "detailedNote": "For a personalised or custom project: tell us more about your idea.",
+      "wa": "https://wa.me/23058037538?text=Hello%20Enveloped%2C%20I%20am%20interested%20in%20the%20%22Christmas%20Magic%22%20template%20(Christmas).%20Could%20we%20discuss%20my%20event%3F",
+      "text": "Christmas Magic · Christmas\n\nEnquire about Christmas Magic\n\nThe forms open in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.\n\nWhat it asks\n\nA conversation, not a purchase. We reply personally through your preferred platform. Official quotations, payment confirmations and final links are sent by email. No order is placed by submitting a form.\n\nPlease mention “Christmas Magic” in the form.\n\nQuick enquiry\n(opens Google Forms in a new tab)\n\nFor a simple invitation, greeting or wish: a few short questions.\n\nDetailed brief\n(opens Google Forms in a new tab)\n\nFor a personalised or custom project: tell us more about your idea.\n\nChat on WhatsApp\n(opens WhatsApp)\n\nPrefer to chat? Message us instead.",
+      "blank": true
+    }
   },
   {
-    "name": "forms keep an accurate \"Not connected yet\" state; WhatsApp no longer does",
+    "name": "Detailed brief opens the exact detailed survey, with a one-line explanation",
     "pass": true,
-    "detail": "Christmas Magic · Christmas\n\nEnquire about Christmas Magic\n\nQuick enquiry: Have a simple invitation or greeting in mind? Start with a few details.\n\nDetailed enquiry: Planning a custom experience or want to explain more? Share a fuller brief.\n\nOpens in Google Forms. Sending an enquiry does not place "
+    "detail": {
+      "quick": "https://forms.gle/yhWxfbwxGxMbo9Lv8",
+      "quickLabel": "Quick enquiry(opens Google Forms in a new tab)",
+      "quickNote": "For a simple invitation, greeting or wish: a few short questions.",
+      "detailed": "https://forms.gle/8JgB2FGb8UYp9Fqn7",
+      "detailedLabel": "Detailed brief(opens Google Forms in a new tab)",
+      "detailedNote": "For a personalised or custom project: tell us more about your idea.",
+      "wa": "https://wa.me/23058037538?text=Hello%20Enveloped%2C%20I%20am%20interested%20in%20the%20%22Christmas%20Magic%22%20template%20(Christmas).%20Could%20we%20discuss%20my%20event%3F",
+      "text": "Christmas Magic · Christmas\n\nEnquire about Christmas Magic\n\nThe forms open in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.\n\nWhat it asks\n\nA conversation, not a purchase. We reply personally through your preferred platform. Official quotations, payment confirmations and final links are sent by email. No order is placed by submitting a form.\n\nPlease mention “Christmas Magic” in the form.\n\nQuick enquiry\n(opens Google Forms in a new tab)\n\nFor a simple invitation, greeting or wish: a few short questions.\n\nDetailed brief\n(opens Google Forms in a new tab)\n\nFor a personalised or custom project: tell us more about your idea.\n\nChat on WhatsApp\n(opens WhatsApp)\n\nPrefer to chat? Message us instead.",
+      "blank": true
+    }
+  },
+  {
+    "name": "WhatsApp stays available as an alternative, with the design named",
+    "pass": true,
+    "detail": "https://wa.me/23058037538?text=Hello%20Enveloped%2C%20I%20am%20interested%20in%20the%20%22Christmas%20Magic%22%20template%20(Christmas).%20Could%20we%20discuss%20my%20event%3F"
+  },
+  {
+    "name": "no \"Not connected yet\" remains; no invented pre-fill (the panel asks to mention the design)",
+    "pass": true,
+    "detail": "Christmas Magic · Christmas\n\nEnquire about Christmas Magic\n\nThe forms open in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.\n\nWhat it asks\n\nA conversation, not a purchase. We reply personally through your preferred platform. Official quotations, payment confirmations and final links are sent by email. No order is placed "
+  },
+  {
+    "name": "opening a form never claims it was submitted or received",
+    "pass": true,
+    "detail": "The form opened in a new tab. Google Forms confirms when you submit it."
   },
   {
     "name": "after tapping, the site says the message is sent only when the visitor presses Send",
@@ -323,7 +546,16 @@
     "detail": "WhatsApp opened with a prepared message. It is sent only when you press Send there."
   },
   {
-    "name": "no page says WhatsApp is not connected",
+    "name": "custom request offers the Detailed brief (and WhatsApp), not the quick form",
+    "pass": true,
+    "detail": {
+      "quick": false,
+      "detailed": "https://forms.gle/8JgB2FGb8UYp9Fqn7",
+      "wa": true
+    }
+  },
+  {
+    "name": "no page says WhatsApp or a form is not connected",
     "pass": true,
     "detail": 0
   },

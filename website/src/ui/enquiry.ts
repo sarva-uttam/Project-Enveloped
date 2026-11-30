@@ -42,6 +42,11 @@ function ensureDialog(): HTMLDialogElement {
   return dialog;
 }
 
+// One short sentence beside each option (owner, 30 Nov 2026).
+const QUICK_NOTE = 'For a simple invitation, greeting or wish: a few short questions.';
+const DETAILED_NOTE = 'For a personalised or custom project: tell us more about your idea.';
+const choice = (action: string, note: string): string => `<div class="enquiry-choice">${action}<p class="enquiry-choice__note">${esc(note)}</p></div>`;
+
 function unavailableSlot(kind: 'survey' | 'whatsapp', icon: string, title: string, note: string): string {
   return `<div class="slot slot--off" data-unavailable="${kind}"><span class="slot__icon">${icon}</span><span><strong>${title}</strong><span>${note}</span></span></div>`;
 }
@@ -74,9 +79,7 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
       <button type="button" class="icon-btn" data-close-dialog aria-label="Close" data-tip="Close" data-tip-align="end">${ICON.close}</button>
     </div>
     <div class="sheet__body">
-      ${offerQuick ? '<p class="enquiry__lead"><strong>Quick enquiry:</strong> Have a simple invitation or greeting in mind? Start with a few details.</p>' : ''}
-      <p class="enquiry__lead"><strong>Detailed enquiry:</strong> Planning a custom experience or want to explain more? Share a fuller brief.</p>
-      <p class="small muted">Opens in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.</p>
+      <p class="small muted">The forms open in Google Forms. Sending an enquiry does not place an order or require payment. You can use your browser’s translation feature.</p>
       ${subject.custom ? `<div class="brief-example brief-example--compact"><p class="brief-example__label">Example of a useful brief</p><blockquote>${esc(CUSTOM_BRIEF_EXAMPLE)}</blockquote><p>${esc(CUSTOM_BRIEF_NOTE)}</p></div>` : ''}
       <details class="enquiry__asks">
         <summary>What it asks</summary>
@@ -87,11 +90,13 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
     </div>
     <div class="sheet__actions">
       ${!survey && wa ? waAction : ''}
-      ${!offerQuick ? '' : quick ? `<a class="btn btn--ghost btn--block" href="${esc(quick)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">Quick enquiry ${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>` : unavailableSlot('survey', ICON.form, 'Quick enquiry', 'Not connected yet.')}
+      ${!offerQuick ? '' : quick
+        ? choice(`<a class="btn btn--ghost btn--block" href="${esc(quick)}" target="_blank" rel="noopener noreferrer" data-handoff="survey" data-survey="quick">${ICON.form}Quick enquiry${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`, QUICK_NOTE)
+        : unavailableSlot('survey', ICON.form, 'Quick enquiry', 'Not connected yet.')}
       ${survey
-        ? `<a class="btn btn--primary btn--block btn--lg" href="${esc(survey)}" target="_blank" rel="noopener noreferrer" data-handoff="survey">${ICON.form}Detailed enquiry${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`
-        : unavailableSlot('survey', ICON.form, 'Detailed enquiry', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
-      ${wa ? (survey ? waAction : '') : unavailableSlot('whatsapp', ICON.whatsapp, 'WhatsApp', survey ? 'Not connected yet. Please use the form above.' : 'Not connected yet.')}
+        ? choice(`<a class="btn btn--primary btn--block btn--lg" href="${esc(survey)}" target="_blank" rel="noopener noreferrer" data-handoff="survey" data-survey="detailed">${ICON.form}Detailed brief${ICON.external}<span class="visually-hidden">(opens Google Forms in a new tab)</span></a>`, DETAILED_NOTE)
+        : unavailableSlot('survey', ICON.form, 'Detailed brief', wa ? 'Not connected yet. Please use WhatsApp instead.' : 'Not connected yet. Contact options are being set up.')}
+      ${wa ? (survey ? choice(waAction, 'Prefer to chat? Message us instead.') : '') : unavailableSlot('whatsapp', ICON.whatsapp, 'WhatsApp', survey ? 'Not connected yet. Please use a form above.' : 'Not connected yet.')}
       <p class="handoff-status small" role="status" aria-live="polite" data-handoff-status></p>
     </div>
   </div>`;

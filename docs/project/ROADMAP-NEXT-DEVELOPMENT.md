@@ -53,7 +53,7 @@ messages in WhatsApp Business.
   website's number, separate from the host RSVP number configured inside Christmas Magic.
 
 **Dependencies and missing decisions** (owner inputs, already listed under "Enquiries" in Package 7):
-- ~~WhatsApp Business number~~ (supplied and connected 30 Nov 2026); Quick and Detailed form respondent links; optional prefill entry ID for the design name;
+- ~~WhatsApp Business number~~ and ~~Quick and Detailed form respondent links~~ (all supplied and connected 30 Nov 2026); optional prefill entry ID for the design name;
   public contact email.
 - Whether custom requests use the Detailed form or a separate form.
 - Form settings: whether email addresses are collected, sign-in required, confirmation wording.
@@ -118,7 +118,7 @@ unprotected developer page:
 - Public business email: the owner enters it once the domain email exists (until then the Contact page says the
   business email is not published yet).
 - WhatsApp Business contact (today: `website/.env`).
-- Quick and Detailed survey respondent links (today: `website/.env.local`, not yet supplied).
+- Quick and Detailed survey respondent links (today: `website/.env`, connected 30 Nov 2026).
 - Other website configuration, to be discussed later.
 - Rule: public business configuration (shown to visitors; may live in Git or the settings store) is kept separate
   from private credentials (API keys, provider secrets, sign-in settings), which never enter the public bundle,

@@ -32,11 +32,12 @@ await p.setViewportSize({width:384,height:832});
 await p.goto(base+'/templates/christmas-magic');await p.waitForTimeout(400);
 ok('Christmas uses approved cover',await p.locator('img[src*="christmas-magic-cover"]').count()>0);
 await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
-ok('quick enquiry honest missing state',await p.locator('dialog[open]').innerText().then(t=>t.includes('Quick enquiry')&&t.includes('Not connected yet')));
-// 30 Nov 2026: the owner supplied the WhatsApp Business number, so a WhatsApp link is now expected, and it must be
-// exactly that number. Form links are still not supplied, so none may appear.
+// 30 Nov 2026: both survey respondent links were supplied and verified, so the forms are now connected.
+ok('quick enquiry and detailed brief are connected (no missing state)',await p.locator('dialog[open]').innerText().then(t=>t.includes('Quick enquiry')&&t.includes('Detailed brief')&&!t.includes('Not connected yet')));
+// 30 Nov 2026: the owner supplied the WhatsApp number and both survey links; only those exact destinations may appear.
 {const wa=await p.locator('dialog[open] a[href*="wa.me"]').evaluateAll(as=>as.map(a=>a.getAttribute('href')));
-ok('no invented contact links (no form links; WhatsApp only to the approved number)',await p.locator('dialog[open] a[href*="forms.gle"],dialog[open] a[href*="docs.google.com"]').count()===0&&wa.length===1&&wa.every(h=>h.startsWith('https://wa.me/23058037538?text=')),wa);}
+const forms=await p.locator('dialog[open] a[href*="forms.gle"],dialog[open] a[href*="docs.google.com"]').evaluateAll(as=>as.map(a=>a.getAttribute('href')).sort());
+ok('no invented contact links (only the approved WhatsApp number and the two supplied survey links)',forms.join()==='https://forms.gle/8JgB2FGb8UYp9Fqn7,https://forms.gle/yhWxfbwxGxMbo9Lv8'&&wa.length===1&&wa.every(h=>h.startsWith('https://wa.me/23058037538?text=')),{wa,forms});}
 await p.screenshot({path:`${out}/384x832-enquiry.png`});await p.keyboard.press('Escape');
 // Owner decision 29 Nov 2026: the 40%/60% split stays internal. Public pages describe an upfront payment and a remaining
 // balance (exact amounts in each quote); this check was inverted on that instruction, not relaxed.
@@ -77,7 +78,8 @@ await p.goto(base+'/favourites');await p.waitForTimeout(400);ok('saved concept a
 await p.goto(base+'/templates/proposal');await p.waitForTimeout(300);await p.locator('.detail__cta [data-enquire]').click();await p.waitForTimeout(300);
 ok('concept enquiry is titled honestly',await p.locator('#enquiry-title').innerText().then(t=>t==='Ask about the One Small Question concept'));await p.keyboard.press('Escape');
 await p.goto(base+'/custom');await p.waitForTimeout(300);await p.locator('[data-enquire]').first().click();await p.waitForTimeout(300);
-ok('custom request offers only the detailed form',await p.locator('dialog[open]').innerText().then(t=>t.includes('Detailed enquiry')&&!t.includes('Quick enquiry')));await p.keyboard.press('Escape');
+// 30 Nov 2026: the owner renamed the detailed option "Detailed brief".
+ok('custom request offers only the detailed form',await p.locator('dialog[open]').innerText().then(t=>t.includes('Detailed brief')&&!t.includes('Quick enquiry')));await p.keyboard.press('Escape');
 await c.close();
 const reduced=await b.newContext({viewport:{width:384,height:832},reducedMotion:'reduce'});const rp=await reduced.newPage();const rmMedia=[];rp.on('request',r=>{if(/\.(mp4|webm)(\?|$)/.test(r.url()))rmMedia.push(r.url());});await rp.goto(base+'/?preview=desktop');await rp.waitForTimeout(1500);
 ok('reduced motion shows settled hero',await rp.locator('[data-hx7]').evaluate(el=>el.classList.contains('is-open')));

@@ -69,8 +69,8 @@ sheet with:
   Saving the profile keeps it in memory until reload.
 
 Evidence: `website/docs/evidence/account-studio-2026-11-30/` (screens, results) and the walkthrough recording in
-`website/docs/evidence/walkthrough-2026-11-30/` (78.6 s at normal speed, 384 × 832; homepage and studio; marks.json
-lists what happens when).
+`website/docs/evidence/walkthrough-2026-11-30/` (re-recorded after the illustrations replaced the video; normal
+speed, 384 × 832; homepage and studio; marks.json lists what happens when).
 
 Checks on this branch (30 Nov 2026, desktop Chromium headless, emulated phone sizes, Chromium's fake camera):
 

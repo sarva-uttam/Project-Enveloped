@@ -1,0 +1,30 @@
+{
+  "wallClockSeconds": 21.8,
+  "marks": [
+    {
+      "s": 2.5,
+      "what": "Inside an invitation: step 1 Enter (whole artwork in the phone)"
+    },
+    {
+      "s": 5.1,
+      "what": "step 2 Explore"
+    },
+    {
+      "s": 7.7,
+      "what": "step 3 Discover"
+    },
+    {
+      "s": 10.2,
+      "what": "step 4 Read"
+    },
+    {
+      "s": 12.8,
+      "what": "back to step 1"
+    },
+    {
+      "s": 16,
+      "what": "enquiry sheet: Quick enquiry, Detailed brief (one line each), WhatsApp"
+    }
+  ],
+  "method": "Headless desktop Chromium, software rendering, recorded at normal speed."
+}

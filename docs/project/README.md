@@ -6,6 +6,7 @@
 | [Open decisions](OPEN-DECISIONS.md) | Questions that have not become approved requirements |
 | [Decision history](DECISION-HISTORY.md) | Dated owner decisions and factual implementation/recovery records |
 | [Package 7 release preparation](RELEASE-PREPARATION-PACKAGE-7.md) | Website integration order and the deferred publication checklist |
+| [Feature-status checklist](FEATURE-STATUS-CHECKLIST.md) | Audited status of every requested feature (working / partial / review-demo only / documented only / missing / superseded) |
 | [Next development roadmap](ROADMAP-NEXT-DEVELOPMENT.md) | Prioritised plan for contact connections, accounts, admin, projects, delivery, quotations, RSVP and publication |
 | [Account backend requirements](ACCOUNT-BACKEND-REQUIREMENTS.md) | What genuine sign-in, profiles, uploads, saved-design sync and customer projects need, and which decisions block them |
 

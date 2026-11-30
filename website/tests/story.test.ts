@@ -1,44 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import TIMELINE from '../src/content/story-timeline.json';
-import { STEP_TIMES, STORY_STEPS, chapterAt, planMove } from '../src/views/story';
+import { SCREEN_RATIO, STORY_STEPS, needsBackdrop, storySection } from '../src/views/story';
 
-describe('story recording timeline', () => {
-  it('has one settle moment per step, in order, inside the recording', () => {
-    expect(STEP_TIMES).toHaveLength(STORY_STEPS.length);
-    STEP_TIMES.forEach((t, i) => { if (i) expect(t).toBeGreaterThan(STEP_TIMES[i - 1]); });
-    expect(STEP_TIMES[STEP_TIMES.length - 1]).toBeLessThanOrEqual(TIMELINE.duration);
+describe('Inside an invitation (four approved illustrations)', () => {
+  it('uses the four steps in the approved order', () => {
+    expect(STORY_STEPS.map((s) => s.title)).toEqual(['Enter', 'Explore', 'Discover', 'Read']);
+    expect(STORY_STEPS.map((s) => s.key)).toEqual(['1-enter', '2-explore', '3-discover', '4-read']);
   });
-  it('records where the footage came from', () => {
-    expect(TIMELINE.source).toMatch(/christmas-magic/);
+  it('shows wider artwork whole (backdrop) and screen-shaped artwork full screen, never cropping important content', () => {
+    expect(needsBackdrop(STORY_STEPS[0].ratio)).toBe(true);
+    expect(needsBackdrop(STORY_STEPS[1].ratio)).toBe(true);
+    expect(needsBackdrop(STORY_STEPS[2].ratio)).toBe(false);
+    expect(needsBackdrop(STORY_STEPS[3].ratio)).toBe(false);
+    expect(Math.abs(STORY_STEPS[3].ratio - SCREEN_RATIO)).toBeLessThan(0.01);
   });
-});
-
-describe('moving between steps', () => {
-  it('plays forward faster than real time, within readable limits', () => {
-    for (let i = 1; i < STEP_TIMES.length; i++) {
-      const m = planMove(STEP_TIMES[i - 1], STEP_TIMES[i]);
-      expect(m.kind).toBe('play');
-      if (m.kind !== 'play') continue;
-      expect(m.rate).toBeGreaterThanOrEqual(1.5);
-      expect(m.rate).toBeLessThanOrEqual(4);
-      // Never longer than about three seconds of watching.
-      expect((STEP_TIMES[i] - m.from) / m.rate).toBeLessThanOrEqual(3);
+  it('describes the pictures as illustrations, with short stage descriptions and no video', () => {
+    for (const s of STORY_STEPS) {
+      expect(s.alt.startsWith('Illustration:')).toBe(true);
+      expect(s.text.length).toBeLessThan(90);
     }
-  });
-  it('jumps (with a fade) instead of playing backwards', () => {
-    expect(planMove(STEP_TIMES[3], STEP_TIMES[1]).kind).toBe('jump');
-  });
-  it('does nothing when already on the moment', () => {
-    expect(planMove(STEP_TIMES[2], STEP_TIMES[2]).kind).toBe('none');
-  });
-  it('starts a long multi-step move closer to the target instead of racing', () => {
-    const m = planMove(STEP_TIMES[0], STEP_TIMES[4]);
-    expect(m.kind).toBe('play');
-    if (m.kind === 'play') expect(m.from).toBeGreaterThan(STEP_TIMES[0]);
-  });
-  it('the text follows the moment actually on screen', () => {
-    expect(chapterAt(STEP_TIMES[0])).toBe(0);
-    expect(chapterAt((STEP_TIMES[1] + STEP_TIMES[2]) / 2)).toBe(1);
-    expect(chapterAt(STEP_TIMES[4] + 1)).toBe(4);
+    const html = storySection();
+    expect(html).toContain('Illustrations of');
+    expect(html).not.toMatch(/<video|\.webm|recording/i);
   });
 });
