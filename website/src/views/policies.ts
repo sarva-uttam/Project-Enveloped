@@ -1,6 +1,7 @@
 // Policy pages describe the website's actual behaviour. They are drafts: the owner must supply business details and
 // final terms, and they have not had legal review. They say so plainly.
 import { POLICY_MISSING } from '../content/site';
+import { ACCOUNT } from '../lib/account';
 import { esc } from '../lib/dom';
 import type { View } from '../lib/router';
 import { ICON } from '../ui/icons';
@@ -33,15 +34,34 @@ function page(title: string, description: string, body: string, missing: string[
   };
 }
 
+/** Details the owner must still decide before the account parts of this notice can be published (OPEN-DECISIONS.md). */
+const ACCOUNT_PRIVACY_MISSING = [
+  'Account service provider and the region where account data is stored',
+  'How long account profiles, pictures and saved designs are kept after inactivity or a deletion request',
+  'Sign-in email sender address',
+  'Legal review of the account sections',
+];
+
+const accountsNote = (): string => ACCOUNT.available
+  ? ''
+  : '<p><strong>Customer accounts are not switched on for this website yet.</strong> The account sections below describe how they will work. Until then, nothing in them is collected.</p>';
+
 export const privacyView = (): View => page('Privacy', 'How the Enveloped website handles your information.', `
   <h2>What this website collects</h2>
-  <p>This website has no accounts, built-in contact forms, analytics or advertising trackers. It does not collect your name, email address or phone number.</p>
+  <p>This website has no analytics, advertising trackers or built-in contact forms. You can browse, save designs and enquire without an account. An account is optional.</p>
+  ${accountsNote()}
   <h2>Saved designs on your device</h2>
-  <p>If you save a design, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account/settings">Account settings</a> or <a href="/cookies">Cookies and storage</a>.</p>
+  <p>If you save a design without signing in, the list of design names is kept in your browser's local storage on this device. It is not sent to us. You can delete it at any time from <a href="/account/settings">Account settings</a> or <a href="/cookies">Cookies and storage</a>.</p>
+  <h2>If you create an account</h2>
+  <p><strong>Signing in.</strong> You sign in with your email address. We email you a 6-digit code; there is no password. The account service records your email address and when you sign in. Your sign-in session is kept in this browser's local storage until you sign out.</p>
+  <p><strong>Your profile is private.</strong> It can hold a display name, an optional username, a contact email, your preferred discussion platform, language and notification choices. Only you and Enveloped can see it. There are no public profiles, followers or feeds.</p>
+  <p><strong>Saved designs.</strong> While you are signed in, your list of saved design names is stored with your account and kept in step with the list in this browser. Designs you saved before signing in are added to it. Clearing saved designs while signed in removes them from this device and your account.</p>
+  <p><strong>Profile and cover pictures</strong> are optional. The photo is cropped and re-encoded on your device, and only the cropped picture is uploaded (512 × 512 for a profile picture, 1500 × 500 for a cover). The original photo never leaves your device. Before storing it, our server checks the picture and removes camera and location details. Pictures are kept in private storage and shown only to you through links that expire after one hour. When you replace or remove a picture, the previous file is deleted.</p>
   <h2>When you contact us</h2>
   <p>Our survey runs on Google Forms and discussions can use your preferred contact platform. These open only when you choose them, and those services process what you send under their own privacy policies. We use the details you send to reply to you, discuss your celebration and prepare a quote.</p>
   <h2>Your choices</h2>
-  <p>You can ask us what enquiry details we hold about you, or ask us to correct or delete them, subject to any records we must lawfully retain, by <a href="/contact">contacting us</a>.</p>`);
+  <p>You can change your profile and settings, remove your pictures, clear your saved designs and sign out at any time. To get a copy of what we hold about you, or to correct or delete it (including your account), <a href="/contact">contact us</a>; this is not self-service on the website yet. Some records may have to be kept where the law requires.</p>`,
+  [...POLICY_MISSING, ...ACCOUNT_PRIVACY_MISSING]);
 
 export const termsView = (): View => page('Service terms', 'Service terms for Enveloped invitations and greetings.', policyBody(serviceTerms), ['Provider identity and official contact', 'Order-specific payment details and quote validity', 'Final publication review']);
 
@@ -52,7 +72,7 @@ export function cookiesView(): View {
     <h2>Cookies</h2>
     <p>This website does not set cookies and does not use analytics, advertising or tracking tools.</p>
     <h2>Local storage</h2>
-    <p>Your list of saved designs (and a saving preference) may be kept in local storage. Session storage remembers whether you have seen the homepage entrance, so it does not repeat on each visit, and whether you stopped the moving occasions. Session storage is cleared when you close the tab. The localhost-only preview also remembers its display mode. It stays on this device and is not sent to us.</p>
+    <p>Your list of saved designs (and a saving preference) may be kept in local storage. Session storage remembers whether you have seen the homepage entrance, so it does not repeat on each visit, and whether you stopped the moving occasions. Session storage is cleared when you close the tab. The localhost-only preview also remembers its display mode. It stays on this device and is not sent to us. If you sign in to an account, local storage also keeps your sign-in session (removed when you sign out) and a note of which saved designs were last synced with your account.</p>
     <h2>Your preference</h2>
     <div class="pref" data-reveal>
       <label class="switch"><input type="checkbox" data-pref-fav><span class="switch__track" aria-hidden="true"></span><span>Save designs on this device</span></label>

@@ -1,9 +1,9 @@
 {
-  "date": "2026-11-30T20:59:23.775Z",
+  "date": "2026-11-30T21:34:20.712Z",
   "base": "http://127.0.0.1:5191",
   "browser": "headless Chromium (playwright-core)",
-  "passed": 141,
-  "total": 141,
+  "passed": 157,
+  "total": 157,
   "errors": [],
   "results": [
     {
@@ -40,6 +40,10 @@
     },
     {
       "name": "360 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "360 saved designs page: the confirmation is an in-page sheet with focus on Cancel",
       "pass": true
     },
     {
@@ -131,6 +135,10 @@
       "pass": true
     },
     {
+      "name": "360 edit profile: a new account's name field stays empty (no name made from the email)",
+      "pass": true
+    },
+    {
       "name": "360 edit profile: no long photo paragraph or repeated privacy hint",
       "pass": true
     },
@@ -176,6 +184,10 @@
     },
     {
       "name": "384 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "384 saved designs page: the confirmation is an in-page sheet with focus on Cancel",
       "pass": true
     },
     {
@@ -267,6 +279,10 @@
       "pass": true
     },
     {
+      "name": "384 edit profile: a new account's name field stays empty (no name made from the email)",
+      "pass": true
+    },
+    {
       "name": "384 edit profile: no long photo paragraph or repeated privacy hint",
       "pass": true
     },
@@ -312,6 +328,10 @@
     },
     {
       "name": "412 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "412 saved designs page: the confirmation is an in-page sheet with focus on Cancel",
       "pass": true
     },
     {
@@ -403,6 +423,10 @@
       "pass": true
     },
     {
+      "name": "412 edit profile: a new account's name field stays empty (no name made from the email)",
+      "pass": true
+    },
+    {
       "name": "412 edit profile: no long photo paragraph or repeated privacy hint",
       "pass": true
     },
@@ -448,6 +472,10 @@
     },
     {
       "name": "1280 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "1280 saved designs page: the confirmation is an in-page sheet with focus on Cancel",
       "pass": true
     },
     {
@@ -539,6 +567,10 @@
       "pass": true
     },
     {
+      "name": "1280 edit profile: a new account's name field stays empty (no name made from the email)",
+      "pass": true
+    },
+    {
       "name": "1280 edit profile: no long photo paragraph or repeated privacy hint",
       "pass": true
     },
@@ -563,11 +595,43 @@
       "pass": true
     },
     {
+      "name": "unsaved changes: browser Back asks too; Keep editing stays on the page",
+      "pass": true
+    },
+    {
+      "name": "after Keep editing the edit is still there",
+      "pass": true
+    },
+    {
+      "name": "Back then Discard leaves the page",
+      "pass": true
+    },
+    {
+      "name": "settings: clearing names the account when signed in and clears after confirming",
+      "pass": true
+    },
+    {
       "name": "keyboard: arrow + Enter opens the Saved tab",
       "pass": true
     },
     {
       "name": "keyboard: the storage information opens with Enter",
+      "pass": true
+    },
+    {
+      "name": "oversized processed picture: the editor explains it and stays open; nothing is queued for upload",
+      "pass": true
+    },
+    {
+      "name": "demo editor: Close (history Back) with unsaved changes asks; Keep editing stays",
+      "pass": true
+    },
+    {
+      "name": "privacy page describes email sign-in, private profiles, synced saved designs and processed pictures",
+      "pass": true
+    },
+    {
+      "name": "privacy page lists retention, provider/region, sender and legal review as unresolved",
       "pass": true
     }
   ]

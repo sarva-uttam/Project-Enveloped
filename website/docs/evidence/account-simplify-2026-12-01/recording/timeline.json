@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-30T21:36:07.819Z",
+  "viewport": "384x832",
+  "browser": "headless Chromium (playwright-core), software rendering",
+  "backend": "development in-memory stand-in",
+  "speed": "normal (real time)",
+  "durationS": 47.6,
+  "errors": [],
+  "marks": [
+    {
+      "s": 1,
+      "what": "signed out: one heading, one line, one Sign in button"
+    },
+    {
+      "s": 5.4,
+      "what": "sign in with an email code (in-memory stand-in)"
+    },
+    {
+      "s": 11.3,
+      "what": "signed in, no invitations: \"Your account\", compact empty state, one Browse templates button"
+    },
+    {
+      "s": 15.2,
+      "what": "Saved designs: compact cards, one label each"
+    },
+    {
+      "s": 17.8,
+      "what": "storage information: saved to your account"
+    },
+    {
+      "s": 22.9,
+      "what": "edit profile: no footer, name field empty until the customer fills it"
+    },
+    {
+      "s": 26.4,
+      "what": "Close with unsaved changes: confirmation sheet"
+    },
+    {
+      "s": 29.4,
+      "what": "Keep editing: the typed name is still there"
+    },
+    {
+      "s": 32.3,
+      "what": "saved: the header shows the chosen name"
+    },
+    {
+      "s": 35.2,
+      "what": "Settings: contact, notifications, device storage, security and account"
+    },
+    {
+      "s": 38.9,
+      "what": "Clear saved designs: confirmation names this device and the account"
+    },
+    {
+      "s": 42.2,
+      "what": "cleared after confirming"
+    },
+    {
+      "s": 45.1,
+      "what": "Saved is now empty"
+    }
+  ]
+}

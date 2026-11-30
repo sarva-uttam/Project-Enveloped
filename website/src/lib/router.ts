@@ -65,8 +65,9 @@ export class Router {
   private rendering = Promise.resolve();
   private firstRender = true;
   /** Asked before leaving the current page; returns false to stay (see setLeaveGuard). */
-  private leaveGuard: (() => boolean) | null = null;
+  private leaveGuard: (() => boolean | Promise<boolean>) | null = null;
   private restoring = false;
+  private asking = false;
 
   constructor(private readonly opts: RouterOptions) {}
 
@@ -78,9 +79,16 @@ export class Router {
     document.addEventListener('click', (e) => this.onClick(e));
     window.addEventListener('popstate', (e) => {
       const next = (e.state as EntryState | null) ?? { idx: 0, scroll: 0 };
-      // Back/Forward away from a page with unsaved changes: if the visitor chooses to stay, step back to it.
+      // Back/Forward away from a page with unsaved changes: step back to it at once, ask, and go on only if the
+      // visitor chooses to leave.
       if (this.restoring) { this.restoring = false; return; }
-      if (!this.mayLeave()) { this.restoring = true; history.go(next.idx < this.idx ? 1 : -1); return; }
+      if (this.leaveGuard) {
+        const delta = next.idx - this.idx;
+        this.restoring = true;
+        history.go(-delta);
+        void this.mayLeave().then((leave) => { if (leave) history.go(delta); });
+        return;
+      }
       const dir = next.idx < this.idx ? 'back' : 'forward';
       this.idx = next.idx;
       this.render(dir, next.scroll);
@@ -104,11 +112,19 @@ export class Router {
    * A page with unsaved changes registers a guard; links, Back/Forward and in-site navigation ask it first (and the
    * browser asks before a reload or leaving the site). The guard is cleared on every page change.
    */
-  setLeaveGuard(guard: (() => boolean) | null): void { this.leaveGuard = guard; }
+  setLeaveGuard(guard: (() => boolean | Promise<boolean>) | null): void { this.leaveGuard = guard; }
 
-  private mayLeave(): boolean {
-    if (!this.leaveGuard || this.leaveGuard()) { this.leaveGuard = null; return true; }
-    return false;
+  private async mayLeave(): Promise<boolean> {
+    if (!this.leaveGuard) return true;
+    if (this.asking) return false;
+    this.asking = true;
+    try {
+      const leave = await this.leaveGuard();
+      if (leave) this.leaveGuard = null;
+      return leave;
+    } finally {
+      this.asking = false;
+    }
   }
 
   /** Mark an element key (data-morph-key) that should visually continue into the next page. */
@@ -133,7 +149,10 @@ export class Router {
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
       return;
     }
-    if (!samePage && !this.mayLeave()) return;
+    if (!samePage && this.leaveGuard) {
+      void this.mayLeave().then((leave) => { if (leave) this.navigate(href, opts); });
+      return;
+    }
     if (samePage && url.hash) {
       history.pushState({ idx: ++this.idx, scroll: window.scrollY } satisfies EntryState, '', url);
       this.scrollToHash(url.hash, true);

@@ -176,7 +176,7 @@ async function uiSignIn(p, email, w) {
   const ui = (await admin.auth.admin.listUsers()).data.users.find((u) => u.email === emailUI);
   const acct = (await admin.from('saved_designs').select('slug').eq('user_id', ui.id)).data.map((r) => r.slug).sort();
   ok('first sign-in adds every device save to the account', JSON.stringify(acct) === JSON.stringify(['christmas-magic', 'festival-of-lights']), acct);
-  ok('the studio shows the signed-in person', /^customer-ui-/.test(await p.locator('.studio-id__name').innerText()));
+  ok('a new account without a name shows "Your account", not a name made from the email', (await p.locator('.studio-id__name').innerText()) === 'Your account' && !(await p.locator('.studio-head').innerText()).includes('customer-ui-'));
   ok('no review demonstration appears for a genuine account', await p.locator('.demo-banner').count() === 0);
   await shot(p, '384-signed-in');
   // Heart tapped while signed in.

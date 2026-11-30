@@ -136,7 +136,7 @@
     "pass": true
   },
   {
-    "name": "the studio shows the signed-in person",
+    "name": "a new account without a name shows \"Your account\", not a name made from the email",
     "pass": true
   },
   {

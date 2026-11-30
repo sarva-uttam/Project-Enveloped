@@ -187,6 +187,27 @@ export function displayNameError(value: string): string | null {
 /** Images accepted for the profile picture and cover (checked on the device before any future upload). */
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/**
+ * Largest processed picture the server accepts (PHOTO_MAX_BYTES in supabase/functions/_shared/photo.ts; a test keeps
+ * them equal). The 5 MB limit above is for the photo the customer chooses; the editor then crops it to 512 × 512 or
+ * 1500 × 500 and re-encodes it, which is normally a few hundred kilobytes.
+ */
+export const PHOTO_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
+/** JPEG qualities tried in turn until the processed picture fits PHOTO_UPLOAD_MAX_BYTES. */
+export const JPEG_QUALITIES = [0.9, 0.8, 0.7, 0.6] as const;
+
+/**
+ * Encodes at the highest quality that fits the upload limit. Returns null when even the lowest quality is too large
+ * (an exceptionally detailed photo) or encoding failed, so the editor can say so instead of uploading a refusal.
+ */
+export async function fitJpeg(encode: (quality: number) => Promise<Blob | null>, max = PHOTO_UPLOAD_MAX_BYTES): Promise<Blob | null> {
+  for (const q of JPEG_QUALITIES) {
+    const blob = await encode(q);
+    if (!blob) return null;
+    if (blob.size <= max) return blob;
+  }
+  return null;
+}
 
 export function imageError(file: { type: string; size: number }): string | null {
   if (!IMAGE_TYPES.includes(file.type)) return 'Choose a JPEG, PNG or WebP image.';

@@ -48,7 +48,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   ok(`${w}: signed out: no review demonstration banner`, await p.locator('.demo-banner').count() === 0);
   await shot(p, `${w}-signed-out`);
   await signIn(p, email, w);
-  ok(`${w}: signed in: header shows the account and no demo data`, /^ui-/.test(await p.locator('.studio-id__name').innerText()) && await p.locator('.demo-banner').count() === 0 && /No invitations yet/.test(await p.locator('main').innerText()));
+  ok(`${w}: signed in: header shows the account and no demo data`, (await p.locator('.studio-id__name').innerText()) === 'Your account' && !(await p.locator('main').innerText()).includes('ui-') && await p.locator('.studio-head .studio-avatar--empty').count() === 1 && await p.locator('.demo-banner').count() === 0 && /No invitations yet/.test(await p.locator('main').innerText()));
   ok(`${w}: first sign-in merges device saves into the account`, JSON.stringify((await account(p, email)).saved.sort()) === JSON.stringify(['christmas-magic', 'festival-of-lights']));
   ok(`${w}: no sideways scrolling (studio)`, (await overflow(p)) <= 0);
   ok(`${w}: touch targets at least 44 px (studio)`, (await targets(p)).length === 0, await targets(p));

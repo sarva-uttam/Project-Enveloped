@@ -7,6 +7,7 @@ import type { View } from '../lib/router';
 import { router } from '../state';
 import { ICON } from '../ui/icons';
 import { notify } from '../ui/notice';
+import { confirmDialog } from '../ui/confirm';
 import { AccountError, type AccountProfile } from '../account/backend';
 import { LANGUAGES, PLATFORMS, displayNameError, usernameError, type PhotoKind, type PhotoSource, type StudioProfile } from '../account/model';
 import { openPhotoSheet } from '../account/photo-editor';
@@ -21,7 +22,8 @@ export function liveProfile(): StudioProfile | null {
   const s = accountState();
   if (s.status !== 'signed-in' || !s.profile || !s.user) return null;
   return {
-    displayName: s.profile.displayName || s.user.email.split('@')[0],
+    // No name until the customer gives one: the header says "Your account" (never a name made from the email).
+    displayName: s.profile.displayName,
     username: s.profile.username ?? undefined,
     avatarUrl: s.profile.avatarUrl ?? undefined,
     coverUrl: s.profile.coverUrl ?? undefined,
@@ -171,7 +173,7 @@ export function guardUnsaved(form: HTMLFormElement, extra: () => boolean = () =>
   const dirty = () => fields() !== start || extra();
   const onUnload = (e: BeforeUnloadEvent) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onUnload);
-  router().setLeaveGuard(() => !dirty() || window.confirm('Discard your unsaved profile changes?'));
+  router().setLeaveGuard(() => !dirty() || confirmDialog({ title: 'Discard changes?', message: 'Your profile changes have not been saved.', confirm: 'Discard', cancel: 'Keep editing' }));
   return () => { window.removeEventListener('beforeunload', onUnload); router().setLeaveGuard(null); };
 }
 

@@ -38,7 +38,7 @@ export function favouritesView(): View {
       const host = root.querySelector<HTMLElement>('[data-fav-body]')!;
       const toolHost = root.querySelector<HTMLElement>('[data-fav-tools]')!;
       revealIn(host);
-      root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-clear-device]')) clearSaved(); });
+      root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-clear-device]')) void clearSaved(); });
       // Removing a heart here updates the list after the pop finishes.
       let t = 0;
       const off = favourites.subscribe(() => {

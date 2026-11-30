@@ -150,7 +150,7 @@ function settingsPanel(): Panel {
     mount(root) {
       const summary = root.querySelector<HTMLElement>('[data-saved-summary]');
       const off = favourites.subscribe(() => { if (summary) { const n = favourites.list().length; summary.textContent = n ? plural(n) : 'None saved'; } });
-      root.querySelector('[data-clear-device]')?.addEventListener('click', clearSaved);
+      root.querySelector('[data-clear-device]')?.addEventListener('click', () => void clearSaved());
       const saving = root.querySelector<HTMLInputElement>('[data-device-saving]');
       const hint = root.querySelector<HTMLElement>('[data-device-saving-hint]');
       saving?.addEventListener('change', () => {

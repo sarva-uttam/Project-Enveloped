@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PHOTO_MAX_BYTES, PHOTO_SIZE, PhotoError, cleanJpeg, processPhoto } from '../../supabase/functions/_shared/photo';
-import { PHOTO_OUTPUT } from '../src/account/model';
+import { IMAGE_MAX_BYTES, PHOTO_OUTPUT, PHOTO_UPLOAD_MAX_BYTES } from '../src/account/model';
 
 const fx = (name: string) => new Uint8Array(readFileSync(resolve(__dirname, 'fixtures/photos', name)));
 const code = (f: () => unknown): string | null => { try { f(); return null; } catch (e) { return e instanceof PhotoError ? e.code : `other: ${(e as Error).message}`; } };
@@ -47,5 +47,16 @@ describe('profile photo processing (server side)', () => {
     const good = fx('avatar-512.jpg');
     expect(code(() => processPhoto('avatar', 'image/jpeg', good.subarray(0, good.length - 200)))).toBe('corrupt');
     expect(code(() => processPhoto('avatar', 'image/jpeg', good.subarray(0, 300)))).toBe('corrupt');
+  });
+});
+
+describe('photo limits agree between the editor and the server', () => {
+  it('the editor fits processed pictures to the same 2 MB limit the server enforces', () => {
+    expect(PHOTO_UPLOAD_MAX_BYTES).toBe(PHOTO_MAX_BYTES);
+    expect(PHOTO_MAX_BYTES).toBe(2 * 1024 * 1024);
+  });
+  it('the chosen source photo may be larger (5 MB): it is cropped and re-encoded before upload', () => {
+    expect(IMAGE_MAX_BYTES).toBe(5 * 1024 * 1024);
+    expect(IMAGE_MAX_BYTES).toBeGreaterThan(PHOTO_MAX_BYTES);
   });
 });

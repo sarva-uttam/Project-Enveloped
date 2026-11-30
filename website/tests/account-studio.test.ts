@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, nextAction, projectSummary, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
+import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, fitJpeg, nextAction, projectSummary, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
 import { tabFromPath } from '../src/account/studio';
 import { activeDemo, demoAvailable } from '../src/account/source';
 import { mergeFavourites } from '../src/lib/account';
@@ -126,5 +126,24 @@ describe('studio tabs', () => {
     expect(tabFromPath('/account')).toBe('invitations');
     expect(tabFromPath('/account/saved')).toBe('saved');
     expect(tabFromPath('/account/settings')).toBe('settings');
+  });
+});
+
+describe('processed photo fits the upload limit', () => {
+  const blob = (size: number) => ({ size }) as Blob;
+  it('keeps the best quality when it already fits', async () => {
+    const tried: number[] = [];
+    const out = await fitJpeg(async (q) => { tried.push(q); return blob(500_000); });
+    expect(out?.size).toBe(500_000);
+    expect(tried).toEqual([0.9]);
+  });
+  it('lowers the quality until the picture fits', async () => {
+    const sizes: Record<number, number> = { 0.9: 2_500_000, 0.8: 2_200_000, 0.7: 1_900_000 };
+    const out = await fitJpeg(async (q) => blob(sizes[q] ?? 1));
+    expect(out?.size).toBe(1_900_000);
+  });
+  it('gives up (null) rather than producing an upload the server would refuse', async () => {
+    expect(await fitJpeg(async () => blob(3_000_000))).toBeNull();
+    expect(await fitJpeg(async () => null)).toBeNull();
   });
 });

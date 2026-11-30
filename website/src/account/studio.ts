@@ -6,6 +6,9 @@ import { templateImage } from '../ui/card';
 import { ICON } from '../ui/icons';
 import { STAGES, formatDate, initials, projectSummary, revisionSummary, stageIndex, stageLabel, type StudioProfile, type StudioProject } from './model';
 
+/** Neutral heading for an account that has no display name yet. */
+export const NO_NAME = 'Your account';
+
 export type StudioTab = 'invitations' | 'saved' | 'settings';
 
 const TABS: { id: StudioTab; href: string; label: string }[] = [
@@ -33,7 +36,7 @@ export function demoBanner(): string {
 
 function avatar(p: StudioProfile | null, size: 'lg' | 'sm' = 'lg'): string {
   if (p?.avatarUrl) return `<span class="studio-avatar studio-avatar--${size}"><img src="${esc(p.avatarUrl)}" alt=""></span>`;
-  if (p) return `<span class="studio-avatar studio-avatar--${size}" aria-hidden="true">${esc(initials(p.displayName))}</span>`;
+  if (p?.displayName.trim()) return `<span class="studio-avatar studio-avatar--${size}" aria-hidden="true">${esc(initials(p.displayName))}</span>`;
   return `<span class="studio-avatar studio-avatar--${size} studio-avatar--empty" aria-hidden="true">${ICON.user}</span>`;
 }
 
@@ -48,7 +51,7 @@ export function profileHeader(p: StudioProfile): string {
       <div class="studio-id__actions">${iconLink('/account/profile', ICON.pencil, 'Edit profile')}</div>
     </div>
     <div class="studio-id__text">
-      <h1 class="studio-id__name">${esc(p.displayName)}</h1>
+      <h1 class="studio-id__name">${esc(p.displayName.trim() || NO_NAME)}</h1>
       ${p.username ? `<p class="studio-id__meta">@${esc(p.username)}</p>` : ''}
     </div>
   </header>`;

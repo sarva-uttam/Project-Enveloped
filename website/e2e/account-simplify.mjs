@@ -64,9 +64,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
     await go(p, '/favourites');
     await shot(p, `${w}-signed-out-favourites-page`);
     ok(`${w} saved designs page: no banner or data panel, info control by the heading, compact cards`, await p.locator('.saved-note, .data-panel').count() === 0 && await p.locator('.page-head [data-storage-info]').count() === 1 && await p.locator('main .card--compact').count() === 2 && await p.locator('main .card__tag').count() === 0);
-    let confirmMsg = '';
-    p.once('dialog', (d) => { confirmMsg = d.message(); void d.dismiss(); });
     await p.click('[data-clear-device]'); await p.waitForTimeout(300);
+    const confirmMsg = await p.locator('dialog.confirm-sheet[open]').innerText().catch(() => '');
+    ok(`${w} saved designs page: the confirmation is an in-page sheet with focus on Cancel`, await p.evaluate(() => document.activeElement?.closest('dialog.confirm-sheet') !== null && document.activeElement?.textContent === 'Cancel'));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(400);
     ok(`${w} saved designs page: clearing asks first; cancelling keeps the designs`, /Remove 2 saved designs from this device/.test(confirmMsg) && (await p.evaluate(() => JSON.parse(localStorage.getItem('enveloped.favourites.v1') ?? '[]'))).length === 2, confirmMsg);
     await go(p, '/account/settings');
     await shot(p, `${w}-signed-out-settings`);
@@ -124,6 +125,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
     await go(p, '/account/profile');
     await shot(p, `${w}-signed-in-edit-profile`);
     const tp = await text(p);
+    ok(`${w} edit profile: a new account's name field stays empty (no name made from the email)`, (await p.inputValue('input[name="displayName"]')) === '');
     ok(`${w} edit profile: no long photo paragraph or repeated privacy hint`, !/without camera or location details/.test(tp) && !/Private: only you/.test(tp), tp.slice(0, 400));
     ok(`${w} edit profile: no marketing footer`, !(await footerShown(p)));
     await p.click('[data-photo="avatar"]'); await p.waitForTimeout(400);
@@ -144,21 +146,62 @@ if (CHECK) {
   await signIn(p, 'simplify-flow@example.com');
   await go(p, '/account/profile');
   await p.fill('input[name="displayName"]', 'Changed Name');
-  let asked = '';
-  p.once('dialog', (d) => { asked = d.message(); void d.dismiss(); });
   await p.click('.studio-back'); await p.waitForTimeout(500);
+  const asked = await p.locator('dialog.confirm-sheet[open]').innerText().catch(() => '');
+  await p.click('dialog.confirm-sheet [data-confirm-no].btn'); await p.waitForTimeout(400);
   ok('unsaved changes: closing asks first and staying keeps the edit', /unsaved|discard/i.test(asked) && /\/account\/profile$/.test(p.url()) && (await p.inputValue('input[name="displayName"]')) === 'Changed Name', asked);
-  p.once('dialog', (d) => void d.accept());
-  await p.click('.studio-back'); await p.waitForTimeout(700);
+  await p.click('.studio-back'); await p.waitForTimeout(400);
+  await p.click('dialog.confirm-sheet [data-confirm-yes]'); await p.waitForTimeout(700);
   ok('unsaved changes: confirming leaves without saving', /\/account$/.test(p.url()) && !/Changed Name/.test(await text(p)));
   await go(p, '/account/profile');
   await p.click('.studio-back'); await p.waitForTimeout(700);
-  ok('no changes: closing leaves without asking', /\/account$/.test(p.url()));
+  ok('no changes: closing leaves without asking', /\/account$/.test(p.url()) && await p.locator('dialog.confirm-sheet').count() === 0);
+  await p.click('a[href="/account/profile"]'); await p.waitForTimeout(700);
+  await p.fill('input[name="username"]', 'back.test');
+  await p.goBack(); await p.waitForTimeout(600);
+  ok('unsaved changes: browser Back asks too; Keep editing stays on the page', await p.locator('dialog.confirm-sheet[open]').count() === 1 && /\/account\/profile$/.test(p.url()));
+  await p.click('dialog.confirm-sheet [data-confirm-no].btn'); await p.waitForTimeout(400);
+  ok('after Keep editing the edit is still there', /\/account\/profile$/.test(p.url()) && (await p.inputValue('input[name="username"]')) === 'back.test');
+  await p.goBack(); await p.waitForTimeout(500);
+  await p.click('dialog.confirm-sheet [data-confirm-yes]'); await p.waitForTimeout(800);
+  ok('Back then Discard leaves the page', /\/account$/.test(p.url()));
+  await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic'])));
+  await go(p, '/account/settings'); await p.waitForTimeout(1200);
+  const before = await p.evaluate(() => JSON.parse(localStorage.getItem('enveloped.favourites.v1') ?? '[]').length);
+  await p.click('[data-clear-device]'); await p.waitForTimeout(400);
+  const clearText = await p.locator('dialog.confirm-sheet[open]').innerText().catch(() => '');
+  await p.click('dialog.confirm-sheet [data-confirm-yes]'); await p.waitForTimeout(600);
+  ok('settings: clearing names the account when signed in and clears after confirming', before >= 1 && /from this device and your account/.test(clearText) && (await p.evaluate(() => JSON.parse(localStorage.getItem('enveloped.favourites.v1') ?? '[]').length)) === 0, clearText);
+  await go(p, '/account');
   await p.focus('[data-tab="invitations"]'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
   ok('keyboard: arrow + Enter opens the Saved tab', /\/account\/saved$/.test(p.url()) && await p.evaluate(() => document.activeElement?.getAttribute('data-tab')) === 'saved');
   await p.locator('[data-panel="saved"] [data-storage-info] summary').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(200);
   ok('keyboard: the storage information opens with Enter', await p.locator('[data-panel="saved"] [data-storage-info]').evaluate((d) => d.open));
+  // A processed picture that cannot fit the 2 MB upload limit is explained in the editor, not sent to be refused.
+  await go(p, '/account/profile');
+  await p.evaluate(() => { HTMLCanvasElement.prototype.toBlob = function (cb) { cb(new Blob([new Uint8Array(3 * 1024 * 1024)], { type: 'image/jpeg' })); }; });
+  await p.click('[data-photo="cover"]'); await p.waitForTimeout(300);
+  await p.setInputFiles('[data-photo-file]', { name: 'c.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }); await p.waitForTimeout(600);
+  await p.click('[data-photo-save]'); await p.waitForTimeout(400);
+  ok('oversized processed picture: the editor explains it and stays open; nothing is queued for upload', /too detailed to save/.test(await p.locator('[data-photo-error]').innerText()) && await p.locator('dialog.photo-sheet[open]').count() === 1);
   await c.close();
+  // Demo editor: Close goes Back in history when the visitor came from the studio; unsaved changes still ask.
+  const dm = await ctx(384, 832);
+  await go(dm.p, '/account?demo=1'); await dm.p.click('a[href="/account/profile"]'); await dm.p.waitForTimeout(700);
+  await dm.p.fill('input[name="displayName"]', 'Demo Changed');
+  await dm.p.click('.studio-back'); await dm.p.waitForTimeout(600);
+  const askedDemo = await dm.p.locator('dialog.confirm-sheet[open]').count() === 1;
+  await dm.p.click('dialog.confirm-sheet [data-confirm-no].btn'); await dm.p.waitForTimeout(400);
+  ok('demo editor: Close (history Back) with unsaved changes asks; Keep editing stays', askedDemo && /\/account\/profile$/.test(dm.p.url()) && (await dm.p.inputValue('input[name="displayName"]')) === 'Demo Changed');
+  await dm.c.close();
+  // Privacy page: account features described, unresolved details listed as publication blockers.
+  const q = await ctx(384, 832);
+  await go(q.p, '/privacy');
+  const pv = await text(q.p);
+  ok('privacy page describes email sign-in, private profiles, synced saved designs and processed pictures', /6-digit code/.test(pv) && /Your profile is private/.test(pv) && /kept in step with the list in this browser/.test(pv) && /removes camera and location details/.test(pv) && !/has no accounts/.test(pv));
+  ok('privacy page lists retention, provider/region, sender and legal review as unresolved', /How long account profiles, pictures and saved designs are kept/.test(pv) && /region where account data is stored/.test(pv) && /Sign-in email sender/.test(pv) && /not been legally reviewed/.test(pv));
+  await q.p.screenshot({ path: `${OUT}/384-privacy.jpg`, fullPage: true, type: 'jpeg', quality: 82 });
+  await q.c.close();
 }
 
 await b.close();

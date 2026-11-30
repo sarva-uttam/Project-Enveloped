@@ -1,6 +1,8 @@
 // NOTE (30 Nov 2026): parts of this older check still target the pre-v7 video hero (.hero-media__video) and the
 // unconfigured WhatsApp state, so it is stale and not part of the current suite; see e2e/integrated-review.mjs,
 // e2e/home-hero.mjs and e2e/home-refinements.mjs.
+// 1 Dec 2026: the account and saved-design expectations (section 5) are current; each section now runs on its own, the
+// video-hero sections are skipped (LEGACY_HERO=1 runs them), and the remaining stale public-site checks report FAIL.
 // Review checks for the public website (desktop Chromium; phone sizes are emulated viewports, not physical phones).
 //   CONFIGURED build:  VITE_WHATSAPP_NUMBER=10000000000 VITE_SURVEY_URL=https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform \
 //                      VITE_SURVEY_TEMPLATE_FIELD=entry.1000000 npx vite build && npm run preview
@@ -34,9 +36,14 @@ async function ctx(opts = {}, { shell = false } = {}) {
 const revealAll = (p) => p.evaluate(() => document.querySelectorAll('[data-reveal]').forEach((e) => e.classList.add('is-revealed')));
 const overflow = (p) => p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 const settle = (p, ms = 450) => p.waitForTimeout(ms);
+// Each numbered section runs on its own: a stale section (see the note at the top) is recorded as a failure with its
+// error, and the remaining sections still run.
+async function section(label, fn) {
+  try { await fn(); } catch (e) { ok(`section ${label} ran to completion`, false, String(e).split('\n')[0]); }
+}
 
 // 1. Layout at each viewport: screenshots + horizontal overflow on the main routes.
-{
+await section('1', async () => {
   const c = await ctx();
   const p = await c.newPage();
   for (const [w, h] of VIEWPORTS) {
@@ -61,10 +68,13 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const notFound = await p.goto(BASE + '/nope').then(() => p.locator('h1').textContent());
   ok('unknown address shows the helpful not-found page', /empty/i.test(notFound ?? ''), notFound);
   await c.close();
-}
+});
 
 // 1b. Hero animation, story and personalisation example.
-{
+// Stale since the v7 hero (no video): skipped unless LEGACY_HERO=1; the current hero is checked by e2e/home-hero.mjs
+// and e2e/home-refinements.mjs.
+if (process.env.LEGACY_HERO !== '1') console.log('SKIP 1b: pre-v7 video hero checks (see e2e/home-hero.mjs)');
+else {
   const c = await ctx(); const p = await c.newPage();
   for (const [w, h] of [[360, 740], [384, 832]]) {
     await p.setViewportSize({ width: w, height: h });
@@ -115,7 +125,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
 }
 
 // 1b2. Hero fallback: if the video cannot load, the still image stays and nothing breaks.
-{
+// Stale since the v7 hero (no video): skipped unless LEGACY_HERO=1; the current hero is checked by e2e/home-hero.mjs
+// and e2e/home-refinements.mjs.
+if (process.env.LEGACY_HERO !== '1') console.log('SKIP 1b2: pre-v7 video hero checks (see e2e/home-hero.mjs)');
+else {
   const c = await ctx(); await c.route(/\/media\/hero\/.*\.(mp4|webm)$/, (r) => r.abort());
   const p = await c.newPage(); await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1200);
   const fb = await p.evaluate(() => ({ still: document.querySelector('.hero-media__still').naturalWidth, playing: document.querySelector('[data-hero-media]').classList.contains('is-playing'), stillOpacity: getComputedStyle(document.querySelector('.hero-media__still')).opacity }));
@@ -124,7 +137,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
 }
 
 // 1c. Home carousel: position indicator and buttons; opening a design and Back restores page and carousel position.
-{
+await section('1c', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1200);
   await p.locator('[data-rail-nav]').scrollIntoViewIfNeeded(); await settle(p, 300);
@@ -142,10 +155,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const back = await p.evaluate(() => ({ y: Math.round(scrollY), pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }));
   ok('carousel card morphs from the tapped copy; Back restores the page and carousel position', named && fwd[0] === 'rail' && Math.abs(back.y - y0) <= 4 && back.pos === '2' && Math.abs(back.left - after.left) <= 4, { fwd: fwd.slice(0, 2), y0, back });
   await c.close();
-}
+});
 
 // 2. Categories, filters and the empty state (mobile).
-{
+await section('2', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
   const all = await p.locator('[data-results] .card:not(.card--custom)').count();
@@ -176,10 +189,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const focusBack = await p.evaluate(() => document.activeElement?.matches('[data-open-filter]'));
   ok('Escape closes the filter panel and returns focus to its button', focusBack && !(await p.evaluate(() => document.querySelector('#filter-sheet').open)));
   await c.close();
-}
+});
 
 // 3. Open a template and return to the same browsing position (in-page link and browser Back), plus a deep link.
-{
+await section('3', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
   const card = p.locator('.card__link[href="/templates/birthday-surprise"]');
@@ -216,10 +229,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await d.click('[data-back]'); await d.waitForURL(/\/templates$/);
   ok('return link on a deep-linked template opens the collection', new URL(d.url()).pathname === '/templates');
   await c.close();
-}
+});
 
 // 4. Concepts are not mistaken for playable templates.
-{
+await section('4', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/templates/red-envelope`, { waitUntil: 'networkidle' });
   const info = await p.evaluate(() => ({
@@ -239,10 +252,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   }
   ok('no Play buttons or links anywhere', plays.length === 0, plays);
   await c.close();
-}
+});
 
 // 5. Saved designs (device only; no account provider configured).
-{
+await section('5', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
   ok('empty saved-designs state says saving is on this device', /Nothing saved yet/.test(await p.locator('main h2').first().textContent()) && /on this device/.test(await p.locator('[data-storage-info]').textContent()));
@@ -265,15 +278,20 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('button[data-fav="christmas-magic"]'); await settle(p, 700);
   ok('removing the saved design returns to the empty state', /Nothing saved yet/.test(await p.locator('main h2').first().textContent()));
   await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
-  const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, status: document.querySelector('.account__status h2')?.textContent, signIn: [...document.querySelectorAll('main a, main button')].filter((e) => /sign.?in|log.?in|create account/i.test(e.textContent)).length, inputs: document.querySelectorAll('input[type="password"], input[type="email"]').length, clear: !!document.querySelector('[data-clear-device]'), saved: !!document.querySelector('main a[href="/favourites"]') }));
-  ok('/account is its own page: honest status, no sign-in control or fake form, links to saved designs and data controls', acct.h1 === 'Your account' && /not available yet/.test(acct.status ?? '') && acct.signIn === 0 && acct.inputs === 0 && acct.clear && acct.saved, acct);
+  // Account studio with accounts not configured (production today): honest status, no sign-in control or form,
+  // device-saved designs and their controls still reachable (Saved and Settings tabs).
+  const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, status: document.querySelector('.studio-intro__text')?.textContent, signIn: [...document.querySelectorAll('main a, main button')].filter((e) => /sign.?in|log.?in|create account/i.test(e.textContent)).length, inputs: document.querySelectorAll('main input[type="password"], main input[type="email"]').length, saved: !!document.querySelector('main a[href="/account/saved"]'), settings: !!document.querySelector('main a[href="/account/settings"]') }));
+  ok('/account is its own page: honest status, no sign-in control or fake form, links to saved designs and settings', acct.h1 === 'Your invitation studio' && /Signing in is not available yet/.test(acct.status ?? '') && acct.signIn === 0 && acct.inputs === 0 && acct.saved && acct.settings, acct);
+  await p.click('main a[href="/account/settings"]'); await settle(p, 500);
+  ok('/account settings keeps the device controls: saving switch and confirmed clearing', await p.locator('[data-device-saving]').count() === 1 && await p.locator('[data-clear-device]').count() === 1);
+  await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
   const header = await p.evaluate(() => ({ account: document.querySelector('.site-header a[href="/account"]')?.getAttribute('aria-current'), saved: document.querySelector('.site-header [data-saved-target]')?.getAttribute('href') }));
   ok('header has separate Account and Saved designs entries', header.account === 'page' && header.saved === '/favourites', header);
   await c.close();
-}
+});
 
 // 6. Enquiry handoffs.
-{
+await section('6', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   await p.click('.detail__cta [data-enquire]');
@@ -330,10 +348,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const custom = await p.evaluate(() => ({ about: document.querySelector('.enquiry__about')?.textContent, example: document.querySelector('dialog.enquiry .brief-example blockquote')?.textContent ?? '', optional: /optional/.test(document.querySelector('dialog.enquiry .brief-example')?.textContent ?? ''), survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null }));
   ok('custom request opens its own enquiry with an example brief and says references are optional', /Custom request/.test(custom.about) && custom.example.length > 40 && custom.optional && (MODE !== 'configured' || new URL(custom.survey).searchParams.get('entry.1000000') === 'Custom request'), custom);
   await c.close();
-}
+});
 
 // 7. Mobile menu and keyboard.
-{
+await section('7', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   await p.keyboard.press('Tab');
@@ -361,10 +379,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.screenshot({ path: `${OUT}/shots/384x832-keyboard-focus.png` });
   ok('keyboard focus is visible on cards', focusStyle !== 'none', focusStyle);
   await c.close();
-}
+});
 
 // 8. Reduced motion.
-{
+await section('8', async () => {
   const c = await ctx({ reducedMotion: 'reduce' }); const p = await c.newPage();
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' });
   const r = await p.evaluate(() => {
@@ -382,10 +400,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   const hero = await p.evaluate(() => ({ video: document.querySelectorAll('.hero-media video').length, still: document.querySelector('.hero-media__still')?.getAttribute('src') }));
   ok('reduced motion: no video is requested; the settled (open) still is shown', hero.video === 0 && media.length === 0 && /open\.webp$/.test(hero.still ?? ''), { ...hero, media });
   await c.close();
-}
+});
 
 // 9. Resizing between phone and desktop on one page.
-{
+await section('9', async () => {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   const seq = [];
@@ -395,10 +413,10 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   }
   ok('resizing keeps the layout intact (action bar only on phones)', seq.every((s) => s.overflow <= 0 && s.actionBar === (s.w < 900)), seq);
   await c.close();
-}
+});
 
 // 10. Motion recording (phone viewport) — browse, open a template, return, favourite, enquiry envelope.
-{
+await section('10', async () => {
   const c = await ctx({ recordVideo: { dir: `${OUT}/video`, size: { width: 384, height: 832 } } });
   const p = await c.newPage();
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 27500); // three full hero cycles (8.9 s each)
@@ -415,7 +433,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   await p.click('[data-open-menu]'); await settle(p, 900);
   await p.keyboard.press('Escape'); await settle(p, 600);
   await c.close();
-}
+});
 
 // 11. Development-only mobile preview shell (dev server).
 if (DEV) {

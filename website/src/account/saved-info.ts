@@ -4,6 +4,7 @@ import { esc } from '../lib/dom';
 import { favourites } from '../state';
 import { ICON } from '../ui/icons';
 import { notify } from '../ui/notice';
+import { confirmDialog } from '../ui/confirm';
 import { accountState } from './session';
 
 export const plural = (n: number): string => `${n} saved design${n === 1 ? '' : 's'}`;
@@ -23,11 +24,12 @@ export function storageInfo(): string {
 }
 
 /** Clearing is confirmed first. Signed in, the removal also reaches the account (the normal sync sends it). */
-export function clearSaved(): void {
+export async function clearSaved(): Promise<void> {
   const n = favourites.list().length;
   if (!n) { notify('There are no saved designs to clear.'); return; }
   const where = signedIn() ? 'from this device and your account' : 'from this device';
-  if (!window.confirm(`Remove ${plural(n)} ${where}? This cannot be undone.`)) return;
+  const yes = await confirmDialog({ title: 'Clear saved designs?', message: `Remove ${plural(n)} ${where}? This cannot be undone.`, confirm: 'Clear' });
+  if (!yes) return;
   favourites.clear();
   notify(`Saved designs cleared ${where}.`);
 }
