@@ -43,9 +43,7 @@
 .story-shot { position: absolute; inset: 0; margin: 0; overflow: hidden; opacity: 0; transform: scale(1.025); transition: opacity .45s ease, transform .6s var(--ease-out); }
 .story-shot.is-on { opacity: 1; transform: none; }
 .story-shot__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* Wider artwork is shown whole, over a soft, dimmed copy of itself, so nothing important is cropped. */
-.story-shot--contain .story-shot__img { object-fit: contain; }
-.story-shot__backdrop { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(16px) saturate(1.15) brightness(.78); }
+/* Every illustration fills the screen; each has its own focal position (inline object-position, see story.ts). */
 @media (prefers-reduced-motion: reduce) { .story-shot { transition: none; transform: none; } }
 :root[data-motion="reduce"] .story-shot { transition: none; transform: none; }
 @media (min-width: 900px) {
