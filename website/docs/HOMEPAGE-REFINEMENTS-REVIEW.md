@@ -4,6 +4,34 @@
 approved. The approved hero choreography (entrance, impact, sparks, cascade, video playlist, placement) and the
 Christmas Magic application are unchanged.
 
+## Update — 30 Nov 2026 (later the same day)
+
+- **Inside an invitation** now shows the four owner-approved illustrations (Enter, Explore, Discover, Read) inside
+  the existing phone, with short stage text and a restrained crossfade. Enter and Explore are wider than the phone
+  screen, so they are shown whole over a soft blurred copy of themselves; Discover and Read fill the screen. The
+  credit reads "Illustrations of Christmas Magic". The gameplay recording, its stills, timeline and capture script
+  were removed, so the section downloads no video (the hero playlist is untouched). Originals:
+  `assets/story/inside-an-invitation-2026-11-30/`; web copies: `tools/story-art/build.mjs`.
+- **Surveys connected:** "Quick enquiry" opens the short survey (`forms.gle/yhWxfbwxGxMbo9Lv8`) and "Detailed
+  brief" opens the detailed one (`forms.gle/8JgB2FGb8UYp9Fqn7`), each with a one-line explanation; WhatsApp stays
+  as the alternative; custom requests offer the Detailed brief. No prefill field id is verified, so the design name
+  is not carried and the panel asks visitors to mention it. Opening a form never claims it was submitted.
+- Checks: `e2e/home-refinements.mjs` 66/66. The "Footage" section below is superseded.
+
+## Update — 30 Nov 2026 (later the same day)
+
+- **Inside an invitation** now shows the four owner-approved illustrations (Enter, Explore, Discover, Read) inside
+  the existing phone, with short stage text and a restrained crossfade. Enter and Explore are wider than the phone
+  screen, so they are shown whole over a soft blurred copy of themselves; Discover and Read fill the screen. The
+  credit reads "Illustrations of Christmas Magic". The gameplay recording, its stills, timeline and capture script
+  were removed, so the section downloads no video (the hero playlist is untouched). Originals:
+  `assets/story/inside-an-invitation-2026-11-30/`; web copies: `tools/story-art/build.mjs`.
+- **Surveys connected:** "Quick enquiry" opens the short survey (`forms.gle/yhWxfbwxGxMbo9Lv8`) and "Detailed
+  brief" opens the detailed one (`forms.gle/8JgB2FGb8UYp9Fqn7`), each with a one-line explanation; WhatsApp stays
+  as the alternative; custom requests offer the Detailed brief. No prefill field id is verified, so the design name
+  is not carried and the panel asks visitors to mention it. Opening a form never claims it was submitted.
+- Checks: `e2e/home-refinements.mjs` 66/66. The "Footage" section below is superseded.
+
 ## What changed
 
 | Area | Change |

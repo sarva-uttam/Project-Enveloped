@@ -353,3 +353,25 @@ website/docs/HOMEPAGE-REFINEMENTS-REVIEW.md.
   email (entered by the owner once the domain email exists), WhatsApp, survey links and later configuration. Public
   configuration stays separate from private credentials. No settings page was built.
 
+## 30 November 2026 — approved illustrations for "Inside an invitation"; both surveys connected (PR #21, draft)
+
+- **Supersedes the gameplay recording of the same day:** the owner approved four display illustrations (Enter,
+  Explore, Discover, Read). They are shown in the existing phone presentation, whole and uncropped, and credited as
+  illustrations. The video, its stills, timeline and capture script were removed. The hero playlist is unchanged.
+- **Surveys:** the owner supplied both respondent links. They were verified as public Google Forms `viewform` pages
+  that open without sign-in, and are kept in `website/.env` beside the WhatsApp number (public values, central
+  configuration for the future owner settings). The design name is not pre-filled, because no verified field id
+  exists. No automatic return or thank-you redirect is promised.
+- **Audit:** `docs/project/FEATURE-STATUS-CHECKLIST.md` records the real status of every requested feature.
+
+## 30 November 2026 — approved illustrations for "Inside an invitation"; both surveys connected (PR #21, draft)
+
+- **Supersedes the gameplay recording of the same day:** the owner approved four display illustrations (Enter,
+  Explore, Discover, Read). They are shown in the existing phone presentation, whole and uncropped, and credited as
+  illustrations. The video, its stills, timeline and capture script were removed. The hero playlist is unchanged.
+- **Surveys:** the owner supplied both respondent links. They were verified as public Google Forms `viewform` pages
+  that open without sign-in, and are kept in `website/.env` beside the WhatsApp number (public values, central
+  configuration for the future owner settings). The design name is not pre-filled, because no verified field id
+  exists. No automatic return or thank-you redirect is promised.
+- **Audit:** `docs/project/FEATURE-STATUS-CHECKLIST.md` records the real status of every requested feature.
+

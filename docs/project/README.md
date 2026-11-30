@@ -6,6 +6,7 @@
 | [Open decisions](OPEN-DECISIONS.md) | Questions that have not become approved requirements |
 | [Decision history](DECISION-HISTORY.md) | Dated owner decisions and factual implementation/recovery records |
 | [Package 7 release preparation](RELEASE-PREPARATION-PACKAGE-7.md) | Website integration order and the deferred publication checklist |
+| [Feature-status checklist](FEATURE-STATUS-CHECKLIST.md) | Audited status of every requested feature (working / partial / review-demo only / documented only / missing / superseded) |
 | [Next development roadmap](ROADMAP-NEXT-DEVELOPMENT.md) | Prioritised plan for contact connections, accounts, admin, projects, delivery, quotations, RSVP and publication |
 
 For production instructions use [the six-phase workflow](../workflow/README.md). For commercial requirements use [product documents](../product/README.md). Status reports do not replace source-commit verification or owner visual review.

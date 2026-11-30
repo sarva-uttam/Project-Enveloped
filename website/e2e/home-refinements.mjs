@@ -1,7 +1,7 @@
 // Checks for the 30 Nov 2026 homepage and contact refinements (desktop Chromium; phone sizes are emulated viewports):
 // marquee (no Pause word, no Concept labels, one treatment, discreet stop, reduced motion), no "Coming up" section,
-// the silent story recording (load on approach, fast-forward and settle, rapid and backward selection, off-screen
-// pause, media failure, reduced motion), the personalisation example, the guests section, WhatsApp destinations and
+// "Inside an invitation" (four approved illustrations: order, phone presentation, whole artwork, steps, keyboard,
+// reduced motion, no video downloads), the personalisation example, the guests section, WhatsApp destinations and
 // prepared messages, and horizontal overflow. Run against `npm run dev` (BASE defaults to http://127.0.0.1:5190).
 // wa.me and Google Forms requests are blocked: nothing is opened or sent.
 import { chromium } from 'playwright-core';
@@ -57,90 +57,53 @@ const settleHero = async (p) => { await p.goto(base + '/?hx=played'); await p.wa
 }
 {
   const { c, p } = await ctx({ reducedMotion: 'reduce' });
-  const vids = []; p.on('request', (r) => { if (r.url().includes('/media/story/') && r.url().endsWith('.webm')) vids.push(r.url()); });
+  const media = []; p.on('request', (r) => { if (/\.(webm|mp4)(\?|$)/.test(r.url()) && r.url().includes('/story')) media.push(r.url()); });
   await p.goto(base); await p.waitForTimeout(800);
   const rm = await p.evaluate(() => ({ still: document.querySelector('[data-mq]').classList.contains('is-still'), scroll: getComputedStyle(document.querySelector('[data-mq-viewport]')).overflowX, toggle: document.querySelector('[data-mq-toggle]').hidden, copies: document.querySelectorAll('[data-mq-copy]').length }));
   ok('reduced motion: stationary, manually scrollable row without the control', rm.still && rm.scroll === 'auto' && rm.toggle && rm.copies === 0, rm);
   await p.locator('.story').scrollIntoViewIfNeeded(); await p.waitForTimeout(600);
-  await p.click('[data-chapter="2"]'); await p.waitForTimeout(300);
-  const st = await p.evaluate(() => ({ state: document.querySelector('[data-story-screen]').dataset.state, img: document.querySelector('[data-story-still]').getAttribute('src'), title: document.querySelector('[data-story-title]').textContent }));
-  ok('reduced motion: story switches straight to the matching still and downloads no video', st.state === 'stills' && st.img.endsWith('chapter-3.jpg') && st.title === 'Hands reach in' && vids.length === 0, { ...st, vids });
+  await p.click('[data-chapter="2"]'); await p.waitForTimeout(80);
+  const st = await p.evaluate(() => { const on = document.querySelector('.story-shot.is-on'); return { shot: on.dataset.shot, opacity: getComputedStyle(on).opacity, title: document.querySelector('[data-story-title]').textContent }; });
+  ok('reduced motion: the story changes picture at once (no crossfade) and nothing is played', st.shot === '2' && st.opacity === '1' && st.title === 'Discover' && media.length === 0, { ...st, media });
   await c.close();
 }
 
-// ── Story recording ──────────────────────────────────────────────────────────────────────────────────────────────
-const storyState = (p) => p.evaluate(() => { const v = document.querySelector('[data-story-video]'); return { state: document.querySelector('[data-story-screen]').dataset.state, t: +v.currentTime.toFixed(2), paused: v.paused, rate: v.playbackRate, n: document.querySelector('[data-story-n]').textContent, title: document.querySelector('[data-story-title]').textContent, src: v.getAttribute('src'), sel: document.querySelector('[data-chapter][aria-selected="true"]').dataset.chapter }; });
-{
-  const { c, p } = await ctx();
-  const vids = []; p.on('request', (r) => { if (r.url().endsWith('christmas-journey.webm')) vids.push(r.url()); });
+// ── Inside an invitation: four approved illustrations ───────────────────────────────────────────────────────────
+for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
+  const { c, p } = await ctx({ viewport: { width: w, height: h } });
+  const media = []; p.on('request', (r) => { if (/\.(webm|mp4)(\?|$)/.test(r.url()) && !r.url().includes('hero-letter') && !r.url().includes('/media/hero')) media.push(r.url()); });
   await settleHero(p);
-  ok('story video is not requested while far from the section', vids.length === 0 && !(await storyState(p)).src);
-  const credit = await p.locator('.story__credit').innerText();
-  ok('no development narration; accurate credit that does not promise a live demo', !/Still images|demo|interactive/i.test(await p.locator('.story').innerText()) && /Silent recording of Christmas Magic/.test(credit), credit);
-  await p.locator('.story').scrollIntoViewIfNeeded();
-  await p.waitForFunction(() => document.querySelector('[data-story-screen]').dataset.state === 'ready', null, { timeout: 15000 }).catch(() => {});
-  const times = await p.evaluate(async () => (await import('/src/content/story-timeline.json')).default.chapters);
-  const s0 = await storyState(p);
-  ok('the recording loads near the section and rests on step 1', s0.state === 'ready' && Math.abs(s0.t - times[0]) < 0.1 && s0.paused, s0);
-  await p.screenshot({ path: `${out}/screens/384-story-step1.png` });
-  // Forward one step: fast-forward through the footage, then settle on the step's moment.
-  const seen = new Set(); let moving = false, maxRate = 0;
-  await p.click('[data-chapter="2"]');
-  for (let i = 0; i < 60; i++) { const s = await storyState(p); seen.add(s.title); if (s.state === 'moving') { moving = true; maxRate = Math.max(maxRate, s.rate); } if (s.state === 'ready' && !s.paused === false && i > 2) break; await p.waitForTimeout(100); }
-  const s2 = await storyState(p);
-  ok('next step plays the footage in between at a faster rate, then settles on its moment', moving && maxRate >= 1.5 && maxRate <= 4 && s2.paused && Math.abs(s2.t - times[2]) < 0.1, { moving, maxRate, s2 });
-  ok('step text follows the moment on screen (passes step 2 on the way to step 3)', seen.has('Guided inside') && s2.title === 'Hands reach in' && s2.n === '3', [...seen]);
-  await p.screenshot({ path: `${out}/screens/384-story-step3.png` });
-  // Back: fade and jump, never reverse playback.
-  await p.click('[data-chapter="0"]'); await p.waitForTimeout(700);
-  const sb = await storyState(p);
-  ok('previous step jumps back to its moment', sb.paused && Math.abs(sb.t - times[0]) < 0.1 && sb.title === 'Open the link', sb);
-  // Rapid selection: the last choice wins and nothing is left half-way.
-  for (const i of [3, 1, 4, 2, 4]) { await p.click(`[data-chapter="${i}"]`); await p.waitForTimeout(60); }
-  await p.waitForFunction(() => document.querySelector('[data-story-screen]').dataset.state === 'ready' && document.querySelector('[data-story-video]').paused, null, { timeout: 8000 }).catch(() => {});
-  await p.waitForTimeout(300);
-  const sr = await storyState(p);
-  ok('rapid selection ends exactly on the last chosen step', sr.sel === '4' && sr.paused && Math.abs(sr.t - times[4]) < 0.1 && sr.title === 'Your message', sr);
-  await p.screenshot({ path: `${out}/screens/384-story-step5.png` });
-  // A multi-step move never cuts: any skip in the footage happens under the short fade.
-  await p.click('[data-chapter="0"]'); await p.waitForTimeout(700);
-  await p.evaluate(() => { window.__samples = []; const v = document.querySelector('[data-story-video]'), sc = document.querySelector('[data-story-screen]'); const tick = () => { window.__samples.push([+v.currentTime.toFixed(2), sc.classList.contains('is-jumping') || getComputedStyle(v).opacity < 0.5]); if (window.__samples.length < 400) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
-  await p.click('[data-chapter="4"]');
-  await p.waitForFunction((t5) => document.querySelector('[data-story-screen]').dataset.state === 'ready' && document.querySelector('[data-story-video]').paused && Math.abs(document.querySelector('[data-story-video]').currentTime - t5) < 0.2, times[4], { timeout: 8000 }).catch(() => {});
-  const cuts = await p.evaluate(() => { const s = window.__samples, out = []; for (let i = 1; i < s.length; i++) if (s[i][0] - s[i - 1][0] > 1.5 && !(s[i][1] || s[i - 1][1])) out.push([s[i - 1], s[i]]); return { cuts: out, faded: s.some((x) => x[1]), n: s.length }; });
-  ok('a multi-step move (1 → 5) never cuts: the skip ahead happens under a short fade', cuts.cuts.length === 0 && cuts.faded, cuts);
-  // Hidden tab during a move: playback stops on the chosen moment.
-  await p.click('[data-chapter="0"]'); await p.waitForTimeout(700); await p.click('[data-chapter="1"]'); await p.waitForTimeout(150);
-  const busy0 = await storyState(p);
-  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  await p.waitForTimeout(300);
-  const hid = await storyState(p);
-  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
-  ok('a hidden tab stops playback on the chosen moment', busy0.state === 'moving' && hid.paused && Math.abs(hid.t - times[1]) < 0.1, { busy0, hid });
-  // Browsing stays responsive during a move: a tap on a link still navigates.
-  await p.click('[data-chapter="0"]'); await p.waitForTimeout(500); await p.click('[data-chapter="4"]');
-  await p.waitForTimeout(150);
-  const busy = await storyState(p);
-  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(600);
-  const away = await storyState(p);
-  ok('scrolling away during a move stops playback on the chosen moment', busy.state === 'moving' && away.paused && Math.abs(away.t - times[4]) < 0.1, { busy, away });
-  await p.evaluate(() => document.querySelector('.story').scrollIntoView()); await p.waitForTimeout(300);
-  await p.click('[data-chapter="0"]'); await p.waitForTimeout(500); await p.click('[data-chapter="2"]'); await p.waitForTimeout(120);
-  const t0 = Date.now(); await p.click('.story__credit a'); await p.waitForURL('**/templates/christmas-magic'); const navMs = Date.now() - t0;
-  ok('a link tapped during a move responds at once', navMs < 1500, { navMs });
-  await p.goBack(); await p.waitForTimeout(800);
-  ok('Back returns to the homepage with the story usable', (await p.locator('[data-story]').count()) === 1 && errors.length === 0, errors);
-  await c.close();
-}
-{
-  const { c, p } = await ctx();
-  await c.route('**/media/story/christmas-journey.webm', (r) => r.abort());
-  await settleHero(p);
-  await p.locator('.story').scrollIntoViewIfNeeded(); await p.waitForTimeout(2500);
-  await p.click('[data-chapter="3"]'); await p.waitForTimeout(400);
-  const f = await p.evaluate(() => ({ state: document.querySelector('[data-story-screen]').dataset.state, fail: !document.querySelector('[data-story-fail]').hidden, img: document.querySelector('[data-story-still]').getAttribute('src'), loaded: document.querySelector('[data-story-still]').naturalWidth > 0, title: document.querySelector('[data-story-title]').textContent }));
-  ok('media failure: the matching still appears, with a quiet note, and steps keep working', f.state === 'stills' && f.fail && f.img.endsWith('chapter-4.jpg') && f.title === 'The gift opens', f);
-  await p.locator('.story').screenshot({ path: `${out}/screens/384-story-media-failure.png` });
+  await p.locator('.story').scrollIntoViewIfNeeded(); await p.waitForTimeout(900);
+  const titles = await p.locator('[data-chapter] .chapter__title').allInnerTexts();
+  const geo = async () => p.evaluate(() => {
+    const screen = document.querySelector('[data-story-screen]').getBoundingClientRect();
+    const on = document.querySelector('.story-shot.is-on'); const img = on.querySelector('.story-shot__img');
+    const r = img.getBoundingClientRect(); const ratio = img.naturalWidth / img.naturalHeight;
+    // The painted picture inside the img box (object-fit): whole picture visible when "contain".
+    const fit = getComputedStyle(img).objectFit;
+    const painted = fit === 'contain' ? (r.width / r.height > ratio ? { w: r.height * ratio, h: r.height } : { w: r.width, h: r.width / ratio }) : { w: Math.max(r.width, r.height * ratio), h: Math.max(r.height, r.width / ratio) };
+    return { loaded: img.complete && img.naturalWidth > 0, fit, inside: r.left >= screen.left - 1 && r.right <= screen.right + 1, wholeVisible: painted.w <= screen.width + 1 && painted.h <= screen.height + 1, phoneFrames: document.querySelectorAll('[data-story] .device').length, alt: img.alt, backdrop: !!on.querySelector('.story-shot__backdrop') };
+  });
+  const g = [];
+  for (let i = 0; i < 4; i++) { await p.click(`[data-chapter="${i}"]`); await p.waitForTimeout(700); g.push({ i, title: await p.locator('[data-story-title]').innerText(), sel: await p.locator(`[data-chapter="${i}"]`).getAttribute('aria-selected'), ...(await geo()) }); if (w === 384) await p.locator('.story').screenshot({ path: `${out}/screens/384-story-${i + 1}.png` }); }
+  if (w !== 384) await p.locator('.story').screenshot({ path: `${out}/screens/${w}-story.png` });
+  ok(`${w}: four steps in order (Enter, Explore, Discover, Read), each with its loaded picture and text`, titles.join() === 'Enter,Explore,Discover,Read' && g.every((x, i) => x.loaded && x.sel === 'true' && x.title === titles[i]), g.map((x) => [x.title, x.loaded]));
+  ok(`${w}: shown inside the one existing phone; the wider artwork (Enter, Explore) is shown whole over its blurred copy`, g.every((x) => x.inside && x.phoneFrames === 1 && x.alt.startsWith('Illustration')) && g[0].fit === 'contain' && g[0].wholeVisible && g[0].backdrop && g[1].fit === 'contain' && g[1].wholeVisible && g[2].fit === 'cover' && g[3].fit === 'cover', g);
+  ok(`${w}: the section downloads no video`, media.length === 0, media);
+  if (w === 384) {
+    const credit = await p.locator('.story__credit').innerText();
+    ok('credit names them as illustrations; no development narration', /Illustrations of Christmas Magic/.test(credit) && !/Still images|recording|demo|interactive/i.test(await p.locator('.story').innerText()), credit);
+    await p.click('[data-chapter="0"]'); await p.waitForTimeout(100);
+    const mid = await p.evaluate(() => [...document.querySelectorAll('.story-shot')].map((e) => +(+getComputedStyle(e).opacity).toFixed(2)));
+    await p.waitForTimeout(700);
+    const end = await p.evaluate(() => [...document.querySelectorAll('.story-shot')].map((e) => +getComputedStyle(e).opacity));
+    ok('steps change with a short crossfade (no abrupt swap)', mid.some((o) => o > 0.02 && o < 0.98) && end.join() === '1,0,0,0', { mid, end });
+    await p.focus('[data-chapter="0"]'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight');
+    ok('arrow keys move through the steps', (await p.locator('[data-story-title]').innerText()) === 'Discover' && (await p.evaluate(() => document.activeElement.dataset.chapter)) === '2');
+    for (const i of [3, 1, 2, 0, 3]) await p.click(`[data-chapter="${i}"]`);
+    await p.waitForTimeout(700);
+    ok('rapid selection ends on the last chosen step', (await p.locator('[data-story-title]').innerText()) === 'Read' && (await p.evaluate(() => document.querySelectorAll('.story-shot.is-on').length)) === 1);
+  }
   await c.close();
 }
 
@@ -195,18 +158,30 @@ const storyState = (p) => p.evaluate(() => { const v = document.querySelector('[
   await p.screenshot({ path: `${out}/screens/384-contact.png`, fullPage: true });
   await p.goto(base + '/templates/christmas-magic'); await p.waitForTimeout(500);
   await p.locator('[data-enquire]').first().click(); await p.waitForTimeout(700);
-  const sheet = await p.evaluate(() => { const d = document.querySelector('dialog.enquiry'); const acts = [...d.querySelectorAll('.sheet__actions > *')].map((e) => e.dataset.handoff ?? e.dataset.unavailable ?? e.className); return { acts, wa: d.querySelector('[data-handoff="whatsapp"]')?.getAttribute('href'), text: d.innerText }; });
-  ok('enquiry sheet: WhatsApp is the first, working action while the forms are not connected', sheet.acts[0] === 'whatsapp' && sheet.wa.startsWith(WA) && /"Christmas Magic" template/.test(msg(sheet.wa)), sheet.acts);
-  ok('forms keep an accurate "Not connected yet" state; WhatsApp no longer does', /Not connected yet/.test(sheet.text) && !/WhatsApp\s*Not connected/i.test(sheet.text), sheet.text.slice(0, 300));
+  const QUICK = 'https://forms.gle/yhWxfbwxGxMbo9Lv8', DETAILED = 'https://forms.gle/8JgB2FGb8UYp9Fqn7';
+  const sheet = await p.evaluate(() => { const d = document.querySelector('dialog.enquiry'); const a = (sel) => d.querySelector(sel); const note = (sel) => a(sel)?.closest('.enquiry-choice')?.querySelector('.enquiry-choice__note')?.textContent ?? null; return { quick: a('[data-survey="quick"]')?.getAttribute('href'), quickLabel: a('[data-survey="quick"]')?.textContent.trim(), quickNote: note('[data-survey="quick"]'), detailed: a('[data-survey="detailed"]')?.getAttribute('href'), detailedLabel: a('[data-survey="detailed"]')?.textContent.trim(), detailedNote: note('[data-survey="detailed"]'), wa: a('[data-handoff="whatsapp"]')?.getAttribute('href'), text: d.innerText, blank: [...d.querySelectorAll('[data-handoff="survey"]')].every((x) => x.target === '_blank' && /noopener/.test(x.rel)) }; });
+  ok('Quick enquiry opens the exact short survey, with a one-line explanation', sheet.quick === QUICK && /^Quick enquiry/.test(sheet.quickLabel) && /simple invitation, greeting or wish/.test(sheet.quickNote ?? ''), sheet);
+  ok('Detailed brief opens the exact detailed survey, with a one-line explanation', sheet.detailed === DETAILED && /^Detailed brief/.test(sheet.detailedLabel) && /personalised or custom project/.test(sheet.detailedNote ?? ''), sheet);
+  ok('WhatsApp stays available as an alternative, with the design named', sheet.wa?.startsWith(WA) && /"Christmas Magic" template/.test(msg(sheet.wa)), sheet.wa);
+  ok('no "Not connected yet" remains; no invented pre-fill (the panel asks to mention the design)', !/Not connected yet/i.test(sheet.text) && !/entry\./.test(sheet.quick + sheet.detailed) && /Please mention “Christmas Magic” in the form/.test(sheet.text) && sheet.blank, sheet.text.slice(0, 400));
+  const [form] = await Promise.all([c.waitForEvent('page').catch(() => null), p.locator('dialog [data-survey="quick"]').click()]);
+  await form?.close().catch(() => {});
+  const fstatus = await p.locator('[data-handoff-status]').innerText();
+  ok('opening a form never claims it was submitted or received', /opened in a new tab/.test(fstatus) && /confirms when you submit/.test(fstatus) && !/(received|thank you|sent)/i.test(fstatus), fstatus);
   const [popup] = await Promise.all([c.waitForEvent('page').catch(() => null), p.locator('dialog [data-handoff="whatsapp"]').click()]);
   await popup?.close().catch(() => {});
   const status = await p.locator('[data-handoff-status]').innerText();
   ok('after tapping, the site says the message is sent only when the visitor presses Send', /sent only when you press Send/.test(status), status);
   await p.screenshot({ path: `${out}/screens/384-enquiry-sheet.png` });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+  await p.goto(base + '/custom'); await p.waitForTimeout(500);
+  await p.locator('[data-enquire]').first().click(); await p.waitForTimeout(700);
+  const cs = await p.evaluate(() => { const d = document.querySelector('dialog.enquiry'); return { quick: !!d.querySelector('[data-survey="quick"]'), detailed: d.querySelector('[data-survey="detailed"]')?.getAttribute('href'), wa: !!d.querySelector('[data-handoff="whatsapp"]') }; });
+  ok('custom request offers the Detailed brief (and WhatsApp), not the quick form', !cs.quick && cs.detailed === DETAILED && cs.wa, cs);
   await p.keyboard.press('Escape');
-  let notConnected = 0;
-  for (const path of ['/', '/contact', '/custom', '/templates/christmas-magic', '/how-it-works']) { await p.goto(base + path); await p.waitForTimeout(300); notConnected += await p.getByText(/WhatsApp not connected/i).count(); }
-  ok('no page says WhatsApp is not connected', notConnected === 0, notConnected);
+  let notConnected = 0; // WhatsApp and both surveys are connected
+  for (const path of ['/', '/contact', '/custom', '/templates/christmas-magic', '/how-it-works']) { await p.goto(base + path); await p.waitForTimeout(300); notConnected += await p.getByText(/not connected/i).count(); }
+  ok('no page says WhatsApp or a form is not connected', notConnected === 0, notConnected);
   await c.close();
 }
 
