@@ -16,13 +16,14 @@ import { notify } from '../ui/notice';
 import { favourites, router } from '../state';
 import { LANGUAGES, PLATFORMS, displayNameError, nextAction, usernameError, type PhotoKind, type PhotoSource, type StudioProject } from '../account/model';
 import { openPhotoSheet } from '../account/photo-editor';
-import { activeDemo as sourceDemo, demoAvailable, syncDemoFlag, updateDemoProfile } from '../account/source';
+import { activeDemo as sourceDemo, syncDemoFlag, updateDemoProfile } from '../account/source';
 import { accountState } from '../account/session';
-import { liveNotice, liveProfile, liveProfileView, liveSavedNote, liveSettings, liveSummary, mountLiveNotice, mountLiveSaved, mountLiveSettings, signedIn } from './account-live';
-import { avatar, demoBanner, iconButton, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, summaryLine, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
+import { focusedFooter, guardUnsaved, liveIntro, liveProfile, liveProfileView, liveSettings, liveSyncNote, mountLiveNotice, mountLiveSaved, mountLiveSettings, signedIn } from './account-live';
+import { avatar, demoBanner, iconButton, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
 import { syncFavouriteButtons } from '../ui/favourite-buttons';
+import { clearSaved, plural, storageInfo } from '../account/saved-info';
 
-const DEMO_NOTE = 'Review demonstration: nothing was saved or sent.';
+const DEMO_NOTE = 'Demo: nothing was saved or sent.';
 
 /** The sample data, only when nobody is genuinely signed in (or being signed in). */
 function activeDemo(): ReturnType<typeof sourceDemo> {
@@ -30,46 +31,41 @@ function activeDemo(): ReturnType<typeof sourceDemo> {
   return st === 'signed-in' || st === 'loading' ? null : sourceDemo();
 }
 
-function savedSummary(): string {
-  const n = favourites.list().length;
-  return n ? `${n} saved design${n > 1 ? 's' : ''} in this browser` : 'No saved designs in this browser yet';
-}
-
-/** Development only: a quiet way in to the review demonstration when it is off. */
-function demoEntry(): string {
-  return demoAvailable() && !activeDemo() ? `<p class="studio-dev-note">Development server: <a href="/account?demo=1">open the review demonstration</a> with sample data.</p>` : '';
-}
 
 interface Panel { title: string; description: string; html: string; mount?: (el: HTMLElement) => void | (() => void) }
 
-function shell(tab: StudioTab, panel: Panel): string {
+/** The studio heading: the profile for a signed-in person or the demonstration, otherwise one status message. */
+function head(): string {
   const demo = activeDemo();
-  const summary = demo ? summaryLine(demo.projects) : liveSummary();
-  return `${demo ? demoBanner() : ''}<section class="section section--flush studio"><div class="container container--narrow">
-    ${profileHeader(demo?.profile ?? liveProfile(), summary)}
-    ${demo ? '' : liveNotice()}
+  if (demo) return profileHeader(demo.profile);
+  const live = liveProfile();
+  return live ? profileHeader(live) : liveIntro();
+}
+
+function shell(tab: StudioTab, panel: Panel): string {
+  return `${activeDemo() ? demoBanner() : ''}<section class="section section--flush studio"><div class="container container--narrow">
+    ${head()}
     ${tabs(tab)}
     <div class="studio-panels" data-studio-panels>${panelHtml(tab, panel)}</div>
-    ${demoEntry()}
   </div></section>`;
 }
 
 const panelHtml = (tab: StudioTab, panel: Panel): string =>
   `<section class="studio-panel" role="tabpanel" id="panel-${tab}" aria-labelledby="tab-${tab}" data-panel="${tab}">${panel.html}</section>`;
 
-function onDevice(): string {
-  return `<div class="data-panel studio-device">
-    <div><h2 class="h4">Saved on this device</h2><p>You can browse, save designs and enquire without an account. This website keeps only your list of saved designs, in this browser (<a href="/account/saved">${savedSummary().toLowerCase()}</a>). Details you send through Google Forms or WhatsApp are covered by our <a href="/privacy">privacy information</a>.</p></div>
-  </div>`;
+// ── My invitations ───────────────────────────────────────────────────────────────────────────────────────────────
+/** Not signed in: the sign-in invitation is in the heading, so this panel only points to what works without it. */
+function deviceOnly(): string {
+  const n = favourites.list().length;
+  return `<p class="studio-quiet">${n ? `You have <a href="/account/saved">${plural(n)}</a> on this device.` : 'Designs you save with the heart appear under <a href="/account/saved">Saved</a>.'}</p>`;
 }
 
-// ── My invitations ───────────────────────────────────────────────────────────────────────────────────────────────
 function invitationsPanel(): Panel {
   const demo = activeDemo();
   return {
     title: 'My invitations',
     description: 'Your Enveloped studio: invitations, saved designs and settings.',
-    html: demo ? invitationsList(demo.projects) : signedIn() ? invitationsEmpty('signed-in') : `${invitationsEmpty(ACCOUNT.available ? 'signed-out' : 'unavailable')}${onDevice()}`,
+    html: demo ? invitationsList(demo.projects) : signedIn() ? invitationsEmpty() : deviceOnly(),
   };
 }
 
@@ -77,31 +73,25 @@ function invitationsPanel(): Panel {
 function savedList(): string {
   const saved = TEMPLATES.filter((t) => favourites.has(t.slug));
   if (!saved.length) {
-    return `<div class="empty studio-empty"><div class="empty__art empty__art--heart" aria-hidden="true">${ICON.heart}</div>
-      <h2>Nothing saved yet</h2><p>Tap the heart on any design to keep it here while you decide.</p>
-      <div class="empty__actions"><a class="btn btn--primary" href="/templates">Browse templates</a></div></div>`;
+    return `<div class="studio-empty-compact"><div class="studio-empty-compact__art studio-empty-compact__art--heart" aria-hidden="true">${ICON.heart}</div>
+      <h3 class="h4">Nothing saved yet</h3><p>Tap the heart on any design to keep it here.</p>
+      <a class="btn btn--primary" href="/templates">Browse templates</a></div>`;
   }
-  return `<div class="card-grid">${saved.map((t) => templateCard(t, true)).join('')}</div>`;
+  return `<div class="card-grid">${saved.map((t) => templateCard(t, true, undefined, { compact: true })).join('')}</div>`;
 }
 
 function savedPanel(): Panel {
   const live = signedIn();
-  const note = live ? 'Saved to your account.' : favourites.enabled() ? 'Saved in this browser, on this device.' : 'Saving on this device is switched off, so designs are kept for this visit only.';
-  const foot = live ? liveSavedNote()
-    : ACCOUNT.available ? '<p class="small muted studio-merge">Sign in to keep these on every device. Designs saved here are added to your account; nothing you saved is lost.</p>'
-    : '<p class="small muted studio-merge">When accounts open, designs saved on this device will be added to your account. Nothing you saved will be lost.</p>';
   return {
     title: 'Saved designs',
-    description: 'Designs you have saved in this browser.',
-    html: `<p class="saved-note studio-saved-note">${ICON.heart}<span>${note} <span data-saved-summary>${savedSummary()}</span>.</span></p>
-      <div data-saved-body>${savedList()}</div>
-      ${foot}`,
+    description: 'Designs you have saved.',
+    html: `<div class="studio-section-head"><h2 class="h4">Saved designs</h2>${storageInfo()}</div>
+      ${live ? liveSyncNote() : ''}
+      <div data-saved-body>${savedList()}</div>`,
     mount(el) {
       const host = el.querySelector<HTMLElement>('[data-saved-body]')!;
-      const summary = el.querySelector<HTMLElement>('[data-saved-summary]');
       let t = 0;
       const off = favourites.subscribe(() => {
-        if (summary) summary.textContent = savedSummary();
         clearTimeout(t);
         t = window.setTimeout(() => { host.innerHTML = savedList(); syncFavouriteButtons(); }, 350);
       });
@@ -112,19 +102,13 @@ function savedPanel(): Panel {
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────────────────────────────────────────
-const PLANNED_SETTINGS = [
-  ['Email', 'Where we send quotes, payment confirmations and your guest link.'],
-  ['Preferred discussion platform', 'WhatsApp, Instagram, Telegram, VK, X, TikTok or email only.'],
-  ['Language', 'The language we use with you: English, French or Mauritian Creole.'],
-  ['Notifications', 'Updates about progress, previews and hosting dates.'],
-  ['Privacy', 'See what we hold, download it, or delete your account.'],
-] as const;
-
 function deviceSettings(): string {
+  const n = favourites.list().length;
   return `<section class="settings-group" aria-labelledby="device-title">
-    <h2 id="device-title" class="studio-label">On this device</h2>
-    <div class="settings-row"><div><h3>Saving designs</h3><p>${favourites.enabled() ? 'On: saved designs stay in this browser.' : 'Off: designs are kept for this visit only.'}</p></div><a class="text-link" href="/cookies">Change ${ICON.arrowRight}</a></div>
-    <div class="settings-row"><div><h3>Saved designs</h3><p data-saved-summary>${savedSummary()}</p></div><button type="button" class="btn btn--ghost btn--sm" data-clear-device>Clear saved designs</button></div>
+    <h2 id="device-title" class="studio-label">Device storage</h2>
+    <label class="switch"><input type="checkbox" role="switch" name="device-saving" data-device-saving${favourites.enabled() ? ' checked' : ''} aria-describedby="device-saving-hint"><span class="switch__track" aria-hidden="true"></span><span>Keep saved designs on this device</span></label>
+    <p class="small muted" id="device-saving-hint" data-device-saving-hint>${favourites.enabled() ? 'On: they stay in this browser between visits.' : 'Off: designs are kept for this visit only.'}</p>
+    <div class="settings-row"><div><h3>Saved designs</h3><p data-saved-summary>${n ? plural(n) : 'None saved'}</p></div><button type="button" class="btn btn--ghost btn--sm" data-clear-device>Clear saved designs</button></div>
   </section>`;
 }
 
@@ -137,7 +121,7 @@ function toggle(name: string, label: string, on: boolean): string {
 
 function demoSettings(s: NonNullable<ReturnType<typeof activeDemo>>['settings']): string {
   return `<form class="settings-form" data-settings-form novalidate>
-      <section class="settings-group" aria-labelledby="contact-title"><h2 id="contact-title" class="studio-label">Contact</h2>
+      <section class="settings-group" aria-labelledby="contact-title"><h2 id="contact-title" class="studio-label">Contact preferences</h2>
         <label class="field"><span class="field__label">Email</span><input type="email" name="email" value="${esc(s.email)}" autocomplete="email" aria-describedby="email-error"><span class="field__error" id="email-error" hidden></span></label>
         ${select('platform', 'Preferred discussion platform', PLATFORMS, s.platform)}
         ${select('language', 'Language', LANGUAGES, s.language)}
@@ -149,34 +133,30 @@ function demoSettings(s: NonNullable<ReturnType<typeof activeDemo>>['settings'])
       </section>
       <button type="submit" class="btn btn--primary btn--block">Save settings</button>
     </form>
-    <section class="settings-group" aria-labelledby="privacy-title"><h2 id="privacy-title" class="studio-label">Privacy</h2>
-      <p class="small muted">Your profile is private. There are no public profiles, followers or feeds.</p>
+    ${deviceSettings()}
+    <section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Security and account</h2>
       <div class="settings-row"><div><h3>Your data</h3><p>Get a copy of what we hold about you.</p></div><button type="button" class="btn btn--ghost btn--sm" data-demo-action>Download my data</button></div>
-      <div class="settings-row"><div><h3>Delete account</h3><p>Removes your profile and account copy of saved designs. Delivered invitations keep their agreed hosting dates.</p></div><button type="button" class="btn btn--ghost btn--sm btn--danger" data-demo-action>Delete account</button></div>
+      <div class="settings-row"><div><h3>Delete account</h3><p>Delivered invitations keep their agreed hosting dates.</p></div><button type="button" class="btn btn--ghost btn--sm btn--danger" data-demo-action>Delete account</button></div>
     </section>`;
 }
 
 function settingsPanel(): Panel {
   const demo = activeDemo();
-  const accountPart = demo ? demoSettings(demo.settings)
-    : signedIn() ? liveSettings()
-    : ACCOUNT.available ? `<section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Account</h2>
-      <div class="settings-row"><div><h3>Not signed in</h3><p>Sign in to save your contact details, language and notification choices.</p></div><a class="btn btn--primary btn--sm" href="/account/sign-in?next=%2Faccount%2Fsettings">Sign in</a></div>
-    </section>`
-    : `<section class="settings-group" aria-labelledby="planned-title"><h2 id="planned-title" class="studio-label">With an account (not available yet)</h2>
-      <ul class="settings-planned">${PLANNED_SETTINGS.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join('')}</ul>
-    </section>`;
+  const html = demo ? demoSettings(demo.settings) : signedIn() ? liveSettings(deviceSettings()) : deviceSettings();
   return {
     title: 'Settings',
-    description: 'Device storage and account settings.',
-    html: `${deviceSettings()}${accountPart}`,
+    description: 'Contact preferences, notifications, device storage and account settings.',
+    html,
     mount(root) {
       const summary = root.querySelector<HTMLElement>('[data-saved-summary]');
-      const off = favourites.subscribe(() => { if (summary) summary.textContent = savedSummary(); });
-      root.querySelector('[data-clear-device]')?.addEventListener('click', () => {
-        if (!favourites.list().length) { notify('There are no saved designs on this device.'); return; }
-        favourites.clear();
-        notify('Saved designs cleared from this device.');
+      const off = favourites.subscribe(() => { if (summary) { const n = favourites.list().length; summary.textContent = n ? plural(n) : 'None saved'; } });
+      root.querySelector('[data-clear-device]')?.addEventListener('click', clearSaved);
+      const saving = root.querySelector<HTMLInputElement>('[data-device-saving]');
+      const hint = root.querySelector<HTMLElement>('[data-device-saving-hint]');
+      saving?.addEventListener('change', () => {
+        favourites.setEnabled(saving.checked);
+        if (hint) hint.textContent = saving.checked ? 'On: they stay in this browser between visits.' : 'Off: designs are kept for this visit only.';
+        notify(saving.checked ? 'Saved designs will be kept on this device.' : 'Saving on this device is off. Designs are kept for this visit only.');
       });
       root.querySelectorAll('[data-demo-action]').forEach((b) => b.addEventListener('click', () => notify(DEMO_NOTE)));
       const offLive = signedIn() ? mountLiveSettings(root) : () => {};
@@ -376,7 +356,7 @@ function profileUnavailable(): View {
   const st = accountState().status;
   const canSignIn = ACCOUNT.available && st !== 'loading';
   const heading = st === 'loading' ? 'Loading your profile…' : canSignIn ? (st === 'expired' ? 'Your session has ended' : 'Sign in to edit your profile') : 'Profiles arrive with sign-in';
-  const text = st === 'loading' ? 'One moment.' : canSignIn ? 'Your profile is private: only you and Enveloped can see it.' : ACCOUNT.reason;
+  const text = st === 'loading' ? 'One moment.' : canSignIn ? 'Your profile is visible only to you and Enveloped.' : ACCOUNT.reason;
   const action = canSignIn ? `<a class="btn btn--primary" href="/account/sign-in?next=%2Faccount%2Fprofile">Sign in</a>` : `<a class="btn btn--primary" href="/account">Back to your studio</a>`;
   return {
     title: 'Profile',
@@ -402,19 +382,20 @@ export function accountProfileView(): View {
   return {
     title: 'Edit profile',
     description: 'Edit your private profile.',
+    focused: true,
     html: `${demoBanner()}<section class="section section--flush studio"><div class="container container--narrow">
       <form class="profile-form" data-profile-form novalidate>
-        <div class="studio-topbar">${backControl('Cancel editing', ICON.close)}<h1 class="studio-topbar__title">Edit profile</h1><button type="submit" class="btn btn--primary btn--sm">Save</button></div>
+        <div class="studio-topbar">${backControl('Close', ICON.close)}<h1 class="studio-topbar__title">Edit profile</h1><button type="submit" class="btn btn--primary btn--sm">Save</button></div>
         <div class="profile-media">
           <div class="studio-cover${p.coverUrl ? ' has-image' : ''}" id="cover" data-cover-preview${p.coverUrl ? ` style="background-image:url('${esc(p.coverUrl)}')"` : ''}>
             ${iconButton(ICON.camera, photoLabel('cover', !!p.coverUrl), 'data-photo="cover"', 'studio-cover__edit')}
           </div>
           <div class="profile-media__avatar"><span data-avatar-preview>${avatar(p)}</span>${iconButton(ICON.camera, photoLabel('avatar', !!p.avatarUrl), 'data-photo="avatar"', 'profile-media__edit')}</div>
         </div>
-        <p class="small muted profile-media__note">Optional. In this demonstration, pictures stay on this device as a preview. Nothing is uploaded or saved permanently.</p>
         <label class="field"><span class="field__label">Display name</span><input name="displayName" value="${esc(p.displayName)}" maxlength="60" autocomplete="name" aria-describedby="name-error"><span class="field__error" id="name-error" hidden></span></label>
-        <label class="field"><span class="field__label">Username <span class="muted">(optional)</span></span><input name="username" value="${esc(p.username ?? '')}" autocapitalize="none" spellcheck="false" aria-describedby="username-hint username-error"><span class="field__hint" id="username-hint">Private: only you and Enveloped see it.</span><span class="field__error" id="username-error" hidden></span></label>
+        <label class="field"><span class="field__label">Username <span class="muted">(optional)</span></span><input name="username" value="${esc(p.username ?? '')}" autocapitalize="none" spellcheck="false" aria-describedby="username-error"><span class="field__error" id="username-error" hidden></span></label>
       </form>
+      ${focusedFooter()}
     </div></section>`,
     mount(root) {
       bindBack(root);
@@ -457,6 +438,8 @@ export function accountProfileView(): View {
         el.textContent = msg ?? '';
         return { input, bad: !!msg };
       };
+      const startPhotos = { avatar: draft.avatar?.url, cover: draft.cover?.url };
+      const unguard = guardUnsaved(form, () => draft.avatar?.url !== startPhotos.avatar || draft.cover?.url !== startPhotos.cover);
       let saved = false;
       form.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -471,10 +454,12 @@ export function accountProfileView(): View {
           coverUrl: draft.cover?.url, coverSource: draft.cover?.source,
         });
         saved = true;
+        unguard();
         notify('Profile updated for this demonstration only. It resets when the page reloads.');
         router().navigate('/account', { replace: true });
       });
       return () => {
+        unguard();
         // Release preview images that were not kept (all of them when editing was cancelled).
         const keep = new Set<string>();
         if (saved) for (const d of Object.values(draft)) { if (d) { keep.add(d.url); if (d.source) keep.add(d.source.url); } }

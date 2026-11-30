@@ -20,8 +20,8 @@ export interface PhotoSheetOptions {
   track: (url: string) => void;
   /** A picture is set even without a kept original (a saved account picture): offers Remove but not Adjust. */
   hasPhoto?: boolean;
-  /** Replaces the local-preview note (real accounts explain what is uploaded instead). */
-  note?: string;
+  /** Photo-handling details for the help disclosure (real accounts explain what is uploaded; default: local preview). */
+  help?: string;
 }
 
 const TITLE: Record<PhotoKind, string> = { avatar: 'Profile picture', cover: 'Cover photo' };
@@ -68,7 +68,8 @@ export function openPhotoSheet(o: PhotoSheetOptions): void {
         ${has ? `<li><button type="button" class="photo-menu__item" data-photo-adjust>${ICON.crop}<span>Adjust position</span></button></li>` : ''}
         ${removable ? `<li><button type="button" class="photo-menu__item photo-menu__item--danger" data-photo-remove>${ICON.trash}<span>Remove photo</span></button></li>` : ''}
       </ul>
-      <p class="small muted">JPEG, PNG or WebP, up to 5 MB. ${esc(o.note ?? LOCAL_NOTE)}</p>`, '');
+      <p class="small muted">JPEG, PNG or WebP, up to 5 MB.</p>
+      <details class="photo-help"><summary>${ICON.info}<span>How your photo is handled</span></summary><p>${esc(o.help ?? LOCAL_NOTE)} <a href="/privacy">Privacy</a></p></details>`, '');
     if (error) showError(error);
     const input = d.querySelector<HTMLInputElement>('[data-photo-file]')!;
     input.addEventListener('change', () => {
@@ -132,8 +133,7 @@ export function openPhotoSheet(o: PhotoSheetOptions): void {
         <img src="${esc(src.url)}" alt="" draggable="false" data-photo-img>
       </div>
       <p class="small muted photo-crop__hint" id="photo-crop-hint">Drag to reposition. ${o.kind === 'avatar' ? 'The circle shows your picture.' : 'The band shows your cover.'}</p>
-      <label class="field photo-zoom"><span class="field__label">Zoom</span><input type="range" min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.01" value="${f.zoom}" data-photo-zoom></label>
-      <p class="small muted">${esc(o.note ?? LOCAL_NOTE)}</p>`,
+      <label class="field photo-zoom"><span class="field__label">Zoom</span><input type="range" min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.01" value="${f.zoom}" data-photo-zoom></label>`,
       `<button type="button" class="btn btn--ghost" data-photo-cancel>Cancel</button><button type="button" class="btn btn--primary" data-photo-save>Use photo</button>`);
     const box = d.querySelector<HTMLElement>('[data-photo-frame]')!;
     const img = d.querySelector<HTMLImageElement>('[data-photo-img]')!;

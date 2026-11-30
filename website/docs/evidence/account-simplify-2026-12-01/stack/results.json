@@ -1,0 +1,274 @@
+[
+  {
+    "name": "sign-in by emailed code creates an account and a private profile",
+    "pass": true
+  },
+  {
+    "name": "a customer reads only their own profile",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot change another customer’s profile",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot set photo paths directly",
+    "pass": true
+  },
+  {
+    "name": "saved designs are private to each customer",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot save into another customer’s list",
+    "pass": true
+  },
+  {
+    "name": "the same design saved twice is stored once",
+    "pass": true
+  },
+  {
+    "name": "an anonymous visitor reads no profiles or saves",
+    "pass": true
+  },
+  {
+    "name": "visitors see the public settings with the current values",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot add themselves as owner",
+    "pass": true
+  },
+  {
+    "name": "a self-chosen \"owner\" label in user metadata grants nothing",
+    "pass": true
+  },
+  {
+    "name": "the owner account without two-step sign-in cannot change settings",
+    "pass": true
+  },
+  {
+    "name": "two-step sign-in raises the owner session to aal2",
+    "pass": true
+  },
+  {
+    "name": "the owner with two-step sign-in can change public settings",
+    "pass": true
+  },
+  {
+    "name": "invalid public values are refused even for the owner",
+    "pass": true
+  },
+  {
+    "name": "the photo function accepts the editor’s picture",
+    "pass": true
+  },
+  {
+    "name": "the stored picture has no camera, location or other metadata",
+    "pass": true
+  },
+  {
+    "name": "a wrong file type is refused",
+    "pass": true
+  },
+  {
+    "name": "a wrong size is refused",
+    "pass": true
+  },
+  {
+    "name": "a disguised file is refused",
+    "pass": true
+  },
+  {
+    "name": "an oversized upload (2.0 MB) is drained, then refused as too large within 3 s",
+    "pass": true
+  },
+  {
+    "name": "an oversized upload (5.0 MB) is drained, then refused as too large within 3 s",
+    "pass": true
+  },
+  {
+    "name": "an upload without a valid session is refused",
+    "pass": true
+  },
+  {
+    "name": "another customer cannot open the picture",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot write to storage directly",
+    "pass": true
+  },
+  {
+    "name": "a customer cannot write into another customer’s folder",
+    "pass": true
+  },
+  {
+    "name": "replacing the picture removes the previous file",
+    "pass": true
+  },
+  {
+    "name": "removing the picture deletes the file and clears the profile",
+    "pass": true
+  },
+  {
+    "name": "a cover at 1500 × 500 is accepted into its own slot",
+    "pass": true
+  },
+  {
+    "name": "signed out: the studio offers sign-in and keeps device saves",
+    "pass": true
+  },
+  {
+    "name": "an invalid email is explained beside the field",
+    "pass": true
+  },
+  {
+    "name": "a wrong code is refused with a clear message",
+    "pass": true
+  },
+  {
+    "name": "the resend button waits before another code can be sent",
+    "pass": true
+  },
+  {
+    "name": "first sign-in adds every device save to the account",
+    "pass": true
+  },
+  {
+    "name": "the studio shows the signed-in person",
+    "pass": true
+  },
+  {
+    "name": "no review demonstration appears for a genuine account",
+    "pass": true
+  },
+  {
+    "name": "a design saved while signed in reaches the account",
+    "pass": true
+  },
+  {
+    "name": "removing it while signed in removes it from the account",
+    "pass": true
+  },
+  {
+    "name": "a second device merges its saves without duplicates",
+    "pass": true
+  },
+  {
+    "name": "the second device then shows the whole account list",
+    "pass": true
+  },
+  {
+    "name": "the editor explains that only the cropped picture is uploaded",
+    "pass": true
+  },
+  {
+    "name": "profile name, username and picture are saved",
+    "pass": true
+  },
+  {
+    "name": "after reload the studio shows the saved name and private picture",
+    "pass": true
+  },
+  {
+    "name": "a username already in use is explained beside the field",
+    "pass": true
+  },
+  {
+    "name": "an upload can be cancelled and nothing else changes",
+    "pass": true
+  },
+  {
+    "name": "an upload failure is explained and the form stays ready to retry",
+    "pass": true
+  },
+  {
+    "name": "settings are saved and still there after reload",
+    "pass": true
+  },
+  {
+    "name": "an expired access token is refreshed and the customer stays signed in",
+    "pass": true
+  },
+  {
+    "name": "an ended session says so, offers sign-in again and keeps device saves",
+    "pass": true
+  },
+  {
+    "name": "sign-out ends the session and leaves designs saved on this device",
+    "pass": true
+  },
+  {
+    "name": "unreachable service: one automatic retry, then the error with Try again within 3 s",
+    "pass": true
+  },
+  {
+    "name": "a service that never answers is cut off: two time-limited attempts, error within 3 s",
+    "pass": true
+  },
+  {
+    "name": "one brief server failure is retried once and the studio loads normally",
+    "pass": true
+  },
+  {
+    "name": "a permission refusal is not retried automatically",
+    "pass": true
+  },
+  {
+    "name": "when the account cannot load, the studio says so and offers Try again",
+    "pass": true
+  },
+  {
+    "name": "device saves are kept while the account cannot load",
+    "pass": true
+  },
+  {
+    "name": "Try again recovers once the service is back",
+    "pass": true
+  },
+  {
+    "name": "switching tabs keeps the profile header in place (only the panel changes)",
+    "pass": true
+  },
+  {
+    "name": "360: sign-in page has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "360: signed-in studio has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "360: reduced motion: no spinning animation",
+    "pass": true
+  },
+  {
+    "name": "412: sign-in page has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "412: signed-in studio has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "412: reduced motion: no spinning animation",
+    "pass": true
+  },
+  {
+    "name": "1280: sign-in page has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "1280: signed-in studio has no sideways scrolling",
+    "pass": true
+  },
+  {
+    "name": "1280: reduced motion: no spinning animation",
+    "pass": true
+  },
+  {
+    "name": "no page errors",
+    "pass": true
+  }
+]

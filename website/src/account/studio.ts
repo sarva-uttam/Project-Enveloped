@@ -4,7 +4,7 @@ import { findTemplate } from '../content/catalogue';
 import { esc } from '../lib/dom';
 import { templateImage } from '../ui/card';
 import { ICON } from '../ui/icons';
-import { STAGES, formatDate, initials, nextAction, revisionSummary, stageIndex, stageLabel, type StudioProfile, type StudioProject } from './model';
+import { STAGES, formatDate, initials, projectSummary, revisionSummary, stageIndex, stageLabel, type StudioProfile, type StudioProject } from './model';
 
 export type StudioTab = 'invitations' | 'saved' | 'settings';
 
@@ -22,9 +22,11 @@ export function iconButton(icon: string, label: string, attrs = '', extra = ''):
   return `<button type="button" class="icon-btn${extra ? ` ${extra}` : ''}" aria-label="${esc(label)}" data-tip="${esc(label)}" ${attrs}>${icon}</button>`;
 }
 
+/** Demonstration notice: compact and unmistakable, with an exit; the detail is in a disclosure. */
 export function demoBanner(): string {
   return `<div class="demo-banner" role="note">
-    <p><strong>Review demonstration</strong> · Sample person, projects and statuses. Nothing is saved, uploaded or sent.</p>
+    <details class="demo-banner__more"><summary><strong>Demo · sample data</strong></summary>
+      <p>A sample person, projects and statuses for review on the development server. Nothing is saved, uploaded or sent.</p></details>
     <a class="demo-banner__exit" href="/account?demo=0">Exit demo</a>
   </div>`;
 }
@@ -35,34 +37,30 @@ function avatar(p: StudioProfile | null, size: 'lg' | 'sm' = 'lg'): string {
   return `<span class="studio-avatar studio-avatar--${size} studio-avatar--empty" aria-hidden="true">${ICON.user}</span>`;
 }
 
-/** Profile strip: cover band, overlapping picture with the icon actions beside it, then name and summary on their own
- *  full-width lines so long names never run into the cover. Production (no profile) shows a neutral studio heading:
- *  there is nothing to edit until sign-in exists. */
-export function profileHeader(p: StudioProfile | null, summary: string): string {
-  if (!p) {
-    return `<header class="studio-head">
-      <div class="studio-cover" aria-hidden="true"></div>
-      <div class="studio-id">${avatar(null)}</div>
-      <div class="studio-id__text"><h1 class="studio-id__name">Your invitation studio</h1><p class="studio-id__meta">${esc(summary)}</p></div>
-    </header>`;
-  }
+/** Profile strip for a signed-in person (or the demonstration): cover, picture, name, optional @username and one
+ *  edit pencil. Pictures are changed inside the profile editor, so there is no second control for the same action. */
+export function profileHeader(p: StudioProfile): string {
   const cover = p.coverUrl ? ` style="background-image:url('${esc(p.coverUrl)}')"` : '';
-  return `<header class="studio-head">
-    <div class="studio-cover${p.coverUrl ? ' has-image' : ''}"${cover}>
-      ${iconLink('/account/profile#cover', ICON.pencil, 'Edit cover', 'studio-cover__edit')}
-    </div>
+  return `<header class="studio-head" data-studio-head="profile">
+    <div class="studio-cover${p.coverUrl ? ' has-image' : ''}"${cover}></div>
     <div class="studio-id">
       ${avatar(p)}
-      <div class="studio-id__actions">
-        ${iconLink('/account/profile', ICON.pencil, 'Edit profile')}
-        ${iconLink('/account/settings', ICON.gear, 'Settings')}
-      </div>
+      <div class="studio-id__actions">${iconLink('/account/profile', ICON.pencil, 'Edit profile')}</div>
     </div>
     <div class="studio-id__text">
       <h1 class="studio-id__name">${esc(p.displayName)}</h1>
-      <p class="studio-id__meta">${p.username ? `@${esc(p.username)} · ` : ''}Private profile</p>
-      <p class="studio-summary">${esc(summary)}</p>
+      ${p.username ? `<p class="studio-id__meta">@${esc(p.username)}</p>` : ''}
     </div>
+  </header>`;
+}
+
+/** Heading block when nobody is signed in (or the account is loading, ended or failed): one message, at most one
+ *  action. No empty cover or placeholder picture. */
+export function studioIntro(title: string, text: string, action = '', attrs = ''): string {
+  return `<header class="studio-intro" data-studio-head="intro"${attrs ? ` ${attrs}` : ''}>
+    <h1 class="studio-intro__title">${esc(title)}</h1>
+    <p class="studio-intro__text">${text}</p>
+    ${action}
   </header>`;
 }
 
@@ -93,48 +91,34 @@ export function thumb(slug: string): string {
   return t ? templateImage(t, { sizes: '96px', cls: 'project-thumb' }) : `<span class="project-thumb project-thumb--empty" aria-hidden="true">${ICON.envelope}</span>`;
 }
 
+/** Overview card: thumbnail, name, one status, one action. Only projects that need the customer are emphasised. */
 export function projectCard(p: StudioProject): string {
-  const next = nextAction(p);
-  const yours = !p.completed && p.waitingOn === 'you';
-  return `<li><a class="project-card${yours ? ' is-yours' : ''}${p.completed ? ' is-complete' : ''}" href="/account/invitations/${esc(p.id)}">
+  const sum = projectSummary(p);
+  return `<li><a class="project-card${sum.needsYou ? ' is-yours' : ''}${p.completed ? ' is-complete' : ''}" href="/account/invitations/${esc(p.id)}">
     ${thumb(p.templateSlug)}
     <span class="project-card__body">
       <span class="project-card__name">${esc(p.name)}</span>
-      <span class="project-card__meta">${esc(p.occasion)} · updated ${esc(formatDate(p.updated))}</span>
-      <span class="project-card__stage">${stageTrack(p)}<span>${esc(stageText(p))}</span></span>
-      <span class="project-card__next">${yours ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(next.text)}</span>
-      ${next.action ? `<span class="project-card__action">${esc(next.action)} ${ICON.arrowRight}</span>` : ''}
+      <span class="project-card__status">${sum.needsYou ? '<span class="dot" aria-hidden="true"></span>' : ''}${esc(sum.status)}</span>
+      <span class="project-card__action">${esc(sum.action)} ${ICON.arrowRight}</span>
     </span>
   </a></li>`;
 }
 
 export function invitationsList(projects: StudioProject[]): string {
-  const active = projects.filter((p) => !p.completed).sort((a, b) => Number(b.waitingOn === 'you') - Number(a.waitingOn === 'you'));
+  const active = projects.filter((p) => !p.completed).sort((a, b) => Number(projectSummary(b).needsYou) - Number(projectSummary(a).needsYou));
   const done = projects.filter((p) => p.completed);
-  return `${active.length ? `<h2 class="studio-label">In progress</h2><ul class="project-list">${active.map(projectCard).join('')}</ul>` : ''}
-    ${done.length ? `<h2 class="studio-label">Completed</h2><ul class="project-list">${done.map(projectCard).join('')}</ul>` : ''}`;
+  return `${active.length ? `<ul class="project-list">${active.map(projectCard).join('')}</ul>` : ''}
+    ${done.length ? `<details class="project-done"><summary>Completed <span class="project-done__count">(${done.length})</span></summary><ul class="project-list">${done.map(projectCard).join('')}</ul></details>` : ''}`;
 }
 
-export function invitationsEmpty(mode: 'unavailable' | 'signed-out' | 'signed-in' = 'unavailable'): string {
-  const text = mode === 'signed-in'
-    ? 'Invitations you order will appear here with their stage, your next step, the preview and the guest link once we connect them to your account. For now, we keep you updated by email and on the platform you choose.'
-    : mode === 'signed-out'
-    ? 'When you are signed in, invitations you order will appear here once we connect them to your account. For now, we keep you updated by email and on the platform you choose.'
-    : 'Once customer accounts open, invitations you order will appear here with their stage, your next step, the preview and the guest link. Until then, we keep you updated by email and on the platform you choose.';
-  return `<div class="empty studio-empty">
-    <div class="empty__art" aria-hidden="true">${ICON.envelope}</div>
-    <h2>No invitations here yet</h2>
-    <p>${text}</p>
-    <div class="empty__actions"><a class="btn btn--primary" href="/templates">Browse templates</a><a class="btn btn--ghost" href="/custom">Request a design</a></div>
+/** Signed in with no invitations: one line of guidance and one primary action. */
+export function invitationsEmpty(): string {
+  return `<div class="studio-empty-compact">
+    <div class="studio-empty-compact__art" aria-hidden="true">${ICON.envelope}</div>
+    <h2 class="h4">No invitations yet</h2>
+    <p>Find a design for your next celebration.</p>
+    <a class="btn btn--primary" href="/templates">Browse templates</a>
   </div>`;
-}
-
-export function summaryLine(projects: StudioProject[]): string {
-  const yours = projects.filter((p) => !p.completed && p.waitingOn === 'you').length;
-  const active = projects.filter((p) => !p.completed).length;
-  const done = projects.length - active;
-  const parts = [yours ? `${yours} need${yours === 1 ? 's' : ''} you` : '', active - yours ? `${active - yours} with us` : '', done ? `${done} completed` : ''].filter(Boolean);
-  return parts.join(' · ') || 'No invitations yet';
 }
 
 /** Ordered stage list for the project page. */

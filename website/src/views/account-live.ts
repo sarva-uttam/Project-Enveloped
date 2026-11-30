@@ -11,7 +11,7 @@ import { AccountError, type AccountProfile } from '../account/backend';
 import { LANGUAGES, PLATFORMS, displayNameError, usernameError, type PhotoKind, type PhotoSource, type StudioProfile } from '../account/model';
 import { openPhotoSheet } from '../account/photo-editor';
 import { accountBackend, accountState, retryAccount, setProfile, signOutAccount, syncSaved } from '../account/session';
-import { avatar, iconButton, iconLink } from '../account/studio';
+import { avatar, iconButton, iconLink, studioIntro } from '../account/studio';
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
 export const signedIn = (): boolean => accountState().status === 'signed-in';
@@ -28,33 +28,23 @@ export function liveProfile(): StudioProfile | null {
   };
 }
 
-export function liveSummary(): string {
-  const s = accountState();
-  switch (s.status) {
-    case 'off': return 'Signing in is not available yet';
-    case 'loading': return 'Loading your account…';
-    case 'signed-in': return `Signed in as ${s.user?.email ?? ''}`;
-    case 'error': return 'Your account could not be loaded';
-    default: return 'Not signed in';
-  }
-}
-
 const signInHref = (): string => `/account/sign-in?next=${encodeURIComponent(location.pathname)}`;
 
-/** Shown under the header when not signed in. Saved designs on this device keep working in every case. */
-export function liveNotice(): string {
+/** The studio heading whenever nobody is signed in: one message and at most one action per state. Designs saved on
+ *  this device stay reachable under the Saved tab in every state. */
+export function liveIntro(): string {
   const s = accountState();
   switch (s.status) {
-    case 'loading':
-      return `<div class="studio-status" role="status" aria-busy="true"><span class="studio-status__spinner" aria-hidden="true"></span><p>Loading your account…</p></div>`;
+    case 'off':
+      return studioIntro('Your invitation studio', 'Signing in is not available yet. Designs you save stay on this device.');
     case 'signed-out':
-      return `<div class="studio-status studio-status--action"><div><p class="studio-status__title">Sign in to keep your saved designs on every device</p><p>Designs saved on this device stay here, and are added to your account when you sign in.</p></div><a class="btn btn--primary btn--sm" href="${signInHref()}">Sign in</a></div>`;
+      return studioIntro('Your invitation studio', 'Sign in to manage your invitations and saved designs.', `<a class="btn btn--primary" href="${signInHref()}">Sign in</a>`);
     case 'expired':
-      return `<div class="studio-status studio-status--action" role="alert"><div><p class="studio-status__title">Your session has ended</p><p>Sign in again to see your account. Designs saved on this device are still here.</p></div><a class="btn btn--primary btn--sm" href="${signInHref()}">Sign in again</a></div>`;
+      return studioIntro('Your session has ended', 'Sign in again to see your account. Designs saved on this device are still here.', `<a class="btn btn--primary" href="${signInHref()}">Sign in again</a>`, 'role="alert"');
     case 'error':
-      return `<div class="studio-status studio-status--action" role="alert"><div><p class="studio-status__title">We could not load your account</p><p>${esc(s.error ?? 'Please try again.')}</p></div><button type="button" class="btn btn--primary btn--sm" data-account-retry>Try again</button></div>`;
-    default:
-      return '';
+      return studioIntro('We could not load your account', esc(s.error ?? 'Please try again.'), '<button type="button" class="btn btn--primary" data-account-retry>Try again</button>', 'role="alert"');
+    default: // loading (or signed in while the profile arrives)
+      return studioIntro('Your invitation studio', '<span class="studio-status__spinner" aria-hidden="true"></span>Loading your account…', '', 'role="status" aria-busy="true"');
   }
 }
 
@@ -62,13 +52,13 @@ export function mountLiveNotice(root: HTMLElement): void {
   root.querySelector('[data-account-retry]')?.addEventListener('click', () => { void retryAccount(); });
 }
 
-/** Saved tab, signed in: where the list lives and whether the last sync worked. */
-export function liveSavedNote(): string {
+/** Saved tab, signed in: shown only while syncing or when the last sync failed (with a retry). */
+export function liveSyncNote(): string {
   const s = accountState();
-  const sync = s.sync === 'error'
-    ? ` <span class="studio-sync is-error">Not synced yet. <button type="button" class="text-link" data-sync-retry>Try again</button></span>`
-    : s.sync === 'syncing' ? ' <span class="studio-sync">Syncing…</span>' : '';
-  return `<p class="small muted studio-merge" data-sync-note>Saved to your account and on this device.${sync}</p>`;
+  const inner = s.sync === 'error'
+    ? `<span class="studio-sync is-error">Not synced yet. <button type="button" class="text-link" data-sync-retry>Try again</button></span>`
+    : s.sync === 'syncing' ? '<span class="studio-sync">Syncing…</span>' : '';
+  return `<p class="small muted studio-sync-note" data-sync-note role="status">${inner}</p>`;
 }
 export function mountLiveSaved(root: HTMLElement): () => void {
   const onClick = (e: Event) => { if ((e.target as Element).closest('[data-sync-retry]')) void syncSaved(); };
@@ -82,31 +72,31 @@ const select = (name: string, label: string, options: readonly string[], value: 
 const toggle = (name: string, label: string, on: boolean) =>
   `<label class="switch"><input type="checkbox" name="${name}"${on ? ' checked' : ''}><span class="switch__track" aria-hidden="true"></span><span>${label}</span></label>`;
 
-export function liveSettings(): string {
+/** Signed-in settings: profile and contact preferences, then notifications (one form), then security and account.
+ *  The device-storage group is added by views/account.ts. */
+export function liveSettings(device: string): string {
   const s = accountState();
   const p = s.profile!;
   return `<form class="settings-form" data-live-settings novalidate>
-      <section class="settings-group" aria-labelledby="contact-title"><h2 id="contact-title" class="studio-label">Contact</h2>
+      <section class="settings-group" aria-labelledby="contact-title"><h2 id="contact-title" class="studio-label">Contact preferences</h2>
         <label class="field"><span class="field__label">Email for quotes and your guest link</span><input type="email" name="email" value="${esc(p.contactEmail ?? '')}" placeholder="${esc(s.user?.email ?? '')}" autocomplete="email" aria-describedby="email-hint email-error"><span class="field__hint" id="email-hint">Leave empty to use your sign-in email.</span><span class="field__error" id="email-error" hidden></span></label>
         ${select('platform', 'Preferred discussion platform', PLATFORMS, p.platform)}
         ${select('language', 'Language', LANGUAGES, p.language)}
       </section>
       <section class="settings-group" aria-labelledby="notify-title"><h2 id="notify-title" class="studio-label">Notifications</h2>
-        <p class="small muted">Your choices are saved now; update emails start once project tracking is connected.</p>
         ${toggle('progress', 'Progress on my invitations', p.notify.progress)}
         ${toggle('preview', 'When a preview is ready', p.notify.preview)}
         ${toggle('hosting', 'Before hosting ends', p.notify.hosting)}
+        <p class="small muted">Emails start once invitation tracking is connected.</p>
       </section>
       <p class="studio-form-status" data-form-status role="status" aria-live="polite"></p>
       <button type="submit" class="btn btn--primary btn--block">Save settings</button>
     </form>
-    <section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Account</h2>
-      <div class="settings-row"><div><h3>Signed in</h3><p>${esc(s.user?.email ?? '')}</p></div><button type="button" class="btn btn--ghost btn--sm" data-sign-out>Sign out</button></div>
-      <div class="settings-row" data-owner-row hidden><div><h3>Business settings</h3><p>Owner only: public email, WhatsApp and survey links.</p></div><a class="text-link" href="/account/owner">Open ${ICON.arrowRight}</a></div>
-    </section>
-    <section class="settings-group" aria-labelledby="privacy-title"><h2 id="privacy-title" class="studio-label">Privacy</h2>
-      <p class="small muted">Your profile is private: only you and Enveloped can see it. There are no public profiles, followers or feeds.</p>
-      <div class="settings-row"><div><h3>Your data or deleting your account</h3><p>Not available on the website yet. Message us and we will help.</p></div></div>
+    ${device}
+    <section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Security and account</h2>
+      <div class="settings-row"><div><h3>Signed in as</h3><p class="settings-row__value">${esc(s.user?.email ?? '')}</p></div><button type="button" class="btn btn--ghost btn--sm" data-sign-out>Sign out</button></div>
+      <div class="settings-row" data-owner-row hidden><div><h3>Business settings</h3><p>Owner only.</p></div><a class="text-link" href="/account/owner">Open ${ICON.arrowRight}</a></div>
+      <div class="settings-row"><div><h3>Your data or deleting your account</h3><p>Message us and we will help.</p></div><a class="text-link" href="/contact">Contact ${ICON.arrowRight}</a></div>
     </section>`;
 }
 
@@ -164,6 +154,27 @@ export function mountLiveSettings(root: HTMLElement): () => void {
   return () => { alive = false; };
 }
 
+// ── Profile editor (real uploads) ─ shared pieces with the demonstration editor in views/account.ts
+/** What the photo editor's help disclosure says for a real account (full explanation: docs/project/ACCOUNT-SETUP.md). */
+export const LIVE_PHOTO_HELP = 'Only the cropped picture is uploaded when you save, without camera or location details. The original photo stays on your device. Only you and Enveloped can see your pictures.';
+
+/** Discreet policy and help links for focused screens, which hide the site footer. */
+export const focusedFooter = (): string => `<p class="studio-fine"><a href="/privacy">Privacy</a><span aria-hidden="true"> · </span><a href="/contact">Help</a></p>`;
+
+/**
+ * Asks before leaving with unsaved changes (Close, links, Back/Forward and reloads). `extra` reports changes that are
+ * not form fields, such as a new picture. Returns a function that removes the guard (after saving, or on unmount).
+ */
+export function guardUnsaved(form: HTMLFormElement, extra: () => boolean = () => false): () => void {
+  const fields = () => Array.from(form.querySelectorAll<HTMLInputElement>('input[name]')).map((i) => i.value).join('\u0000');
+  const start = fields();
+  const dirty = () => fields() !== start || extra();
+  const onUnload = (e: BeforeUnloadEvent) => { if (dirty()) { e.preventDefault(); e.returnValue = ''; } };
+  window.addEventListener('beforeunload', onUnload);
+  router().setLeaveGuard(() => !dirty() || window.confirm('Discard your unsaved profile changes?'));
+  return () => { window.removeEventListener('beforeunload', onUnload); router().setLeaveGuard(null); };
+}
+
 // ── Profile editor (real uploads) ─────────────────────────────────────────────────────────────────────────────
 interface Draft { url: string; source?: PhotoSource; fresh?: boolean }
 
@@ -176,21 +187,22 @@ export function liveProfileView(): View {
   return {
     title: 'Edit profile',
     description: 'Edit your private profile.',
+    focused: true,
     html: `<section class="section section--flush studio"><div class="container container--narrow">
       <form class="profile-form" data-profile-form novalidate>
-        <div class="studio-topbar">${iconLink('/account', ICON.close, 'Cancel editing', 'studio-back')}<h1 class="studio-topbar__title">Edit profile</h1><button type="submit" class="btn btn--primary btn--sm">Save</button></div>
+        <div class="studio-topbar">${iconLink('/account', ICON.close, 'Close', 'studio-back')}<h1 class="studio-topbar__title">Edit profile</h1><button type="submit" class="btn btn--primary btn--sm">Save</button></div>
         <div class="profile-media">
           <div class="studio-cover${p.coverUrl ? ' has-image' : ''}" id="cover" data-cover-preview${p.coverUrl ? ` style="background-image:url('${esc(p.coverUrl)}')"` : ''}>
             ${iconButton(ICON.camera, photoLabel('cover', !!p.coverUrl), 'data-photo="cover"', 'studio-cover__edit')}
           </div>
           <div class="profile-media__avatar"><span data-avatar-preview>${avatar(shown)}</span>${iconButton(ICON.camera, photoLabel('avatar', !!p.avatarUrl), 'data-photo="avatar"', 'profile-media__edit')}</div>
         </div>
-        <p class="small muted profile-media__note">Optional. Only the cropped picture is uploaded, without camera or location details; the original photo stays on your device. Only you and Enveloped can see it.</p>
         <label class="field"><span class="field__label">Display name</span><input name="displayName" value="${esc(p.displayName)}" maxlength="40" autocomplete="name" aria-describedby="name-error"><span class="field__error" id="name-error" hidden></span></label>
-        <label class="field"><span class="field__label">Username <span class="muted">(optional)</span></span><input name="username" value="${esc(p.username ?? '')}" autocapitalize="none" spellcheck="false" aria-describedby="username-hint username-error"><span class="field__hint" id="username-hint">Private: only you and Enveloped see it.</span><span class="field__error" id="username-error" hidden></span></label>
+        <label class="field"><span class="field__label">Username <span class="muted">(optional)</span></span><input name="username" value="${esc(p.username ?? '')}" autocapitalize="none" spellcheck="false" aria-describedby="username-error"><span class="field__error" id="username-error" hidden></span></label>
         <p class="studio-form-status" data-form-status role="status" aria-live="polite"></p>
         <button type="button" class="btn btn--ghost btn--sm" data-cancel-upload hidden>Cancel upload</button>
       </form>
+      ${focusedFooter()}
     </div></section>`,
     mount(root) {
       const form = root.querySelector<HTMLFormElement>('[data-profile-form]')!;
@@ -226,7 +238,7 @@ export function liveProfileView(): View {
           // The original is not kept on the server, so a saved picture can be replaced but not re-cropped later.
           source: draft[kind]?.source ?? null,
           hasPhoto: !!draft[kind],
-          note: 'Only the cropped picture is uploaded when you save, without camera or location details. The original stays on your device.',
+          help: LIVE_PHOTO_HELP,
           track: (u) => created.add(u),
           onSave: (r) => { draft[kind] = { url: r.url, source: r.source, fresh: true }; paint(kind); say(kind === 'avatar' ? 'New profile picture ready. Save to upload it.' : 'New cover ready. Save to upload it.'); },
           onRemove: () => { draft[kind] = null; paint(kind); say(kind === 'avatar' ? 'Profile picture will be removed when you save.' : 'Cover will be removed when you save.'); },
@@ -242,6 +254,7 @@ export function liveProfileView(): View {
         return { input, bad: !!msg };
       };
       cancelBtn.addEventListener('click', () => controller?.abort());
+      const unguard = guardUnsaved(form, () => draft.avatar?.fresh || draft.cover?.fresh || (!draft.avatar && !!initial.avatar) || (!draft.cover && !!initial.cover));
 
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -274,6 +287,7 @@ export function liveProfileView(): View {
           say('Saving…');
           const profile = await backend.saveProfile({ displayName: name.trim(), username: user.trim() || null });
           if (!alive) return;
+          unguard();
           setProfile(profile);
           notify('Profile saved.');
           router().navigate('/account', { replace: true });
@@ -290,6 +304,7 @@ export function liveProfileView(): View {
 
       return () => {
         alive = false;
+        unguard();
         controller?.abort();
         // Release the on-device previews and originals: nothing of the original photo is kept after editing.
         created.forEach((u) => URL.revokeObjectURL(u));

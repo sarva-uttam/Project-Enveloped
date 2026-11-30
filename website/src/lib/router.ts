@@ -17,6 +17,8 @@ export interface View {
    * heading focus happens, so a tab switch keeps the header, the scroll position and the focused tab.
    */
   family?: string;
+  /** A focused task screen (for example editing the profile): the site footer is hidden while it is shown. */
+  focused?: boolean;
 }
 
 export interface Mounted {
@@ -62,6 +64,9 @@ export class Router {
   private morphSource: HTMLElement | null = null;
   private rendering = Promise.resolve();
   private firstRender = true;
+  /** Asked before leaving the current page; returns false to stay (see setLeaveGuard). */
+  private leaveGuard: (() => boolean) | null = null;
+  private restoring = false;
 
   constructor(private readonly opts: RouterOptions) {}
 
@@ -73,6 +78,9 @@ export class Router {
     document.addEventListener('click', (e) => this.onClick(e));
     window.addEventListener('popstate', (e) => {
       const next = (e.state as EntryState | null) ?? { idx: 0, scroll: 0 };
+      // Back/Forward away from a page with unsaved changes: if the visitor chooses to stay, step back to it.
+      if (this.restoring) { this.restoring = false; return; }
+      if (!this.mayLeave()) { this.restoring = true; history.go(next.idx < this.idx ? 1 : -1); return; }
       const dir = next.idx < this.idx ? 'back' : 'forward';
       this.idx = next.idx;
       this.render(dir, next.scroll);
@@ -90,6 +98,17 @@ export class Router {
   cameFrom(): string | null {
     const st = history.state as EntryState | null;
     return this.idx > 0 && st?.from ? st.from : null;
+  }
+
+  /**
+   * A page with unsaved changes registers a guard; links, Back/Forward and in-site navigation ask it first (and the
+   * browser asks before a reload or leaving the site). The guard is cleared on every page change.
+   */
+  setLeaveGuard(guard: (() => boolean) | null): void { this.leaveGuard = guard; }
+
+  private mayLeave(): boolean {
+    if (!this.leaveGuard || this.leaveGuard()) { this.leaveGuard = null; return true; }
+    return false;
   }
 
   /** Mark an element key (data-morph-key) that should visually continue into the next page. */
@@ -114,6 +133,7 @@ export class Router {
       window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
       return;
     }
+    if (!samePage && !this.mayLeave()) return;
     if (samePage && url.hash) {
       history.pushState({ idx: ++this.idx, scroll: window.scrollY } satisfies EntryState, '', url);
       this.scrollToHash(url.hash, true);
@@ -192,6 +212,8 @@ export class Router {
     const swap = async () => {
       this.cleanup?.();
       this.cleanup = null;
+      this.leaveGuard = null;
+      document.documentElement.classList.toggle('is-focused-task', !!view.focused);
       root.innerHTML = view.html;
       this.applyHead(view);
       const c = view.mount?.(root);
