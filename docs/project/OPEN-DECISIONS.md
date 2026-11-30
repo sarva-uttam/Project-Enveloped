@@ -29,7 +29,7 @@ These entries are intentionally unresolved. Discuss them at the relevant stage a
 - Sign-in email sender (custom SMTP) and sender address: production sign-in codes cannot be emailed to customers without it (Supabase's built-in sender only reaches the project team). Depends on the domain email decision.
 - Business identity/contact details and final customer terms.
 - Final launch prices, package publication, turnaround capacity, payment methods/instructions.
-- Currency rounding, partial/overpayments, duplicate receipts, refunds, cancellations, extra-work collection, taxes and invoices.
+- Currency rounding, partial/overpayments, duplicate receipts, refunds, cancellations, extra-work collection, taxes and invoices. **2 Dec 2026 (local implementation, for owner confirmation):** amounts in cents; upfront = 40% rounded half up to the cent, balance = total − upfront; currencies MUR/EUR/USD/GBP with one agreed currency per project; overpayments shown, not auto-refunded; duplicate submissions ignored; mistakes reversed with a reason. Refunds, taxes and invoices remain open.
 - Backend, hosting and notification provider and operating budget. **30 Nov 2026 recommendation:** Supabase; a paid plan (about US$25/month at the time of checking) is advisable for production because the free plan pauses after a week of inactivity and has no backups. Region to choose.
 
 ## Needed for private review and release

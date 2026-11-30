@@ -3,7 +3,7 @@
 // database and the profile-photo function (supabase/). Sessions are kept by supabase-js in this browser's storage
 // under "enveloped.auth" and refreshed automatically.
 import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
-import { AccountError, type AccountBackend, type AccountConfig, type AccountProfile, type AccountUser, type CustomerProject, type OwnerProject, type OwnerStatus, type ProfilePatch, type ProjectInput, type PublicSettings, type SessionChange } from './backend';
+import { AccountError, type AccountBackend, type AccountConfig, type AccountProfile, type AccountUser, type CustomerProject, type MoneySummary, type OwnerProject, type Payment, type Quote, type RevisionRound, type OwnerStatus, type ProfilePatch, type ProjectInput, type PublicSettings, type SessionChange } from './backend';
 import type { PhotoKind, StageId } from './model';
 import { PROFILE_LOAD, withShortRetry } from './short-retry';
 
@@ -30,6 +30,31 @@ const toOwnerProject = (r: OwnerProjectJson): OwnerProject => ({
 });
 const projectArgs = (i: ProjectInput) => ({ p_title: i.title, p_template_slug: i.templateSlug, p_stage: i.stage, p_customer_update: i.update, p_target_date: i.targetDate, p_note: i.note });
 
+// ── Quotes, payments, previews (supabase/migrations/20261202120000_quotes_payments_previews.sql) ──
+const PREVIEW_BUCKET = 'project-previews';
+const QUOTE_COLUMNS = 'id, project_id, version, status, scope, exclusions, currency, total_minor, upfront_minor, balance_minor, valid_until, included_revisions, hosting_terms, issued_at, closed_at';
+type Row = Record<string, unknown>;
+const num = (v: unknown): number => Number(v ?? 0);
+const str = (v: unknown): string => (v == null ? '' : String(v));
+const strOrNull = (v: unknown): string | null => (v == null ? null : String(v));
+const today = (): string => new Date().toISOString().slice(0, 10);
+const toQuote = (r: Row): Quote => ({
+  id: str(r.id), version: num(r.version), status: r.status as Quote['status'],
+  expired: r.expired != null ? !!r.expired : r.status === 'issued' && !!r.valid_until && str(r.valid_until) < today(),
+  scope: str(r.scope), exclusions: str(r.exclusions), currency: str(r.currency),
+  totalMinor: num(r.total_minor), upfrontMinor: num(r.upfront_minor), balanceMinor: num(r.balance_minor),
+  validUntil: strOrNull(r.valid_until), includedRevisions: num(r.included_revisions), hostingTerms: str(r.hosting_terms),
+  issuedAt: strOrNull(r.issued_at), closedAt: strOrNull(r.closed_at), rowVersion: r.row_version != null ? num(r.row_version) : undefined,
+});
+const toMoney = (r: Row): MoneySummary => ({ currency: strOrNull(r.currency), agreedMinor: num(r.agreed_minor), upfrontMinor: num(r.upfront_minor), paidMinor: num(r.paid_minor), remainingMinor: num(r.remaining_minor), acceptedQuotes: num(r.accepted_quotes) });
+const toPayment = (r: Row): Payment => {
+  const rev = r.reversal as Row | null | undefined;
+  return { id: str(r.id), amountMinor: num(r.amount_minor), currency: str(r.currency), receivedOn: str(r.received_on), method: str(r.method), reference: strOrNull(r.reference), recordedAt: str(r.recorded_at), reversal: rev ? { reason: str(rev.reason), reversedAt: str(rev.reversed_at) } : null, duplicate: !!r.duplicate };
+};
+const toDecision = (d: Row | null | undefined) => (d ? { kind: d.kind as 'approved' | 'changes', feedback: str(d.feedback), createdAt: str(d.created_at), ownerResponse: strOrNull(d.owner_response), respondedAt: strOrNull(d.responded_at) } : null);
+const toRound = (r: Row): RevisionRound => ({ id: str(r.id), number: num(r.number), kind: r.kind as RevisionRound['kind'], included: !!r.included, status: r.status as RevisionRound['status'], openedByPreview: str(r.opened_by_preview), openedAt: str(r.opened_at), fulfilledByPreview: strOrNull(r.fulfilled_by_preview), fulfilledAt: strOrNull(r.fulfilled_at) });
+const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+
 interface PublicRow { public_email: string | null; whatsapp_number: string | null; quick_survey_url: string | null; detailed_survey_url: string | null }
 
 const OFFLINE = 'We could not reach the account service. Check your connection and try again.';
@@ -51,10 +76,10 @@ function authError(e: AuthError | null | undefined, fallback: string): AccountEr
 
 function dbError(e: PostgrestError | null, fallback: string): AccountError {
   if (!e) return new AccountError('unknown', fallback);
-  if (e.code === 'PT409') return new AccountError('stale', 'This project was changed elsewhere. Reload it to see the latest version, then make your change again.');
+  if (e.code === 'PT409') return new AccountError('stale', /project was changed/i.test(e.message) || !e.message ? 'This project was changed elsewhere. Reload it to see the latest version, then make your change again.' : e.message);
   if (e.code === 'PT404') return new AccountError('not-found', e.message || 'Not found.');
   if (e.code === '23505') return new AccountError('username-taken', 'This username is already taken. Try another.');
-  if (e.code === '23514') return new AccountError('invalid', 'One of the values is not accepted. Check the highlighted fields.');
+  if (e.code === '23514') return new AccountError('invalid', /check constraint/i.test(e.message) ? 'One of the values is not accepted. Check the highlighted fields.' : e.message);
   if (e.code === 'PGRST301' || e.code === '42501') return new AccountError('forbidden', 'You do not have permission to change this.');
   if (e.code === 'PGRST116') return new AccountError('forbidden', 'This change was not allowed.');
   if (!e.code && /fetch|network/i.test(e.message)) return new AccountError('offline', OFFLINE);
@@ -89,6 +114,14 @@ export function createSupabaseBackend(cfg: AccountConfig): AccountBackend {
     if (error || !data) return paths.map(() => null); // the profile still loads; pictures fall back to initials
     const byPath = new Map(data.map((d) => [d.path, d.signedUrl]));
     return paths.map((p) => (p ? byPath.get(p) ?? null : null));
+  };
+  /** Short-lived signed addresses for private preview images (the storage rules decide who may have them). */
+  const previewUrls = async (paths: string[]): Promise<(string | null)[]> => {
+    if (!paths.length) return [];
+    const { data, error } = await sb.storage.from(PREVIEW_BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
+    if (error || !data) return paths.map(() => null);
+    const byPath = new Map(data.map((d) => [d.path, d.signedUrl]));
+    return paths.map((p) => byPath.get(p) ?? null);
   };
   const toProfile = async (r: ProfileRow): Promise<AccountProfile> => {
     const [avatarUrl, coverUrl] = await signed([r.avatar_path, r.cover_path]);
@@ -252,7 +285,21 @@ export function createSupabaseBackend(cfg: AccountConfig): AccountBackend {
     async listProjects() {
       const { data, error } = await sb.from('projects').select(PROJECT_COLUMNS).order('updated_at', { ascending: false });
       if (error || !data) throw dbError(error, 'Your invitations could not be loaded.');
-      return (data as ProjectRow[]).map(toProject);
+      const projects = (data as ProjectRow[]).map(toProject);
+      if (!projects.length) return projects;
+      // What is waiting for the customer (an issued quote, or a latest preview without a response). Read-only hints;
+      // the database decides eligibility when the customer acts.
+      const [q, v, d] = await Promise.all([
+        sb.from('quotes').select('project_id, status, valid_until').eq('status', 'issued'),
+        sb.from('previews').select('id, project_id, version'),
+        sb.from('preview_decisions').select('preview_id'),
+      ]);
+      if (q.error || v.error || d.error) return projects; // the list still shows; hints are optional
+      const openQuote = new Set((q.data as Row[]).filter((r) => !r.valid_until || str(r.valid_until) >= today()).map((r) => str(r.project_id)));
+      const decided = new Set((d.data as Row[]).map((r) => str(r.preview_id)));
+      const latest = new Map<string, Row>();
+      for (const r of v.data as Row[]) { const k = str(r.project_id); if (!latest.has(k) || num(latest.get(k)!.version) < num(r.version)) latest.set(k, r); }
+      return projects.map((p) => ({ ...p, pending: p.archived ? null : openQuote.has(p.id) ? 'quote' : latest.has(p.id) && !decided.has(str(latest.get(p.id)!.id)) ? 'preview' : null }));
     },
 
     async loadProject(id) {
@@ -291,6 +338,92 @@ export function createSupabaseBackend(cfg: AccountConfig): AccountBackend {
       if (error || !data) throw dbError(error, 'The project could not be saved.');
       return toOwnerProject(data as OwnerProjectJson);
     },
+    async loadCommerce(projectId) {
+      const [q, m, v, r] = await Promise.all([
+        sb.from('quotes').select(QUOTE_COLUMNS).eq('project_id', projectId).order('version', { ascending: false }),
+        sb.rpc('project_money', { p_project: projectId }),
+        sb.from('previews').select('id, version, note, mime, storage_path, created_at').eq('project_id', projectId).order('version', { ascending: false }),
+        sb.from('revision_rounds').select('id, number, kind, included, status, opened_by_preview, opened_at, fulfilled_by_preview, fulfilled_at').eq('project_id', projectId).order('number'),
+      ]);
+      const err = q.error ?? m.error ?? v.error ?? r.error;
+      if (err) throw dbError(err, 'The quote, payment and preview details could not be loaded.');
+      const previewRows = v.data as Row[];
+      const decisions = previewRows.length ? await sb.from('preview_decisions').select('preview_id, kind, feedback, created_at, owner_response, responded_at').in('preview_id', previewRows.map((x) => str(x.id))) : { data: [], error: null };
+      if (decisions.error) throw dbError(decisions.error, 'The preview details could not be loaded.');
+      const byPreview = new Map((decisions.data as Row[]).map((x) => [str(x.preview_id), x]));
+      const urls = await previewUrls(previewRows.map((x) => str(x.storage_path)));
+      return {
+        quotes: (q.data as Row[]).map(toQuote), money: toMoney(m.data as Row), payments: [],
+        previews: previewRows.map((x, i) => ({ id: str(x.id), version: num(x.version), note: str(x.note), mime: str(x.mime), createdAt: str(x.created_at), url: urls[i], decision: toDecision(byPreview.get(str(x.id))) })),
+        rounds: (r.data as Row[]).map(toRound),
+      };
+    },
+    async decideQuote(quoteId, decision) {
+      const { error } = await sb.rpc('customer_decide_quote', { p_quote: quoteId, p_decision: decision });
+      if (error) throw dbError(error, 'Your decision could not be recorded. Please try again.');
+    },
+    async decidePreview(previewId, kind, feedback) {
+      const { error } = await sb.rpc('customer_decide_preview', { p_preview: previewId, p_kind: kind, p_feedback: feedback });
+      if (error) throw dbError(error, 'Your response could not be recorded. Please try again.');
+    },
+
+    async ownerCommerce(projectId) {
+      const { data, error } = await sb.rpc('owner_project_commerce', { p_project: projectId });
+      if (error || !data) throw dbError(error, 'The quote, payment and preview details could not be loaded.');
+      const d = data as { quotes: Row[]; payments: Row[]; money: Row; previews: Row[]; rounds: Row[] };
+      const urls = await previewUrls(d.previews.map((x) => str(x.storage_path)));
+      return {
+        quotes: d.quotes.map(toQuote), payments: d.payments.map(toPayment), money: toMoney(d.money), rounds: d.rounds.map(toRound),
+        previews: d.previews.map((x, i) => ({ id: str(x.id), version: num(x.version), note: str(x.note), mime: str(x.mime), createdAt: str(x.created_at), url: urls[i], decision: toDecision(x.decision as Row | null) })),
+      };
+    },
+    async ownerSaveQuoteDraft(projectId, quoteId, rowVersion, i) {
+      const { data, error } = await sb.rpc('owner_save_quote_draft', { p_project: projectId, p_quote: quoteId, p_row_version: rowVersion, p_scope: i.scope, p_exclusions: i.exclusions, p_currency: i.currency, p_total_minor: i.totalMinor, p_valid_until: i.validUntil });
+      if (error || !data) throw dbError(error, 'The quote could not be saved.');
+      return toQuote(data as Row);
+    },
+    async ownerIssueQuote(quoteId, rowVersion) {
+      const { data, error } = await sb.rpc('owner_issue_quote', { p_quote: quoteId, p_row_version: rowVersion });
+      if (error || !data) throw dbError(error, 'The quote could not be issued.');
+      return toQuote(data as Row);
+    },
+    async ownerWithdrawQuote(quoteId) {
+      const { data, error } = await sb.rpc('owner_withdraw_quote', { p_quote: quoteId });
+      if (error || !data) throw dbError(error, 'The quote could not be withdrawn.');
+      return toQuote(data as Row);
+    },
+    async ownerRecordPayment(projectId, requestKey, i) {
+      const { data, error } = await sb.rpc('owner_record_payment', { p_project: projectId, p_request_key: requestKey, p_amount_minor: i.amountMinor, p_currency: i.currency, p_received_on: i.receivedOn, p_method: i.method, p_reference: i.reference });
+      if (error || !data) throw dbError(error, 'The payment could not be recorded.');
+      return toPayment(data as Row);
+    },
+    async ownerReversePayment(paymentId, reason) {
+      const { error } = await sb.rpc('owner_reverse_payment', { p_payment: paymentId, p_reason: reason });
+      if (error) throw dbError(error, 'The payment could not be reversed.');
+    },
+    async ownerAddPreview(projectId, file, note) {
+      const ext = EXT[file.type];
+      if (!ext) throw new AccountError('invalid', 'Choose a JPEG, PNG or WebP image.');
+      if (file.size > 5 * 1024 * 1024) throw new AccountError('invalid', 'Choose an image smaller than 5 MB.');
+      const id = crypto.randomUUID();
+      const path = `${projectId}/${id}.${ext}`;
+      const up = await sb.storage.from(PREVIEW_BUCKET).upload(path, file, { contentType: file.type, upsert: false });
+      if (up.error) throw new AccountError('storage', 'The image could not be uploaded. Please try again.');
+      const { data, error } = await sb.rpc('owner_add_preview', { p_project: projectId, p_preview: id, p_storage_path: path, p_mime: file.type, p_note: note });
+      if (error || !data) throw dbError(error, 'The preview could not be shared.');
+      const r = data as Row;
+      const [url] = await previewUrls([path]);
+      return { id: str(r.id), version: num(r.version), note: str(r.note), mime: str(r.mime), createdAt: str(r.created_at), url, decision: null };
+    },
+    async ownerRespondPreview(previewId, response) {
+      const { error } = await sb.rpc('owner_respond_preview', { p_preview: previewId, p_response: response });
+      if (error) throw dbError(error, 'The response could not be saved.');
+    },
+    async ownerUpdateRound(roundId, kind, proceed) {
+      const { error } = await sb.rpc('owner_update_round', { p_round: roundId, p_kind: kind, p_proceed: proceed });
+      if (error) throw dbError(error, 'The revision round could not be updated.');
+    },
+
     async ownerSetArchived(id, version, archived) {
       const { data, error } = await sb.rpc('owner_set_archived', { p_id: id, p_version: version, p_archived: archived });
       if (error || !data) throw dbError(error, archived ? 'The project could not be archived.' : 'The project could not be restored.');

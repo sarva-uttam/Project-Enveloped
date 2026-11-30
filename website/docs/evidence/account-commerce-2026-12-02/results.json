@@ -1,0 +1,323 @@
+{
+  "date": "2026-11-30T23:17:02.426Z",
+  "service": "local Supabase (supabase start)",
+  "site": "http://127.0.0.1:5190",
+  "browser": "headless Chromium (playwright-core)",
+  "accounts": "synthetic example.com",
+  "passed": 78,
+  "total": 78,
+  "results": [
+    {
+      "name": "the owner enters a total; the database splits it 40% upfront (half up) and balance = total − upfront",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot see a draft",
+      "pass": true
+    },
+    {
+      "name": "issuing makes the exact version visible to its customer only",
+      "pass": true
+    },
+    {
+      "name": "a double issue is refused (duplicate action)",
+      "pass": true
+    },
+    {
+      "name": "issued quotes are immutable",
+      "pass": true
+    },
+    {
+      "name": "a new issued version supersedes the older one; the older one cannot be accepted",
+      "pass": true
+    },
+    {
+      "name": "another customer cannot decide this quote; a visitor cannot either",
+      "pass": true
+    },
+    {
+      "name": "the customer accepts the exact version (decision and time recorded)",
+      "pass": true
+    },
+    {
+      "name": "a repeated decision is refused and the agreement is preserved",
+      "pass": true
+    },
+    {
+      "name": "an accepted quote cannot be withdrawn",
+      "pass": true
+    },
+    {
+      "name": "the customer cannot change prices",
+      "pass": true
+    },
+    {
+      "name": "a withdrawn quote cannot be accepted",
+      "pass": true
+    },
+    {
+      "name": "an expired quote cannot be accepted",
+      "pass": true
+    },
+    {
+      "name": "a customer can decline",
+      "pass": true
+    },
+    {
+      "name": "a currency mismatch is refused",
+      "pass": true
+    },
+    {
+      "name": "payments before acceptance are refused",
+      "pass": true
+    },
+    {
+      "name": "the same submission twice records one payment",
+      "pass": true
+    },
+    {
+      "name": "customers cannot read or create payment records",
+      "pass": true
+    },
+    {
+      "name": "the customer sees confirmed paid and remaining amounts",
+      "pass": true
+    },
+    {
+      "name": "another customer and a visitor cannot see the money summary",
+      "pass": true
+    },
+    {
+      "name": "an overpayment shows clearly as a negative remaining amount",
+      "pass": true
+    },
+    {
+      "name": "a correction reverses the record with a reason; nothing is deleted",
+      "pass": true
+    },
+    {
+      "name": "a payment cannot be reversed twice",
+      "pass": true
+    },
+    {
+      "name": "the owner view keeps audit details free of extra personal data",
+      "pass": true
+    },
+    {
+      "name": "the owner uploads a private image preview and shares it as version 1",
+      "pass": true
+    },
+    {
+      "name": "the assigned customer can open the preview",
+      "pass": true
+    },
+    {
+      "name": "another customer cannot open it",
+      "pass": true
+    },
+    {
+      "name": "an anonymous visitor cannot open it (no public address)",
+      "pass": true
+    },
+    {
+      "name": "customers cannot upload previews",
+      "pass": true
+    },
+    {
+      "name": "HTML is refused by the preview store",
+      "pass": true
+    },
+    {
+      "name": "previews cannot be overwritten",
+      "pass": true
+    },
+    {
+      "name": "a consolidated change request opens the included revision round",
+      "pass": true
+    },
+    {
+      "name": "a second response to the same version is refused",
+      "pass": true
+    },
+    {
+      "name": "another customer cannot respond",
+      "pass": true
+    },
+    {
+      "name": "publishing the revised preview fulfils the round",
+      "pass": true
+    },
+    {
+      "name": "the older version can no longer be approved",
+      "pass": true
+    },
+    {
+      "name": "the customer approves the specific new version",
+      "pass": true
+    },
+    {
+      "name": "a newer version does not inherit the approval",
+      "pass": true
+    },
+    {
+      "name": "a further request is recorded but waits for a separately agreed quote",
+      "pass": true
+    },
+    {
+      "name": "the owner cannot proceed with extra work without an agreed quote",
+      "pass": true
+    },
+    {
+      "name": "a genuine defect can be handled as a free correction",
+      "pass": true
+    },
+    {
+      "name": "the project stage is not changed by acceptance, payment or approval",
+      "pass": true
+    },
+    {
+      "name": "the quote form shows the exact upfront and balance as the owner types",
+      "pass": true
+    },
+    {
+      "name": "saving keeps a private draft",
+      "pass": true
+    },
+    {
+      "name": "issue sheet: focus on the safe choice; says no email is sent",
+      "pass": true
+    },
+    {
+      "name": "Escape cancels and focus returns to Issue",
+      "pass": true
+    },
+    {
+      "name": "the quote is issued from the owner screen",
+      "pass": true
+    },
+    {
+      "name": "the project card leads with View quote",
+      "pass": true
+    },
+    {
+      "name": "the customer sees exact amounts before accepting (no percentage)",
+      "pass": true
+    },
+    {
+      "name": "accept sheet states the exact amounts",
+      "pass": true
+    },
+    {
+      "name": "Cancel keeps the quote open and returns focus to Accept",
+      "pass": true
+    },
+    {
+      "name": "accepting records the decision; the accept button is gone",
+      "pass": true
+    },
+    {
+      "name": "acceptance does not mark the project ready to share",
+      "pass": true
+    },
+    {
+      "name": "a double-tapped payment is recorded once",
+      "pass": true
+    },
+    {
+      "name": "an overpayment is shown clearly to the owner",
+      "pass": true
+    },
+    {
+      "name": "the reversed payment stays listed with its reason",
+      "pass": true
+    },
+    {
+      "name": "the owner shares preview version 1",
+      "pass": true
+    },
+    {
+      "name": "the card now leads with Review preview",
+      "pass": true
+    },
+    {
+      "name": "the private preview image loads for its customer",
+      "pass": true
+    },
+    {
+      "name": "the money summary shows confirmed paid and remaining",
+      "pass": true
+    },
+    {
+      "name": "viewing the preview does not approve it",
+      "pass": true
+    },
+    {
+      "name": "Request changes opens the form and focuses the text box",
+      "pass": true
+    },
+    {
+      "name": "an empty request is explained",
+      "pass": true
+    },
+    {
+      "name": "the request is recorded against version 1 and opens revision round 1",
+      "pass": true
+    },
+    {
+      "name": "publishing version 2 fulfils round 1",
+      "pass": true
+    },
+    {
+      "name": "version 2 needs its own approval; history keeps version 1 with feedback and the reply",
+      "pass": true
+    },
+    {
+      "name": "approve sheet says approval applies to this version only",
+      "pass": true
+    },
+    {
+      "name": "the customer approved version 2",
+      "pass": true
+    },
+    {
+      "name": "approval does not mark the project ready to share",
+      "pass": true
+    },
+    {
+      "name": "a loading failure is explained with Try again",
+      "pass": true
+    },
+    {
+      "name": "Try again recovers",
+      "pass": true
+    },
+    {
+      "name": "archived work is labelled Archived with its real stage (not Completed)",
+      "pass": true
+    },
+    {
+      "name": "360 px: customer project page has no sideways scrolling",
+      "pass": true
+    },
+    {
+      "name": "412 px: customer project page has no sideways scrolling",
+      "pass": true
+    },
+    {
+      "name": "1280 px: customer project page has no sideways scrolling",
+      "pass": true
+    },
+    {
+      "name": "360 px: owner project page has no sideways scrolling",
+      "pass": true
+    },
+    {
+      "name": "1280 px: owner project page has no sideways scrolling",
+      "pass": true
+    },
+    {
+      "name": "no page errors",
+      "pass": true
+    }
+  ]
+}

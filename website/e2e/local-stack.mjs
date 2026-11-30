@@ -6,6 +6,7 @@ import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { resolve } from 'node:path';
+import { deflateSync } from 'node:zlib';
 
 const status = execFileSync('supabase', ['status', '-o', 'env'], { cwd: resolve('..'), encoding: 'utf8' });
 const env = Object.fromEntries(status.split('\n').map((l) => l.match(/^([A-Z_]+)="?(.*?)"?$/)).filter(Boolean).map((m) => [m[1], m[2]]));
@@ -91,4 +92,14 @@ export async function uiOwnerVerify(p, secret) {
     await p.click('[data-two-step] button');
     await p.waitForSelector('[data-project-form], [data-owner-list], [data-owner-empty]', { timeout: 10000 });
   }
+}
+
+/** A real w×h PNG (a soft gradient with a tint), for synthetic preview images. */
+export function png(w, h, tint = 0) {
+  const crc = (buf) => { let c, k = -1; for (const byte of buf) { c = (k ^ byte) & 0xff; for (let i = 0; i < 8; i++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; k = (k >>> 8) ^ c; } return (k ^ -1) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const cr = Buffer.alloc(4); cr.writeUInt32BE(crc(td)); return Buffer.concat([len, td, cr]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const rows = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = y * (w * 3 + 1) + 1 + x * 3; rows[o] = 120 + ((x * 100) / w + tint) % 135; rows[o + 1] = 40 + (y * 80) / h; rows[o + 2] = 60 + tint % 120; }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }

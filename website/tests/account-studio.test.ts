@@ -166,8 +166,32 @@ describe('real projects', async () => {
     expect(projectErrors({ title: 'ok', update: 'fine', note: '', targetDate: '2026-12-20' })).toEqual({});
   });
   it('customer cards show the stage and only the supported action', () => {
-    expect(liveSummary(p)).toEqual({ status: 'Quote', action: 'View details' });
-    expect(liveSummary({ ...p, update: 'Your quote is on its way.' })).toEqual({ status: 'Quote', action: 'Read the latest update' });
-    expect(liveSummary({ ...p, archived: true })).toEqual({ status: 'Completed', action: 'View details' });
+    expect(liveSummary(p)).toEqual({ status: 'Quote', action: 'View details', hash: '' });
+    expect(liveSummary({ ...p, update: 'Your quote is on its way.' })).toEqual({ status: 'Quote', action: 'View update', hash: '' });
+    expect(liveSummary({ ...p, pending: 'quote', update: 'x' })).toEqual({ status: 'Quote', action: 'View quote', hash: '#quote' });
+    expect(liveSummary({ ...p, pending: 'preview' })).toEqual({ status: 'Quote', action: 'Review preview', hash: '#preview' });
+    // Archived is not completed: the real stage is kept.
+    expect(liveSummary({ ...p, archived: true, pending: 'quote' })).toEqual({ status: 'Archived · Quote', action: 'View details', hash: '' });
+  });
+});
+
+describe('money (manual quotes; no calculator)', async () => {
+  const { parseAmount, formatMoney, splitTotal, amountInput } = await import('../src/account/money');
+  it('reads typed amounts into exact minor units', () => {
+    expect(parseAmount('12500')).toBe(1250000);
+    expect(parseAmount('12,500.5')).toBe(1250050);
+    expect(parseAmount(' 12 500.05 ')).toBe(1250005);
+    for (const bad of ['', '0', '-5', '12.345', 'abc', '1e5', '12.']) expect(parseAmount(bad)).toBeNull();
+  });
+  it('shows exact amounts with two decimals and round-trips the owner input', () => {
+    expect(formatMoney(1250050, 'MUR')).toBe('MUR 12,500.50');
+    expect(formatMoney(-12000, 'EUR')).toBe('−EUR 120.00');
+    expect(amountInput(1250005)).toBe('12500.05');
+  });
+  it('splits 40% upfront rounded half up; balance is the exact rest', () => {
+    expect(splitTotal(1250000)).toEqual({ upfront: 500000, balance: 750000 });
+    expect(splitTotal(1)).toEqual({ upfront: 0, balance: 1 });
+    expect(splitTotal(3)).toEqual({ upfront: 1, balance: 2 }); // 1.2 → 1
+    expect(splitTotal(4)).toEqual({ upfront: 2, balance: 2 }); // 1.6 → 2
   });
 });

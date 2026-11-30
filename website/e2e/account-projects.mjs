@@ -5,7 +5,7 @@
 //      anonymous visitor: assignment, customer-visible fields only, no internal notes, no customer writes, stage
 //      history with who and when, stale edits refused, archiving without deletion, a new account's empty list.
 //   2. The website (headless Chromium, 384 × 832): the owner creates and edits a project through the owner screens,
-//      the assigned customer sees it in My invitations and on its page, archiving moves it to Completed, a stale edit
+//      the assigned customer sees it in My invitations and on its page, archiving moves it to the Archived group (keeping its stage), a stale edit
 //      in a second tab is refused and offers the latest version, and the in-page confirmation sheets are checked for
 //      cancel, confirm, Escape, focus return and keyboard use.
 //   OUT=dir node e2e/account-projects.mjs
@@ -131,7 +131,7 @@ const cust = await ctx();
 await uiSignIn(cust.p, BASE, custD);
 await cust.p.waitForSelector('[data-project-card]', { timeout: 10000 });
 const cardText = await cust.p.locator('[data-project-card]').first().innerText();
-ok('My invitations: the assigned project with one status and one action', /Wedding wishes for Asha/.test(cardText) && /Quote/.test(cardText) && /Read the latest update/.test(cardText) && !/stage \d of/i.test(cardText));
+ok('My invitations: the assigned project with one status and one action', /Wedding wishes for Asha/.test(cardText) && /Quote/.test(cardText) && /View update/.test(cardText) && !/stage \d of/i.test(cardText));
 ok('My invitations: no demo-only actions (preview approval, quotes, guest links)', !/Approve|Request changes|Share invitation|guest link/i.test(await cust.p.locator('main').innerText()));
 ok('no sideways scrolling (customer studio)', (await overflow(cust.p)) <= 0);
 await cust.p.waitForTimeout(600); await shot(cust.p, '384-customer-invitations');
@@ -166,7 +166,7 @@ await own.p.click('dialog.confirm-sheet [data-confirm-yes]'); await own.p.waitFo
 ok('confirming archives the project (Restore is offered)', /Archived/.test(await own.p.locator('main').innerText()) && await own.p.locator('[data-archive]').innerText() === 'Restore project');
 await cust.p.goto(`${BASE}/account`); await cust.p.waitForSelector('[data-live-projects]:not([aria-busy])'); await cust.p.waitForTimeout(500);
 const doneInfo = { n: await cust.p.locator('details.project-done').count(), label: await cust.p.locator('details.project-done summary').innerText().catch(() => null) };
-ok('the customer sees archived work in a compact Completed group', doneInfo.n === 1 && /Completed\s*\(1\)/i.test(doneInfo.label ?? ''), doneInfo);
+ok('the customer sees archived work in a compact Archived group (not Completed)', doneInfo.n === 1 && /Archived\s*\(1\)/i.test(doneInfo.label ?? ''), doneInfo);
 await shot(cust.p, '384-customer-completed');
 
 // A brand-new customer: the real empty state.

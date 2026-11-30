@@ -145,5 +145,17 @@ export function createMemoryBackend(): AccountBackend {
     async ownerCreateProject() { return noProjects(); },
     async ownerUpdateProject() { return noProjects(); },
     async ownerSetArchived() { return noProjects(); },
+    async loadCommerce() { return noProjects(); },
+    async decideQuote() { return noProjects(); },
+    async decidePreview() { return noProjects(); },
+    async ownerCommerce() { return noProjects(); },
+    async ownerSaveQuoteDraft() { return noProjects(); },
+    async ownerIssueQuote() { return noProjects(); },
+    async ownerWithdrawQuote() { return noProjects(); },
+    async ownerRecordPayment() { return noProjects(); },
+    async ownerReversePayment() { return noProjects(); },
+    async ownerAddPreview() { return noProjects(); },
+    async ownerRespondPreview() { return noProjects(); },
+    async ownerUpdateRound() { return noProjects(); },
   };
 }

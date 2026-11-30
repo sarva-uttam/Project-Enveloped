@@ -16,6 +16,7 @@ import { PROJECT_LIMITS, STAGES, formatWhen, projectErrors, stageLabel, type Sta
 import { accountBackend } from '../account/session';
 import { guardUnsaved } from './account-live';
 import { OWNER_BODY, message, ownerGate, ownerPage } from './owner';
+import { mountOwnerCommerce } from './owner-commerce';
 
 export const designName = (slug: string | null): string => (slug ? findTemplate(slug)?.name ?? slug : 'Custom design');
 const errText = (e: unknown, fallback: string): string => (e instanceof AccountError ? e.message : fallback);
@@ -89,7 +90,8 @@ function editorHtml(p: OwnerProject | null): string {
     <button type="submit" class="btn btn--primary btn--block">${p ? 'Save changes' : 'Create project'}</button>
   </form>
   ${p ? `<div class="owner-actions"><button type="button" class="btn btn--ghost btn--sm" data-archive>${p.archived ? 'Restore project' : 'Archive project'}</button></div>` : ''}
-  ${history}`;
+  ${history}
+  ${p ? '<div data-owner-commerce aria-busy="true"></div>' : ''}`;
 }
 
 export function ownerProjectView(ctx: RouteContext): View {
@@ -122,6 +124,8 @@ export function ownerProjectView(ctx: RouteContext): View {
             if (el) { el.hidden = !msg; el.textContent = msg ?? ''; }
           };
           unguard = guardUnsaved(form, () => false, 'Your project changes have not been saved.');
+          const commerceHost = body.querySelector<HTMLElement>('[data-owner-commerce]');
+          if (commerceHost && project) mountOwnerCommerce(commerceHost, backend, project.id, alive);
 
           // Customer lookup (new projects only): exact email of an existing account.
           const find = async (): Promise<boolean> => {
@@ -183,7 +187,7 @@ export function ownerProjectView(ctx: RouteContext): View {
             if (!project) return;
             const archive = !project.archived;
             const ok = await confirmDialog(archive
-              ? { title: 'Archive this project?', message: 'It moves to the customer’s completed group and out of your active list. Nothing is deleted; you can restore it.', confirm: 'Archive' }
+              ? { title: 'Archive this project?', message: 'It moves to the customer’s archived group and out of your active list, keeping its stage. Nothing is deleted; you can restore it.', confirm: 'Archive' }
               : { title: 'Restore this project?', message: 'It returns to the active list for you and the customer.', confirm: 'Restore' });
             if (!ok) return;
             try {

@@ -275,3 +275,44 @@
 .project-history li { display: flex; justify-content: space-between; gap: var(--s-3); padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-small); }
 .project-history__stage { font-weight: 650; }
 .project-history time { color: var(--ink-3); }
+
+/* Quotes, payments and previews (owner tools and the customer project page) */
+.project-section { margin-top: var(--s-5); }
+.project-history-wrap > summary { cursor: pointer; display: flex; align-items: center; min-height: 44px; }
+.quote-card { padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.quote-card__head { margin: 0 0 var(--s-2); }
+.quote-scope { white-space: pre-line; margin: 0 0 var(--s-2); }
+.quote-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--s-2); margin: var(--s-3) 0; }
+.quote-amounts div { padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); background: var(--paper-2); }
+.quote-amounts dt { font-size: var(--fs-meta); color: var(--ink-3); }
+.quote-amounts dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.quote-terms { margin: 0 0 var(--s-3); padding-left: 1.1rem; font-size: var(--fs-small); color: var(--ink-2); }
+.quote-card__actions, .preview-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.quote-accepted, .quote-past, .preview-history { margin-top: var(--s-3); }
+.quote-accepted > summary, .quote-past > summary, .preview-history > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.quote-accepted > summary:focus-visible, .quote-past > summary:focus-visible, .preview-history > summary:focus-visible, .project-history-wrap > summary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; border-radius: 6px; }
+.money-over { color: var(--red); font-weight: 650; }
+.preview-figure { margin: 0 0 var(--s-3); }
+.preview-figure img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--paper-2); }
+.preview-figure figcaption { margin-top: var(--s-2); font-size: var(--fs-small); color: var(--ink-2); }
+.preview-decision { padding: var(--s-3); border-radius: var(--radius-sm); background: var(--paper-2); margin-bottom: var(--s-3); }
+.preview-decision p { margin: 0 0 4px; }
+.preview-feedback { white-space: pre-line; margin: 4px 0; padding-left: var(--s-2); border-left: 3px solid var(--line-2); }
+.preview-changes { margin-top: var(--s-3); }
+.preview-changes textarea, .owner-subform textarea, .owner-inline textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); resize: vertical; }
+.round-list { margin: var(--s-3) 0 0; padding-left: 1.1rem; font-size: var(--fs-small); color: var(--ink-2); }
+.preview-history__item { padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
+.owner-section { margin-top: var(--s-6); }
+.owner-items { display: grid; gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; list-style: none; }
+.owner-item { padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); overflow-wrap: anywhere; }
+.owner-item > p { margin: 0 0 var(--s-2); }
+.owner-item.is-reversed { opacity: .75; }
+.owner-item.is-reversed > p:first-child { text-decoration: line-through; }
+.owner-item__actions { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.owner-subform { margin-top: var(--s-3); padding: var(--s-3); border: 1px dashed var(--line-2); border-radius: var(--radius); }
+.owner-inline { margin-top: var(--s-2); display: grid; gap: var(--s-2); }
+.owner-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.owner-preview { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--s-3); align-items: start; }
+.owner-preview img { width: 96px; height: auto; border-radius: var(--radius-sm); border: 1px solid var(--line); }
+.owner-preview p { margin: 0 0 2px; }
+.owner-round { margin-top: var(--s-2); }
