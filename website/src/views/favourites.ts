@@ -1,70 +1,51 @@
-// Saved designs: the useful destination for anything account-like. Saving is honest about where it lives (this
-// browser). When a real account system is configured later (lib/account.ts), sign-in can be offered here.
+// Saved designs (the header heart). Mobile first and quiet: the heading carries one information control that says
+// where the list is kept (account or this device, account/saved-info.ts); cards show artwork, heart, name and one
+// availability label; clearing is a secondary, confirmed action at the end.
 import { TEMPLATES } from '../content/catalogue';
-import { ACCOUNT } from '../lib/account';
 import type { View } from '../lib/router';
 import { revealIn } from '../lib/motion';
 import { templateCard } from '../ui/card';
 import { ICON } from '../ui/icons';
-import { notify } from '../ui/notice';
 import { favourites } from '../state';
+import { clearSaved, storageInfo } from '../account/saved-info';
 
 function list(): string {
   const saved = TEMPLATES.filter((t) => favourites.has(t.slug));
   if (!saved.length) {
-    return `<div class="empty" data-reveal>
-      <div class="empty__art empty__art--heart" aria-hidden="true">${ICON.heart}</div>
-      <h2>Nothing saved yet</h2>
-      <p>Tap the heart on any design to keep it here while you decide.</p>
-      <div class="empty__actions"><a class="btn btn--primary" href="/templates">Browse templates</a></div>
+    return `<div class="studio-empty-compact" data-reveal>
+      <div class="studio-empty-compact__art studio-empty-compact__art--heart" aria-hidden="true">${ICON.heart}</div>
+      <h2 class="h4">Nothing saved yet</h2>
+      <p>Tap the heart on any design to keep it here.</p>
+      <a class="btn btn--primary" href="/templates">Browse templates</a>
     </div>`;
   }
-  return `<div class="card-grid" data-stagger>${saved.map((t) => templateCard(t, true)).join('')}</div>`;
+  return `<div class="card-grid" data-stagger>${saved.map((t) => templateCard(t, true, undefined, { compact: true })).join('')}</div>`;
 }
 
-function deviceNote(): string {
-  return favourites.enabled()
-    ? 'Saved in this browser, on this device.'
-    : 'Saving on this device is switched off, so designs are kept for this visit only.';
-}
+const tools = (): string => favourites.list().length
+  ? `<div class="saved-tools"><button type="button" class="btn btn--ghost btn--sm" data-clear-device>Clear saved designs</button></div>`
+  : '';
 
 export function favouritesView(): View {
   return {
     title: 'Saved designs',
-    description: 'Designs you have saved in this browser.',
+    description: 'Designs you have saved.',
     html: `<section class="page-head page-head--saved"><div class="container">
-      <h1>Saved designs</h1>
-      <p class="saved-note" data-device-note>${ICON.heart}<span>${deviceNote()}</span></p>
+      <div class="page-head__row"><h1>Saved designs</h1>${storageInfo()}</div>
     </div></section>
-    <section class="section section--flush"><div class="container" data-fav-body>${list()}</div></section>
-    <section class="section section--compact section--tight-top" id="your-data" aria-labelledby="data-title"><div class="container">
-      <div class="data-panel" data-reveal>
-        <div>
-          <h2 id="data-title" class="h4">Your data on this device</h2>
-          <p>No sign-in is needed${ACCOUNT.available ? '' : ', and we hold no account for you'}. The only thing this website keeps is your list of saved designs, in this browser. Details you send through Google Forms or WhatsApp are covered by our <a href="/privacy">privacy information</a>.</p>
-        </div>
-        <div class="data-panel__actions">
-          <button type="button" class="btn btn--ghost btn--sm" data-clear-device>Clear saved designs</button>
-          <a class="text-link" href="/cookies">Storage settings ${ICON.arrowRight}</a>
-        </div>
-      </div>
-    </div></section>`,
+    <section class="section section--flush"><div class="container"><div data-fav-body>${list()}</div><div data-fav-tools>${tools()}</div></div></section>`,
     mount(root) {
       const host = root.querySelector<HTMLElement>('[data-fav-body]')!;
+      const toolHost = root.querySelector<HTMLElement>('[data-fav-tools]')!;
       revealIn(host);
-      root.querySelector('[data-clear-device]')?.addEventListener('click', () => {
-        if (!favourites.list().length) { notify('There are no saved designs on this device.'); return; }
-        favourites.clear();
-        notify('Saved designs cleared from this device.');
-      });
+      root.addEventListener('click', (e) => { if ((e.target as Element).closest('[data-clear-device]')) clearSaved(); });
       // Removing a heart here updates the list after the pop finishes.
       let t = 0;
       const off = favourites.subscribe(() => {
         clearTimeout(t);
-        t = window.setTimeout(() => { host.innerHTML = list(); revealIn(host); }, 350);
+        t = window.setTimeout(() => { host.innerHTML = list(); toolHost.innerHTML = tools(); revealIn(host); }, 350);
       });
       return () => { off(); clearTimeout(t); };
     },
   };
 }
-

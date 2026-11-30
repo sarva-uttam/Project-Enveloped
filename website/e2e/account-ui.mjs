@@ -36,7 +36,7 @@ async function signIn(p, email, shots) {
   if (shots) await shot(p, `${shots}-sign-in-code`);
   const code = await p.evaluate((e) => window.__accountTest.codes[e], email);
   await p.keyboard.type(code); await p.keyboard.press('Enter');
-  await p.waitForURL(/\/account(\/[a-z]+)?$/); await p.waitForSelector('.studio-summary'); await p.waitForTimeout(700);
+  await p.waitForURL(/\/account(\/[a-z]+)?$/); await p.waitForSelector('[data-studio-head="profile"]'); await p.waitForTimeout(700);
 }
 
 for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
@@ -44,11 +44,11 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   const email = `ui-${w}@example.com`;
   await p.goto(`${BASE}/`); await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'festival-of-lights'])));
   await p.goto(`${BASE}/account`); await p.waitForTimeout(600);
-  ok(`${w}: signed out: sign-in offered, device saves kept`, /Sign in to keep your saved designs/.test(await p.locator('.studio-status').innerText()) && (await device(p)).length === 2);
+  ok(`${w}: signed out: sign-in offered, device saves kept`, /Sign in to manage your invitations and saved designs/.test(await p.locator('.studio-intro').innerText()) && (await device(p)).length === 2);
   ok(`${w}: signed out: no review demonstration banner`, await p.locator('.demo-banner').count() === 0);
   await shot(p, `${w}-signed-out`);
   await signIn(p, email, w);
-  ok(`${w}: signed in: header shows the account and no demo data`, /Signed in as ui-/.test(await p.locator('.studio-summary').innerText()) && await p.locator('.demo-banner').count() === 0 && /No invitations here yet/.test(await p.locator('main').innerText()));
+  ok(`${w}: signed in: header shows the account and no demo data`, /^ui-/.test(await p.locator('.studio-id__name').innerText()) && await p.locator('.demo-banner').count() === 0 && /No invitations yet/.test(await p.locator('main').innerText()));
   ok(`${w}: first sign-in merges device saves into the account`, JSON.stringify((await account(p, email)).saved.sort()) === JSON.stringify(['christmas-magic', 'festival-of-lights']));
   ok(`${w}: no sideways scrolling (studio)`, (await overflow(p)) <= 0);
   ok(`${w}: touch targets at least 44 px (studio)`, (await targets(p)).length === 0, await targets(p));
@@ -56,10 +56,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   // Tabs: header stays put.
   const y0 = (await p.locator('.studio-head').boundingBox()).y;
   await p.click('[data-tab="saved"]'); await p.waitForTimeout(500);
-  ok(`${w}: Saved tab swaps only the panel and says it is saved to the account`, Math.abs((await p.locator('.studio-head').boundingBox()).y - y0) < 1 && /Saved to your account/.test(await p.locator('[data-panel="saved"]').innerText()));
+  ok(`${w}: Saved tab swaps only the panel and says it is saved to the account`, Math.abs((await p.locator('.studio-head').boundingBox()).y - y0) < 1 && /Saved to your account/.test(await p.locator('[data-panel="saved"] [data-storage-info]').evaluate((d) => d.textContent)));
   await shot(p, `${w}-saved`);
   await p.click('[data-tab="settings"]'); await p.waitForTimeout(500);
-  ok(`${w}: settings form, sign-out and honest privacy text`, await p.locator('[data-live-settings]').count() === 1 && await p.locator('[data-sign-out]').count() === 1 && /Not available on the website yet/.test(await p.locator('main').innerText()));
+  ok(`${w}: settings form, sign-out and honest privacy text`, await p.locator('[data-live-settings]').count() === 1 && await p.locator('[data-sign-out]').count() === 1 && /Message us and we will help/.test(await p.locator('main').innerText()) && (await p.locator('main').innerText()).includes(email));
   ok(`${w}: no sideways scrolling (settings)`, (await overflow(p)) <= 0);
   ok(`${w}: touch targets at least 44 px (settings)`, (await targets(p)).length === 0, await targets(p));
   await shot(p, `${w}-settings`);
@@ -86,7 +86,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   await p.goto(`${BASE}/account/profile`); await p.waitForTimeout(600);
   await p.fill('input[name="displayName"]', 'Asha Flow'); await p.fill('input[name="username"]', 'asha.flow');
   await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
-  ok('editor note explains only the cropped picture is uploaded', /Only the cropped picture is uploaded/.test(await p.locator('dialog.photo-sheet').innerText()));
+  ok('editor note explains only the cropped picture is uploaded', /Only the cropped picture is uploaded/.test(await p.locator('dialog.photo-sheet details.photo-help').evaluate((d) => d.textContent)));
   await p.setInputFiles('[data-photo-file]', { name: 'me.jpg', mimeType: 'image/jpeg', buffer: fx('cover-1500x500.jpg') }); await p.waitForTimeout(600);
   await p.click('[data-photo-save]'); await p.waitForTimeout(500);
   await shot(p, '384-profile-editing');
@@ -129,7 +129,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   ok('error state: explained, with Try again', /We could not load your account/.test(await p.locator('main').innerText()) && await p.locator('[data-account-retry]').count() === 1);
   await shot(p, '384-error');
   await p.click('[data-account-retry]'); await p.waitForTimeout(1000);
-  ok('Try again recovers', /Signed in as flow@/.test(await p.locator('.studio-summary').innerText()));
+  ok('Try again recovers', (await p.locator('.studio-id__name').innerText()).length > 0 && await p.locator('[data-account-retry]').count() === 0);
   // Session ended.
   await p.evaluate(() => window.__accountTest.expire()); await p.waitForTimeout(800);
   ok('session ended: explained, sign-in offered, device saves kept', /Your session has ended/.test(await p.locator('main').innerText()) && (await device(p)).length >= 1);
@@ -141,7 +141,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915], [1280, 800]]) {
   const before = await device(p);
   await p.goto(`${BASE}/account/settings`); await p.waitForTimeout(500);
   await p.click('[data-sign-out]'); await p.waitForTimeout(800);
-  ok('sign-out keeps designs saved on this device and offers sign-in', JSON.stringify(await device(p)) === JSON.stringify(before) && /Sign in to keep/.test(await p.locator('main').innerText()));
+  ok('sign-out keeps designs saved on this device and offers sign-in', JSON.stringify(await device(p)) === JSON.stringify(before) && /Sign in to manage/.test(await p.locator('main').innerText()));
   // Wrong code and change email.
   await p.goto(`${BASE}/account/sign-in`); await p.waitForTimeout(400);
   await p.fill('input[name="email"]', email); await p.click('button[type="submit"]:visible');

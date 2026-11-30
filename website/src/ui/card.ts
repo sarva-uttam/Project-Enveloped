@@ -36,7 +36,11 @@ function cardLabel(t: Template): string {
  * Christmas stills and the simpler concept illustrations read as one collection. The whole card is a link; the heart
  * is a separate button layered on the mat.
  */
-export function templateCard(t: Template, saved: boolean, sizes = '(min-width: 1280px) 230px, (min-width: 1100px) 280px, (min-width: 700px) 30vw, 46vw'): string {
+/** Short availability labels for compact cards (the account's saved designs): one label, no occasion. */
+const SHORT_LABEL: Record<Template['availability'], string> = { available: 'Ready to personalise', 'in-preparation': 'In preparation', concept: 'Concept' };
+
+export function templateCard(t: Template, saved: boolean, sizes = '(min-width: 1280px) 230px, (min-width: 1100px) 280px, (min-width: 700px) 30vw, 46vw', opts: { compact?: boolean } = {}): string {
+  if (opts.compact) return compactCard(t, saved, sizes);
   const tag = t.availability === 'concept' ? '<span class="card__tag" aria-hidden="true">Design concept</span>' : '';
   return html`<article class="card card--${t.availability}" data-card="${t.slug}">
     <a class="card__link" href="/templates/${t.slug}" data-morph="tpl-${t.slug}" aria-label="${cardLabel(t)}">
@@ -44,6 +48,21 @@ export function templateCard(t: Template, saved: boolean, sizes = '(min-width: 1
       <span class="card__body">
         <span class="card__title">${t.name}</span>
         ${raw(statusLine(t))}
+      </span>
+    </a>
+    ${raw(heartButton(t, saved, 'card__heart'))}
+  </article>`;
+}
+
+/** Compact card: artwork, heart, name and one availability label. Occasion and concept details stay on the detail page. */
+function compactCard(t: Template, saved: boolean, sizes: string): string {
+  const label = SHORT_LABEL[t.availability];
+  return html`<article class="card card--${t.availability} card--compact" data-card="${t.slug}">
+    <a class="card__link" href="/templates/${t.slug}" data-morph="tpl-${t.slug}" aria-label="${`${t.name}, ${label}`}">
+      <span class="card__mat"><span class="card__frame">${raw(templateImage(t, { sizes }))}</span></span>
+      <span class="card__body">
+        <span class="card__title">${t.name}</span>
+        <span class="status status--${t.availability}"><span class="status__mark" aria-hidden="true"></span>${label}</span>
       </span>
     </a>
     ${raw(heartButton(t, saved, 'card__heart'))}

@@ -153,7 +153,7 @@ async function uiSignIn(p, email, w) {
   await p.waitForSelector('input[name="code"]:visible', { timeout: 10000 });
   if (w) await shot(p, `${w}-sign-in-code`);
   await p.keyboard.type(await latestCode(email, t)); await p.keyboard.press('Enter');
-  await p.waitForURL(/\/account$/, { timeout: 10000 }); await p.waitForSelector('.studio-summary', { timeout: 10000 }); await p.waitForTimeout(600);
+  await p.waitForURL(/\/account$/, { timeout: 10000 }); await p.waitForSelector('[data-studio-head]', { timeout: 10000 }); await p.waitForTimeout(600);
 }
 
 {
@@ -161,7 +161,7 @@ async function uiSignIn(p, email, w) {
   const { c, p } = await ctx(384, 832);
   await p.goto(`${BASE}/`); await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'festival-of-lights'])));
   await p.goto(`${BASE}/account`); await p.waitForTimeout(700);
-  ok('signed out: the studio offers sign-in and keeps device saves', /Sign in to keep your saved designs/.test(await p.locator('.studio-status').innerText()) && (await device(p)).length === 2);
+  ok('signed out: the studio offers sign-in and keeps device saves', /Sign in to manage your invitations and saved designs/.test(await p.locator('.studio-intro').innerText()) && (await device(p)).length === 2);
   await shot(p, '384-signed-out');
   await p.goto(`${BASE}/account/sign-in`); await p.waitForTimeout(400); await shot(p, '384-sign-in-email');
   await p.fill('input[name="email"]', 'not-an-email'); await p.click('button[type="submit"]:visible');
@@ -172,11 +172,11 @@ async function uiSignIn(p, email, w) {
   ok('a wrong code is refused with a clear message', /incorrect or has expired/.test(await p.locator('#code-error').innerText()));
   ok('the resend button waits before another code can be sent', await p.locator('[data-resend]').isDisabled() && /\(\d+s\)/.test(await p.locator('[data-resend]').innerText()));
   await p.fill('input[name="code"]', await latestCode(emailUI, t0)); await p.click('button[type="submit"]:visible');
-  await p.waitForURL(/\/account$/); await p.waitForSelector('.studio-summary'); await p.waitForTimeout(1500);
+  await p.waitForURL(/\/account$/); await p.waitForSelector('[data-studio-head="profile"]'); await p.waitForTimeout(1500);
   const ui = (await admin.auth.admin.listUsers()).data.users.find((u) => u.email === emailUI);
   const acct = (await admin.from('saved_designs').select('slug').eq('user_id', ui.id)).data.map((r) => r.slug).sort();
   ok('first sign-in adds every device save to the account', JSON.stringify(acct) === JSON.stringify(['christmas-magic', 'festival-of-lights']), acct);
-  ok('the studio shows the signed-in person', /Signed in as customer-ui-/.test(await p.locator('.studio-summary').innerText()));
+  ok('the studio shows the signed-in person', /^customer-ui-/.test(await p.locator('.studio-id__name').innerText()));
   ok('no review demonstration appears for a genuine account', await p.locator('.demo-banner').count() === 0);
   await shot(p, '384-signed-in');
   // Heart tapped while signed in.
@@ -199,7 +199,7 @@ async function uiSignIn(p, email, w) {
   await p.goto(`${BASE}/account/profile`); await p.waitForTimeout(800);
   await p.fill('input[name="displayName"]', 'Asha Test'); await p.fill('input[name="username"]', `asha.${RUN}`.slice(0, 20));
   await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
-  ok('the editor explains that only the cropped picture is uploaded', /Only the cropped picture is uploaded/.test(await p.locator('dialog.photo-sheet').innerText()));
+  ok('the editor explains that only the cropped picture is uploaded', /Only the cropped picture is uploaded/.test(await p.locator('dialog.photo-sheet details.photo-help').evaluate((d) => d.textContent)));
   await p.setInputFiles('[data-photo-file]', { name: 'me.jpg', mimeType: 'image/jpeg', buffer: fx('cover-1500x500.jpg') }); await p.waitForTimeout(600);
   await p.click('[data-photo-save]'); await p.waitForTimeout(600);
   await p.click('.profile-form button[type="submit"]'); await p.waitForURL(/\/account$/, { timeout: 15000 }); await p.waitForTimeout(800);
@@ -242,7 +242,7 @@ async function uiSignIn(p, email, w) {
   await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('enveloped.auth')); s.expires_at = Math.floor(Date.now() / 1000) - 60; localStorage.setItem('enveloped.auth', JSON.stringify(s)); });
   await p.reload(); await p.waitForTimeout(2000);
   const afterTok = await p.evaluate(() => JSON.parse(localStorage.getItem('enveloped.auth') ?? '{}').access_token);
-  ok('an expired access token is refreshed and the customer stays signed in', afterTok && afterTok !== before && /Signed in as/.test(await p.locator('.studio-summary').innerText()));
+  ok('an expired access token is refreshed and the customer stays signed in', afterTok && afterTok !== before && await p.locator('[data-studio-head="profile"]').count() === 1);
 
   // Session expiry: the refresh token is revoked elsewhere, then the access token runs out.
   const tok = await p.evaluate(() => JSON.parse(localStorage.getItem('enveloped.auth')).access_token);
@@ -257,7 +257,7 @@ async function uiSignIn(p, email, w) {
   const deviceBefore = await device(p);
   await p.goto(`${BASE}/account/settings`); await p.waitForTimeout(600);
   await p.click('[data-sign-out]'); await p.waitForTimeout(1200);
-  ok('sign-out ends the session and leaves designs saved on this device', !(await p.evaluate(() => localStorage.getItem('enveloped.auth'))) && JSON.stringify(await device(p)) === JSON.stringify(deviceBefore) && /Sign in to keep/.test(await p.locator('main').innerText()));
+  ok('sign-out ends the session and leaves designs saved on this device', !(await p.evaluate(() => localStorage.getItem('enveloped.auth'))) && JSON.stringify(await device(p)) === JSON.stringify(deviceBefore) && /Sign in to manage/.test(await p.locator('main').innerText()));
   await c.close();
 }
 
@@ -273,11 +273,11 @@ async function uiSignIn(p, email, w) {
     const hits = [];
     await p.route(profileUrl, async (r) => { if (r.request().method() === 'GET') { hits.push(Date.now()); return handler(r, hits.length); } return r.continue(); });
     await p.reload();
-    const shown = await p.waitForSelector('[data-account-retry], .studio-summary:has-text("Signed in as")', { timeout: 8000 }).then(() => Date.now()).catch(() => null);
+    const shown = await p.waitForSelector('[data-account-retry], [data-studio-head="profile"]', { timeout: 8000 }).then(() => Date.now()).catch(() => null);
     await p.waitForTimeout(1500); // room for any extra request that should not happen
     const isError = await p.locator('[data-account-retry]').count() === 1;
     await p.unrouteAll({ behavior: 'ignoreErrors' });
-    return { hits: hits.length, ms: shown && hits[0] ? shown - hits[0] : null, isError, text: (await p.locator('main').innerText()).slice(0, 200) };
+    return { hits: hits.length, ms: shown && hits[0] ? shown - hits[0] : null, isError, profile: await p.locator('[data-studio-head="profile"]').count() === 1, text: (await p.locator('main').innerText()).slice(0, 200) };
   }
   // a) Unreachable: every request fails at once.
   const down = await loadWith((r) => r.abort('connectionrefused'));
@@ -289,7 +289,7 @@ async function uiSignIn(p, email, w) {
   ok('a service that never answers is cut off: two time-limited attempts, error within 3 s', hang.isError && hang.hits === 2 && hang.ms !== null && hang.ms >= 2000 && hang.ms <= 3000, hang);
   // c) One brief server failure: the automatic retry recovers without showing an error.
   const blip = await loadWith((r, n) => (n === 1 ? r.fulfill({ status: 503, contentType: 'application/json', body: '{"message":"busy"}' }) : r.continue()));
-  ok('one brief server failure is retried once and the studio loads normally', !blip.isError && blip.hits === 2 && /Signed in as/.test(blip.text), blip);
+  ok('one brief server failure is retried once and the studio loads normally', !blip.isError && blip.hits === 2 && blip.profile, blip);
   // d) A permission refusal is final: no automatic retry.
   const refused = await loadWith((r) => r.fulfill({ status: 403, contentType: 'application/json', body: '{"code":"42501","message":"permission denied for table profiles"}' }));
   ok('a permission refusal is not retried automatically', refused.isError && refused.hits === 1, refused);
@@ -302,7 +302,7 @@ async function uiSignIn(p, email, w) {
   await shot(p, '384-error');
   await p.unroute(`${API}/rest/**`);
   await p.click('[data-account-retry]'); await p.waitForTimeout(2000);
-  ok('Try again recovers once the service is back', /Signed in as/.test(await p.locator('.studio-summary').innerText()));
+  ok('Try again recovers once the service is back', await p.locator('[data-studio-head="profile"]').count() === 1);
   // Tabs stay in place for a genuine account.
   const head0 = await p.locator('.studio-head').boundingBox();
   await p.click('[data-tab="saved"]'); await p.waitForTimeout(500);

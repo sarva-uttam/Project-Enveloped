@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, nextAction, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
+import { STAGES, ZOOM_MAX, cameraError, clampFrame, cropRect, displayNameError, imageError, initials, nextAction, projectSummary, revisionSummary, stageIndex, usernameError, type StudioProject } from '../src/account/model';
 import { tabFromPath } from '../src/account/studio';
 import { activeDemo, demoAvailable } from '../src/account/source';
 import { mergeFavourites } from '../src/lib/account';
@@ -27,6 +27,27 @@ describe('studio stages', () => {
   });
   it('mentions no payment percentage in any stage text', () => {
     expect(STAGES.some((s) => /%/.test(s.text))).toBe(false);
+  });
+});
+
+describe('overview cards: one status and one action', () => {
+  it('matches the owner examples', () => {
+    expect(projectSummary({ ...base, stage: 'preview', waitingOn: 'you' })).toEqual({ status: 'Ready for review', action: 'Review preview', needsYou: true });
+    expect(projectSummary({ ...base, stage: 'quote', waitingOn: 'you' })).toEqual({ status: 'Quote ready', action: 'View quote', needsYou: true });
+  });
+  it('emphasises only projects that genuinely need the customer', () => {
+    expect(projectSummary({ ...base, stage: 'creation', waitingOn: 'us' })).toEqual({ status: 'In creation', action: 'View details', needsYou: false });
+    expect(projectSummary({ ...base, stage: 'ready', completed: true }).needsYou).toBe(false);
+    expect(projectSummary({ ...base, stage: 'ready', waitingOn: 'you' }).needsYou).toBe(false);
+  });
+  it('offers sharing only when a guest link exists', () => {
+    expect(projectSummary({ ...base, stage: 'ready', hosting: { start: '2026-12-01', end: '2026-12-07', link: 'https://example.com/i/x' } }).action).toBe('Share invitation');
+    expect(projectSummary({ ...base, stage: 'ready' })).toEqual({ status: 'Preparing guest link', action: 'View details', needsYou: false });
+  });
+  it('never repeats the stage count', () => {
+    for (const stage of STAGES.map((s) => s.id)) for (const waitingOn of ['you', 'us'] as const) {
+      expect(projectSummary({ ...base, stage, waitingOn }).status).not.toMatch(/stage|of 5/i);
+    }
   });
 });
 

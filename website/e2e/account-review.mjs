@@ -43,7 +43,7 @@ const DEMO_SCREENS = [['invitations', '/account?demo=1'], ['preview-project', '/
 for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   const { c, p } = await ctx(w, h);
   await p.goto(DEV + '/account?demo=0'); await settle(p);
-  ok(`${w}: production studio says sign-in is unavailable and shows an empty state`, await p.locator('main').innerText().then((t) => t.includes('Signing in is not available yet') && t.includes('No invitations here yet')));
+  ok(`${w}: production studio says sign-in is unavailable and shows an empty state`, await p.locator('main').innerText().then((t) => t.includes('Signing in is not available yet') && !t.includes('No invitations yet') && !/Sign in\b/.test(t.replace('Signing in', ''))));
   ok(`${w}: production studio has no edit or upload controls`, await p.locator('main [data-photo], main a[href="/account/profile"]').count() === 0);
   await p.screenshot({ path: `${OUT}/${w}-production-account.png`, fullPage: true });
   await p.evaluate(() => localStorage.setItem('enveloped.favourites.v1', JSON.stringify(['christmas-magic', 'holi'])));
@@ -69,7 +69,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
     await p.keyboard.press('Tab');
     seen.push(await p.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { label: a.getAttribute('aria-label') || a.textContent.trim().slice(0, 30), outline: cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2, tip: a.dataset.tip ? getComputedStyle(a, '::after').display : null }; }));
   }
-  ok('keyboard reaches Edit cover, Edit profile, Settings and the section tabs', ['Edit cover', 'Edit profile', 'Settings', 'My invitations', 'Saved', 'Family Christmas evening'].every((l) => seen.some((s) => s.label.startsWith(l))), seen.map((s) => s.label));
+  ok('keyboard reaches the demo notice, the one Edit profile pencil, the section tabs and the projects', ['Demo · sample data', 'Exit demo', 'Edit profile', 'My invitations', 'Saved', 'Family Christmas evening', 'Completed'].every((l) => seen.some((s) => s.label.startsWith(l))) && seen.filter((s) => s.label === 'Edit profile').length === 1 && !seen.some((s) => s.label === 'Edit cover'), seen.map((s) => s.label));
   ok('focused controls show a visible outline', seen.filter((s) => s.label).every((s) => s.outline), seen.filter((s) => !s.outline));
   ok('tooltip appears on keyboard focus of icon controls', seen.filter((s) => s.tip !== null).every((s) => s.tip === 'block'), seen.filter((s) => s.tip !== null));
   await p.screenshot({ path: `${OUT}/384-keyboard-focus.png` });
@@ -110,7 +110,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   ok('removing the heart empties the list with a useful empty state', await p.locator('[data-saved-body]').innerText().then((t) => t.includes('Nothing saved yet')));
   ok('device saves are untouched by the demo (storage still holds the list format)', (await p.evaluate(() => localStorage.getItem('enveloped.favourites.v1'))) === '[]');
   await p.goto(DEV + '/account?demo=0'); await settle(p);
-  ok('Exit demo returns to the honest production view', await p.locator('.demo-banner').count() === 0 && await p.locator('main').innerText().then((t) => t.includes('No invitations here yet')));
+  ok('Exit demo returns to the honest production view', await p.locator('.demo-banner').count() === 0 && await p.locator('main').innerText().then((t) => t.includes('Your invitation studio') && !t.includes('Sample Customer')));
   await p.goto(DEV + '/account/profile'); await settle(p);
   ok('profile editing without sign-in explains it is not available', await p.locator('main').innerText().then((t) => t.includes('Profiles arrive with sign-in')));
   await c.close();
@@ -131,10 +131,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
 {
   const { c, p } = await ctx(384, 832);
   await p.goto(DEV + '/account?demo=1'); await settle(p);
-  await p.evaluate(() => { document.querySelector('.studio-head').__kept = true; window.scrollTo(0, 140); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { document.querySelector('[data-studio-head]').__kept = true; window.scrollTo(0, 140); }); await p.waitForTimeout(200);
   const ink0 = await p.locator('[data-tab-ink]').evaluate((e) => e.style.transform);
   await p.click('[data-tab="saved"]'); await p.waitForTimeout(450);
-  const t1 = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, y: scrollY, focus: document.activeElement.dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, ink: document.querySelector('[data-tab-ink]').style.transform, title: document.title, panelRole: document.querySelector('[data-panel="saved"]').getAttribute('role'), labelled: document.querySelector('[data-panel="saved"]').getAttribute('aria-labelledby') }));
+  const t1 = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('[data-studio-head]').__kept === true, y: scrollY, focus: document.activeElement.dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, ink: document.querySelector('[data-tab-ink]').style.transform, title: document.title, panelRole: document.querySelector('[data-panel="saved"]').getAttribute('role'), labelled: document.querySelector('[data-panel="saved"]').getAttribute('aria-labelledby') }));
   ok('tab switch keeps the header, cover, avatar and profile (same elements, not rebuilt)', t1.kept && t1.url === '/account/saved', t1);
   ok('only the panel under the tabs changes', t1.visible.length === 1 && t1.visible[0] === 'saved' && t1.panelRole === 'tabpanel' && t1.labelled === 'tab-saved', t1);
   ok('no jump to the top: the scroll position is kept', Math.abs(t1.y - 140) < 4, t1.y);
@@ -144,10 +144,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   await p.fill('input[name="email"]', 'kept@example.com');
   await p.click('[data-tab="invitations"]'); await p.waitForTimeout(300);
   await p.click('[data-tab="settings"]'); await p.waitForTimeout(300);
-  ok('a panel keeps its state when you come back to it', (await p.inputValue('input[name="email"]')) === 'kept@example.com' && (await p.evaluate(() => document.querySelector('.studio-head').__kept === true)));
+  ok('a panel keeps its state when you come back to it', (await p.inputValue('input[name="email"]')) === 'kept@example.com' && (await p.evaluate(() => document.querySelector('[data-studio-head]').__kept === true)));
   // Browser Back and Forward move between tabs in place.
   await p.goBack(); await p.waitForTimeout(350);
-  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab }));
+  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('[data-studio-head]').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab }));
   await p.goForward(); await p.waitForTimeout(350);
   const fwd = await p.evaluate(() => ({ url: location.pathname, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab }));
   ok('browser Back and Forward step through tabs without rebuilding the studio', back.url === '/account' && back.sel === 'invitations' && back.kept && fwd.url === '/account/settings' && fwd.sel === 'settings', { back, fwd });
@@ -155,11 +155,10 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   await p.focus('[data-tab="settings"]'); await p.keyboard.press('ArrowLeft');
   const k1 = await p.evaluate(() => ({ focus: document.activeElement.dataset.tab, url: location.pathname }));
   await p.keyboard.press('Enter'); await p.waitForTimeout(350);
-  const k2 = await p.evaluate(() => ({ url: location.pathname, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, kept: document.querySelector('.studio-head').__kept === true }));
+  const k2 = await p.evaluate(() => ({ url: location.pathname, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, kept: document.querySelector('[data-studio-head]').__kept === true }));
   ok('keyboard: arrow keys move between tabs without opening them; Enter opens the focused tab', k1.focus === 'saved' && k1.url === '/account/settings' && k2.url === '/account/saved' && k2.sel === 'saved' && k2.kept, { k1, k2 });
-  // The gear in the profile strip is the same tab change.
-  await p.click('.studio-id__actions a[href="/account/settings"]'); await p.waitForTimeout(350);
-  ok('the Settings gear switches the tab in place', (await p.evaluate(() => location.pathname === '/account/settings' && document.querySelector('.studio-head').__kept === true)));
+  // Settings is reached through its tab only (the duplicate gear in the profile strip was removed on 1 December 2026).
+  ok('the profile strip has no second Settings control', await p.locator('.studio-head a[href="/account/settings"]').count() === 0);
   // Direct link to a tab.
   await p.goto(DEV + '/account/settings'); await settle(p);
   ok('a direct link opens the right tab', (await p.locator('[role="tab"][aria-selected="true"]').getAttribute('data-tab')) === 'settings' && (await p.locator('[data-panel="settings"]').isVisible()));
@@ -186,7 +185,7 @@ for (const [w, h] of [[360, 740], [384, 832], [412, 915]]) {
   const label0 = await p.getAttribute('[data-photo="avatar"]', 'aria-label');
   await p.click('[data-photo="avatar"]'); await p.waitForTimeout(300);
   const menu0 = await sheetText();
-  ok('adding a photo: the sheet offers gallery/files and camera, and says it is a local preview', label0 === 'Add profile picture' && /Choose from gallery or files/.test(menu0) && /Take a photo/.test(menu0) && /nothing is uploaded/.test(menu0) && !/Remove photo/.test(menu0), { label0, menu0 });
+  ok('adding a photo: the sheet offers gallery/files and camera, and says it is a local preview', label0 === 'Add profile picture' && /Choose from gallery or files/.test(menu0) && /Take a photo/.test(menu0) && /nothing is uploaded/.test(await p.locator('dialog.photo-sheet details.photo-help').evaluate((d) => d.textContent)) && !/Remove photo/.test(menu0), { label0, menu0 });
   await p.setInputFiles('[data-photo-file]', { name: 'big.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024 + 10) });
   ok('oversized image is explained', /smaller than 5 MB/.test(await sheetText()));
   await p.setInputFiles('[data-photo-file]', { name: 'a.heic', mimeType: 'image/heic', buffer: Buffer.from('x') });
@@ -281,12 +280,12 @@ for (const [name, stub, expect] of [
 for (const [label, base, w, h] of [['dev, no demo', DEV, 384, 832], ['production 1280', PROD, 1280, 860]]) {
   const { c, p } = await ctx(w, h);
   await p.goto(base + '/account?demo=0'); await settle(p);
-  await p.evaluate(() => { document.querySelector('.studio-head').__kept = true; });
+  await p.evaluate(() => { document.querySelector('[data-studio-head]').__kept = true; });
   await p.click('[data-tab="saved"]'); await p.waitForTimeout(400);
   await p.click('[data-tab="settings"]'); await p.waitForTimeout(400);
-  const r = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), demo: !!document.querySelector('.demo-banner') }));
+  const r = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('[data-studio-head]').__kept === true, sel: document.querySelector('[role="tab"][aria-selected="true"]').dataset.tab, visible: [...document.querySelectorAll('[data-panel]')].filter((e) => !e.hidden).map((e) => e.dataset.panel), demo: !!document.querySelector('.demo-banner') }));
   await p.goBack(); await p.waitForTimeout(400);
-  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('.studio-head').__kept === true }));
+  const back = await p.evaluate(() => ({ url: location.pathname, kept: document.querySelector('[data-studio-head]').__kept === true }));
   ok(`${label}: production tabs switch in place, Back stays in place`, r.url === '/account/settings' && r.kept && r.sel === 'settings' && r.visible.join() === 'settings' && !r.demo && back.url === '/account/saved' && back.kept, { r, back });
   await c.close();
 }

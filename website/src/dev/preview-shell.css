@@ -12,6 +12,8 @@ html.dev-shell, html.dev-shell body { height: 100%; overflow: hidden; background
 .dev-toggle__tag { padding: 0 8px 0 6px; font-weight: 700; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: #8a766e; }
 .dev-toggle button { border: 0; background: transparent; padding: 8px 12px; border-radius: 999px; color: #4a3a35; cursor: pointer; font: inherit; }
 .dev-toggle button[aria-pressed="true"] { background: #2b1d1a; color: #fff; }
-.dev-toggle button:focus-visible { outline: 3px solid #a8231b; outline-offset: 2px; }
+.dev-toggle__link { padding: 8px 12px; border-radius: 999px; color: #4a3a35; text-decoration: none; border-left: 1px solid #eadfd8; }
+.dev-toggle__link:hover { text-decoration: underline; }
+.dev-toggle__link:focus-visible, .dev-toggle button:focus-visible { outline: 3px solid #a8231b; outline-offset: 2px; }
 .dev-toggle-float { position: fixed; left: 16px; bottom: 16px; z-index: 2147483000; }
 

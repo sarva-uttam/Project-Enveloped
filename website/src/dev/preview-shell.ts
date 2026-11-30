@@ -36,7 +36,8 @@ function toggleHtml(mode: PreviewMode): string {
   const btn = (m: PreviewMode, label: string) =>
     `<button type="button" data-preview-mode="${m}" aria-pressed="${mode === m}">${label}</button>`;
   return `<div class="dev-toggle" role="group" aria-label="Development preview (not part of the website)">
-    <span class="dev-toggle__tag">Dev</span>${btn('mobile', 'Mobile preview')}${btn('desktop', 'Desktop preview')}</div>`;
+    <span class="dev-toggle__tag">Dev</span>${btn('mobile', 'Mobile preview')}${btn('desktop', 'Desktop preview')}
+    <a class="dev-toggle__link" href="/account?demo=1"${mode === 'mobile' ? ' target="dev-frame"' : ''}>Account demo</a></div>`;
 }
 
 function bindToggle(root: ParentNode): void {
@@ -53,7 +54,7 @@ export function mountFrame(): void {
   document.body.innerHTML = `<div class="dev-stage">
     ${toggleHtml('mobile')}
     <div class="dev-device" data-dev-device>
-      <iframe class="dev-frame" title="Enveloped website — mobile preview (384 × 832)" src="${src.pathname}${src.search}${src.hash}" width="${FRAME_W}" height="${FRAME_H}"></iframe>
+      <iframe class="dev-frame" name="dev-frame" title="Enveloped website — mobile preview (384 × 832)" src="${src.pathname}${src.search}${src.hash}" width="${FRAME_W}" height="${FRAME_H}"></iframe>
     </div>
     <p class="dev-caption" data-dev-caption></p>
   </div>`;

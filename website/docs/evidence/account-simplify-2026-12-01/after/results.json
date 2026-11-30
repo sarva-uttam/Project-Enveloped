@@ -1,0 +1,574 @@
+{
+  "date": "2026-11-30T20:59:23.775Z",
+  "base": "http://127.0.0.1:5191",
+  "browser": "headless Chromium (playwright-core)",
+  "passed": 141,
+  "total": 141,
+  "errors": [],
+  "results": [
+    {
+      "name": "360 signed out: one sign-in invitation",
+      "pass": true
+    },
+    {
+      "name": "360 signed out: no empty cover/avatar, no signed-in empty state",
+      "pass": true
+    },
+    {
+      "name": "360 signed out: no development paragraph in the layout",
+      "pass": true
+    },
+    {
+      "name": "360 signed out: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "360 signed out saved: device saves shown without signing in",
+      "pass": true
+    },
+    {
+      "name": "360 signed out saved: no storage banner, no repeated concept tag",
+      "pass": true
+    },
+    {
+      "name": "360 signed out saved: one concise label per card",
+      "pass": true
+    },
+    {
+      "name": "360 signed out saved: storage info says \"this device\"",
+      "pass": true
+    },
+    {
+      "name": "360 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "360 saved designs page: clearing asks first; cancelling keeps the designs",
+      "pass": true
+    },
+    {
+      "name": "360 signed out settings: device controls without another sign-in prompt",
+      "pass": true
+    },
+    {
+      "name": "360 signed out settings: saving designs is a labelled switch",
+      "pass": true
+    },
+    {
+      "name": "360 signed out: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "360 demo: compact sample-data notice with exit",
+      "pass": true
+    },
+    {
+      "name": "360 demo: no stage-of-5 text, no updated dates, no progress bars on cards",
+      "pass": true
+    },
+    {
+      "name": "360 demo: no summary counts in the header",
+      "pass": true
+    },
+    {
+      "name": "360 demo: example cards read status + action",
+      "pass": true
+    },
+    {
+      "name": "360 demo: completed projects behind a disclosure",
+      "pass": true
+    },
+    {
+      "name": "360 demo: header has one edit pencil and no settings gear",
+      "pass": true
+    },
+    {
+      "name": "360 demo: no \"Private profile\" text",
+      "pass": true
+    },
+    {
+      "name": "360 demo: icon controls named",
+      "pass": true
+    },
+    {
+      "name": "360 demo: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "360 demo: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "360 demo project: full timeline still inside the project",
+      "pass": true
+    },
+    {
+      "name": "360 signed in: compact empty state with one primary action",
+      "pass": true
+    },
+    {
+      "name": "360 signed in: header without email, private label or gear",
+      "pass": true
+    },
+    {
+      "name": "360 signed in: no request-a-design button in the empty state",
+      "pass": true
+    },
+    {
+      "name": "360 signed in: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "360 signed in saved: storage info says \"your account\"",
+      "pass": true
+    },
+    {
+      "name": "360 signed in settings: email shown in Settings",
+      "pass": true
+    },
+    {
+      "name": "360 signed in settings: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "360 edit profile: no long photo paragraph or repeated privacy hint",
+      "pass": true
+    },
+    {
+      "name": "360 edit profile: no marketing footer",
+      "pass": true
+    },
+    {
+      "name": "360 photo editor: one help disclosure with the photo-handling details",
+      "pass": true
+    },
+    {
+      "name": "384 signed out: one sign-in invitation",
+      "pass": true
+    },
+    {
+      "name": "384 signed out: no empty cover/avatar, no signed-in empty state",
+      "pass": true
+    },
+    {
+      "name": "384 signed out: no development paragraph in the layout",
+      "pass": true
+    },
+    {
+      "name": "384 signed out: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "384 signed out saved: device saves shown without signing in",
+      "pass": true
+    },
+    {
+      "name": "384 signed out saved: no storage banner, no repeated concept tag",
+      "pass": true
+    },
+    {
+      "name": "384 signed out saved: one concise label per card",
+      "pass": true
+    },
+    {
+      "name": "384 signed out saved: storage info says \"this device\"",
+      "pass": true
+    },
+    {
+      "name": "384 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "384 saved designs page: clearing asks first; cancelling keeps the designs",
+      "pass": true
+    },
+    {
+      "name": "384 signed out settings: device controls without another sign-in prompt",
+      "pass": true
+    },
+    {
+      "name": "384 signed out settings: saving designs is a labelled switch",
+      "pass": true
+    },
+    {
+      "name": "384 signed out: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "384 demo: compact sample-data notice with exit",
+      "pass": true
+    },
+    {
+      "name": "384 demo: no stage-of-5 text, no updated dates, no progress bars on cards",
+      "pass": true
+    },
+    {
+      "name": "384 demo: no summary counts in the header",
+      "pass": true
+    },
+    {
+      "name": "384 demo: example cards read status + action",
+      "pass": true
+    },
+    {
+      "name": "384 demo: completed projects behind a disclosure",
+      "pass": true
+    },
+    {
+      "name": "384 demo: header has one edit pencil and no settings gear",
+      "pass": true
+    },
+    {
+      "name": "384 demo: no \"Private profile\" text",
+      "pass": true
+    },
+    {
+      "name": "384 demo: icon controls named",
+      "pass": true
+    },
+    {
+      "name": "384 demo: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "384 demo: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "384 demo project: full timeline still inside the project",
+      "pass": true
+    },
+    {
+      "name": "384 signed in: compact empty state with one primary action",
+      "pass": true
+    },
+    {
+      "name": "384 signed in: header without email, private label or gear",
+      "pass": true
+    },
+    {
+      "name": "384 signed in: no request-a-design button in the empty state",
+      "pass": true
+    },
+    {
+      "name": "384 signed in: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "384 signed in saved: storage info says \"your account\"",
+      "pass": true
+    },
+    {
+      "name": "384 signed in settings: email shown in Settings",
+      "pass": true
+    },
+    {
+      "name": "384 signed in settings: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "384 edit profile: no long photo paragraph or repeated privacy hint",
+      "pass": true
+    },
+    {
+      "name": "384 edit profile: no marketing footer",
+      "pass": true
+    },
+    {
+      "name": "384 photo editor: one help disclosure with the photo-handling details",
+      "pass": true
+    },
+    {
+      "name": "412 signed out: one sign-in invitation",
+      "pass": true
+    },
+    {
+      "name": "412 signed out: no empty cover/avatar, no signed-in empty state",
+      "pass": true
+    },
+    {
+      "name": "412 signed out: no development paragraph in the layout",
+      "pass": true
+    },
+    {
+      "name": "412 signed out: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "412 signed out saved: device saves shown without signing in",
+      "pass": true
+    },
+    {
+      "name": "412 signed out saved: no storage banner, no repeated concept tag",
+      "pass": true
+    },
+    {
+      "name": "412 signed out saved: one concise label per card",
+      "pass": true
+    },
+    {
+      "name": "412 signed out saved: storage info says \"this device\"",
+      "pass": true
+    },
+    {
+      "name": "412 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "412 saved designs page: clearing asks first; cancelling keeps the designs",
+      "pass": true
+    },
+    {
+      "name": "412 signed out settings: device controls without another sign-in prompt",
+      "pass": true
+    },
+    {
+      "name": "412 signed out settings: saving designs is a labelled switch",
+      "pass": true
+    },
+    {
+      "name": "412 signed out: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "412 demo: compact sample-data notice with exit",
+      "pass": true
+    },
+    {
+      "name": "412 demo: no stage-of-5 text, no updated dates, no progress bars on cards",
+      "pass": true
+    },
+    {
+      "name": "412 demo: no summary counts in the header",
+      "pass": true
+    },
+    {
+      "name": "412 demo: example cards read status + action",
+      "pass": true
+    },
+    {
+      "name": "412 demo: completed projects behind a disclosure",
+      "pass": true
+    },
+    {
+      "name": "412 demo: header has one edit pencil and no settings gear",
+      "pass": true
+    },
+    {
+      "name": "412 demo: no \"Private profile\" text",
+      "pass": true
+    },
+    {
+      "name": "412 demo: icon controls named",
+      "pass": true
+    },
+    {
+      "name": "412 demo: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "412 demo: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "412 demo project: full timeline still inside the project",
+      "pass": true
+    },
+    {
+      "name": "412 signed in: compact empty state with one primary action",
+      "pass": true
+    },
+    {
+      "name": "412 signed in: header without email, private label or gear",
+      "pass": true
+    },
+    {
+      "name": "412 signed in: no request-a-design button in the empty state",
+      "pass": true
+    },
+    {
+      "name": "412 signed in: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "412 signed in saved: storage info says \"your account\"",
+      "pass": true
+    },
+    {
+      "name": "412 signed in settings: email shown in Settings",
+      "pass": true
+    },
+    {
+      "name": "412 signed in settings: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "412 edit profile: no long photo paragraph or repeated privacy hint",
+      "pass": true
+    },
+    {
+      "name": "412 edit profile: no marketing footer",
+      "pass": true
+    },
+    {
+      "name": "412 photo editor: one help disclosure with the photo-handling details",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out: one sign-in invitation",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out: no empty cover/avatar, no signed-in empty state",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out: no development paragraph in the layout",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out saved: device saves shown without signing in",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out saved: no storage banner, no repeated concept tag",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out saved: one concise label per card",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out saved: storage info says \"this device\"",
+      "pass": true
+    },
+    {
+      "name": "1280 saved designs page: no banner or data panel, info control by the heading, compact cards",
+      "pass": true
+    },
+    {
+      "name": "1280 saved designs page: clearing asks first; cancelling keeps the designs",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out settings: device controls without another sign-in prompt",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out settings: saving designs is a labelled switch",
+      "pass": true
+    },
+    {
+      "name": "1280 signed out: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: compact sample-data notice with exit",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: no stage-of-5 text, no updated dates, no progress bars on cards",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: no summary counts in the header",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: example cards read status + action",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: completed projects behind a disclosure",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: header has one edit pencil and no settings gear",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: no \"Private profile\" text",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: icon controls named",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "1280 demo: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "1280 demo project: full timeline still inside the project",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in: compact empty state with one primary action",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in: header without email, private label or gear",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in: no request-a-design button in the empty state",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in: no sideways overflow",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in saved: storage info says \"your account\"",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in settings: email shown in Settings",
+      "pass": true
+    },
+    {
+      "name": "1280 signed in settings: touch targets at least 44 px",
+      "pass": true
+    },
+    {
+      "name": "1280 edit profile: no long photo paragraph or repeated privacy hint",
+      "pass": true
+    },
+    {
+      "name": "1280 edit profile: no marketing footer",
+      "pass": true
+    },
+    {
+      "name": "1280 photo editor: one help disclosure with the photo-handling details",
+      "pass": true
+    },
+    {
+      "name": "unsaved changes: closing asks first and staying keeps the edit",
+      "pass": true
+    },
+    {
+      "name": "unsaved changes: confirming leaves without saving",
+      "pass": true
+    },
+    {
+      "name": "no changes: closing leaves without asking",
+      "pass": true
+    },
+    {
+      "name": "keyboard: arrow + Enter opens the Saved tab",
+      "pass": true
+    },
+    {
+      "name": "keyboard: the storage information opens with Enter",
+      "pass": true
+    }
+  ]
+}

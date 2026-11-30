@@ -245,7 +245,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
 {
   const c = await ctx(); const p = await c.newPage();
   await p.goto(`${BASE}/favourites`, { waitUntil: 'networkidle' });
-  ok('empty saved-designs state says saving is on this device', /Nothing saved yet/.test(await p.locator('.empty h2').textContent()) && /on this device/.test(await p.locator('[data-device-note]').textContent()));
+  ok('empty saved-designs state says saving is on this device', /Nothing saved yet/.test(await p.locator('main h2').first().textContent()) && /on this device/.test(await p.locator('[data-storage-info]').textContent()));
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
   await p.click('button[data-fav="christmas-magic"]');
   await settle(p, 120);
@@ -263,7 +263,7 @@ const settle = (p, ms = 450) => p.waitForTimeout(ms);
   ok('saved template appears in Saved designs', (await p.locator('.card-grid .card').count()) === 1);
   await p.screenshot({ path: `${OUT}/shots/384x832-favourites-saved.png` });
   await p.click('button[data-fav="christmas-magic"]'); await settle(p, 700);
-  ok('removing the saved design returns to the empty state', /Nothing saved yet/.test(await p.locator('.empty h2').textContent()));
+  ok('removing the saved design returns to the empty state', /Nothing saved yet/.test(await p.locator('main h2').first().textContent()));
   await p.goto(`${BASE}/account`, { waitUntil: 'networkidle' });
   const acct = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, status: document.querySelector('.account__status h2')?.textContent, signIn: [...document.querySelectorAll('main a, main button')].filter((e) => /sign.?in|log.?in|create account/i.test(e.textContent)).length, inputs: document.querySelectorAll('input[type="password"], input[type="email"]').length, clear: !!document.querySelector('[data-clear-device]'), saved: !!document.querySelector('main a[href="/favourites"]') }));
   ok('/account is its own page: honest status, no sign-in control or fake form, links to saved designs and data controls', acct.h1 === 'Your account' && /not available yet/.test(acct.status ?? '') && acct.signIn === 0 && acct.inputs === 0 && acct.clear && acct.saved, acct);

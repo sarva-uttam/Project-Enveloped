@@ -134,6 +134,34 @@ export function nextAction(p: StudioProject): NextAction {
   }
 }
 
+export interface ProjectSummary {
+  /** One concise current status for the overview card, e.g. "Ready for review". */
+  status: string;
+  /** One clear next action for the card (it opens the project), e.g. "Review preview". */
+  action: string;
+  /** True only when the customer genuinely has something to do; only these cards are emphasised. */
+  needsYou: boolean;
+}
+
+const STATUS: Record<StageId, { you: string; us: string }> = {
+  brief: { you: 'Details needed', us: 'Brief received' },
+  quote: { you: 'Quote ready', us: 'Preparing quote' },
+  creation: { you: 'Waiting for you', us: 'In creation' },
+  preview: { you: 'Ready for review', us: 'Making changes' },
+  ready: { you: 'Ready to share', us: 'Ready to share' },
+};
+
+/** Overview card wording: one status and one action. The full timeline stays on the project page. */
+export function projectSummary(p: StudioProject): ProjectSummary {
+  if (p.completed) return { status: 'Completed', action: 'View details', needsYou: false };
+  const next = nextAction(p);
+  if (p.stage === 'ready') {
+    return p.hosting?.link ? { status: 'Ready to share', action: next.action ?? 'Share invitation', needsYou: false } : { status: 'Preparing guest link', action: 'View details', needsYou: false };
+  }
+  const yours = p.waitingOn === 'you';
+  return { status: yours ? STATUS[p.stage].you : STATUS[p.stage].us, action: next.action ?? 'View details', needsYou: yours };
+}
+
 export function revisionSummary(r: Revision): string {
   const included = r.includedUsed ? 'Included revision round used' : 'Included revision round available';
   if (!r.extraRounds) return included;
