@@ -17,9 +17,11 @@ import { favourites, router } from '../state';
 import { LANGUAGES, PLATFORMS, displayNameError, nextAction, usernameError, type PhotoKind, type PhotoSource, type StudioProject } from '../account/model';
 import { openPhotoSheet } from '../account/photo-editor';
 import { activeDemo as sourceDemo, syncDemoFlag, updateDemoProfile } from '../account/source';
-import { accountState } from '../account/session';
+import { accountBackend, accountState } from '../account/session';
+import { AccountError } from '../account/backend';
+import { liveProjectsHtml, projectPageHtml } from '../account/projects-ui';
 import { focusedFooter, guardUnsaved, liveIntro, liveProfile, liveProfileView, liveSettings, liveSyncNote, mountLiveNotice, mountLiveSaved, mountLiveSettings, signedIn } from './account-live';
-import { avatar, demoBanner, iconButton, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
+import { avatar, demoBanner, iconButton, iconLink, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
 import { syncFavouriteButtons } from '../ui/favourite-buttons';
 import { clearSaved, plural, storageInfo } from '../account/saved-info';
 
@@ -62,11 +64,35 @@ function deviceOnly(): string {
 
 function invitationsPanel(): Panel {
   const demo = activeDemo();
+  const live = !demo && signedIn();
   return {
     title: 'My invitations',
     description: 'Your Enveloped studio: invitations, saved designs and settings.',
-    html: demo ? invitationsList(demo.projects) : signedIn() ? invitationsEmpty() : deviceOnly(),
+    html: demo ? invitationsList(demo.projects) : live ? '<div data-live-projects aria-busy="true"><p class="studio-quiet">Loading your invitations…</p></div>' : deviceOnly(),
+    mount: live ? mountLiveProjects : undefined,
   };
+}
+
+/** Signed in: the customer's real projects (only theirs; the database enforces it). */
+function mountLiveProjects(el: HTMLElement): () => void {
+  let alive = true;
+  const host = el.querySelector<HTMLElement>('[data-live-projects]')!;
+  const load = async () => {
+    host.setAttribute('aria-busy', 'true');
+    try {
+      const list = await (await accountBackend()).listProjects();
+      if (!alive) return;
+      host.innerHTML = liveProjectsHtml(list);
+    } catch (e) {
+      if (!alive) return;
+      host.innerHTML = `<div class="studio-empty-compact" role="alert"><h2 class="h4">Your invitations could not be loaded</h2><p>${esc(e instanceof AccountError ? e.message : 'Please try again.')}</p><button type="button" class="btn btn--primary" data-projects-retry>Try again</button></div>`;
+      host.querySelector('[data-projects-retry]')!.addEventListener('click', () => void load());
+    } finally {
+      if (alive) host.removeAttribute('aria-busy');
+    }
+  };
+  void load();
+  return () => { alive = false; };
 }
 
 // ── Saved designs (real device saves, in the demonstration too) ─────────────────────────────────────────────────
@@ -304,7 +330,43 @@ function reviewActions(p: StudioProject): string {
   </section>`;
 }
 
+/** A signed-in customer's own project: current update and stage changes. Anything else reads as not available. */
+function liveProjectView(id: string): View {
+  return {
+    title: 'Invitation',
+    description: 'Your invitation’s progress.',
+    html: `<section class="section section--flush studio"><div class="container container--narrow">
+      <div class="studio-topbar">${backControl()}<p class="studio-topbar__title">My invitations</p></div>
+      <div data-live-project aria-busy="true"><p class="studio-quiet">Loading…</p></div>
+    </div></section>`,
+    mount(root) {
+      bindBack(root);
+      let alive = true;
+      const host = root.querySelector<HTMLElement>('[data-live-project]')!;
+      void (async () => {
+        try {
+          const r = await (await accountBackend()).loadProject(id);
+          if (!alive) return;
+          host.removeAttribute('aria-busy');
+          if (!r) { host.innerHTML = `<div class="studio-empty-compact" role="alert"><h1 class="h4">This invitation isn’t available</h1><p>The link may be mistyped, or it belongs to another account.</p><a class="btn btn--primary" href="/account">Go to my invitations</a></div>`; return; }
+          document.title = `${r.project.title} · Enveloped`;
+          host.innerHTML = projectPageHtml(r.project, r.history);
+        } catch (e) {
+          if (!alive) return;
+          host.removeAttribute('aria-busy');
+          host.innerHTML = `<div class="studio-empty-compact" role="alert"><h1 class="h4">This invitation could not be loaded</h1><p>${esc(e instanceof AccountError ? e.message : 'Please try again.')}</p><a class="btn btn--primary" href="/account">Go to my invitations</a></div>`;
+        }
+      })();
+      return () => { alive = false; };
+    },
+  };
+}
+
 export function accountProjectView(ctx: RouteContext): View {
+  if (signedIn()) return liveProjectView(ctx.params.id);
+  if (accountState().status === 'loading') {
+    return { title: 'Invitation', description: 'Loading.', html: `<section class="section section--flush studio"><div class="container container--narrow"><div class="studio-topbar">${backControl()}<p class="studio-topbar__title">My invitations</p></div><p class="studio-quiet" role="status" aria-busy="true">Loading…</p></div></section>`, mount: bindBack };
+  }
   const demo = activeDemo();
   const p = demo?.projects.find((x) => x.id === ctx.params.id);
   if (!p) return missingProject();

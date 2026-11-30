@@ -17,6 +17,8 @@ const DATA = 'enveloped.dev.memoryAccounts';
 const AUTH = 'enveloped.auth';
 const blank = (): Omit<AccountProfile, 'avatarUrl' | 'coverUrl'> => ({ displayName: '', username: null, contactEmail: null, platform: 'WhatsApp', language: 'English', notify: { progress: true, preview: true, hosting: true } });
 
+const noProjects = (): never => { throw new AccountError('unavailable', 'Projects need the local account service.'); };
+
 export function createMemoryBackend(): AccountBackend {
   const read = (): Stored => {
     try { const v = JSON.parse(localStorage.getItem(DATA) ?? 'null') as Stored | null; if (v) return v; } catch { /* fresh */ }
@@ -133,5 +135,15 @@ export function createMemoryBackend(): AccountBackend {
       d.settings = { ...s }; write(d);
       return { ...s };
     },
+    // Projects are not simulated: accounts here have none (the real empty state). Owner project tools need the real
+    // local service (supabase start), where the database enforces who may do what.
+    async listProjects() { await step(); me(); return []; },
+    async loadProject() { await step(); me(); return null; },
+    async ownerFindCustomer() { return noProjects(); },
+    async ownerListProjects() { return noProjects(); },
+    async ownerGetProject() { return noProjects(); },
+    async ownerCreateProject() { return noProjects(); },
+    async ownerUpdateProject() { return noProjects(); },
+    async ownerSetArchived() { return noProjects(); },
   };
 }

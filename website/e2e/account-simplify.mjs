@@ -183,7 +183,7 @@ if (CHECK) {
   await p.click('[data-photo="cover"]'); await p.waitForTimeout(300);
   await p.setInputFiles('[data-photo-file]', { name: 'c.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') }); await p.waitForTimeout(600);
   await p.click('[data-photo-save]'); await p.waitForTimeout(400);
-  ok('oversized processed picture: the editor explains it and stays open; nothing is queued for upload', /too detailed to save/.test(await p.locator('[data-photo-error]').innerText()) && await p.locator('dialog.photo-sheet[open]').count() === 1);
+  ok('oversized processed picture: the editor explains it and stays open; nothing is queued for upload', /can’t be saved at the required size\. Please choose another photo\./.test(await p.locator('[data-photo-error]').innerText()) && await p.locator('dialog.photo-sheet[open]').count() === 1);
   await c.close();
   // Demo editor: Close goes Back in history when the visitor came from the studio; unsaved changes still ask.
   const dm = await ctx(384, 832);

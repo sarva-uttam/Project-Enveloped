@@ -138,12 +138,36 @@ describe('processed photo fits the upload limit', () => {
     expect(tried).toEqual([0.9]);
   });
   it('lowers the quality until the picture fits', async () => {
-    const sizes: Record<number, number> = { 0.9: 2_500_000, 0.8: 2_200_000, 0.7: 1_900_000 };
+    const sizes: Record<number, number> = { 0.9: 2_500_000, 0.85: 2_300_000, 0.8: 2_200_000, 0.75: 1_900_000 };
     const out = await fitJpeg(async (q) => blob(sizes[q] ?? 1));
-    expect(out?.size).toBe(1_900_000);
+    expect(out?.size).toBe(1_900_000); // the first quality (0.75) that fits
+  });
+  it('tries a bounded set of qualities, never below 0.7', async () => {
+    const tried: number[] = [];
+    await fitJpeg(async (q) => { tried.push(q); return blob(3_000_000); });
+    expect(tried.length).toBeLessThanOrEqual(5);
+    expect(Math.min(...tried)).toBeGreaterThanOrEqual(0.7);
   });
   it('gives up (null) rather than producing an upload the server would refuse', async () => {
     expect(await fitJpeg(async () => blob(3_000_000))).toBeNull();
     expect(await fitJpeg(async () => null)).toBeNull();
+  });
+});
+
+describe('real projects', async () => {
+  const { projectErrors } = await import('../src/account/model');
+  const { liveSummary } = await import('../src/account/projects-ui');
+  const p = { id: 'x', title: 'T', templateSlug: null, stage: 'quote' as const, update: '', targetDate: null, archived: false, updatedAt: '2026-12-01T10:00:00Z' };
+  it('owner form rules match the database limits', () => {
+    expect(projectErrors({ title: ' ', update: '', note: '', targetDate: '' }).title).toMatch(/Enter a project title/);
+    expect(projectErrors({ title: 'x'.repeat(81), update: '', note: '', targetDate: '' }).title).toMatch(/80/);
+    expect(projectErrors({ title: 'ok', update: 'u'.repeat(281), note: '', targetDate: '' }).update).toMatch(/280/);
+    expect(projectErrors({ title: 'ok', update: '', note: 'n'.repeat(4001), targetDate: '' }).note).toMatch(/4000/);
+    expect(projectErrors({ title: 'ok', update: 'fine', note: '', targetDate: '2026-12-20' })).toEqual({});
+  });
+  it('customer cards show the stage and only the supported action', () => {
+    expect(liveSummary(p)).toEqual({ status: 'Quote', action: 'View details' });
+    expect(liveSummary({ ...p, update: 'Your quote is on its way.' })).toEqual({ status: 'Quote', action: 'Read the latest update' });
+    expect(liveSummary({ ...p, archived: true })).toEqual({ status: 'Completed', action: 'View details' });
   });
 });

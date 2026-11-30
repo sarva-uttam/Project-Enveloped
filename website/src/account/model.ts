@@ -193,8 +193,11 @@ export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
  * 1500 × 500 and re-encodes it, which is normally a few hundred kilobytes.
  */
 export const PHOTO_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
-/** JPEG qualities tried in turn until the processed picture fits PHOTO_UPLOAD_MAX_BYTES. */
-export const JPEG_QUALITIES = [0.9, 0.8, 0.7, 0.6] as const;
+/** JPEG qualities tried in turn until the processed picture fits PHOTO_UPLOAD_MAX_BYTES: bounded (five attempts) and
+ *  never below 0.7, so a picture is either kept at good quality or the customer is asked for another photo. */
+export const JPEG_QUALITIES = [0.9, 0.85, 0.8, 0.75, 0.7] as const;
+/** Shown when even the lowest quality cannot fit the upload limit. */
+export const PHOTO_TOO_LARGE = 'This photo can’t be saved at the required size. Please choose another photo.';
 
 /**
  * Encodes at the highest quality that fits the upload limit. Returns null when even the lowest quality is too large
@@ -223,3 +226,24 @@ export function initials(name: string): string {
 
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export const formatDate = (iso: string): string => DATE.format(new Date(iso + 'T00:00:00Z'));
+
+/** A timestamp as a day in the visitor's own time zone, e.g. "1 Dec 2026". */
+export const formatDay = (ts: string): string => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(ts));
+/** A timestamp with the time, for the owner's history, e.g. "1 Dec 2026, 14:05". */
+export const formatWhen = (ts: string): string => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(ts));
+
+/** Limits shared with supabase/migrations/20261201120000_projects.sql. */
+export const PROJECT_LIMITS = { title: 80, update: 280, note: 4000 } as const;
+
+export interface ProjectFields { title: string; update: string; note: string; targetDate: string }
+/** Field problems for the owner's project form, or an empty object when it can be saved. */
+export function projectErrors(f: ProjectFields): Partial<Record<keyof ProjectFields, string>> {
+  const out: Partial<Record<keyof ProjectFields, string>> = {};
+  const title = f.title.trim();
+  if (!title) out.title = 'Enter a project title.';
+  else if (title.length > PROJECT_LIMITS.title) out.title = `Use ${PROJECT_LIMITS.title} characters or fewer.`;
+  if (f.update.trim().length > PROJECT_LIMITS.update) out.update = `Use ${PROJECT_LIMITS.update} characters or fewer.`;
+  if (f.note.length > PROJECT_LIMITS.note) out.note = `Use ${PROJECT_LIMITS.note} characters or fewer.`;
+  if (f.targetDate && !/^\d{4}-\d{2}-\d{2}$/.test(f.targetDate)) out.targetDate = 'Choose a date, or leave it empty.';
+  return out;
+}

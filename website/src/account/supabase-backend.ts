@@ -3,8 +3,8 @@
 // database and the profile-photo function (supabase/). Sessions are kept by supabase-js in this browser's storage
 // under "enveloped.auth" and refreshed automatically.
 import { createClient, type AuthError, type PostgrestError, type SupabaseClient } from '@supabase/supabase-js';
-import { AccountError, type AccountBackend, type AccountConfig, type AccountProfile, type AccountUser, type OwnerStatus, type ProfilePatch, type PublicSettings, type SessionChange } from './backend';
-import type { PhotoKind } from './model';
+import { AccountError, type AccountBackend, type AccountConfig, type AccountProfile, type AccountUser, type CustomerProject, type OwnerProject, type OwnerStatus, type ProfilePatch, type ProjectInput, type PublicSettings, type SessionChange } from './backend';
+import type { PhotoKind, StageId } from './model';
 import { PROFILE_LOAD, withShortRetry } from './short-retry';
 
 export const AUTH_STORAGE_KEY = 'enveloped.auth';
@@ -17,6 +17,19 @@ interface ProfileRow {
   display_name: string; username: string | null; contact_email: string | null; platform: string; language: string;
   notify_progress: boolean; notify_preview: boolean; notify_hosting: boolean; avatar_path: string | null; cover_path: string | null;
 }
+const PROJECT_COLUMNS = 'id, title, template_slug, stage, customer_update, target_date, archived_at, updated_at';
+interface ProjectRow { id: string; title: string; template_slug: string | null; stage: StageId; customer_update: string; target_date: string | null; archived_at: string | null; updated_at: string }
+interface OwnerProjectJson extends ProjectRow {
+  customer_id: string; customer_email: string | null; customer_name: string | null; note: string; version: number;
+  history: { stage: StageId; changed_at: string; changed_by_email: string | null }[];
+}
+const toProject = (r: ProjectRow): CustomerProject => ({ id: r.id, title: r.title, templateSlug: r.template_slug, stage: r.stage, update: r.customer_update, targetDate: r.target_date, archived: !!r.archived_at, updatedAt: r.updated_at });
+const toOwnerProject = (r: OwnerProjectJson): OwnerProject => ({
+  ...toProject(r), customerId: r.customer_id, customerEmail: r.customer_email ?? '', customerName: r.customer_name ?? '', note: r.note, version: r.version,
+  history: r.history.map((h) => ({ stage: h.stage, changedAt: h.changed_at, changedBy: h.changed_by_email })),
+});
+const projectArgs = (i: ProjectInput) => ({ p_title: i.title, p_template_slug: i.templateSlug, p_stage: i.stage, p_customer_update: i.update, p_target_date: i.targetDate, p_note: i.note });
+
 interface PublicRow { public_email: string | null; whatsapp_number: string | null; quick_survey_url: string | null; detailed_survey_url: string | null }
 
 const OFFLINE = 'We could not reach the account service. Check your connection and try again.';
@@ -38,6 +51,8 @@ function authError(e: AuthError | null | undefined, fallback: string): AccountEr
 
 function dbError(e: PostgrestError | null, fallback: string): AccountError {
   if (!e) return new AccountError('unknown', fallback);
+  if (e.code === 'PT409') return new AccountError('stale', 'This project was changed elsewhere. Reload it to see the latest version, then make your change again.');
+  if (e.code === 'PT404') return new AccountError('not-found', e.message || 'Not found.');
   if (e.code === '23505') return new AccountError('username-taken', 'This username is already taken. Try another.');
   if (e.code === '23514') return new AccountError('invalid', 'One of the values is not accepted. Check the highlighted fields.');
   if (e.code === 'PGRST301' || e.code === '42501') return new AccountError('forbidden', 'You do not have permission to change this.');
@@ -232,6 +247,54 @@ export function createSupabaseBackend(cfg: AccountConfig): AccountBackend {
         .eq('id', true).select(PUBLIC_COLUMNS).single<PublicRow>();
       if (error || !data) throw dbError(error, 'The settings could not be saved.');
       return fromPublic(data);
+    },
+
+    async listProjects() {
+      const { data, error } = await sb.from('projects').select(PROJECT_COLUMNS).order('updated_at', { ascending: false });
+      if (error || !data) throw dbError(error, 'Your invitations could not be loaded.');
+      return (data as ProjectRow[]).map(toProject);
+    },
+
+    async loadProject(id) {
+      if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+      const { data, error } = await sb.from('projects').select(PROJECT_COLUMNS).eq('id', id).maybeSingle<ProjectRow>();
+      if (error) throw dbError(error, 'This invitation could not be loaded.');
+      if (!data) return null;
+      const h = await sb.from('project_stage_history').select('stage, changed_at').eq('project_id', id).order('changed_at', { ascending: true });
+      if (h.error) throw dbError(h.error, 'This invitation could not be loaded.');
+      return { project: toProject(data), history: (h.data as { stage: StageId; changed_at: string }[]).map((x) => ({ stage: x.stage, changedAt: x.changed_at })) };
+    },
+
+    async ownerFindCustomer(email) {
+      const { data, error } = await sb.rpc('owner_find_customer', { p_email: email });
+      if (error) throw dbError(error, 'The customer could not be looked up.');
+      const r = data as { id: string; email: string; display_name: string } | null;
+      return r ? { id: r.id, email: r.email, displayName: r.display_name } : null;
+    },
+    async ownerListProjects(includeArchived) {
+      const { data, error } = await sb.rpc('owner_list_projects', { p_include_archived: includeArchived });
+      if (error) throw dbError(error, 'Projects could not be loaded.');
+      return (data as OwnerProjectJson[]).map(toOwnerProject);
+    },
+    async ownerGetProject(id) {
+      const { data, error } = await sb.rpc('owner_get_project', { p_id: id });
+      if (error || !data) throw dbError(error, 'This project could not be loaded.');
+      return toOwnerProject(data as OwnerProjectJson);
+    },
+    async ownerCreateProject(customerId, input) {
+      const { data, error } = await sb.rpc('owner_create_project', { p_customer: customerId, ...projectArgs(input) });
+      if (error || !data) throw dbError(error, 'The project could not be created.');
+      return toOwnerProject(data as OwnerProjectJson);
+    },
+    async ownerUpdateProject(id, version, input) {
+      const { data, error } = await sb.rpc('owner_update_project', { p_id: id, p_version: version, ...projectArgs(input) });
+      if (error || !data) throw dbError(error, 'The project could not be saved.');
+      return toOwnerProject(data as OwnerProjectJson);
+    },
+    async ownerSetArchived(id, version, archived) {
+      const { data, error } = await sb.rpc('owner_set_archived', { p_id: id, p_version: version, p_archived: archived });
+      if (error || !data) throw dbError(error, archived ? 'The project could not be archived.' : 'The project could not be restored.');
+      return toOwnerProject(data as OwnerProjectJson);
     },
   };
 

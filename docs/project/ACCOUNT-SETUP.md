@@ -88,6 +88,23 @@ Nothing below has been done; each step needs your approval first.
 **Never** put the service-role or secret key in the website, in any `VITE_` setting, in Git or in chat. It belongs only
 in Supabase itself, which hands it to the photo function automatically.
 
+## Customer projects (owner-managed, 1 December 2026)
+
+- **Database:** `supabase/migrations/20261201120000_projects.sql`. On a local stack that already has the accounts
+  migration, apply it with `supabase migration up` (keeps existing local test accounts), then reload the API schema
+  if needed (`notify pgrst, 'reload schema'`).
+- **Owner screens:** Account → Settings → Owner tools (`/account/owner`). The owner signs in, confirms the
+  authenticator code, then creates a project for an existing customer account by its exact email (manual assignment;
+  form responses are never linked automatically), chooses a catalogue design or Custom design, and sets the title,
+  stage, a short customer-visible update, an optional target date and an internal note. Projects are archived, never
+  deleted. Business settings moved to `/account/owner/settings`.
+- **Customers** see only their own projects in My invitations (one status, one action) and on the project page (the
+  current update, target date and stage changes). They never receive internal notes, who made a change, or anyone
+  else's projects, and cannot change anything.
+- **Stale edits:** every owner save carries the version it was based on; if the project changed since, the database
+  refuses it and the screen offers the latest version.
+- **Checks:** `tests/db-projects.test.ts` (database rules, no Docker) and `e2e/account-projects.mjs` (local stack).
+
 ## Photos: what is kept
 
 - **The original stays on the device.** The editor crops and re-encodes on the device, and only the cropped JPEG is

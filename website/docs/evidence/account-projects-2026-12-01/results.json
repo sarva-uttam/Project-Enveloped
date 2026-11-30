@@ -1,0 +1,215 @@
+{
+  "date": "2026-11-30T22:27:29.861Z",
+  "service": "local Supabase (supabase start)",
+  "site": "http://127.0.0.1:5190",
+  "browser": "headless Chromium (playwright-core), 384 × 832",
+  "accounts": "synthetic example.com",
+  "passed": 51,
+  "total": 51,
+  "results": [
+    {
+      "name": "the owner account without two-step sign-in cannot create projects",
+      "pass": true
+    },
+    {
+      "name": "two-step sign-in raises the owner session to aal2",
+      "pass": true
+    },
+    {
+      "name": "the owner finds a customer account by exact email only",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot look up accounts",
+      "pass": true
+    },
+    {
+      "name": "the owner creates projects for existing accounts (catalogue design and custom)",
+      "pass": true
+    },
+    {
+      "name": "creating records the first stage with who and when",
+      "pass": true
+    },
+    {
+      "name": "customer A sees only their own project",
+      "pass": true
+    },
+    {
+      "name": "customer B sees only their own project",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot select internal or owner-only columns",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot read internal notes in any way",
+      "pass": true
+    },
+    {
+      "name": "nothing a customer can read contains the internal note",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot read another customer’s project by id",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot change the stage",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot reassign ownership or insert projects",
+      "pass": true
+    },
+    {
+      "name": "a customer cannot add history or call owner functions",
+      "pass": true
+    },
+    {
+      "name": "an anonymous visitor reads no projects or history",
+      "pass": true
+    },
+    {
+      "name": "a new account has no projects (real empty state, nothing invented)",
+      "pass": true
+    },
+    {
+      "name": "a stage change is recorded with who and when",
+      "pass": true
+    },
+    {
+      "name": "the customer sees their stage history (stage and time)",
+      "pass": true
+    },
+    {
+      "name": "the customer cannot see who made a change",
+      "pass": true
+    },
+    {
+      "name": "a stale edit is refused and does not overwrite the newer change",
+      "pass": true
+    },
+    {
+      "name": "a stale archive is refused too",
+      "pass": true
+    },
+    {
+      "name": "archiving keeps the project (no deletion) and the customer still sees it as archived",
+      "pass": true
+    },
+    {
+      "name": "the owner’s list hides archived projects unless asked",
+      "pass": true
+    },
+    {
+      "name": "invalid stages and over-long updates are refused even for the owner",
+      "pass": true
+    },
+    {
+      "name": "owner tools: project list after two-step confirmation",
+      "pass": true
+    },
+    {
+      "name": "an unknown email is explained (no account is invented)",
+      "pass": true
+    },
+    {
+      "name": "an existing customer account is found by email",
+      "pass": true
+    },
+    {
+      "name": "a missing title is explained and focused",
+      "pass": true
+    },
+    {
+      "name": "creating opens the saved project with its first stage in the history",
+      "pass": true
+    },
+    {
+      "name": "owner editor: leaving with unsaved changes opens the sheet with focus on the safe choice",
+      "pass": true
+    },
+    {
+      "name": "keyboard: Tab moves within the sheet; Escape cancels and keeps the edits",
+      "pass": true
+    },
+    {
+      "name": "saving a new stage records it in the history",
+      "pass": true
+    },
+    {
+      "name": "My invitations: the assigned project with one status and one action",
+      "pass": true
+    },
+    {
+      "name": "My invitations: no demo-only actions (preview approval, quotes, guest links)",
+      "pass": true
+    },
+    {
+      "name": "no sideways scrolling (customer studio)",
+      "pass": true
+    },
+    {
+      "name": "the project page shows the current update, target date and stage changes",
+      "pass": true
+    },
+    {
+      "name": "the customer never sees the internal note",
+      "pass": true
+    },
+    {
+      "name": "another customer’s project link reads as not available",
+      "pass": true
+    },
+    {
+      "name": "a stale save in another tab is refused and explained",
+      "pass": true
+    },
+    {
+      "name": "Load the latest version shows the newer change (nothing was overwritten)",
+      "pass": true
+    },
+    {
+      "name": "archive sheet: Cancel closes it, nothing changes, focus returns to the Archive button",
+      "pass": true
+    },
+    {
+      "name": "keyboard: Enter on the focused button reopens the sheet",
+      "pass": true
+    },
+    {
+      "name": "confirming archives the project (Restore is offered)",
+      "pass": true
+    },
+    {
+      "name": "the customer sees archived work in a compact Completed group",
+      "pass": true
+    },
+    {
+      "name": "a customer with no projects sees the real empty state",
+      "pass": true
+    },
+    {
+      "name": "clear sheet: Escape cancels and focus returns to Clear saved designs",
+      "pass": true
+    },
+    {
+      "name": "clear sheet: confirming clears saved designs on this device and the account",
+      "pass": true
+    },
+    {
+      "name": "profile sheet: Keep editing stays with the edit",
+      "pass": true
+    },
+    {
+      "name": "profile sheet: Discard leaves without saving",
+      "pass": true
+    },
+    {
+      "name": "no page errors",
+      "pass": true
+    }
+  ]
+}

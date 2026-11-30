@@ -45,6 +45,14 @@ function ensureDialog(): HTMLDialogElement {
 // One short sentence beside each option (owner, 30 Nov 2026).
 const QUICK_NOTE = 'For a simple invitation, greeting or wish: a few short questions.';
 const DETAILED_NOTE = 'For a personalised or custom project: tell us more about your idea.';
+/** Says honestly which form carries the design name: only the detailed brief can be pre-filled (short forms.gle links
+ *  cannot carry it), so when the quick enquiry is also offered the visitor is asked to mention it there. */
+export function prefillNote(carries: boolean, quickOffered: boolean, filled: string, mention: string): string {
+  if (!carries) return `Please mention ${esc(mention)} in the form.`;
+  return quickOffered
+    ? `The detailed brief will already mention ${esc(filled)}. In the quick enquiry, please mention it yourself.`
+    : `The form will already mention ${esc(filled)}.`;
+}
 const choice = (action: string, note: string): string => `<div class="enquiry-choice">${action}<p class="enquiry-choice__note">${esc(note)}</p></div>`;
 
 function unavailableSlot(kind: 'survey' | 'whatsapp', icon: string, title: string, note: string): string {
@@ -86,7 +94,7 @@ export function openEnquiry(subject: EnquirySubject, from?: Element | null): voi
         <ul class="ticks">${ASKED.map((a) => `<li>${ICON.check}<span>${esc(a)}</span></li>`).join('')}</ul>
       </details>
       <p class="enquiry__promise"><strong>A conversation, not a purchase.</strong> We reply personally through your preferred platform. Official quotations, payment confirmations and final links are sent by email. No order is placed by submitting a form.</p>
-      ${survey && name ? `<p class="small muted">${carries ? `The form will already mention ${esc(subject.custom ? '“Custom request”' : `“${name}”`)}.` : `Please mention ${esc(subject.custom ? 'that this is a custom request' : `“${name}”`)} in the form.`}</p>` : ''}
+      ${survey && name ? `<p class="small muted" data-prefill-note>${prefillNote(carries, !!(offerQuick && quick), subject.custom ? '“Custom request”' : `“${name}”`, subject.custom ? 'that this is a custom request' : `“${name}”`)}</p>` : ''}
     </div>
     <div class="sheet__actions">
       ${!survey && wa ? waAction : ''}

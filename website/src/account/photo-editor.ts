@@ -7,7 +7,7 @@
 import { closeDialog } from '../lib/dialog';
 import { esc } from '../lib/dom';
 import { ICON } from '../ui/icons';
-import { PHOTO_OUTPUT, ZOOM_MAX, fitJpeg, ZOOM_MIN, cameraError, clampFrame, cropRect, imageError, type PhotoKind, type PhotoSource } from './model';
+import { PHOTO_OUTPUT, PHOTO_TOO_LARGE, ZOOM_MAX, fitJpeg, ZOOM_MIN, cameraError, clampFrame, cropRect, imageError, type PhotoKind, type PhotoSource } from './model';
 
 export interface PhotoResult { url: string; source: PhotoSource }
 export interface PhotoSheetOptions {
@@ -180,7 +180,7 @@ export function openPhotoSheet(o: PhotoSheetOptions): void {
       // Re-encoded at a lower quality if needed so the processed picture fits the 2 MB upload limit.
       void fitJpeg((q) => new Promise((res) => c.toBlob(res, 'image/jpeg', q))).then((blob) => {
         save.disabled = false;
-        if (!blob) { showError('This photo is too detailed to save at this size. Try zooming in, or choose another photo.'); return; }
+        if (!blob) { showError(PHOTO_TOO_LARGE); return; }
         const url = URL.createObjectURL(blob);
         o.track(url);
         o.onSave({ url, source: { ...src, ...f } });

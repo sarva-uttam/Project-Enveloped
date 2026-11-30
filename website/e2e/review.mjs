@@ -1,8 +1,7 @@
-// NOTE (30 Nov 2026): parts of this older check still target the pre-v7 video hero (.hero-media__video) and the
-// unconfigured WhatsApp state, so it is stale and not part of the current suite; see e2e/integrated-review.mjs,
-// e2e/home-hero.mjs and e2e/home-refinements.mjs.
-// 1 Dec 2026: the account and saved-design expectations (section 5) are current; each section now runs on its own, the
-// video-hero sections are skipped (LEGACY_HERO=1 runs them), and the remaining stale public-site checks report FAIL.
+// Public-website review checks. Updated 1 December 2026 to the approved current site: the pre-v7 video-hero checks were
+// removed (the current hero, including reduced motion, is checked by e2e/home-hero.mjs), catalogue, concept, enquiry and
+// menu expectations follow the integrated catalogue, and the account/saved-design checks follow the account studio.
+// Each numbered section runs on its own, so one failure does not hide the rest.
 // Review checks for the public website (desktop Chromium; phone sizes are emulated viewports, not physical phones).
 //   CONFIGURED build:  VITE_WHATSAPP_NUMBER=10000000000 VITE_SURVEY_URL=https://docs.google.com/forms/d/e/TEST-FORM-ID/viewform \
 //                      VITE_SURVEY_TEMPLATE_FIELD=entry.1000000 npx vite build && npm run preview
@@ -70,46 +69,10 @@ await section('1', async () => {
   await c.close();
 });
 
-// 1b. Hero animation, story and personalisation example.
-// Stale since the v7 hero (no video): skipped unless LEGACY_HERO=1; the current hero is checked by e2e/home-hero.mjs
-// and e2e/home-refinements.mjs.
-if (process.env.LEGACY_HERO !== '1') console.log('SKIP 1b: pre-v7 video hero checks (see e2e/home-hero.mjs)');
-else {
+// 1b. Story and personalisation example (the hero itself is checked by e2e/home-hero.mjs).
+await section('1b', async () => {
   const c = await ctx(); const p = await c.newPage();
-  for (const [w, h] of [[360, 740], [384, 832]]) {
-    await p.setViewportSize({ width: w, height: h });
-    await p.goto(`${BASE}/`, { waitUntil: 'domcontentloaded' });
-    await p.waitForSelector('.hero a[href="/templates"]');
-    const fold = await p.evaluate(() => ({ h1: document.querySelector('.hero h1').getBoundingClientRect().bottom, cta: document.querySelector('.hero a[href="/templates"]').getBoundingClientRect().bottom, h: innerHeight }));
-    ok(`hero ${w}x${h}: headline and main browsing action sit above the fold`, fold.h1 < fold.h && fold.cta < fold.h, fold);
-  }
-  await p.setViewportSize({ width: 384, height: 832 });
-  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1500);
-  const hero = await p.evaluate(() => {
-    const v = document.querySelector('.hero-media__video');
-    return { still: !!document.querySelector('.hero-media__still')?.complete, video: !!v, muted: v?.muted, controls: v?.controls, loop: v?.loop, playing: document.querySelector('[data-hero-media]').classList.contains('is-playing') && !v.paused,
-      plays: [...document.querySelectorAll('.hero a, .hero button')].filter((e) => /play/i.test(e.textContent)).length, oldEnvelope: document.querySelectorAll('.env, .env__card').length };
-  });
-  ok('hero: still image in place, muted looping video without controls plays, no Play control, old CSS envelope gone', hero.still && hero.video && hero.muted && !hero.controls && hero.loop && hero.playing && hero.plays === 0 && hero.oldEnvelope === 0, hero);
-  // Pauses off screen, resumes on return; pauses while the tab is hidden.
-  await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await settle(p, 600);
-  const offscreen = await p.evaluate(() => document.querySelector('.hero-media__video').paused);
-  await p.evaluate(() => scrollTo(0, 0)); await settle(p, 600);
-  const back = await p.evaluate(() => !document.querySelector('.hero-media__video').paused);
-  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await settle(p, 200);
-  const hidden = await p.evaluate(() => document.querySelector('.hero-media__video').paused);
-  await p.evaluate(() => { Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' }); document.dispatchEvent(new Event('visibilitychange')); });
-  await settle(p, 300);
-  const visible = await p.evaluate(() => !document.querySelector('.hero-media__video').paused);
-  ok('hero video pauses off screen and in a hidden tab, and resumes', offscreen && back && hidden && visible, { offscreen, back, hidden, visible });
-  // Visiting another page does not restart the entrance.
-  await settle(p, 2500);
-  const t0 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
-  await p.click('.hero a[href="/templates"]'); await p.waitForURL('**/templates'); await settle(p, 400);
-  await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 900);
-  const t1 = await p.evaluate(() => document.querySelector('.hero-media__video').currentTime);
-  ok('returning home resumes the animation instead of restarting the entrance', t0 > 1.5 && t1 >= t0 - 0.2, { t0, t1 });
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 800);
   await p.locator('.story').scrollIntoViewIfNeeded();
   // 30 Nov 2026: four approved illustrations (e2e/home-refinements.mjs covers them fully); here: the step and its text.
   await p.click('[data-chapter="3"]'); await settle(p, 600);
@@ -122,19 +85,7 @@ else {
   const part = await p.evaluate(() => ({ focus: document.querySelector('[data-persona-letter]').dataset.focus, hint: document.querySelector('.persona__hint').textContent, tag: document.querySelector('.pl__tag')?.textContent }));
   ok('personalisation example highlights the chosen part and is labelled as an example', part.focus === 'music' && /background/.test(part.hint) && /example/i.test(part.tag ?? ''), part);
   await c.close();
-}
-
-// 1b2. Hero fallback: if the video cannot load, the still image stays and nothing breaks.
-// Stale since the v7 hero (no video): skipped unless LEGACY_HERO=1; the current hero is checked by e2e/home-hero.mjs
-// and e2e/home-refinements.mjs.
-if (process.env.LEGACY_HERO !== '1') console.log('SKIP 1b2: pre-v7 video hero checks (see e2e/home-hero.mjs)');
-else {
-  const c = await ctx(); await c.route(/\/media\/hero\/.*\.(mp4|webm)$/, (r) => r.abort());
-  const p = await c.newPage(); await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 1200);
-  const fb = await p.evaluate(() => ({ still: document.querySelector('.hero-media__still').naturalWidth, playing: document.querySelector('[data-hero-media]').classList.contains('is-playing'), stillOpacity: getComputedStyle(document.querySelector('.hero-media__still')).opacity }));
-  ok('hero fallback: blocked video leaves the still image showing, no controls appear', fb.still > 0 && !fb.playing && fb.stillOpacity === '1', fb);
-  await c.close();
-}
+});
 
 // 1c. Home carousel: position indicator and buttons; opening a design and Back restores page and carousel position.
 await section('1c', async () => {
@@ -146,34 +97,38 @@ await section('1c', async () => {
   const after = await p.evaluate(() => ({ pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }));
   ok('carousel shows its position and the Next button moves one design', before === '1' && after.pos === '2' && after.left > 50, { before, after });
   const card = p.locator('.rail .card__link[href="/templates/festival-of-lights"]');
-  await card.hover(); await settle(p, 300); // Playwright may scroll before clicking; measure where the tap happens
-  const y0 = await p.evaluate(() => Math.round(scrollY));
+  // Record the page and carousel position at the moment of the tap (Playwright scrolls the card into view first).
+  await p.evaluate(() => document.addEventListener('pointerdown', () => { window.__atTap = { y: Math.round(scrollY), pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }; }, { capture: true, once: true }));
   const named = await p.evaluate(() => { const seen = []; new MutationObserver(() => document.querySelectorAll('[data-morph-key]').forEach((e) => { if (e.style.viewTransitionName === 'template-art') seen.push(e.closest('.rail') ? 'rail' : e.closest('.detail') ? 'detail' : 'other'); })).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'], childList: true }); window.__morphSeen = seen; return true; });
   await card.click(); await p.waitForURL('**/festival-of-lights'); await settle(p, 700);
   const fwd = await p.evaluate(() => window.__morphSeen?.slice() ?? []);
+  const tap = await p.evaluate(() => window.__atTap);
   await p.goBack(); await p.waitForURL(/\/$/); await settle(p, 800);
   const back = await p.evaluate(() => ({ y: Math.round(scrollY), pos: document.querySelector('[data-rail-pos]').textContent, left: Math.round(document.querySelector('[data-rail]').scrollLeft) }));
-  ok('carousel card morphs from the tapped copy; Back restores the page and carousel position', named && fwd[0] === 'rail' && Math.abs(back.y - y0) <= 4 && back.pos === '2' && Math.abs(back.left - after.left) <= 4, { fwd: fwd.slice(0, 2), y0, back });
+  // Compared by page and carousel offsets: the position number updates a frame after Playwright's own scroll, so the
+  // number read at the tap can lag; the restored indicator must match the restored carousel (not reset to 1).
+  ok('carousel card morphs from the tapped copy; Back restores the page and carousel position at the tap', named && fwd[0] === 'rail' && tap && Math.abs(back.y - tap.y) <= 4 && Math.abs(back.left - tap.left) <= 4 && back.pos !== '1', { fwd: fwd.slice(0, 2), tap, back });
   await c.close();
 });
 
-// 2. Categories, filters and the empty state (mobile).
+// 2. Categories, filters and the empty state (mobile). Updated 1 Dec 2026 to the integrated catalogue: every occasion
+// now has a design, an occasion page lists its own design first and then "More in <category>", and occasions are
+// chosen in the filter sheet (e2e/integrated-review.mjs covers choosing one there). The empty state is reached by a
+// filter combination with no match.
 await section('2', async () => {
   const c = await ctx(); const p = await c.newPage();
-  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
-  const all = await p.locator('[data-results] .card:not(.card--custom)').count();
-  await p.click('[data-occasion="christmas"]');
-  const xmas = await p.locator('[data-results] .card').allTextContents();
-  ok('Christmas category shows Christmas Magic only', xmas.length === 1 && /Christmas Magic/.test(xmas[0]), { all, xmas: xmas.length });
-  ok('category is kept in the address', new URL(p.url()).searchParams.get('occasion') === 'christmas', p.url());
-  await p.goto(`${BASE}/templates?occasion=ganesh-chaturthi`, { waitUntil: 'networkidle' });
-  const chipsShown = await p.locator('[data-occasion]').allTextContents();
-  const empty = await p.locator('.empty h2').textContent();
-  ok('category without designs shows an honest empty state with a custom-request route', /No Ganesh Chaturthi designs yet/.test(empty ?? '') && await p.locator('.empty a[href="/custom"]').count() === 1, empty);
+  await p.goto(`${BASE}/templates?occasion=christmas`, { waitUntil: 'networkidle' });
+  const xmas = await p.evaluate(() => ({ first: document.querySelector('[data-results] [data-card]')?.getAttribute('data-card'), more: document.querySelector('#more-title')?.textContent, chip: document.querySelector('[data-occasion="christmas"]')?.textContent.trim() }));
+  ok('Christmas occasion lists Christmas Magic first, then more in its category, with a reminder chip', xmas.first === 'christmas-magic' && /^More in /.test(xmas.more ?? '') && xmas.chip === 'Christmas', xmas);
+  ok('occasion is kept in the address', new URL(p.url()).searchParams.get('occasion') === 'christmas', p.url());
+  await p.goto(`${BASE}/templates?occasion=ganesh-chaturthi&status=available`, { waitUntil: 'networkidle' });
+  const empty = await p.locator('.empty h2').textContent().catch(() => null);
+  ok('a filter combination with no match shows an honest empty state with Clear filters and a custom-request route', /No designs match these filters/.test(empty ?? '') && await p.locator('.empty [data-clear-filters]').count() === 1 && await p.locator('.empty a[href="/custom"]').count() === 1, empty);
   await settle(p, 700);
   await p.screenshot({ path: `${OUT}/shots/384x832-empty-category.png` });
-  ok('chips list only occasions with designs (plus the one being viewed)', !chipsShown.includes('Thaipoosam Cavadee') && chipsShown.includes('Christmas'), chipsShown);
-  await p.click('[data-occasion=""]'); await settle(p, 500);
+  await p.click('.empty [data-clear-filters]'); await settle(p, 500);
+  ok('Clear filters keeps the occasion and shows its design again', new URL(p.url()).searchParams.get('occasion') === 'ganesh-chaturthi' && !new URL(p.url()).searchParams.get('status') && await p.locator('[data-results] [data-card="ganesh-chaturthi"]').count() === 1, p.url());
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' });
   await p.click('[data-open-filter]');
   await settle(p, 450);
   const sheetOpen = await p.evaluate(() => document.querySelector('#filter-sheet').open);
@@ -184,7 +139,7 @@ await section('2', async () => {
   await p.click('[data-filter-apply]');
   await settle(p, 600);
   const concepts = await p.locator('[data-results] .status').allTextContents();
-  ok('filter panel narrows to concepts and reports the count', sheetOpen && /Show 5 results/.test(applyLabel ?? '') && concepts.every((t) => /concept/i.test(t)) && concepts.length === 5, { applyLabel, n: concepts.length });
+  ok('filter panel narrows to concepts and reports the count (all 53 concepts; Christmas Magic is the one ready template)', sheetOpen && /Show 53 results/.test(applyLabel ?? '') && concepts.length > 0 && concepts.every((t) => /concept/i.test(t)), { applyLabel, n: concepts.length });
   await p.click('[data-open-filter]'); await settle(p, 400); await p.keyboard.press('Escape'); await settle(p, 400);
   const focusBack = await p.evaluate(() => document.activeElement?.matches('[data-open-filter]'));
   ok('Escape closes the filter panel and returns focus to its button', focusBack && !(await p.evaluate(() => document.querySelector('#filter-sheet').open)));
@@ -241,10 +196,11 @@ await section('4', async () => {
     note: document.querySelector('.preview-note')?.textContent,
     cta: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
   }));
-  ok('concept detail is labelled Design concept / not orderable', info.badge === 'Design concept' && /not orderable/.test(info.hint) && /Concept illustration/.test(info.note) && info.cta === 'Ask about Red Envelope', info);
+  // Wording updated 1 Dec 2026 to the approved concept copy (integrated-review.mjs checks the same honesty on another concept).
+  ok('concept detail is labelled Design concept / not built / cannot be ordered', info.badge === 'Design concept' && /not built yet/.test(info.hint ?? '') && /cannot be ordered/.test(info.hint ?? '') && /Cover artwork for a design concept/.test(info.note ?? '') && /may look different/.test(info.note ?? '') && info.cta === 'Ask about this concept', info);
   await p.goto(`${BASE}/templates/christmas-magic`, { waitUntil: 'networkidle' });
   const xm = await p.evaluate(() => ({ note: document.querySelector('.preview-note')?.textContent, gallery: document.querySelectorAll('.gallery img').length }));
-  ok('Christmas Magic preview is labelled as a still image', /Still image/.test(xm.note) && xm.gallery === 4, xm);
+  ok('Christmas Magic preview is labelled as stills, with no playable demo claimed', /stills/.test(xm.note ?? '') && /no playable demo/.test(xm.note ?? '') && xm.gallery === 4, xm);
   let plays = [];
   for (const r of ['/', '/templates', '/templates/christmas-magic', '/templates/red-envelope']) {
     await p.goto(BASE + r, { waitUntil: 'networkidle' });
@@ -316,20 +272,26 @@ await section('6', async () => {
     about: document.querySelector('.enquiry__about')?.textContent,
     title: document.querySelector('#enquiry-title')?.textContent,
     button: document.querySelector('.detail__cta [data-enquire]')?.textContent?.trim(),
-    survey: document.querySelector('[data-handoff="survey"]')?.getAttribute('href') ?? null,
-    surveyTarget: document.querySelector('[data-handoff="survey"]')?.getAttribute('target') ?? null,
+    survey: document.querySelector('[data-survey="detailed"]')?.getAttribute('href') ?? null,
+    surveyTarget: document.querySelector('[data-survey="detailed"]')?.getAttribute('target') ?? null,
+    quick: document.querySelector('[data-survey="quick"]')?.getAttribute('href') ?? null,
+    quickTarget: document.querySelector('[data-survey="quick"]')?.getAttribute('target') ?? null,
+    prefill: document.querySelector('[data-prefill-note]')?.textContent ?? '',
     wa: document.querySelector('[data-handoff="whatsapp"]')?.getAttribute('href') ?? null,
     unavailable: [...document.querySelectorAll('dialog.enquiry [data-unavailable]')].map((e) => e.dataset.unavailable),
     text: document.querySelector('dialog.enquiry')?.textContent ?? '',
   }));
-  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /reply personally/.test(panel.text) && panel.title === 'Enquire about Christmas Magic' && panel.button === 'Enquire about Christmas Magic', { about: panel.about, title: panel.title, button: panel.button });
+  ok('enquiry panel opens for the selected template and explains the survey', panel.open && /Christmas Magic · Christmas/.test(panel.about) && /not a purchase/.test(panel.text) && /reply personally/.test(panel.text) && panel.title === 'Enquire about Christmas Magic' && panel.button === 'Start an enquiry', { about: panel.about, title: panel.title, button: panel.button });
   ok('envelope flight runs when the panel opens', flying === 1, { flying });
   if (MODE === 'configured') {
     const s = panel.survey && new URL(panel.survey);
-    ok('survey opens externally in a new tab with the template pre-filled', s && s.hostname === 'docs.google.com' && s.searchParams.get('entry.1000000') === 'Christmas Magic' && panel.surveyTarget === '_blank', panel.survey);
+    // Two forms since 30 Nov 2026: the detailed brief (pre-filled when a field id is configured) and the quick enquiry
+    // (a forms.gle link, which cannot carry pre-fill), so the panel asks visitors to mention the design there.
+    ok('detailed brief opens externally in a new tab with the template pre-filled', s && s.hostname === 'docs.google.com' && s.searchParams.get('entry.1000000') === 'Christmas Magic' && panel.surveyTarget === '_blank', panel.survey);
+    ok('quick enquiry opens externally in a new tab; the panel does not claim it is pre-filled', panel.quick && /^https:\/\/(forms\.gle|docs\.google\.com)\//.test(panel.quick) && !panel.quick.includes('entry.') && panel.quickTarget === '_blank' && /In the quick enquiry, please mention it yourself/.test(panel.prefill), { quick: panel.quick, prefill: panel.prefill });
     ok('WhatsApp message names the selected template', panel.wa && panel.wa.startsWith('https://wa.me/10000000000?text=') && decodeURIComponent(panel.wa).includes('"Christmas Magic" template (Christmas)'), panel.wa);
     const popup = c.waitForEvent('page');
-    await p.click('[data-handoff="survey"]');
+    await p.click('[data-survey="detailed"]');
     (await popup).close();
     const status = await p.locator('[data-handoff-status]').textContent();
     ok('after opening the survey nothing is claimed as received', /confirms when you submit/.test(status) && !/received|sent/i.test(status), status);
@@ -366,10 +328,11 @@ await section('7', async () => {
   ok('menu opens from the keyboard, keeps focus inside, Escape returns focus', inside && returned, { inside, returned });
   await p.click('[data-open-menu]');
   const menuText = await p.locator('#site-menu').textContent();
-  ok('menu leads with useful destinations and shows no "Soon" labels', !/\bSoon\b/.test(menuText) && /Saved designs/.test(menuText) && /Custom request/.test(menuText) && /More celebrations/.test(menuText));
+  // Menu wording since the integrated catalogue: "All occasions" (53 concepts) replaced "More celebrations".
+  ok('menu leads with useful destinations and shows no "Soon" labels', !/\bSoon\b/.test(menuText) && /Saved designs/.test(menuText) && /Custom request/.test(menuText) && /All occasions/.test(menuText) && /Account/.test(menuText), menuText.replace(/\s+/g, ' ').slice(0, 200));
   await p.click('#site-menu a[href="/templates?occasion=christmas"]');
   await p.waitForURL('**/templates?occasion=christmas'); await settle(p, 600);
-  ok('menu occasion link opens the filtered collection and closes the menu', !(await p.evaluate(() => document.querySelector('#site-menu').open)) && (await p.locator('h1').textContent()) === 'Christmas templates');
+  ok('menu occasion link opens the filtered collection and closes the menu', !(await p.evaluate(() => document.querySelector('#site-menu').open)) && (await p.locator('h1').textContent()) === 'Christmas designs');
   let focusStyle = 'none';
   for (let i = 0; i < 40; i++) {
     await p.keyboard.press('Tab');
@@ -394,11 +357,12 @@ await section('8', async () => {
   ok('reduced motion: all content visible immediately, navigation still works', r.attr === 'reduce' && r.hidden === 0 && r.total > 10 && /\/templates\//.test(p.url()), r);
   await p.click('.detail__cta [data-enquire]'); await settle(p, 100);
   ok('reduced motion: no envelope flight', (await p.locator('.flying-token').count()) === 0);
+  // The v7 hero under reduced motion (same check as e2e/home-hero.mjs section 3): settled at once, no video download.
   const media = [];
-  p.on('request', (rq) => { if (/\/media\/hero\/.*\.(mp4|webm)$/.test(rq.url())) media.push(rq.url()); });
+  p.on('request', (rq) => { if (/\.(mp4|webm)(\?|$)/.test(rq.url())) media.push(rq.url()); });
   await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 800);
-  const hero = await p.evaluate(() => ({ video: document.querySelectorAll('.hero-media video').length, still: document.querySelector('.hero-media__still')?.getAttribute('src') }));
-  ok('reduced motion: no video is requested; the settled (open) still is shown', hero.video === 0 && media.length === 0 && /open\.webp$/.test(hero.still ?? ''), { ...hero, media });
+  const heroOpen = await p.locator('[data-hx7]').evaluate((el) => el.classList.contains('is-open'));
+  ok('reduced motion: the hero is shown settled and no video is requested', heroOpen && media.length === 0, { heroOpen, media });
   await c.close();
 });
 
@@ -419,11 +383,11 @@ await section('9', async () => {
 await section('10', async () => {
   const c = await ctx({ recordVideo: { dir: `${OUT}/video`, size: { width: 384, height: 832 } } });
   const p = await c.newPage();
-  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 27500); // three full hero cycles (8.9 s each)
+  await p.goto(`${BASE}/`, { waitUntil: 'networkidle' }); await settle(p, 10000); // the entrance and part of the cycle
   for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 380); await settle(p, 380); }
   await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' }); await settle(p, 900);
-  await p.click('[data-occasion="christmas"]'); await settle(p, 700);
-  await p.click('[data-occasion=""]'); await settle(p, 700);
+  await p.goto(`${BASE}/templates?occasion=christmas`, { waitUntil: 'networkidle' }); await settle(p, 900);
+  await p.goto(`${BASE}/templates`, { waitUntil: 'networkidle' }); await settle(p, 700);
   await p.click('button[data-fav="red-envelope"]'); await settle(p, 900);
   await p.click('.card__link[href="/templates/christmas-magic"]'); await settle(p, 1200);
   await p.mouse.wheel(0, 500); await settle(p, 800);
