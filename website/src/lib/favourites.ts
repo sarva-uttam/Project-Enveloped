@@ -9,6 +9,8 @@ export interface FavouritesStore {
   /** Returns the new state (true = saved). */
   toggle(slug: string): boolean;
   clear(): void;
+  /** Replaces the whole list (used when the account's list is brought onto this device). Unknown designs are skipped. */
+  replaceAll(slugs: readonly string[]): void;
   /** Whether saving on this device is switched on (cookie/storage preference). */
   enabled(): boolean;
   setEnabled(on: boolean): void;
@@ -65,6 +67,13 @@ export function createDeviceFavourites(storage: KeyValueStorage | null, knownSlu
     clear() {
       memory = [];
       try { store.removeItem(FAVOURITES_KEY); } catch { /* ignore */ }
+      emit();
+    },
+    replaceAll(slugs) {
+      const next = [...new Set(slugs)].filter((s) => known.has(s));
+      if (next.length === memory.length && next.every((s, i) => s === memory[i])) return;
+      memory = next;
+      if (enabled()) write(memory);
       emit();
     },
     enabled,

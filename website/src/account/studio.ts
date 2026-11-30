@@ -115,11 +115,16 @@ export function invitationsList(projects: StudioProject[]): string {
     ${done.length ? `<h2 class="studio-label">Completed</h2><ul class="project-list">${done.map(projectCard).join('')}</ul>` : ''}`;
 }
 
-export function invitationsEmpty(): string {
+export function invitationsEmpty(mode: 'unavailable' | 'signed-out' | 'signed-in' = 'unavailable'): string {
+  const text = mode === 'signed-in'
+    ? 'Invitations you order will appear here with their stage, your next step, the preview and the guest link once we connect them to your account. For now, we keep you updated by email and on the platform you choose.'
+    : mode === 'signed-out'
+    ? 'When you are signed in, invitations you order will appear here once we connect them to your account. For now, we keep you updated by email and on the platform you choose.'
+    : 'Once customer accounts open, invitations you order will appear here with their stage, your next step, the preview and the guest link. Until then, we keep you updated by email and on the platform you choose.';
   return `<div class="empty studio-empty">
     <div class="empty__art" aria-hidden="true">${ICON.envelope}</div>
     <h2>No invitations here yet</h2>
-    <p>Once customer accounts open, invitations you order will appear here with their stage, your next step, the preview and the guest link. Until then, we keep you updated by email and on the platform you choose.</p>
+    <p>${text}</p>
     <div class="empty__actions"><a class="btn btn--primary" href="/templates">Browse templates</a><a class="btn btn--ghost" href="/custom">Request a design</a></div>
   </div>`;
 }

@@ -9,6 +9,7 @@ Audited against the code on the review branches, not against documents. Draft PR
 - **documented only:** described in records, with no working feature.
 - **missing:** not built.
 - **superseded:** replaced by a later owner instruction.
+- **built, not live:** real code on `review/account-infrastructure` (draft, stacked on #24), switched on only when an account service is configured. Production still shows "Signing in is not available yet". What has been verified is stated in each row: database rules in an in-process Postgres (PGlite), photo checks against real JPEGs, screens against a development-only stand-in. The full run against the local Supabase service (`e2e/account-stack.mjs`) is written but waits for Docker.
 
 "Checked" means automated checks in headless desktop Chromium at 360/384/412/1280 px. Nothing has been checked on real phones or in Safari.
 
@@ -40,23 +41,23 @@ Audited against the code on the review branches, not against documents. Draft PR
 | --- | --- | --- | --- | --- |
 | Studio shell (My invitations, Saved, Settings) with honest empty states | working | `views/account.ts`; production shows "Signing in is not available yet" | — | No |
 | In-place account tabs with a moving indicator, kept panel state, Back/Forward/direct links, keyboard | working (also in production) | `lib/router.ts` (`family` / `update`), `views/account.ts`; `account-review` 142/142 | — | No |
-| Private profile, display name, optional private username (with validation) | review-demo only | `account/model.ts` (validation, unit-tested), `/account/profile` in the demo | Real accounts and storage | Yes: backend |
-| Avatar and cover: add, change, remove, gallery or files, camera, circle or 3 : 1 crop, reposition from the original | review-demo only | `account/photo-editor.ts`; camera allowed, refused, missing and unsupported all checked with Chromium's fake camera | Secure uploads and storage; a decision on keeping originals; real-camera checks | Yes: backend and file storage |
-| Real sign-in, recovery and sign-out | missing | Requirements in `docs/project/ACCOUNT-BACKEND-REQUIREMENTS.md` | Provider, sign-in method and email sender | Yes: backend and sign-in decisions |
-| Persistent profile settings (email, platform, language, notifications) and secure uploads | review-demo only (form) / missing (persistence) | Demo settings form with email validation | Database, uploads, notification emails | Yes: backend |
-| Saved designs across devices, preserving existing device saves | partial | Device saves work; the merge rule `mergeFavourites` is unit-tested (`lib/account.ts`) | Sign-in and server copy | Yes: backend |
+| Private profile, display name, optional private username (with validation) | built, not live | `profiles` table with the same rules as the website, private to its owner (`supabase/migrations/`); `views/account-live.ts` | Real-stack test run (Docker); provider approval | Yes: provider decision |
+| Avatar and cover: add, change, remove, gallery or files, camera, circle or 3 : 1 crop, reposition from the original | built, not live (uploads) / review-demo (re-position later) | Existing editor reused; `profile-photo` function checks type, size, structure and exact size, removes metadata, replaces and removes files; private bucket, signed addresses; cancel and retry in the profile form | Real-stack run; real-camera checks. Originals are not kept, so re-positioning a saved picture means choosing it again (owner to confirm) | Yes: provider decision; retention decision |
+| Real sign-in, recovery and sign-out | built, not live | `/account/sign-in`: emailed 6-digit code (10 minutes, resend after 60 s), recovery by requesting a new code, sign-out in Settings; session refresh and ended-session state (`account/session.ts`) | Real-stack run; production email sender | Yes: provider, sign-in method and email sender |
+| Persistent profile settings (email, platform, language, notifications) and secure uploads | built, not live | Settings tab saves to `profiles`; checked after reload with the stand-in | Notification emails themselves (later milestone) | Yes: provider decision |
+| Saved designs across devices, preserving existing device saves | built, not live | `saved_designs` (one row per account and design, so no duplicates); `planSync` merges on sign-in and sends later changes; device list kept on sign-out (unit-tested) | Real-stack run across two browsers | Yes: provider decision |
 | Current and completed invitations | review-demo only | Sample projects in `account/demo-data.ts` (development only) | Real project records | Yes: backend and owner project tool |
 | Project progress (five stages) and next actions | review-demo only | `account/model.ts` (`nextAction`, stages; unit-tested), `account/studio.ts` | Real data from the owner tool | Yes: backend |
 | Preview review, revision requests and approvals | review-demo only | Demo project page ("Approve this preview" / "Request changes" show a demonstration notice) | Private previews, a stored decision, owner notification | Yes: backend |
 | Guest links and hosting dates | review-demo only | Demo project page (copy and share icons, hosting facts) | Real delivery and hosting records | Yes: backend and hosting |
-| Privacy and account-deletion controls | partial | Clearing device saves works. "Download my data" and "Delete account" are demo notices. | Server-side export and deletion; retention rule | Yes: backend and retention decision |
+| Privacy and account-deletion controls | partial | Clearing device saves works; deleting an account in the database removes its profile and saved designs (cascade); its picture files must be removed separately (not yet automated). Customers are told download/delete is "not available on the website yet, message us" | Self-service download and delete; retention rule | Yes: retention decision |
 
 ## Owner tools and future features
 
 | Requirement | Status | Where it exists | Still needed | Blocked by a decision or connection? |
 | --- | --- | --- | --- | --- |
-| Owner-only administration and developer settings | documented only | ROADMAP §3 "Owner website settings". No page exists; none is exposed publicly. | Owner sign-in with two-factor; settings store | Yes: backend |
-| Editable public email, WhatsApp and survey configuration | documented only (values are central files today) | `website/.env` (WhatsApp, both surveys); `config/contact.ts` validates and is the one place they are read | Owner settings page. Private credentials never go in `VITE_*` or Git. | Yes: backend |
+| Owner-only administration and developer settings | built, not live (owner role only) | `owner_accounts` (no customer can write to it), `is_owner()` requires two-step sign-in in the session; `/account/owner` | Full admin dashboard is a later milestone | Yes: provider decision |
+| Editable public email, WhatsApp and survey configuration | built, not live | `public_settings` (seeded with +230 5803 7538 and both form links; email unset), owner-only changes, validated in the database and the page; the site reads it after start-up, `website/.env` stays the fallback | Real-stack run | Yes: provider decision |
 | Catalogue and template management, including Christmas experience activation | documented only | Catalogue is plain data (`content/catalogue.ts`), written for later tooling; ROADMAP §3 | Admin tool. Christmas Magic launch status (is it approved for sale?), music and frame rights. | Yes: backend; owner decision on Christmas Magic release |
 | Customer/project management and manually verified payment status | documented only | ROADMAP §4; process in `docs/product/` | Owner project tool; payment stays outside the website | Yes: backend |
 | Quotation calculator | documented only | ROADMAP §6; pricing rules in `PRICING-AND-PAYMENTS.md` (amounts unset) | Approved prices | Yes: prices not approved |

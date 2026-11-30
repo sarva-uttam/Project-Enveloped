@@ -426,3 +426,32 @@ Owner instructions of 30 Nov 2026, implemented for review. Not approved, merged 
   the phone screen without stretching. Enter and Explore are cropped at the sides around an individual focal point:
   Enter at 57 % keeps the whole garlanded doorway, and Explore at 47 % keeps the tree and fireplace. Discover and
   Read already matched the screen and are unchanged. Checked at 360, 384, 412 and 1280 px.
+
+## 30 November 2026 (final round) — first account milestone built locally (branch review/account-infrastructure, stacked on #24)
+
+- **Owner instruction:** begin the real account infrastructure. Built:
+  - **Sign-in:** an emailed 6-digit code, with recovery by requesting a new code.
+  - **Profile and settings:** a private profile and persistent settings.
+  - **Saved designs:** synchronised across devices, with a safe merge of device saves.
+  - **Pictures:** private avatar and cover uploads, validated and cleaned on the server, through the existing editor.
+  - **States:** loading, signed-out, session-ended and error.
+  - **Owner:** an owner role with two-step sign-in, and a small business-settings page (public email unset;
+    WhatsApp +230 5803 7538; both form links).
+- **Access rules:** enforced by the database (row-level security), not by hiding controls. Customers can't assign
+  themselves the owner role; `user_metadata` is never trusted.
+- **Recommended, not approved:** Supabase as the provider. Nothing hosted was created and no money was committed.
+  Production needs owner decisions on four points:
+  - provider, region and plan;
+  - email sender;
+  - sign-in method;
+  - retention.
+- **Photos:** only the cropped picture is uploaded; the original never leaves the device. Recorded for the owner to
+  confirm in OPEN-DECISIONS.
+- **Verification so far:**
+  - database rules in an in-process Postgres (18 checks, confirmed to fail when rules are weakened);
+  - photo checks on real JPEGs (6);
+  - sync planning (6);
+  - screens against a development-only stand-in (81 checks at 360/384/412/1280);
+  - all earlier suites unchanged.
+- **Not yet run:** the full test against the local Supabase service waits for Docker's WSL integration to be
+  switched on.

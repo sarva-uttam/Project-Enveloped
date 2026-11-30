@@ -18,6 +18,10 @@ export interface PhotoSheetOptions {
   onRemove: () => void;
   /** Every object URL created, so the caller can release unsaved ones. */
   track: (url: string) => void;
+  /** A picture is set even without a kept original (a saved account picture): offers Remove but not Adjust. */
+  hasPhoto?: boolean;
+  /** Replaces the local-preview note (real accounts explain what is uploaded instead). */
+  note?: string;
 }
 
 const TITLE: Record<PhotoKind, string> = { avatar: 'Profile picture', cover: 'Cover photo' };
@@ -57,13 +61,14 @@ export function openPhotoSheet(o: PhotoSheetOptions): void {
   const menu = (error?: string) => {
     stopCamera();
     const has = !!o.source;
+    const removable = has || !!o.hasPhoto;
     frame(esc(TITLE[o.kind]), `<ul class="photo-menu">
         <li><label class="photo-menu__item" data-photo-pick>${ICON.image}<span>${has ? 'Choose a new photo' : 'Choose from gallery or files'}</span><input class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" data-photo-file></label></li>
         ${cameraSupported() ? `<li><button type="button" class="photo-menu__item" data-photo-camera>${ICON.camera}<span>Take a photo</span></button></li>` : ''}
         ${has ? `<li><button type="button" class="photo-menu__item" data-photo-adjust>${ICON.crop}<span>Adjust position</span></button></li>` : ''}
-        ${has ? `<li><button type="button" class="photo-menu__item photo-menu__item--danger" data-photo-remove>${ICON.trash}<span>Remove photo</span></button></li>` : ''}
+        ${removable ? `<li><button type="button" class="photo-menu__item photo-menu__item--danger" data-photo-remove>${ICON.trash}<span>Remove photo</span></button></li>` : ''}
       </ul>
-      <p class="small muted">JPEG, PNG or WebP, up to 5 MB. ${LOCAL_NOTE}</p>`, '');
+      <p class="small muted">JPEG, PNG or WebP, up to 5 MB. ${esc(o.note ?? LOCAL_NOTE)}</p>`, '');
     if (error) showError(error);
     const input = d.querySelector<HTMLInputElement>('[data-photo-file]')!;
     input.addEventListener('change', () => {
@@ -128,7 +133,7 @@ export function openPhotoSheet(o: PhotoSheetOptions): void {
       </div>
       <p class="small muted photo-crop__hint" id="photo-crop-hint">Drag to reposition. ${o.kind === 'avatar' ? 'The circle shows your picture.' : 'The band shows your cover.'}</p>
       <label class="field photo-zoom"><span class="field__label">Zoom</span><input type="range" min="${ZOOM_MIN}" max="${ZOOM_MAX}" step="0.01" value="${f.zoom}" data-photo-zoom></label>
-      <p class="small muted">${LOCAL_NOTE}</p>`,
+      <p class="small muted">${esc(o.note ?? LOCAL_NOTE)}</p>`,
       `<button type="button" class="btn btn--ghost" data-photo-cancel>Cancel</button><button type="button" class="btn btn--primary" data-photo-save>Use photo</button>`);
     const box = d.querySelector<HTMLElement>('[data-photo-frame]')!;
     const img = d.querySelector<HTMLImageElement>('[data-photo-img]')!;

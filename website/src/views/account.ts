@@ -1,8 +1,11 @@
 // Account: the personal invitation studio (My invitations, Saved designs, Settings, profile editing, one page per
-// invitation). No sign-in provider or backend is configured (lib/account.ts, docs/project/ACCOUNT-BACKEND-
-// REQUIREMENTS.md), so in production the studio shows the visitor's real device-saved designs and honest empty
-// states, never imitation sign-in, uploads or project data. On the development server, /account?demo=1 shows a
-// labelled review demonstration with sample data (account/source.ts).
+// invitation). Three cases:
+//   * accounts not configured (today's production): the visitor's real device-saved designs and honest empty states;
+//   * accounts configured (account/backend.ts): real sign-in, private profile, persistent settings, synced saved
+//     designs and picture uploads (views/account-live.ts), with loading, signed-out, session-ended and error states;
+//   * development server only: /account?demo=1 shows a labelled review demonstration with sample data
+//     (account/source.ts). It never runs while someone is genuinely signed in.
+// Customer projects, previews and payments are later milestones: nothing here imitates them for real accounts.
 import { TEMPLATES } from '../content/catalogue';
 import { ACCOUNT } from '../lib/account';
 import type { Mounted, RouteContext, View } from '../lib/router';
@@ -13,11 +16,19 @@ import { notify } from '../ui/notice';
 import { favourites, router } from '../state';
 import { LANGUAGES, PLATFORMS, displayNameError, nextAction, usernameError, type PhotoKind, type PhotoSource, type StudioProject } from '../account/model';
 import { openPhotoSheet } from '../account/photo-editor';
-import { activeDemo, demoAvailable, syncDemoFlag, updateDemoProfile } from '../account/source';
+import { activeDemo as sourceDemo, demoAvailable, syncDemoFlag, updateDemoProfile } from '../account/source';
+import { accountState } from '../account/session';
+import { liveNotice, liveProfile, liveProfileView, liveSavedNote, liveSettings, liveSummary, mountLiveNotice, mountLiveSaved, mountLiveSettings, signedIn } from './account-live';
 import { avatar, demoBanner, iconButton, iconLink, invitationsEmpty, invitationsList, linkActions, profileHeader, projectFacts, stageList, stageText, stageTrack, summaryLine, tabFromPath, tabs, thumb, type StudioTab } from '../account/studio';
 import { syncFavouriteButtons } from '../ui/favourite-buttons';
 
 const DEMO_NOTE = 'Review demonstration: nothing was saved or sent.';
+
+/** The sample data, only when nobody is genuinely signed in (or being signed in). */
+function activeDemo(): ReturnType<typeof sourceDemo> {
+  const st = accountState().status;
+  return st === 'signed-in' || st === 'loading' ? null : sourceDemo();
+}
 
 function savedSummary(): string {
   const n = favourites.list().length;
@@ -33,9 +44,10 @@ interface Panel { title: string; description: string; html: string; mount?: (el:
 
 function shell(tab: StudioTab, panel: Panel): string {
   const demo = activeDemo();
-  const summary = demo ? summaryLine(demo.projects) : 'Signing in is not available yet';
+  const summary = demo ? summaryLine(demo.projects) : liveSummary();
   return `${demo ? demoBanner() : ''}<section class="section section--flush studio"><div class="container container--narrow">
-    ${profileHeader(demo?.profile ?? null, summary)}
+    ${profileHeader(demo?.profile ?? liveProfile(), summary)}
+    ${demo ? '' : liveNotice()}
     ${tabs(tab)}
     <div class="studio-panels" data-studio-panels>${panelHtml(tab, panel)}</div>
     ${demoEntry()}
@@ -57,7 +69,7 @@ function invitationsPanel(): Panel {
   return {
     title: 'My invitations',
     description: 'Your Enveloped studio: invitations, saved designs and settings.',
-    html: demo ? invitationsList(demo.projects) : `${invitationsEmpty()}${onDevice()}`,
+    html: demo ? invitationsList(demo.projects) : signedIn() ? invitationsEmpty('signed-in') : `${invitationsEmpty(ACCOUNT.available ? 'signed-out' : 'unavailable')}${onDevice()}`,
   };
 }
 
@@ -73,13 +85,17 @@ function savedList(): string {
 }
 
 function savedPanel(): Panel {
-  const note = favourites.enabled() ? 'Saved in this browser, on this device.' : 'Saving on this device is switched off, so designs are kept for this visit only.';
+  const live = signedIn();
+  const note = live ? 'Saved to your account.' : favourites.enabled() ? 'Saved in this browser, on this device.' : 'Saving on this device is switched off, so designs are kept for this visit only.';
+  const foot = live ? liveSavedNote()
+    : ACCOUNT.available ? '<p class="small muted studio-merge">Sign in to keep these on every device. Designs saved here are added to your account; nothing you saved is lost.</p>'
+    : '<p class="small muted studio-merge">When accounts open, designs saved on this device will be added to your account. Nothing you saved will be lost.</p>';
   return {
     title: 'Saved designs',
     description: 'Designs you have saved in this browser.',
     html: `<p class="saved-note studio-saved-note">${ICON.heart}<span>${note} <span data-saved-summary>${savedSummary()}</span>.</span></p>
       <div data-saved-body>${savedList()}</div>
-      <p class="small muted studio-merge">When accounts open, designs saved on this device will be added to your account. Nothing you saved will be lost.</p>`,
+      ${foot}`,
     mount(el) {
       const host = el.querySelector<HTMLElement>('[data-saved-body]')!;
       const summary = el.querySelector<HTMLElement>('[data-saved-summary]');
@@ -89,7 +105,8 @@ function savedPanel(): Panel {
         clearTimeout(t);
         t = window.setTimeout(() => { host.innerHTML = savedList(); syncFavouriteButtons(); }, 350);
       });
-      return () => { off(); clearTimeout(t); };
+      const offLive = live ? mountLiveSaved(el) : () => {};
+      return () => { off(); offLive(); clearTimeout(t); };
     },
   };
 }
@@ -142,6 +159,10 @@ function demoSettings(s: NonNullable<ReturnType<typeof activeDemo>>['settings'])
 function settingsPanel(): Panel {
   const demo = activeDemo();
   const accountPart = demo ? demoSettings(demo.settings)
+    : signedIn() ? liveSettings()
+    : ACCOUNT.available ? `<section class="settings-group" aria-labelledby="account-title"><h2 id="account-title" class="studio-label">Account</h2>
+      <div class="settings-row"><div><h3>Not signed in</h3><p>Sign in to save your contact details, language and notification choices.</p></div><a class="btn btn--primary btn--sm" href="/account/sign-in?next=%2Faccount%2Fsettings">Sign in</a></div>
+    </section>`
     : `<section class="settings-group" aria-labelledby="planned-title"><h2 id="planned-title" class="studio-label">With an account (not available yet)</h2>
       <ul class="settings-planned">${PLANNED_SETTINGS.map(([t, d]) => `<li><h3>${t}</h3><p>${d}</p></li>`).join('')}</ul>
     </section>`;
@@ -158,6 +179,7 @@ function settingsPanel(): Panel {
         notify('Saved designs cleared from this device.');
       });
       root.querySelectorAll('[data-demo-action]').forEach((b) => b.addEventListener('click', () => notify(DEMO_NOTE)));
+      const offLive = signedIn() ? mountLiveSettings(root) : () => {};
       const form = root.querySelector<HTMLFormElement>('[data-settings-form]');
       form?.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -170,7 +192,7 @@ function settingsPanel(): Panel {
         if (bad) { email.focus(); return; }
         notify(DEMO_NOTE);
       });
-      return off;
+      return () => { off(); offLive(); };
     },
   };
 }
@@ -204,6 +226,7 @@ function mountStudio(root: HTMLElement, first: StudioTab, firstPanel: Panel): Mo
   let current = first;
   const firstEl = host.querySelector<HTMLElement>(`[data-panel="${first}"]`)!;
   panels.set(first, { el: firstEl, off: firstPanel.mount?.(firstEl) });
+  mountLiveNotice(root);
 
   const placeInk = () => {
     const on = links.find((a) => a.dataset.tab === current)!;
@@ -350,13 +373,19 @@ export function accountProjectView(ctx: RouteContext): View {
 
 // ── Edit profile (demonstration only) ────────────────────────────────────────────────────────────────────────────
 function profileUnavailable(): View {
+  const st = accountState().status;
+  const canSignIn = ACCOUNT.available && st !== 'loading';
+  const heading = st === 'loading' ? 'Loading your profile…' : canSignIn ? (st === 'expired' ? 'Your session has ended' : 'Sign in to edit your profile') : 'Profiles arrive with sign-in';
+  const text = st === 'loading' ? 'One moment.' : canSignIn ? 'Your profile is private: only you and Enveloped can see it.' : ACCOUNT.reason;
+  const action = canSignIn ? `<a class="btn btn--primary" href="/account/sign-in?next=%2Faccount%2Fprofile">Sign in</a>` : `<a class="btn btn--primary" href="/account">Back to your studio</a>`;
   return {
     title: 'Profile',
-    description: 'Profiles arrive with customer accounts.',
+    description: 'Your private profile.',
+    family: `profile:${st}`,
     html: `<section class="section section--flush studio"><div class="container container--narrow">
       <div class="studio-topbar">${backControl('Close', ICON.close)}<p class="studio-topbar__title">Profile</p></div>
-      <div class="empty studio-empty"><div class="empty__art" aria-hidden="true">${ICON.user}</div><h1 class="h2">Profiles arrive with sign-in</h1>
-      <p>${esc(ACCOUNT.reason)}</p><div class="empty__actions"><a class="btn btn--primary" href="/account">Back to your studio</a></div></div>
+      <div class="empty studio-empty"${st === 'loading' ? ' aria-busy="true"' : ''}><div class="empty__art" aria-hidden="true">${ICON.user}</div><h1 class="h2">${esc(heading)}</h1>
+      <p>${esc(text)}</p><div class="empty__actions">${action}</div></div>
     </div></section>`,
     mount: bindBack,
   };
@@ -365,6 +394,7 @@ function profileUnavailable(): View {
 interface Draft { url: string; source?: PhotoSource }
 
 export function accountProfileView(): View {
+  if (signedIn()) return liveProfileView();
   const demo = activeDemo();
   if (!demo) return profileUnavailable();
   const p = demo.profile;
