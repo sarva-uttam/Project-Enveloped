@@ -16,7 +16,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: website
+          sparse-checkout: |
+            website
+            supabase/functions/_shared
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
