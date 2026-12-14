@@ -1,12 +1,24 @@
 # Project Enveloped
 
+**[Open the live Enveloped website](https://enveloped-showroom.agilehedge4.chatgpt.site)** · [GitHub Actions build](https://github.com/sarva-uttam/Project-Enveloped/actions/runs/49401136041) · [Website source](https://github.com/sarva-uttam/Project-Enveloped/tree/release/public-website/website)
+
+<p align="center">
+  <a href="https://enveloped-showroom.agilehedge4.chatgpt.site"><img src="https://raw.githubusercontent.com/sarva-uttam/Project-Enveloped/8f6fd3114fba38a2772aeee6f3fa9c5c9a8c4217/website/public/images/share/enveloped-og.jpg" alt="Enveloped, personalised interactive invitations and wishes" width="900"></a>
+</p>
+
 ### Invitations that unfold into an experience.
 
-Project Enveloped creates mobile-first **3D interactive invitations and wishes**. Guests step into a setting, follow a short journey, interact with meaningful objects and discover a personal message.
+Enveloped creates personalised, mobile-first **3D invitations and wishes** for celebrations in Mauritius. A guest opens a link, steps into a scene and follows a short journey to discover a personal message.
 
-The experience can celebrate an event or simply deliver a wish. Environment, animation, sound and stationery work together, with client content kept separate from the reusable template.
+| Explore the showroom | What you can do |
+| --- | --- |
+| [Browse the collection](https://enveloped-showroom.agilehedge4.chatgpt.site/templates) | Explore occasion designs and save favourites on this device. |
+| [How it works](https://enveloped-showroom.agilehedge4.chatgpt.site/how-it-works) | See how a design becomes a personalised invitation or wish. |
+| [Contact Enveloped](https://enveloped-showroom.agilehedge4.chatgpt.site/contact) | Ask about a design or share an idea for a custom invitation. |
 
-**Start here:** [Project handbook](docs/README.md) · [Current state](docs/project/CURRENT-STATE.md) · [Six-phase workflow](docs/workflow/README.md) · [Reusable libraries](docs/legacy/README.md)
+The live showroom presents the designs through images. Interactive invitation experiences are developed separately from the catalogue.
+
+**Explore the project:** [Project handbook](docs/README.md) · [Current state](docs/project/CURRENT-STATE.md) · [Six-phase workflow](docs/workflow/README.md) · [Reusable libraries](docs/legacy/README.md)
 
 ## What we are building
 
